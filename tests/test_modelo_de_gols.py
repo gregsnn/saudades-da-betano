@@ -1023,6 +1023,23 @@ def test_sem_baseline_a_previsao_sai_intacta():
     assert previsao.aplicar_calibracao(probs, {}) == probs
 
 
+def test_calibracao_do_1x2_continua_somando_um():
+    """
+    Regressao: achado ao vivo em Barca x Getafe. Time muito favorito tem
+    empate cru baixo (times desiguais raramente empatam); a media da liga
+    de empate e bem mais alta. Se "draw" calibrar com k diferente de
+    home_win/away_win, o empate sobe sozinho e a soma dos tres estoura de 1
+    - foi exatamente isso: 80% + 17% + 5% = 102%.
+    """
+    probs = previsao.probabilities(2.6, 0.5)  # jogo bem desigual
+    base = {"home_win": 0.45, "draw": 0.27, "away_win": 0.28}  # media da liga
+
+    calibrado = previsao.aplicar_calibracao(probs, base)
+
+    soma = calibrado["home_win"] + calibrado["draw"] + calibrado["away_win"]
+    assert soma == pytest.approx(1.0, abs=1e-6)
+
+
 # --------------------------------------------------------------------------
 # Backtest: a propriedade que nao pode falhar e nao olhar para o futuro
 # --------------------------------------------------------------------------

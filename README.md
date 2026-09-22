@@ -498,6 +498,13 @@ valores estão em `CALIBRACAO`, em `modelo/modelo_de_gols.py`, e são
 aplicados na origem —
 valem para o card, para as entradas e para o que vai ao banco.
 
+**Bug real, achado ao vivo**: o código tinha `draw` calibrado com k=0,75,
+diferente de `home_win`/`away_win` (k=1,00) — contradizendo a própria linha
+"Resultado (1X2) | 1,00" desta tabela. Com o empate calibrado sozinho, a
+soma dos três parava de fechar em 100%: um Barça x Getafe apareceu como
+80% + 17% + 5% = **102%**. Corrigido para os três em k=1,00, com teste de
+regressão que falha contra o bug antigo (`test_calibracao_do_1x2_continua_somando_um`).
+
 O efeito, medido sobre as mesmas 5.493 partidas:
 
 ```

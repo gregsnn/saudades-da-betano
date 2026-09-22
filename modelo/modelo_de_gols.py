@@ -38,7 +38,7 @@ MAX_GOALS = poisson.TETO_PADRAO
 
 # Etiqueta gravada junto de cada previsao. Quando o modelo muda, as previsoes
 # antigas continuam identificaveis e a comparacao entre versoes fica possivel.
-MODEL_VERSION = "poisson-calibrado-v5"
+MODEL_VERSION = "poisson-calibrado-v6"
 
 
 def _num(value, default=None):
@@ -1148,8 +1148,15 @@ CALIBRACAO = {
     # Nao levar gol e o adversario nao marcar: herda o k do adversario.
     "home_clean_sheet": 0.80,
     "away_clean_sheet": 0.95,
+    # Os tres do 1X2 tem que ficar juntos em k=1 (o comentario acima ja
+    # dizia isso, e o README documenta a mesma medicao) - com "draw" num k
+    # diferente dos outros dois, a calibracao desloca so o empate e para de
+    # devolver uma distribuicao que soma 1. Achado ao vivo: Barca x Getafe
+    # saindo 80% + 17% + 5% = 102%, porque o empate cru (baixo, times muito
+    # desiguais) era puxado para cima na direcao da media da liga (mais
+    # alta) sem tirar nada de home_win/away_win para compensar.
     "home_win": 1.0,
-    "draw": 0.75,
+    "draw": 1.0,
     "away_win": 1.0,
     "home_or_draw": 1.0,
     "no_draw": 0.75,
