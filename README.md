@@ -899,14 +899,53 @@ projeto sabe que existem duas fontes.
 
 ## Automatizar
 
-Agendador de Tarefas do Windows, uma vez por dia:
+O projeto roda sozinho, uma vez por dia, via Agendador de Tarefas do
+Windows. Mais de uma execução por dia estoura a cota do plano Free
+rapidamente - por isso é uma vez, nem mais.
 
-- Ação: iniciar um programa
-- Programa: caminho do `python.exe` do venv
-- Argumento: caminho completo de `atualizar.py`
-- Iniciar em: a pasta do projeto
+### Como está configurado
 
-Mais de uma execução por dia estoura a cota do plano Free rapidamente.
+`atualizar.bat`, na raiz do projeto, faz duas coisas que uma tarefa
+agendada não tem de graça:
+
+1. **Entra na pasta certa.** `load_dotenv()` lê o `.env` a partir da pasta
+   atual, e o Agendador pode iniciar de qualquer lugar - sem isso, a chave
+   da API não é encontrada e a execução para antes de começar. O `.bat`
+   usa `%~dp0`, que é sempre a pasta do próprio arquivo, mesmo que o
+   projeto seja movido.
+2. **Guarda um log.** Sem terminal, os `print()` do pipeline não vão a
+   lugar nenhum. Tudo vai para `log_atualizar.txt`, com a data de cada
+   execução na frente - para dar para conferir depois se rodou, e o que
+   aconteceu.
+
+A tarefa em si foi criada assim:
+
+```
+schtasks /create /tn "FutebolGols_AtualizarDiario" /tr "CAMINHOtualizar.bat" /sc daily /st 07:00 /f
+```
+
+Para ver o estado dela, mudar o horário ou remover:
+
+```
+schtasks /query /tn "FutebolGols_AtualizarDiario" /v /fo list
+schtasks /change /tn "FutebolGols_AtualizarDiario" /st 08:30
+schtasks /delete /tn "FutebolGols_AtualizarDiario" /f
+```
+
+### A ressalva que importa
+
+A tarefa foi criada no modo **"Interativo apenas"** - ela só dispara se a
+conta estiver logada no Windows no horário marcado. Não existe modo "rodar
+mesmo deslogado" sem informar a senha da conta ao Agendador, e isso não é
+algo para ser digitado por fora nem guardado em lugar nenhum deste
+projeto. Se o computador ficar desligado ou deslogado às 07h, aquele dia
+simplesmente não roda - o log não ganha uma entrada nova, e dá para notar
+pela data da última linha.
+
+Quem quiser o modo "roda mesmo deslogado" configura direto pela interface
+do Agendador de Tarefas (`taskschd.msc`), na aba Geral da tarefa, marcando
+"Executar quer o usuário esteja conectado ou não" - a senha é pedida ali,
+pela própria interface do Windows.
 
 ## Próximos passos possíveis
 

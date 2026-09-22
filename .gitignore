@@ -20,3 +20,6 @@ cache_xg/
 
 # Exportações do banco, feitas sob demanda
 exportacoes/
+
+# Log da execução agendada (atualizar.bat)
+log_atualizar.txt
