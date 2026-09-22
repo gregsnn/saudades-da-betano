@@ -374,8 +374,8 @@ justamente o foco do painel:
 
 | Mercado | Ganho sobre chutar a média da liga |
 |---|---|
-| Saem 2 / 3 / 4 gols ou mais | −0,9% a −0,4% |
-| Os dois times marcam | −0,9% |
+| Mais de 1.5 / 2.5 / 3.5 gols | −0,9% a −0,4% |
+| Ambas equipes marcam | −0,9% |
 | **Vitória do mandante / visitante** | **+8,8%** |
 | **Mandante não perde** | **+8,8%** |
 | O mandante marca | +3,8% |
@@ -398,7 +398,7 @@ p_final = média_da_liga + k × (p_modelo − média_da_liga)
 | Mercado | k ideal |
 |---|---|
 | Gols (over/under) | 0,40 – 0,45 |
-| Os dois times marcam | 0,35 |
+| Ambas equipes marcam | 0,35 |
 | Quem marca | 0,80 – 0,95 |
 | Resultado (1X2) | 1,00 |
 
@@ -499,15 +499,35 @@ ordem dos blocos pode ser por horário, por maior desvio da liga ou por
 quantidade de entradas; dentro do bloco, sempre da mais provável para a
 menos.
 
-Os mercados saem todos da mesma distribuição de placares: over e under de 0.5
-a 4.5, ambos marcam (sim e não), cada time marcar ou passar em branco,
-resultado, dupla chance, **primeiro e segundo tempo** e **combinadas**.
+Os mercados saem todos da mesma distribuição de placares: mais/menos de 0.5
+a 4.5 gols, ambas equipes marcam (sim e não), cada time marcar ou passar em
+branco, **Resultado Final**, **Chance Dupla**, gols no primeiro e no segundo
+tempo, e **combinadas**.
+
+### O nome do mercado é o mesmo da Betano, de propósito
+
+Até uma versão anterior deste projeto, os nomes eram escritos "como alguém
+falaria" — "saem 3 gols ou mais" em vez de "mais de 2,5 gols", "alguém
+vence, sem empate" em vez do nome dos dois times. Parecia mais natural. Na
+prática, criava um problema real: quem quer montar a aposta aqui e replicar
+na Betano precisa primeiro traduzir mentalmente um nome para o outro.
+
+Por isso os nomes hoje são os mesmos que aparecem na tela da Betano, onde há
+equivalente direto — confirmado ao vivo, não de memória: "Total de Gols" e
+"Total de Gols - 1º/2º Tempo" com a escada **mais de/menos de X,5**, e
+**Chance Dupla** com os dois times pelo nome ("Palmeiras ou Corinthians", não
+"alguém vence"). `Resultado Final` também virou seu próprio grupo, separado
+de `Chance Dupla` — na Betano são duas seções diferentes, e aqui também.
+
+Onde não há equivalente confirmado — como "sai gol nos dois tempos" — o nome
+descritivo continua, com uma nota no código dizendo isso.
 
 **A odd mínima é a coluna que decide.** Ela é `1 ÷ chance`: o preço em que a
 aposta empata no longo prazo. Uma entrada de 87% precisa de odd acima de
-**1,15** só para não dar prejuízo. Se a casa paga menos, a entrada está certa
-e a aposta está errada. O projeto não coleta odds, então a comparação é sua —
-mas o número que você precisa para fazê-la está na tela.
+**1,15** só para não dar prejuízo. Quando a football-data.co.uk publica preço
+para aquele mercado — hoje só resultado e mais/menos 2,5 gols —, ele aparece
+do lado, com a nota de que é pista e não certeza: o modelo já perdeu para a
+linha de fechamento das casas no teste histórico.
 
 **O corte é por desvio, e o desvio tem direção.** Medido no backtest, sobre
 5.493 partidas:

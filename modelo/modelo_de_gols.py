@@ -177,12 +177,12 @@ def probabilities(lambda_home, lambda_away, max_goals=MAX_GOALS):
 # pontas da escada apareceriam na tela sem "comparado ao normal", que e a
 # unica coisa que diz se o numero e chance ou e so o obvio do campeonato.
 MERCADOS = [
-    ("over_0_5", "Sai pelo menos 1 gol"),
-    ("over_1_5", "Saem 2 gols ou mais"),
-    ("over_2_5", "Saem 3 gols ou mais"),
-    ("over_3_5", "Saem 4 gols ou mais"),
-    ("over_4_5", "Saem 5 gols ou mais"),
-    ("btts", "Os dois times marcam"),
+    ("over_0_5", "Mais de 0.5 gols"),
+    ("over_1_5", "Mais de 1.5 gols"),
+    ("over_2_5", "Mais de 2.5 gols"),
+    ("over_3_5", "Mais de 3.5 gols"),
+    ("over_4_5", "Mais de 4.5 gols"),
+    ("btts", "Ambas equipes marcam"),
     ("home_scores", "{casa} marca"),
     ("away_scores", "{fora} marca"),
 ]
@@ -536,39 +536,53 @@ def build_predictions(teams, fixtures, baselines=None, arbitros=None):
 
 # (grupo, frase, chave). {casa} e {fora} viram o nome do time.
 #
-# A frase e escrita como alguem falaria em voz alta: "saem 3 gols ou mais",
-# e nao "over 2.5". Quem ja conhece o jargao entende os dois; quem nao
-# conhece so entende um.
+# A frase usa o mesmo vocabulario da Betano - "Mais de 2.5 gols", "Criciuma
+# ou Operario-PR" -, de proposito. Ate a versao anterior deste arquivo
+# escrevia "saem 3 gols ou mais" achando isso mais natural; a pessoa que usa
+# o projeto apontou o problema real: se o objetivo e montar a aposta aqui e
+# replicar ela na casa, a frase precisa ser a MESMA que aparece na tela de
+# la, nao uma traducao livre dela. Duas pessoas que conhecem apostas jogam
+# fora tempo tentando decidir se "sai pelo menos 1 gol" e "mais de 0.5" sao
+# a mesma coisa - e sao, mas a pessoa nao deveria precisar descobrir isso.
+#
+# Os nomes dos grupos tambem seguem a Betano onde ela separa: "Resultado
+# Final" (1x2) e "Chance Dupla" (as combinacoes de dois) sao duas secoes
+# distintas la, entao viram duas familias aqui - nao uma "Quem ganha" so.
 ENTRADAS = [
-    ("Quantidade de gols", "Sai pelo menos 1 gol", "over_0_5"),
-    ("Quantidade de gols", "Saem 2 gols ou mais", "over_1_5"),
-    ("Quantidade de gols", "Saem 3 gols ou mais", "over_2_5"),
-    ("Quantidade de gols", "Saem 4 gols ou mais", "over_3_5"),
-    ("Quantidade de gols", "Sai no máximo 1 gol", "under_1_5"),
-    ("Quantidade de gols", "Saem no máximo 2 gols", "under_2_5"),
-    ("Quantidade de gols", "Saem no máximo 3 gols", "under_3_5"),
-    ("Quantidade de gols", "Saem no máximo 4 gols", "under_4_5"),
-    ("Quem marca", "Os dois times marcam", "btts"),
+    ("Total de Gols", "Mais de 0.5 gols", "over_0_5"),
+    ("Total de Gols", "Mais de 1.5 gols", "over_1_5"),
+    ("Total de Gols", "Mais de 2.5 gols", "over_2_5"),
+    ("Total de Gols", "Mais de 3.5 gols", "over_3_5"),
+    ("Total de Gols", "Mais de 4.5 gols", "over_4_5"),
+    ("Total de Gols", "Menos de 1.5 gols", "under_1_5"),
+    ("Total de Gols", "Menos de 2.5 gols", "under_2_5"),
+    ("Total de Gols", "Menos de 3.5 gols", "under_3_5"),
+    ("Total de Gols", "Menos de 4.5 gols", "under_4_5"),
+    ("Quem marca", "Ambas equipes marcam", "btts"),
     ("Quem marca", "Pelo menos um time fica sem marcar", "btts_nao"),
     ("Quem marca", "{casa} marca pelo menos 1 gol", "home_scores"),
     ("Quem marca", "{fora} marca pelo menos 1 gol", "away_scores"),
     ("Quem marca", "{casa} não leva gol", "home_clean_sheet"),
     ("Quem marca", "{fora} não leva gol", "away_clean_sheet"),
-    ("Quem ganha", "{casa} vence", "home_win"),
-    ("Quem ganha", "O jogo termina empatado", "draw"),
-    ("Quem ganha", "{fora} vence", "away_win"),
-    ("Quem ganha", "{casa} vence ou empata", "home_or_draw"),
-    ("Quem ganha", "Alguém vence, sem empate", "no_draw"),
-    ("Quem ganha", "{fora} vence ou empata", "draw_or_away"),
-    ("Primeiro e segundo tempo", "Sai gol no 1º tempo", "ht_over_0_5"),
-    ("Primeiro e segundo tempo", "Saem 2 gols ou mais no 1º tempo",
+    ("Resultado Final", "{casa} vence", "home_win"),
+    ("Resultado Final", "Empate", "draw"),
+    ("Resultado Final", "{fora} vence", "away_win"),
+    ("Chance Dupla", "{casa} ou Empate", "home_or_draw"),
+    ("Chance Dupla", "{casa} ou {fora}", "no_draw"),
+    ("Chance Dupla", "{fora} ou Empate", "draw_or_away"),
+    ("Total de Gols - 1º Tempo", "Mais de 0.5 gols no 1º tempo",
+     "ht_over_0_5"),
+    ("Total de Gols - 1º Tempo", "Mais de 1.5 gols no 1º tempo",
      "ht_over_1_5"),
-    ("Primeiro e segundo tempo", "O 1º tempo termina 0 a 0", "ht_under_0_5"),
-    ("Primeiro e segundo tempo", "Sai gol no 2º tempo", "sh_over_0_5"),
-    ("Primeiro e segundo tempo", "Saem 2 gols ou mais no 2º tempo",
+    ("Total de Gols - 1º Tempo", "Menos de 0.5 gols no 1º tempo",
+     "ht_under_0_5"),
+    ("Total de Gols - 2º Tempo", "Mais de 0.5 gols no 2º tempo",
+     "sh_over_0_5"),
+    ("Total de Gols - 2º Tempo", "Mais de 1.5 gols no 2º tempo",
      "sh_over_1_5"),
-    ("Primeiro e segundo tempo", "Sai gol nos dois tempos",
-     "gol_nos_dois_tempos"),
+    # Sem equivalente direto confirmado na Betano - fica em Combinadas por
+    # ser, de fato, duas condicoes ao mesmo tempo (gol no 1º E no 2º tempo).
+    ("Combinadas", "Sai gol nos dois tempos", "gol_nos_dois_tempos"),
 ]
 
 # Abaixo disso a entrada nao interessa para quem procura o que costuma bater.
@@ -724,24 +738,26 @@ def half_time_probabilities(lambda_home, lambda_away, ht_home, ht_away):
 # (rotulo, condicao sobre o placar). A mesma condicao serve para somar celulas
 # da matriz e para contar jogos reais da liga, entao previsao e referencia
 # falam exatamente da mesma coisa.
+# Mesmo ajuste de vocabulario da lista ENTRADAS: "mais de X.5 gols", nao
+# "saem X gols ou mais" - para bater com o que aparece na Betano.
 COMBINADAS = [
-    ("Saem 2 gols ou mais e os dois times marcam",
+    ("Mais de 1.5 gols e ambas equipes marcam",
      lambda i, j: i + j >= 2 and i >= 1 and j >= 1),
-    ("Saem 3 gols ou mais e os dois times marcam",
+    ("Mais de 2.5 gols e ambas equipes marcam",
      lambda i, j: i + j >= 3 and i >= 1 and j >= 1),
-    ("Saem no máximo 3 gols e os dois times marcam",
+    ("Menos de 3.5 gols e ambas equipes marcam",
      lambda i, j: i + j <= 3 and i >= 1 and j >= 1),
-    ("{casa} vence e saem 2 gols ou mais",
+    ("{casa} vence e mais de 1.5 gols",
      lambda i, j: i > j and i + j >= 2),
-    ("{casa} vence e saem 3 gols ou mais",
+    ("{casa} vence e mais de 2.5 gols",
      lambda i, j: i > j and i + j >= 3),
-    ("{fora} vence e saem 3 gols ou mais",
+    ("{fora} vence e mais de 2.5 gols",
      lambda i, j: i < j and i + j >= 3),
     ("{casa} vence sem levar gol", lambda i, j: i > j and j == 0),
     ("{fora} vence sem levar gol", lambda i, j: i < j and i == 0),
-    ("{casa} não perde e saem 2 gols ou mais",
+    ("{casa} não perde e mais de 1.5 gols",
      lambda i, j: i >= j and i + j >= 2),
-    ("{casa} não perde e saem no máximo 3 gols",
+    ("{casa} não perde e menos de 3.5 gols",
      lambda i, j: i >= j and i + j <= 3),
 ]
 

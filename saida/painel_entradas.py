@@ -70,7 +70,7 @@ CSS = r"""
   }
 
   /* --- mercados, agrupados por familia -----------------------------
-     Uma caixa por familia ("Quantidade de gols", "Quem ganha"...),
+     Uma caixa por familia ("Total de Gols", "Chance Dupla"...),
      dentro dela uma linha por opcao: o texto do mercado a esquerda, a
      nossa chance grande a direita - o mesmo par "rotulo / numero
      grande" de uma casa de apostas, so que o numero grande aqui e
@@ -300,10 +300,12 @@ SECAO = r"""
     <div class="selects">
   <select id="e-familia">
     <option value="todas">Todos os tipos de aposta</option>
-    <option value="Quantidade de gols">Quantidade de gols</option>
+    <option value="Total de Gols">Total de Gols</option>
+    <option value="Resultado Final">Resultado Final</option>
+    <option value="Chance Dupla">Chance Dupla</option>
     <option value="Quem marca">Quem marca e quem não leva gol</option>
-    <option value="Quem ganha">Quem ganha o jogo</option>
-    <option value="Primeiro e segundo tempo">Primeiro e segundo tempo</option>
+    <option value="Total de Gols - 1º Tempo">Total de Gols - 1º Tempo</option>
+    <option value="Total de Gols - 2º Tempo">Total de Gols - 2º Tempo</option>
     <option value="Combinadas">Duas coisas ao mesmo tempo</option>
   </select>
   <select id="e-minimo">
@@ -358,8 +360,8 @@ function oddMinima(prob) {
 // para o vocabulario da tela bater com o do filtro em tudo. Familia que a
 // fonte de dados nao previu para este jogo simplesmente nao gera secao.
 const ORDEM_DAS_FAMILIAS = [
-  "Quantidade de gols", "Quem ganha", "Quem marca",
-  "Primeiro e segundo tempo", "Combinadas",
+  "Resultado Final", "Chance Dupla", "Total de Gols", "Quem marca",
+  "Total de Gols - 1º Tempo", "Total de Gols - 2º Tempo", "Combinadas",
 ];
 
 // Tudo que nao e a chance em si, numa frase so - onde uma casa de apostas
@@ -412,10 +414,11 @@ function linhaMercado(e) {
   </div>`;
 }
 
-// As entradas do jogo, uma caixa por familia de mercado - "Quantidade de
-// gols", "Quem ganha" - no mesmo espirito de uma casa de apostas separar
-// "Total de Gols" de "Chance Dupla" em caixas proprias, em vez de uma
-// tabela so misturando tudo por ordem de probabilidade.
+// As entradas do jogo, uma caixa por familia de mercado - no mesmo
+// espirito de uma casa de apostas separar "Total de Gols" de "Chance
+// Dupla" em caixas proprias, em vez de uma tabela so misturando tudo
+// por ordem de probabilidade. Os nomes das familias sao os mesmos da
+// Betano onde ela tem equivalente direto.
 function gruposPorFamilia(lista) {
   const por_familia = new Map();
   lista.forEach(e => {

@@ -49,11 +49,11 @@ ENTRADA_MIN_DESVIO = 0.04
 # Mercados avaliados e como se conferem. Reaproveita os verificadores do
 # painel, entao previsao e conferencia nunca divergem.
 MERCADOS = [
-    ("over_1_5", "Saem 2 gols ou mais"),
-    ("over_2_5", "Saem 3 gols ou mais"),
-    ("over_3_5", "Saem 4 gols ou mais"),
-    ("under_2_5", "Saem no máximo 2 gols"),
-    ("btts", "Os dois times marcam"),
+    ("over_1_5", "Mais de 1.5 gols"),
+    ("over_2_5", "Mais de 2.5 gols"),
+    ("over_3_5", "Mais de 3.5 gols"),
+    ("under_2_5", "Menos de 2.5 gols"),
+    ("btts", "Ambas equipes marcam"),
     ("btts_nao", "Pelo menos um não marca"),
     ("home_scores", "O mandante marca"),
     ("away_scores", "O visitante marca"),

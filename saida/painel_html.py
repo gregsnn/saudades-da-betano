@@ -449,17 +449,17 @@ function card(j) {
         <div class="painel-titulo">Chance de cada coisa acontecer
           <i>o número à direita compara com o normal do campeonato</i></div>
         <div class="barras">
-          ${barra("Sai pelo menos 1 gol", j.over_0_5, "var(--ink-2)", d.over_0_5)}
-          ${barra("Saem 2 gols ou mais", j.over_1_5, "var(--ink-2)", d.over_1_5)}
-          ${barra("Saem 3 gols ou mais", j.over_2_5, "var(--ink-2)", d.over_2_5)}
-          ${barra("Saem 4 gols ou mais", j.over_3_5, "var(--ink-2)", d.over_3_5)}
-          ${barra("Saem 5 gols ou mais", j.over_4_5, "var(--ink-2)", d.over_4_5)}
-          ${barra("Os dois times marcam", j.btts, "var(--ink-2)", d.btts)}
+          ${barra("Mais de 0.5 gols", j.over_0_5, "var(--ink-2)", d.over_0_5)}
+          ${barra("Mais de 1.5 gols", j.over_1_5, "var(--ink-2)", d.over_1_5)}
+          ${barra("Mais de 2.5 gols", j.over_2_5, "var(--ink-2)", d.over_2_5)}
+          ${barra("Mais de 3.5 gols", j.over_3_5, "var(--ink-2)", d.over_3_5)}
+          ${barra("Mais de 4.5 gols", j.over_4_5, "var(--ink-2)", d.over_4_5)}
+          ${barra("Ambas equipes marcam", j.btts, "var(--ink-2)", d.btts)}
           ${barra(j.home_short + " marca", j.home_scores, "var(--casa)", d.home_scores)}
           ${barra(j.home_short + " não leva gol", j.home_clean_sheet, "var(--casa-fraca)")}
           ${barra(j.away_short + " marca", j.away_scores, "var(--fora)", d.away_scores)}
           ${barra(j.away_short + " não leva gol", j.away_clean_sheet, "var(--fora-fraca)")}
-          ${barra("Sai gol no 1º tempo", j.ht_over_0_5, "var(--alerta)", d.ht_over_0_5)}
+          ${barra("Mais de 0.5 gols no 1º tempo", j.ht_over_0_5, "var(--alerta)", d.ht_over_0_5)}
           ${barra("Sai gol nos dois tempos", j.gol_nos_dois_tempos, "var(--alerta)")}
         </div>
       </div>

@@ -270,7 +270,7 @@ def test_tag_sai_do_desvio_e_nao_do_numero_absoluto():
 def test_destaque_escolhe_o_mercado_mais_fora_da_curva():
     leitura = avaliar(0.75, 0.50)
 
-    assert leitura["highlight"]["market"] == "Saem 3 gols ou mais"
+    assert leitura["highlight"]["market"] == "Mais de 2.5 gols"
     assert leitura["highlight"]["delta"] == pytest.approx(0.25)
     assert leitura["highlight"]["base"] == pytest.approx(0.50)
 
@@ -344,7 +344,7 @@ def banco_com_resultados(tmp_path, casos):
 
 
 def over(mercados):
-    return next(m for m in mercados if m["mercado"] == "Saem 3 gols ou mais")
+    return next(m for m in mercados if m["mercado"] == "Mais de 2.5 gols")
 
 
 def test_modelo_que_crava_certo_tem_brier_zero(tmp_path):
@@ -430,9 +430,9 @@ def test_entries_corta_o_que_esta_abaixo_do_minimo():
     linhas = previsao.entries([previsao_sintetica()], minimo=0.80)
     chaves = {linha["mercado"] for linha in linhas}
 
-    assert "Sai pelo menos 1 gol" in chaves            # 93%
+    assert "Mais de 0.5 gols" in chaves                # 93%
     assert "Casa FC marca pelo menos 1 gol" in chaves  # 82%
-    assert "Saem 3 gols ou mais" not in chaves         # 55%
+    assert "Mais de 2.5 gols" not in chaves            # 55%
     assert all(linha["prob"] >= 0.80 for linha in linhas)
 
 
@@ -440,7 +440,7 @@ def test_entries_poe_o_nome_do_time_no_rotulo():
     linhas = previsao.entries([previsao_sintetica()], minimo=0.70)
     chaves = {linha["mercado"] for linha in linhas}
 
-    assert "Casa FC vence ou empata" in chaves
+    assert "Casa FC ou Empate" in chaves
     assert "Fora FC marca pelo menos 1 gol" not in chaves  # 63%, cortado
     assert "{casa}" not in str(chaves)
 
@@ -450,9 +450,9 @@ def test_entries_compara_com_a_media_da_liga():
     por_mercado = {linha["mercado"]: linha for linha in linhas}
 
     # Over 0.5 e quase certo em qualquer jogo: alta probabilidade, achado nenhum.
-    assert por_mercado["Sai pelo menos 1 gol"]["delta"] == pytest.approx(0.03)
+    assert por_mercado["Mais de 0.5 gols"]["delta"] == pytest.approx(0.03)
     # Dupla chance da casa e que foge do padrao.
-    assert por_mercado["Casa FC vence ou empata"]["delta"] == pytest.approx(0.14)
+    assert por_mercado["Casa FC ou Empate"]["delta"] == pytest.approx(0.14)
 
 
 def test_entries_sem_baseline_deixa_a_comparacao_vazia():
@@ -549,7 +549,7 @@ def test_combinada_nao_e_a_multiplicacao_das_partes():
     p = previsao.probabilities(lh, la)
     combos = previsao.combined_probabilities(grid)
 
-    conjunta = combos["Saem 3 gols ou mais e os dois times marcam"]
+    conjunta = combos["Mais de 2.5 gols e ambas equipes marcam"]
     produto = p["over_2_5"] * p["btts"]
 
     # Over e BTTS andam juntos: multiplicar subestima bastante.
@@ -579,7 +579,7 @@ def test_baseline_das_combinadas_conta_jogos_reais():
     ]
     base = previsao.combined_baselines(jogos)["L"]
 
-    assert base["Saem 2 gols ou mais e os dois times marcam"] == pytest.approx(0.5)
+    assert base["Mais de 1.5 gols e ambas equipes marcam"] == pytest.approx(0.5)
     assert base["{casa} vence sem levar gol"] == pytest.approx(0.25)
 
 
@@ -844,7 +844,7 @@ def test_verificadores_leem_o_placar_certo():
     # Segundo tempo: 2 a 1, entao saiu gol nos dois tempos.
     assert v["sh_over_1_5"](*placar) is True
     assert v["gol_nos_dois_tempos"](*placar) is True
-    assert v["Saem 3 gols ou mais e os dois times marcam"](*placar) is True
+    assert v["Mais de 2.5 gols e ambas equipes marcam"](*placar) is True
 
 
 def test_mercado_de_tempo_sem_placar_do_intervalo_fica_indefinido():
@@ -856,18 +856,18 @@ def entradas_de_teste(fixture_id=1):
     return [
         {
             "fixture_id": fixture_id, "chave": "over_2_5",
-            "mercado": "Saem 3 gols ou mais", "familia": "Quantidade de gols",
+            "mercado": "Mais de 2.5 gols", "familia": "Total de Gols",
             "prob": 0.75, "base": 0.5, "delta": 0.25,
         },
         {
             "fixture_id": fixture_id, "chave": "btts",
-            "mercado": "Os dois times marcam", "familia": "Quem marca",
+            "mercado": "Ambas equipes marcam", "familia": "Quem marca",
             "prob": 0.65, "base": 0.55, "delta": 0.10,
         },
         {
             "fixture_id": fixture_id, "chave": "ht_over_0_5",
-            "mercado": "Sai gol no 1º tempo",
-            "familia": "Primeiro e segundo tempo",
+            "mercado": "Mais de 0.5 gols no 1º tempo",
+            "familia": "Total de Gols - 1º Tempo",
             "prob": 0.80, "base": 0.60, "delta": 0.20,
         },
     ]
@@ -947,7 +947,7 @@ def test_acerto_das_entradas_separa_por_faixa_e_por_tipo(tmp_path):
     for i in range(4):
         lote.append({
             "fixture_id": i + 1, "chave": "over_2_5",
-            "mercado": "Saem 3 gols ou mais", "familia": "Quantidade de gols",
+            "mercado": "Mais de 2.5 gols", "familia": "Total de Gols",
             "prob": 0.75, "base": 0.5, "delta": 0.25,
         })
     banco.guardar_entradas(db, lote)
@@ -965,7 +965,7 @@ def test_acerto_das_entradas_separa_por_faixa_e_por_tipo(tmp_path):
     assert faixa["previsto"] == pytest.approx(0.75)
     # Prometeu 75% e bateu metade: o painel estaria prometendo demais.
     assert faixa["bateu"] == pytest.approx(0.5)
-    assert acerto["familias"][0]["familia"] == "Quantidade de gols"
+    assert acerto["familias"][0]["familia"] == "Total de Gols"
 
 
 def test_acerto_sem_entrada_conferida_volta_vazio(tmp_path):

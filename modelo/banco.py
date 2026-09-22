@@ -215,9 +215,9 @@ def calibracao_medida(db_path, coluna="p_over_2_5", faixas=5):
 
 # (coluna no banco, rotulo, o que precisa acontecer para o evento ser 1)
 MERCADOS_AVALIADOS = [
-    ("p_over_2_5", "Saem 3 gols ou mais", lambda gc, gf: gc + gf >= 3),
-    ("p_over_1_5", "Saem 2 gols ou mais", lambda gc, gf: gc + gf >= 2),
-    ("p_btts", "Os dois times marcam", lambda gc, gf: gc >= 1 and gf >= 1),
+    ("p_over_2_5", "Mais de 2.5 gols", lambda gc, gf: gc + gf >= 3),
+    ("p_over_1_5", "Mais de 1.5 gols", lambda gc, gf: gc + gf >= 2),
+    ("p_btts", "Ambas equipes marcam", lambda gc, gf: gc >= 1 and gf >= 1),
     ("p_casa", "Vitória do mandante", lambda gc, gf: gc > gf),
     ("p_casa_marca", "O mandante marca", lambda gc, _gf: gc >= 1),
 ]
