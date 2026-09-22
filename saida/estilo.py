@@ -485,6 +485,13 @@ ESTILO = r"""<style>
   .forma-ponto.alerta { background: rgba(251,191,36,.18); color: var(--alerta); }
   .forma-ponto.ruim { background: rgba(251,113,133,.18); color: var(--ruim); }
 
+  .resumo-forma {
+    display: block;
+    margin-top: 4px;
+    font-size: var(--t-pp);
+    color: var(--ink-3);
+  }
+
   /* O unico numero grande da tela. */
   .mega-bloco { text-align: center; padding: 0 var(--esp-2); }
   .mega {

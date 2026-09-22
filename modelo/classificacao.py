@@ -57,6 +57,33 @@ def _resultado(gols_proprios, gols_adversario):
     return "E"
 
 
+def _sequencia_atual(historico_completo):
+    """
+    Ha quantos jogos seguidos o time esta invicto, ou sem vencer - contando
+    do mais recente para tras, SEM o teto de JOGOS_NA_FORMA: a sequencia e
+    um fato sobre o time, nao sobre quantos pontinhos cabem na tela, e pode
+    ser mais longa do que os 5 mostrados.
+
+    So um dos dois tipos por vez, decidido pelo ultimo jogo: se ele foi
+    derrota, conta havera quantos jogos sem vencer (empate ou derrota); senao,
+    conta ha quantos jogos invicto (vitoria ou empate). Um time que acabou de
+    vencer esta, por definicao, tambem invicto - nao faz sentido mostrar as
+    duas sequencias ao mesmo tempo.
+    """
+    if not historico_completo:
+        return None
+    if historico_completo[-1]["resultado"] == "D":
+        tipo, rompe = "sem_vencer", "V"
+    else:
+        tipo, rompe = "invicto", "D"
+    contagem = 0
+    for jogo in reversed(historico_completo):
+        if jogo["resultado"] == rompe:
+            break
+        contagem += 1
+    return {"tipo": tipo, "contagem": contagem}
+
+
 def _somar(acumulado, gols_proprios, gols_adversario):
     acumulado["jogos"] += 1
     acumulado["gols_pro"] += gols_proprios
@@ -75,8 +102,18 @@ def _somar(acumulado, gols_proprios, gols_adversario):
 def montar(resultados):
     """
     {(liga, time): {"posicao", "pontos", "jogos", "vitorias", "empates",
-    "derrotas", "saldo", "forma"}} - forma e uma lista de "V"/"E"/"D", do
-    mais antigo para o mais recente (uma linha do tempo, esquerda -> direita).
+    "derrotas", "saldo", "forma", "sequencia", "saldo_recente"}}.
+
+    "forma" e uma lista de dicts (resultado, adversario, mando, gols_time,
+    gols_adversario, data, colocacao_adversario), do mais antigo para o mais
+    recente (uma linha do tempo, esquerda -> direita).
+
+    "sequencia" e {"tipo": "invicto"|"sem_vencer", "contagem": int} - sem
+    teto de JOGOS_NA_FORMA, pode passar dos jogos mostrados em "forma".
+
+    "saldo_recente" e o saldo de gols so dos jogos em "forma" (a janela
+    mostrada) - diferente de "sequencia", que olha para tras do tamanho que
+    precisar.
 
     Time sem jogo na temporada mais recente da liga (recem-promovido nela,
     ou sem dado ainda) simplesmente nao aparece - ausencia e a resposta
@@ -121,21 +158,38 @@ def montar(resultados):
             posicao[(liga, time)] = i
 
     # Forma: os ultimos JOGOS_NA_FORMA, sem cortar na fronteira de temporada
-    # de proposito (ver docstring do modulo).
+    # de proposito (ver docstring do modulo). Guarda o jogo inteiro, nao so
+    # o resultado - o hover mostra contra quem foi e com que placar, porque
+    # "V" contra o lanterna e "V" contra o lider nao valem o mesmo, e isso
+    # tem que aparecer sem precisar confiar cegamente no numero de baixo.
     sequencia = defaultdict(list)
     for j in sorted(jogos, key=lambda j: j["data"]):
-        sequencia[(j["liga"], j["casa"])].append(
-            _resultado(j["gols_casa"], j["gols_fora"])
-        )
-        sequencia[(j["liga"], j["fora"])].append(
-            _resultado(j["gols_fora"], j["gols_casa"])
-        )
+        sequencia[(j["liga"], j["casa"])].append({
+            "resultado": _resultado(j["gols_casa"], j["gols_fora"]),
+            "adversario": j["fora"], "mando": "casa",
+            "gols_time": j["gols_casa"], "gols_adversario": j["gols_fora"],
+            "data": j["data"].isoformat(),
+        })
+        sequencia[(j["liga"], j["fora"])].append({
+            "resultado": _resultado(j["gols_fora"], j["gols_casa"]),
+            "adversario": j["casa"], "mando": "fora",
+            "gols_time": j["gols_fora"], "gols_adversario": j["gols_casa"],
+            "data": j["data"].isoformat(),
+        })
 
     saida = {}
     for chave, dados in acumulado.items():
+        liga = chave[0]
         # Mais antigo primeiro, mais recente por ultimo - lido da esquerda
         # para a direita como uma linha do tempo, nao "top 5" decrescente.
         forma = sequencia.get(chave, [])[-JOGOS_NA_FORMA:]
+        # Colocacao do adversario HOJE, nao na data daquele jogo - a tabela
+        # historica dia a dia nao existe aqui, e a posicao atual ja diz o
+        # essencial: aquele time era forte ou fraco na temporada. Ausente
+        # quando o adversario nao tem colocacao nesta liga (jogo continental
+        # contra time de fora, por exemplo).
+        for jogo in forma:
+            jogo["colocacao_adversario"] = posicao.get((liga, jogo["adversario"]))
         saida[chave] = {
             "posicao": posicao[chave],
             "pontos": dados["pontos"],
@@ -145,5 +199,11 @@ def montar(resultados):
             "derrotas": dados["derrotas"],
             "saldo": dados["gols_pro"] - dados["gols_contra"],
             "forma": forma,
+            "sequencia": _sequencia_atual(sequencia.get(chave, [])),
+            # Saldo so da janela mostrada (os mesmos jogos dos pontinhos) -
+            # a sequencia acima e que pode ser mais longa que isso.
+            "saldo_recente": sum(
+                j["gols_time"] - j["gols_adversario"] for j in forma
+            ),
         }
     return saida

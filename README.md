@@ -145,6 +145,22 @@ A colocação usa só a temporada mais recente de cada liga (a passada tem
 outro elenco, não diz nada sobre agora), com o desempate clássico (pontos,
 depois saldo de gols, depois gols pró) — não é a tabela oficial de cada
 campeonato, que às vezes usa confronto direto ou desconta ponto por punição.
+
+**Passar o mouse em cima de cada quadradinho** mostra o jogo inteiro: contra
+quem foi, o placar, dentro ou fora de casa, e a colocação atual do
+adversário. É o que separa "venceu" de "venceu o líder" ou "venceu o
+lanterna" — o modelo já corrige por força do adversário por dentro (ver
+"Força por máxima verossimilhança"), mas isso é a mesma ideia, só que visível
+sem precisar confiar às cegas no número de baixo.
+
+**Embaixo dos quadradinhos**, uma linha resume duas coisas de uma vez:
+"Invicto há 9 jogos · saldo +7" ou "4 jogos sem vencer · saldo −6". A
+sequência (invicto/sem vencer) conta pra trás sem limite de 5 — pode ser
+maior que os pontinhos mostrados, porque é um fato sobre o time, não sobre
+quantos pontinhos cabem na tela. O saldo de gols, ao contrário, é só da
+janela dos 5 mostrados — dá pra ver se as vitórias foram de goleada ou no
+sufoco, o que o V/E/D sozinho não distingue.
+
 Os últimos 5 jogos, ao contrário, **não** cortam na fronteira de temporada:
 um time com 2 jogos na temporada nova ainda é, em boa parte, o time da
 temporada passada, e cortar ali deixaria a forma incompleta bem quando mais

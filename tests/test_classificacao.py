@@ -85,6 +85,10 @@ def test_colocacao_usa_so_a_temporada_mais_recente():
     assert tabela[("Liga", "B")]["jogos"] == 1
 
 
+def _resultados_da_forma(tabela, chave):
+    return [jogo["resultado"] for jogo in tabela[chave]["forma"]]
+
+
 def test_forma_vai_do_mais_antigo_para_o_mais_recente():
     resultados = [
         _jogo("Liga", date(2026, 9, 1), "A", "X", 2, 0),  # V
@@ -92,7 +96,7 @@ def test_forma_vai_do_mais_antigo_para_o_mais_recente():
         _jogo("Liga", date(2026, 9, 15), "A", "X", 0, 1),  # D
     ]
     tabela = classificacao.montar(resultados)
-    assert tabela[("Liga", "A")]["forma"] == ["V", "E", "D"]
+    assert _resultados_da_forma(tabela, ("Liga", "A")) == ["V", "E", "D"]
 
 
 def test_forma_nao_corta_na_fronteira_de_temporada():
@@ -106,7 +110,59 @@ def test_forma_nao_corta_na_fronteira_de_temporada():
         _jogo("Liga", date(2026, 8, 15), "A", "X", 0, 2, temporada=2026),
     ]
     tabela = classificacao.montar(resultados)
-    assert tabela[("Liga", "A")]["forma"] == ["V", "D", "E", "V", "D"]
+    assert _resultados_da_forma(tabela, ("Liga", "A")) == ["V", "D", "E", "V", "D"]
+
+
+def test_forma_traz_adversario_placar_e_mando():
+    resultados = [
+        _jogo("Liga", date(2026, 9, 1), "A", "X", 3, 1),
+        _jogo("Liga", date(2026, 9, 8), "X", "A", 0, 2),
+    ]
+    tabela = classificacao.montar(resultados)
+    forma = tabela[("Liga", "A")]["forma"]
+
+    assert forma[0]["adversario"] == "X"
+    assert forma[0]["mando"] == "casa"
+    assert (forma[0]["gols_time"], forma[0]["gols_adversario"]) == (3, 1)
+
+    assert forma[1]["adversario"] == "X"
+    assert forma[1]["mando"] == "fora"
+    assert (forma[1]["gols_time"], forma[1]["gols_adversario"]) == (2, 0)
+
+
+def test_forma_traz_a_colocacao_do_adversario():
+    """
+    E o ponto principal: "venceu" sozinho nao diz se foi contra o lider ou
+    o lanterna - o hover precisa da colocacao de quem foi enfrentado.
+    """
+    resultados = [
+        _jogo("Liga", date(2026, 9, 1), "Forte", "Fraco1", 5, 0),
+        _jogo("Liga", date(2026, 9, 1), "Forte", "Fraco2", 5, 0),
+        _jogo("Liga", date(2026, 9, 2), "Meio", "Fraco1", 1, 0),
+        _jogo("Liga", date(2026, 9, 2), "Meio", "Fraco2", 1, 0),
+        _jogo("Liga", date(2026, 9, 3), "A", "Forte", 1, 0),  # venceu o lider
+    ]
+    tabela = classificacao.montar(resultados)
+    forma = tabela[("Liga", "A")]["forma"]
+    assert forma[0]["adversario"] == "Forte"
+    assert forma[0]["colocacao_adversario"] == 1
+
+
+def test_forma_sem_colocacao_do_adversario_fica_none():
+    """
+    Adversario que so jogou na temporada passada (relegado, ou saiu da
+    liga) nao tem posicao na temporada atual - a forma ainda traz o jogo
+    contra ele (forma nao corta fronteira de temporada), mas sem inventar
+    colocacao para quem nao tem.
+    """
+    resultados = [
+        _jogo("Liga", date(2025, 5, 1), "A", "Relegado", 1, 0, temporada=2025),
+        _jogo("Liga", date(2026, 9, 1), "A", "B", 2, 0, temporada=2026),
+    ]
+    tabela = classificacao.montar(resultados)
+    forma = tabela[("Liga", "A")]["forma"]
+    relegado = next(j for j in forma if j["adversario"] == "Relegado")
+    assert relegado["colocacao_adversario"] is None
 
 
 def test_forma_so_traz_os_ultimos_cinco():
@@ -125,3 +181,48 @@ def test_ligas_diferentes_nao_se_misturam():
     tabela = classificacao.montar(resultados)
     assert tabela[("Liga A", "Time")]["pontos"] == 3
     assert tabela[("Liga B", "Time")]["pontos"] == 0
+
+
+# --------------------------------------------------------------------------
+# Sequencia atual (invicto / sem vencer) e saldo recente
+# --------------------------------------------------------------------------
+
+
+def test_sequencia_invicta_apos_vitoria():
+    resultados = [
+        _jogo("Liga", date(2026, 9, 1), "A", "X", 0, 1),  # D - rompe
+        _jogo("Liga", date(2026, 9, 8), "A", "X", 1, 1),  # E
+        _jogo("Liga", date(2026, 9, 15), "A", "X", 2, 0),  # V
+    ]
+    tabela = classificacao.montar(resultados)
+    assert tabela[("Liga", "A")]["sequencia"] == {"tipo": "invicto", "contagem": 2}
+
+
+def test_sequencia_sem_vencer_apos_derrota():
+    resultados = [
+        _jogo("Liga", date(2026, 9, 1), "A", "X", 2, 0),  # V - rompe
+        _jogo("Liga", date(2026, 9, 8), "A", "X", 1, 1),  # E
+        _jogo("Liga", date(2026, 9, 15), "A", "X", 0, 1),  # D
+    ]
+    tabela = classificacao.montar(resultados)
+    assert tabela[("Liga", "A")]["sequencia"] == {"tipo": "sem_vencer", "contagem": 2}
+
+
+def test_sequencia_passa_do_teto_da_forma():
+    """6 vitorias seguidas - "forma" mostra so as ultimas 5, mas a
+    sequencia tem que contar as 6."""
+    resultados = [
+        _jogo("Liga", date(2026, 9, i), "A", "X", 1, 0) for i in range(1, 7)
+    ]
+    tabela = classificacao.montar(resultados)
+    assert len(tabela[("Liga", "A")]["forma"]) == 5
+    assert tabela[("Liga", "A")]["sequencia"] == {"tipo": "invicto", "contagem": 6}
+
+
+def test_saldo_recente_soma_so_a_janela_mostrada():
+    resultados = [
+        _jogo("Liga", date(2026, 9, 1), "A", "X", 3, 0),  # +3
+        _jogo("Liga", date(2026, 9, 8), "A", "X", 1, 2),  # -1
+    ]
+    tabela = classificacao.montar(resultados)
+    assert tabela[("Liga", "A")]["saldo_recente"] == 2

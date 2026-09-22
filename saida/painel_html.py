@@ -408,15 +408,35 @@ function colocacaoDepois(posicao) {
   return posicao ? `<span class="colocacao"> &middot; ${posicao}&ordm;</span>` : "";
 }
 
-function forma(sequencia) {
-  if (!sequencia || !sequencia.length) return "";
+function forma(jogos) {
+  if (!jogos || !jogos.length) return "";
   const classe = { V: "bom", E: "alerta", D: "ruim" };
-  const pontos = sequencia.map(r =>
-    `<i class="forma-ponto ${classe[r] || ""}" title="${
-      r === "V" ? "Vitória" : r === "E" ? "Empate" : "Derrota"
-    }">${r}</i>`
-  ).join("");
+  const rotulo = { V: "Vitória", E: "Empate", D: "Derrota" };
+  const pontos = jogos.map(jogo => {
+    const mando = jogo.mando === "casa" ? "em casa" : "fora";
+    // Sem a colocacao do adversario, "venceu" sozinho nao diz se foi
+    // contra o lider ou o lanterna - por isso ela entra no hover sempre
+    // que existir.
+    const colocacao = jogo.colocacao_adversario
+      ? ` (${jogo.colocacao_adversario}º colocado)` : "";
+    const titulo = `${rotulo[jogo.resultado]} ${jogo.gols_time}-`
+      + `${jogo.gols_adversario} vs ${jogo.adversario}${colocacao} &middot; ${mando}`;
+    return `<i class="forma-ponto ${classe[jogo.resultado] || ""}" title="${titulo}">${jogo.resultado}</i>`;
+  }).join("");
   return `<span class="forma">${pontos}</span>`;
+}
+
+function resumoDeForma(sequencia, saldo) {
+  // Sequencia e saldo_recente sempre chegam juntos (os dois so existem
+  // quando a colocacao existe) - se um falta, o outro nao teria com o que
+  // formar uma frase completa.
+  if (!sequencia || saldo === undefined || saldo === null) return "";
+  const jogoOuJogos = sequencia.contagem === 1 ? "jogo" : "jogos";
+  const texto = sequencia.tipo === "invicto"
+    ? `Invicto há ${sequencia.contagem} ${jogoOuJogos}`
+    : `${sequencia.contagem} ${jogoOuJogos} sem vencer`;
+  const sinal = saldo > 0 ? "+" : "";
+  return `<span class="resumo-forma">${texto} &middot; saldo ${sinal}${saldo}</span>`;
 }
 
 // ====================================================================
@@ -445,6 +465,7 @@ function card(j) {
             <div class="nome-time">${j.home_short}</div>
             <span class="mando">em casa${colocacaoDepois(j.home_colocacao)}</span>
             ${forma(j.home_forma)}
+            ${resumoDeForma(j.home_sequencia, j.home_saldo_recente)}
           </div>
         </div>
         <div class="mega-bloco">
@@ -457,6 +478,7 @@ function card(j) {
             <div class="nome-time">${j.away_short}</div>
             <span class="mando">${colocacaoAntes(j.away_colocacao)}visitante</span>
             ${forma(j.away_forma)}
+            ${resumoDeForma(j.away_sequencia, j.away_saldo_recente)}
           </div>
         </div>
       </div>

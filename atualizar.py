@@ -367,10 +367,14 @@ def anexar_classificacao(previsoes, resultados):
         if casa:
             jogo["home_colocacao"] = casa["posicao"]
             jogo["home_forma"] = casa["forma"]
+            jogo["home_sequencia"] = casa["sequencia"]
+            jogo["home_saldo_recente"] = casa["saldo_recente"]
             com_dado += 1
         if fora:
             jogo["away_colocacao"] = fora["posicao"]
             jogo["away_forma"] = fora["forma"]
+            jogo["away_sequencia"] = fora["sequencia"]
+            jogo["away_saldo_recente"] = fora["saldo_recente"]
 
     if com_dado:
         print(f"  colocação e forma em {com_dado} de {len(previsoes)} jogos")
