@@ -1,11 +1,15 @@
 """
 O preco do mercado: casar jogo, anexar odd e medir lucro.
 
-Nada aqui toca a rede. O que se testa e a parte que costuma falhar em
-silencio: nome que nao casa, entrada sem preco e - a mais importante - a
-odd guardada no banco nao ser sobrescrita por um preco mais novo.
+Nada aqui toca a rede de verdade - `requests.get` e sempre substituido. O que
+se testa e a parte que costuma falhar em silencio: nome que nao casa, entrada
+sem preco, a odd guardada no banco nao ser sobrescrita por um preco mais
+novo, e - desde que o bug apareceu - o cache da temporada em andamento nao
+ficar velho para sempre.
 """
+import os
 import sqlite3
+import time
 from datetime import date
 
 import pytest
@@ -228,3 +232,84 @@ def test_mesmo_time_em_divisoes_diferentes_nao_se_confunde():
     """Ha "Celtic" na Escocia e times homonimos em outras divisoes."""
     assert (mercado._identificador("SC0", "Celtic")
             != mercado._identificador("SC1", "Celtic"))
+
+
+# --------------------------------------------------------------------------
+# _baixar: cache eterno so serve para temporada encerrada
+# --------------------------------------------------------------------------
+#
+# O bug real: o cache nao distinguia temporada encerrada (nao muda mais) de
+# temporada em andamento (ganha jogo toda semana) - uma vez escrito, o
+# arquivo da temporada atual nunca era buscado de novo, mesmo rodando o
+# pipeline todo dia.
+
+
+def _tornar_velho(caminho, horas):
+    marca = time.time() - horas * 3600
+    os.utime(caminho, (marca, marca))
+
+
+def test_sem_revalidar_usa_cache_por_mais_velho_que_esteja(tmp_path, monkeypatch):
+    destino = tmp_path / "arquivo.csv"
+    destino.write_text("dado antigo", encoding="latin-1")
+    _tornar_velho(destino, horas=1000)
+
+    monkeypatch.setattr(
+        mercado.requests, "get",
+        lambda *_a, **_k: (_ for _ in ()).throw(AssertionError("bateu na rede")),
+    )
+
+    texto, do_cache = mercado._baixar("http://x", destino, revalidar=False)
+    assert texto == "dado antigo"
+    assert do_cache is True
+
+
+def test_revalidar_com_cache_fresco_nao_bate_na_rede(tmp_path, monkeypatch):
+    destino = tmp_path / "arquivo.csv"
+    destino.write_text("dado de agora", encoding="latin-1")  # mtime = agora
+
+    monkeypatch.setattr(
+        mercado.requests, "get",
+        lambda *_a, **_k: (_ for _ in ()).throw(AssertionError("bateu na rede")),
+    )
+
+    texto, do_cache = mercado._baixar("http://x", destino, revalidar=True)
+    assert texto == "dado de agora"
+    assert do_cache is True
+
+
+def test_revalidar_com_cache_velho_busca_de_novo(tmp_path, monkeypatch):
+    monkeypatch.setattr(mercado, "CACHE", tmp_path)
+    destino = tmp_path / "arquivo.csv"
+    destino.write_text("dado antigo", encoding="latin-1")
+    _tornar_velho(destino, horas=21)  # passou das 20h de IDADE_MAXIMA
+
+    class RespostaFalsa:
+        content = b"dado novo"
+
+        def raise_for_status(self):
+            pass
+
+    monkeypatch.setattr(mercado.requests, "get", lambda *_a, **_k: RespostaFalsa())
+
+    texto, do_cache = mercado._baixar("http://x", destino, revalidar=True)
+    assert texto == "dado novo"
+    assert do_cache is False
+    assert destino.read_text(encoding="latin-1") == "dado novo"
+
+
+def test_revalidar_com_cache_a_19h_ainda_nao_busca(tmp_path, monkeypatch):
+    """Abaixo da idade maxima - a folga existe para nao virar uma requisicao
+    por execucao se o pipeline rodar mais de uma vez no mesmo dia."""
+    destino = tmp_path / "arquivo.csv"
+    destino.write_text("dado ainda valido", encoding="latin-1")
+    _tornar_velho(destino, horas=19)
+
+    monkeypatch.setattr(
+        mercado.requests, "get",
+        lambda *_a, **_k: (_ for _ in ()).throw(AssertionError("bateu na rede")),
+    )
+
+    texto, do_cache = mercado._baixar("http://x", destino, revalidar=True)
+    assert texto == "dado ainda valido"
+    assert do_cache is True

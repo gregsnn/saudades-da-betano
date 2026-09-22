@@ -68,12 +68,20 @@ REQUISICOES_POR_MINUTO = _inteiro("REQUESTS_PER_MINUTE", 10)
 # Meia-vida do peso de um jogo. Com 365, o jogo de um ano atras vale metade
 # do de hoje. Mais curto reage rapido a mudanca de elenco e fica nervoso;
 # mais longo e estavel e demora a notar que o time mudou.
+#
+# Os dois valores abaixo foram "escolhidos a olho", como o README admitia -
+# ate serem calibrados por busca em grade no log loss (7.286 jogos, metade
+# treino/metade teste, walk-forward). A meia-vida nao mostrou sinal (a grade
+# inteira ficou dentro de 1% de si mesma); o encolhimento sim, de forma
+# consistente em toda a grade: 8 bate 6 isolado, +0,22% de log loss no teste
+# nunca visto. Ficou so ele mudado - mudar os dois juntos teria sido
+# atribuir a meia-vida um credito que a medicao nao deu a ela.
 MEIA_VIDA_EM_DIAS = _numero("HALF_LIFE_DAYS", 365)
 
 # Quanto a forca de um time e puxada de volta para a media do campeonato
-# enquanto a amostra e curta. Vale em "jogos equivalentes": com 6, um time
-# de 6 jogos fica na metade do caminho entre o que ele mostrou e a media.
-ENCOLHIMENTO_DOS_GOLS = _numero("SHRINK_K", 6)
+# enquanto a amostra e curta. Vale em "jogos equivalentes": com 8, um time
+# de 8 jogos fica na metade do caminho entre o que ele mostrou e a media.
+ENCOLHIMENTO_DOS_GOLS = _numero("SHRINK_K", 8)
 
 # Escanteios e cartoes precisam de um encolhimento cinco vezes maior. Foi
 # medido: com o valor dos gols, o modelo perdia para a media simples.

@@ -102,10 +102,11 @@ def coletar_da_api():
                 encerradas = [
                     p for p in todas if p.get("status") == "FINISHED"
                 ]
-                marcados.extend(
+                a_jogar = [
                     p for p in todas
                     if api.esta_dentro_da_janela(p, opcoes.DIAS_A_FRENTE)
-                )
+                ]
+                marcados.extend(a_jogar)
 
                 if not encerradas:
                     print(
@@ -136,10 +137,6 @@ def coletar_da_api():
                 )
 
                 origem = "do disco" if do_disco else "baixados"
-                a_jogar = [
-                    p for p in todas
-                    if api.esta_dentro_da_janela(p, opcoes.DIAS_A_FRENTE)
-                ]
                 extra = (
                     f" (+{len(a_jogar)} ainda por jogar)" if a_jogar else ""
                 )
@@ -253,8 +250,10 @@ def montar_os_times(jogos_por_time, resultados):
     """
     A tabela de times, com o xG ja misturado onde ha.
 
-    Devolve tambem o quadro de jogos, que a previsao usa para a media de
-    cada campeonato.
+    Devolve tambem o quadro de jogos e as partidas da Understat ja buscadas
+    - `prever_os_jogos` repassa as partidas para `ajustes_de_estilo` (deep
+    completions), que senao buscaria e casaria nome de novo por conta
+    propria, com a mesma fonte e o mesmo resultado.
     """
     quadro = pd.DataFrame(jogos_por_time)
     quadro["date"] = pd.to_datetime(quadro["date"], utc=True, format="mixed")
@@ -276,7 +275,16 @@ def montar_os_times(jogos_por_time, resultados):
     # seis ligas cobertas. Fonte fora do ar nao pode derrubar o resto - sem
     # xG o modelo volta a ser o de gols, que e o que sempre foi.
     try:
-        quadro, com_xg = tabela_de_times.misturar_xg_nos_jogos(quadro)
+        partidas_da_understat = fonte_understat.carregar()
+    except Exception as erro:
+        print()
+        print(f"  (sem xG nem ajuste de profundidade desta vez: {erro})")
+        partidas_da_understat = []
+
+    try:
+        quadro, com_xg = tabela_de_times.misturar_xg_nos_jogos(
+            quadro, partidas_da_understat
+        )
         if com_xg:
             print()
             print(f"  xG em {com_xg} de {len(quadro)} partidas coletadas")
@@ -298,7 +306,7 @@ def montar_os_times(jogos_por_time, resultados):
 
     times = tabela_de_times.acrescentar_forcas(times, quadro)
     times = tabela_de_times.acrescentar_notas(times)
-    return times, quadro
+    return times, quadro, partidas_da_understat
 
 
 def _avisar_sobre_times_de_fora(todos, mantidos):
@@ -427,14 +435,14 @@ def anexar_odds_do_mercado(previsoes, entradas):
 # --------------------------------------------------------------------------
 
 
-def construir_ajustes_de_estilo(times, historico_das_planilhas):
+def construir_ajustes_de_estilo(times, historico_das_planilhas, partidas_da_understat):
     """
     Chute a gol e profundidade de construcao, prontos para o lambda.
 
-    Chute a gol usa a mesma coleta das odds e dos escanteios - nenhuma
-    chamada nova. Profundidade depende da Understat; se ela estiver fora do
-    ar, o pipeline segue so com chute a gol, do mesmo jeito que ja segue sem
-    escanteios/cartoes quando aquela fonte falha.
+    Os dois reaproveitam coleta que ja aconteceu em outro lugar do pipeline -
+    chute a gol vem do mesmo `historico_das_planilhas` de odds e escanteios,
+    profundidade vem das mesmas partidas que `montar_os_times` ja buscou
+    para o xG. Nenhuma chamada de rede nova.
     """
     nossos_times_por_liga = {
         liga: set(grupo["team"]) for liga, grupo in times.groupby("league")
@@ -449,7 +457,7 @@ def construir_ajustes_de_estilo(times, historico_das_planilhas):
     try:
         ajustes.append(
             ajustes_de_estilo.construir_deep(
-                nossos_times_por_liga, fonte_understat.carregar()
+                nossos_times_por_liga, partidas_da_understat
             )
         )
     except Exception as erro:
@@ -458,11 +466,15 @@ def construir_ajustes_de_estilo(times, historico_das_planilhas):
     return ajustes
 
 
-def prever_os_jogos(times, resultados, marcados, arbitros):
+def prever_os_jogos(times, quadro, resultados, marcados, arbitros,
+                     partidas_da_understat):
     """
     De estatistica para probabilidade, e da probabilidade para a tela.
 
-    Devolve tudo que o painel precisa desenhar, ja com o banco atualizado.
+    `quadro` (uma linha por time por jogo) alimenta a forca por maxima
+    verossimilhanca, que corrige por forca do adversario onde a amostra da
+    liga sustentar - ver nucleo.forca_mle. Devolve tudo que o painel
+    precisa desenhar, ja com o banco atualizado.
     """
     proximos = sorted(marcados, key=lambda p: p["utcDate"])
 
@@ -480,10 +492,13 @@ def prever_os_jogos(times, resultados, marcados, arbitros):
         print(f"  (sem chutes a gol nem escanteios/cartões desta vez: {erro})")
         historico_das_planilhas = []
 
-    ajustes = construir_ajustes_de_estilo(times, historico_das_planilhas)
+    ajustes = construir_ajustes_de_estilo(
+        times, historico_das_planilhas, partidas_da_understat
+    )
 
     previsoes, ignorados = previsao.build_predictions(
-        times, proximos, medias, arbitros, ajustes_de_estilo=ajustes
+        times, proximos, medias, arbitros,
+        ajustes_de_estilo=ajustes, games=quadro,
     )
     banco.guardar_previsoes(opcoes.BANCO, previsoes)
 
@@ -576,7 +591,9 @@ def main():
     api.exigir_chave()
 
     jogos_por_time, resultados, marcados = coletar_tudo()
-    times, _quadro = montar_os_times(jogos_por_time, resultados)
+    times, quadro, partidas_da_understat = montar_os_times(
+        jogos_por_time, resultados
+    )
 
     # Ficha de cada arbitro, sempre contra a media do campeonato dele. Sai
     # aqui porque a planilha e a previsao usam a mesma.
@@ -588,7 +605,9 @@ def main():
         requisicoes=api.ritmo.total,
     )
 
-    resultado = prever_os_jogos(times, resultados, marcados, arbitros)
+    resultado = prever_os_jogos(
+        times, quadro, resultados, marcados, arbitros, partidas_da_understat
+    )
 
     # CSV de fora do SQLite, sobrescrito a cada execucao. Sem isto a
     # exportacao vira um pedido manual que ninguem lembra de repetir - e

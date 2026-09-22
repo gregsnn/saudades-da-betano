@@ -17,16 +17,22 @@ Se isso melhora ou nao a previsao e pergunta empirica, e esta respondida em
 
 A fonte serve o mesmo JSON que alimenta o site, uma chamada por liga e
 temporada, e sao seis ligas. A coleta inteira cabe em duas dezenas de
-requisicoes, entao e educado guardar em disco e nao voltar la sem motivo.
+requisicoes, entao e educado guardar em disco e nao voltar la sem motivo -
+EXCETO na temporada em andamento, que ganha jogo novo toda rodada. Cache
+eterno nela e o mesmo bug que a football-data.co.uk tinha: xG e deep
+completions iam congelar na primeira vez que o cache fosse escrito e nunca
+mais atualizar, mesmo rodando todo dia.
 """
 
 import json
 import os
 import time
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import requests
+
+from nucleo import opcoes
 
 # Nome na Understat -> nome do campeonato como o resto do projeto o chama.
 LIGAS = {
@@ -42,6 +48,10 @@ URL = "https://understat.com/getLeagueData/{liga}/{ano}"
 CACHE = Path(os.getenv("CACHE_XG", "cache_xg"))
 PAUSA = 1.5
 
+# Mesma folga da football-data.co.uk: cobre uma execucao diaria do schtasks
+# sem virar uma requisicao por vez que alguem rodar o pipeline a mao.
+IDADE_MAXIMA_TEMPORADA_ATUAL = timedelta(hours=20)
+
 CABECALHO = {
     "User-Agent": (
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
@@ -51,11 +61,24 @@ CABECALHO = {
 }
 
 
+def _velho(arquivo, idade_maxima):
+    modificado = datetime.fromtimestamp(arquivo.stat().st_mtime)
+    return datetime.now() - modificado > idade_maxima
+
+
 def baixar(liga, ano):
-    """O JSON de uma liga numa temporada, do disco se ja estiver la."""
+    """
+    O JSON de uma liga numa temporada, do disco se ja estiver la.
+
+    A temporada atual revalida se o cache tiver passado da idade maxima; as
+    demais, uma vez encerradas, nao mudam mais e ficam em cache para sempre.
+    """
     CACHE.mkdir(exist_ok=True)
     arquivo = CACHE / f"{liga}_{ano}.json"
-    if arquivo.exists():
+    revalidar = ano == opcoes.TEMPORADA_ATUAL
+    if arquivo.exists() and not (
+        revalidar and _velho(arquivo, IDADE_MAXIMA_TEMPORADA_ATUAL)
+    ):
         return json.loads(arquivo.read_text(encoding="utf-8"))
 
     resposta = requests.get(

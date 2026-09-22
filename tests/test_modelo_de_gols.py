@@ -1113,3 +1113,154 @@ def test_backtest_avalia_o_que_tem_historico_e_ignora_o_resto():
     # A ordem cronologica e respeitada.
     datas = [a["data"] for a in avaliados]
     assert datas == sorted(datas)
+
+
+# --------------------------------------------------------------------------
+# Forca por maxima verossimilhanca, encaixada em build_predictions
+# --------------------------------------------------------------------------
+#
+# O que mais importa: dois times com a mesma razao simples de gols (mesmo
+# attack_strength na tabela) mas historico contra adversarios de forca
+# diferente tem que receber lambda DIFERENTE quando `games` esta disponivel
+# - e sem `games`, o comportamento de sempre (razao simples) continua.
+
+
+def _quadro_com_forca_de_adversario():
+    """
+    M1..M4 jogam entre si com placar variado. F perde bastante deles; S
+    ganha bastante. Estrela so joga contra F e Zebra so joga contra S, os
+    dois fazendo a MESMA media de gols - o suficiente para o MLE ter amostra
+    (>60 jogos, >6 times) e para o efeito de forca do adversario aparecer.
+    """
+    linhas = []
+    fid = 0
+    dia = pd.Timestamp("2026-01-01", tz="UTC")
+
+    def _add(casa, fora, gc, gf):
+        nonlocal fid, dia
+        for time, venue, gf_, ga_ in (
+            (casa, "Home", gc, gf), (fora, "Away", gf, gc)
+        ):
+            linhas.append({
+                "fixture_id": fid, "league": "Liga Teste", "date": dia,
+                "team": time, "venue": venue, "gf": gf_, "ga": ga_,
+            })
+        fid += 1
+        dia += pd.Timedelta(days=1)
+
+    medios = ["M1", "M2", "M3", "M4"]
+    placares = [(1, 1), (2, 1), (0, 1), (1, 0), (2, 2), (1, 2)]
+    i = 0
+    for _ in range(3):
+        for a in medios:
+            for b in medios:
+                if a != b:
+                    gc, gf = placares[i % len(placares)]
+                    _add(a, b, gc, gf)
+                    i += 1
+
+    placares_f = [(0, 2), (1, 3), (0, 3), (1, 2)]
+    placares_s = [(3, 0), (2, 0), (3, 1), (2, 1)]
+    for k, m in enumerate(medios * 3):
+        gc, gf = placares_f[k % len(placares_f)]
+        _add("F", m, gc, gf)
+        _add(m, "F", gf, gc)
+        gc, gf = placares_s[k % len(placares_s)]
+        _add("S", m, gc, gf)
+        _add(m, "S", gf, gc)
+
+    placares_2_gols = [(2, 0), (2, 1), (3, 1), (2, 0), (1, 0), (3, 0)]
+    for k in range(10):
+        gc, gf = placares_2_gols[k % len(placares_2_gols)]
+        _add("Estrela", "F", gc, gf)
+        _add("Zebra", "S", gc, gf)
+
+    return pd.DataFrame(linhas)
+
+
+def _teams_com_forca_identica(*times):
+    """Mesma razao simples para todos - qualquer diferenca na previsao com
+    `games` tem que vir do MLE, nao da tabela."""
+    base = {
+        "league": "Liga Teste",
+        "home_gf_per_game": 1.5, "away_gf_per_game": 1.1,
+        "home_attack_strength": 1.0, "home_defense_strength": 1.0,
+        "away_attack_strength": 1.0, "away_defense_strength": 1.0,
+        "home_games": 20, "away_games": 20,
+    }
+    return pd.DataFrame([{**base, "team": t} for t in times])
+
+
+def test_sem_games_a_previsao_e_a_razao_simples():
+    previsoes, _ = previsao.build_predictions(
+        _teams_com_forca_identica("Estrela", "Zebra"),
+        [jogo(1, "Estrela", "Zebra")],
+    )
+    p = previsoes[0]
+    # attack_strength identico dos dois lados -> lambda so difere pela
+    # media casa/fora da liga, nao pela forca do adversario de cada um.
+    assert p["lambda_home"] == pytest.approx(
+        p["lambda_away"] * (1.5 / 1.1), rel=1e-6
+    )
+
+
+def test_com_games_o_mle_corrige_por_forca_do_adversario():
+    """
+    Estrela e Zebra tem a MESMA razao simples de gols na tabela (por
+    construcao, em _teams_com_forca_identica) - sem `games`, a previsao
+    entre eles seria simetrica. Com `games`, o MLE sabe que Zebra bateu
+    adversario mais forte, e o lambda deixa de ser simetrico.
+    """
+    teams = _teams_com_forca_identica("Estrela", "Zebra", "F", "S",
+                                       "M1", "M2", "M3", "M4")
+    games = _quadro_com_forca_de_adversario()
+
+    previsoes, _ = previsao.build_predictions(
+        teams, [jogo(1, "Estrela", "Zebra")], games=games,
+    )
+    p = previsoes[0]
+
+    sem_mle, _ = previsao.build_predictions(
+        teams, [jogo(1, "Estrela", "Zebra")],
+    )
+    p_sem_mle = sem_mle[0]
+
+    assert (p["lambda_home"], p["lambda_away"]) != (
+        p_sem_mle["lambda_home"], p_sem_mle["lambda_away"]
+    )
+    # Zebra (fora) bateu adversario forte; Estrela (casa) bateu fraco. O
+    # ataque da Zebra tem que ser avaliado como mais forte que o da Estrela.
+    ajuste = previsao.ajustar_forcas_mle(
+        games, previsao.league_bases(teams)
+    )["Liga Teste"]
+    ataque_estrela, _ = ajuste.forca("Estrela")
+    ataque_zebra, _ = ajuste.forca("Zebra")
+    assert ataque_zebra > ataque_estrela
+
+
+def test_liga_sem_amostra_para_mle_cai_na_razao_simples():
+    """Time B nao tem amostra nenhuma em `games` - o ajuste nao acontece
+    para essa liga, e a previsao segue exatamente como sem `games`."""
+    teams = times_de_teste()
+    games = pd.DataFrame([{
+        "fixture_id": 1, "league": "Liga Teste",
+        "date": pd.Timestamp("2026-01-01", tz="UTC"),
+        "team": "Time A", "venue": "Home", "gf": 1, "ga": 1,
+    }, {
+        "fixture_id": 1, "league": "Liga Teste",
+        "date": pd.Timestamp("2026-01-01", tz="UTC"),
+        "team": "Time B", "venue": "Away", "gf": 1, "ga": 1,
+    }])
+
+    com_games, _ = previsao.build_predictions(
+        teams, [jogo(1, "Time A", "Time B")], games=games,
+    )
+    sem_games, _ = previsao.build_predictions(
+        teams, [jogo(1, "Time A", "Time B")],
+    )
+    assert com_games[0]["lambda_home"] == pytest.approx(
+        sem_games[0]["lambda_home"]
+    )
+    assert com_games[0]["lambda_away"] == pytest.approx(
+        sem_games[0]["lambda_away"]
+    )

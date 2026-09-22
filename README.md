@@ -166,8 +166,15 @@ cada time marcar, não sofrer, 1X2 e o placar exato. As colunas `*_strength`
 da planilha são exatamente o insumo dessa conta.
 
 Times com poucos jogos têm a força puxada para a média da liga (*shrinkage*,
-`SHRINK_K` no `.env`, padrão 6). Com 4 rodadas, a diferença entre dois times
+`SHRINK_K` no `.env`, padrão 8). Com 4 rodadas, a diferença entre dois times
 ainda é quase sorteio, e sem isso a previsão exagera.
+
+`SHRINK_K` e `HALF_LIFE_DAYS` eram "escolhidos a olho" — até serem calibrados
+por busca em grade no log loss (7.286 jogos, metade treino/metade teste,
+nunca vazando futuro). A meia-vida não mostrou sinal: a grade inteira ficou
+dentro de 1% de si mesma, então 365 continua. O encolhimento sim, de forma
+consistente em toda a grade — 8 bate 6 isolado, **+0,22% de log loss** no
+teste nunca visto. Pequeno, mas real, e felizmente já era quase ótimo.
 
 ### Quantas temporadas entram
 
@@ -185,8 +192,56 @@ Meia-vida curta anula o ganho: com 60 dias, um jogo da temporada passada pesa
 0.0002 e buscar o histórico não serviria para nada. Por isso o padrão é um
 ano, na linha do que a literatura de Dixon-Coles usa.
 
-Temporadas encerradas vão para `cache/` e não gastam cota de novo: a primeira
-execução usa ~19 requisições, as seguintes usam 8.
+Temporadas encerradas vão para `cache/` e não gastam cota de novo - inclusive
+quando a resposta é 404: torneio de seleção (Copa do Mundo, Eurocopa) só
+acontece de 4 em 4 anos, e sem cachear o 404 `SEASONS_BACK` fazia toda
+execução pagar de novo a mesma requisição fadada a falhar (4 das ~17 de cada
+rodada, até isso ser corrigido). Medido depois do fix: **13 requisições**
+por execução, com o cache de temporada passada já aquecido.
+
+### Força por máxima verossimilhança
+
+A razão simples acima (gols do time / média da liga) não corrige por força
+do adversário: um time que fez 2 gols/jogo contra os piores times da liga
+parece igual a um que fez 2 gols/jogo contra os melhores. Onde a amostra da
+liga sustenta, a força de ataque e defesa passa a vir de um ajuste conjunto
+por máxima verossimilhança — o método clássico de Dixon-Coles — que estima
+todos os times ao mesmo tempo, maximizando a verossimilhança de todos os
+placares observados. Isso dá menos crédito a quem só bateu time fraco.
+
+Não tem vantagem de casa própria: ela já vem de fora, na média separada de
+gols em casa e fora que o resto do modelo já calcula — somar as duas
+contaria a vantagem de casa em dobro. Também não separa ataque/defesa por
+mando (um único par por time, não quatro): foi o que testou bem, e com menos
+jogo por time, menos parâmetro para ajustar é mais segurança, não menos.
+Reajusta do zero a cada execução — o pipeline já roda uma vez por dia, então
+cada execução já é, por si, um reajuste novo.
+
+Medido contra a razão simples em walk-forward, log loss do 1X2, reajustando
+a cada 30 dias, só nos jogos que os dois modelos previram (10 ligas com
+amostra confiável; a 11ª, Copa Libertadores, tinha só 12 jogos em comum e
+foi descartada por amostra pequena demais para confiar):
+
+| liga | ganho de log loss |
+|---|---|
+| Serie A | +1,60% |
+| Primeira Liga | +1,57% |
+| Bundesliga | +1,25% |
+| Ligue 1 | +1,10% |
+| Brasileirão | +0,98% |
+| Premier League | +0,77% |
+| Championship | +0,45% |
+| Primera Division | +0,47% |
+| Champions League | +0,51% |
+| Eredivisie | **−0,55%** |
+
+Ganhou em 9 de 10. Só a Eredivisie perdeu, e por pouco — fica registrado sem
+esconder, é a informação tão válida quanto as nove que ganharam.
+
+Onde a liga não tem amostra suficiente (menos de 60 jogos ou menos de 6
+times — divisão pequena, ou pouco histórico coletado ainda), o ajuste
+simplesmente não acontece e a razão simples de sempre continua valendo.
+Nunca fica sem número. Precisa de `scipy`. Código em `nucleo/forca_mle.py`.
 
 ### O que ele não faz
 
@@ -879,6 +934,7 @@ nucleo/                 o que não depende de fonte nem de tela
   opcoes.py             todas as configurações, num lugar só
   poisson.py            a distribuição e o que se pergunta a ela
   forca_dos_times.py    o acumulador com peso que decai no tempo
+  forca_mle.py          ataque/defesa por máxima verossimilhança
   nomes_de_times.py     casa o nome do time entre fontes diferentes
 
 fontes/                 tudo que fala com o mundo lá fora
@@ -982,15 +1038,17 @@ pela própria interface do Windows.
 
 ## Próximos passos possíveis
 
-- Correção de Dixon-Coles para 0-0, 1-0, 0-1 e 1-1, que o Poisson puro
-  subestima por assumir que os dois ataques são independentes
-- Ajuste de ataque e defesa por máxima verossimilhança, corrigindo por força
-  do adversário — hoje quem pegou os piores parece melhor do que é
-- Calibrar `SHRINK_K` e `HALF_LIFE_DAYS` pelo log loss do histórico, em vez
-  de deixá-los no valor escolhido a olho
 - Preço para dupla chance e "o time marca" — os dois mercados em que o
   modelo foi melhor e os únicos que seguem sem teste contra odd. A Betfair
   bloqueia contas brasileiras desde janeiro de 2025 (conferido nesta sessão);
   sobra o pacote pago da football-data (~€15, add-on de odds)
 - Refazer a análise de árbitro agora que há cartões no histórico: a hipótese
   original ("com esse juiz sai mais cartão") enfim é testável
+
+### Testado e descartado
+
+- **Correção de Dixon-Coles** para 0-0, 1-0, 0-1 e 1-1 (o Poisson puro trata
+  os dois ataques como independentes). O rho ótimo (-0,08) tem a forma certa
+  e o sinal certo — bate a literatura —, mas o ganho medido no teste nunca
+  visto foi **+0,07% de log loss**: real, mas pequeno demais para justificar
+  o código e a manutenção a mais. Ficou de fora.

@@ -17,8 +17,12 @@ entrou, e o melhor palpite publico que existe sobre a probabilidade real.
 Bater a linha de fechamento e o teste que separa quem tem vantagem de quem
 teve sorte.
 
-Os arquivos sao estaticos e nao mudam depois que a temporada acaba, entao
-ficam em cache local.
+Os arquivos de temporada encerrada sao estaticos e nao mudam mais, entao
+ficam em cache local para sempre. A temporada EM ANDAMENTO e diferente: ganha
+jogo novo toda rodada, e cache eterno nela deixaria escanteio, cartao, chute
+a gol e deep completions cada vez mais desatualizados - mesmo rodando o
+schtasks todo dia. Por isso ela e revalidada se o arquivo em disco tiver mais
+de `IDADE_MAXIMA_TEMPORADA_ATUAL`.
 """
 
 import collections
@@ -32,9 +36,15 @@ from pathlib import Path
 import requests
 
 from nucleo import nomes_de_times as nomes
+from nucleo import opcoes
 
 CACHE = Path(os.getenv("CACHE_MERCADO", "cache_mercado"))
 TEMPO_LIMITE = 30
+
+# Frequencia minima para a temporada em andamento revalidar o cache. 20h
+# cobre uma execucao diaria do schtasks sem virar uma requisicao por vez que
+# alguem rodar o pipeline a mao no mesmo dia.
+IDADE_MAXIMA_TEMPORADA_ATUAL = timedelta(hours=20)
 
 # Nome da competicao na nossa base -> arquivo la. As principais tem um CSV
 # por temporada; as extras vem num arquivo unico com todas.
@@ -58,9 +68,20 @@ def codigo_temporada(ano):
     return f"{str(ano)[-2:]}{str(ano + 1)[-2:]}"
 
 
-def _baixar(url, destino):
-    """Busca uma vez e guarda: estes arquivos nao mudam depois de prontos."""
-    if destino.exists():
+def _velho(destino, idade_maxima):
+    modificado = datetime.fromtimestamp(destino.stat().st_mtime)
+    return datetime.now() - modificado > idade_maxima
+
+
+def _baixar(url, destino, revalidar=False):
+    """
+    Busca uma vez e guarda - exceto quando `revalidar` pede para conferir de
+    novo e o arquivo em disco ja passou da idade maxima. `revalidar=True` e
+    para a temporada em andamento; temporada encerrada nunca revalida.
+    """
+    if destino.exists() and not (
+        revalidar and _velho(destino, IDADE_MAXIMA_TEMPORADA_ATUAL)
+    ):
         return destino.read_text(encoding="latin-1"), True
 
     resposta = requests.get(url, timeout=TEMPO_LIMITE)
@@ -173,8 +194,19 @@ NOVAS_LIGAS = {
 }
 
 
-def carregar(temporadas=(2024, 2025, 2026)):
+def _temporadas_padrao():
+    """A atual e as `TEMPORADAS_ANTERIORES` anteriores - mesma regra da
+    football-data.org, para as duas fontes andarem juntas ano a ano sem
+    precisar editar um numero magico aqui de novo."""
+    return tuple(
+        opcoes.TEMPORADA_ATUAL - passado
+        for passado in range(opcoes.TEMPORADAS_ANTERIORES + 1)
+    )
+
+
+def carregar(temporadas=None):
     """Todos os jogos com preco que conseguirmos, de todas as ligas."""
+    temporadas = temporadas or _temporadas_padrao()
     linhas = []
 
     # As oito que a outra fonte tambem cobre, mais as catorze que so
@@ -188,7 +220,10 @@ def carregar(temporadas=(2024, 2025, 2026)):
             temporada = codigo_temporada(ano)
             url = f"https://www.football-data.co.uk/mmz4281/{temporada}/{codigo}.csv"
             try:
-                texto, _ = _baixar(url, CACHE / f"{codigo}_{temporada}.csv")
+                texto, _ = _baixar(
+                    url, CACHE / f"{codigo}_{temporada}.csv",
+                    revalidar=(ano == opcoes.TEMPORADA_ATUAL),
+                )
             except requests.RequestException:
                 continue
             for bruta in csv.DictReader(io.StringIO(texto)):
@@ -199,7 +234,9 @@ def carregar(temporadas=(2024, 2025, 2026)):
     for liga, codigo in LIGAS_EXTRAS.items():
         url = f"https://www.football-data.co.uk/new/{codigo}.csv"
         try:
-            texto, _ = _baixar(url, CACHE / f"{codigo}.csv")
+            # Sem separacao por temporada nesta fonte extra: o mesmo arquivo
+            # sempre representa a rodada mais recente, entao revalida sempre.
+            texto, _ = _baixar(url, CACHE / f"{codigo}.csv", revalidar=True)
         except requests.RequestException:
             continue
         for bruta in csv.DictReader(io.StringIO(texto)):
@@ -428,14 +465,18 @@ def _como_partida(bruta, codigo, encerrada):
     return partida
 
 
-def temporadas_novas(codigo, temporadas=(2024, 2025, 2026)):
+def temporadas_novas(codigo, temporadas=None):
     """Historico de uma divisao que so existe nesta fonte."""
+    temporadas = temporadas or _temporadas_padrao()
     partidas = []
     for ano in temporadas:
         temporada = codigo_temporada(ano)
         url = f"https://www.football-data.co.uk/mmz4281/{temporada}/{codigo}.csv"
         try:
-            texto, _ = _baixar(url, CACHE / f"{codigo}_{temporada}.csv")
+            texto, _ = _baixar(
+                url, CACHE / f"{codigo}_{temporada}.csv",
+                revalidar=(ano == opcoes.TEMPORADA_ATUAL),
+            )
         except requests.RequestException:
             continue
         for bruta in csv.DictReader(io.StringIO(texto)):

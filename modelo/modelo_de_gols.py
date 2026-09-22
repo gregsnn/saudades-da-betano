@@ -21,9 +21,12 @@ com vantagem sobre o mercado - para isso faltaria a odd e a margem da casa.
 import math
 import random
 
+import pandas as pd
+
 from modelo import ajustes_de_estilo as ajustes_de_estilo_mod
 from nucleo import opcoes, poisson
 from nucleo.forca_dos_times import encolher
+from nucleo.forca_mle import ForcaPorMaximaVerossimilhanca
 
 # Quantos jogos "ficticios" de media da liga entram na conta de cada time.
 # Com 4 rodadas, a forca bruta de um time e quase ruido; isso puxa o numero
@@ -35,7 +38,7 @@ MAX_GOALS = poisson.TETO_PADRAO
 
 # Etiqueta gravada junto de cada previsao. Quando o modelo muda, as previsoes
 # antigas continuam identificaveis e a comparacao entre versoes fica possivel.
-MODEL_VERSION = "poisson-calibrado-v4"
+MODEL_VERSION = "poisson-calibrado-v5"
 
 
 def _num(value, default=None):
@@ -402,13 +405,78 @@ def melhor_linha(linhas, competicao):
     return max(linhas, key=lambda linha: _num(linha.get("games_eff"), 0) or 0)
 
 
+def _partidas_por_liga(games):
+    """
+    Uma linha por PARTIDA (nao por time), reconstruida do quadro via
+    fixture_id - o MLE precisa saber quem jogou contra quem, nao so o que
+    cada time fez isolado, que e a unidade que `games` traz.
+    """
+    casa = games[games["venue"] == "Home"][
+        ["fixture_id", "league", "date", "team", "gf", "ga"]
+    ].rename(columns={"team": "casa", "gf": "gols_casa", "ga": "gols_fora"})
+    fora = games[games["venue"] == "Away"][["fixture_id", "team"]].rename(
+        columns={"team": "fora"}
+    )
+    return casa.merge(fora, on="fixture_id", how="inner")
+
+
+def ajustar_forcas_mle(games, bases):
+    """
+    Um ForcaPorMaximaVerossimilhanca por liga, ja ajustado - so entram as
+    que tiverem amostra suficiente (ver JOGOS_MINIMOS_PARA_AJUSTAR em
+    nucleo.forca_mle). Onde nao entrar, a razao simples que `teams` ja traz
+    continua valendo: nunca fica sem numero.
+    """
+    partidas = _partidas_por_liga(games)
+    agora = pd.Timestamp.now(tz="UTC")
+    saida = {}
+    for liga, grupo in partidas.groupby("league"):
+        base_home, base_away = bases.get(liga, (1.35, 1.15))
+        dias_atras = (agora - grupo["date"]).dt.total_seconds() / 86400
+        lista = [
+            {"casa": casa, "fora": fora, "gols_casa": int(gc), "gols_fora": int(gf),
+             "base_casa": base_home, "base_fora": base_away, "dias_atras": max(d, 0.0)}
+            for casa, fora, gc, gf, d in zip(
+                grupo["casa"], grupo["fora"], grupo["gols_casa"],
+                grupo["gols_fora"], dias_atras, strict=True,
+            )
+        ]
+        ajuste = ForcaPorMaximaVerossimilhanca()
+        if ajuste.ajustar(lista):
+            saida[liga] = ajuste
+    return saida
+
+
+def _com_forca_mle(linha, forcas_mle, prefixo):
+    """
+    Copia de `linha` com attack_strength/defense_strength de `prefixo`
+    ("home" ou "away") trocados pelo ajuste de MLE da liga do time, quando
+    ha um ajustado e o time estava na amostra dele. Sem os dois, devolve
+    `linha` como veio - a razao simples continua valendo.
+    """
+    ajuste = forcas_mle.get(linha.get("league"))
+    if not ajuste:
+        return linha
+    forca = ajuste.forca(linha["team"])
+    if not forca:
+        return linha
+    ataque, defesa = forca
+    linha = dict(linha)
+    linha[f"{prefixo}_attack_strength"] = ataque
+    linha[f"{prefixo}_defense_strength"] = defesa
+    return linha
+
+
 def build_predictions(teams, fixtures, baselines=None, arbitros=None,
-                       ajustes_de_estilo=None):
+                       ajustes_de_estilo=None, games=None):
     """Uma previsao por jogo agendado cujos dois times estao na base."""
     bases = league_bases(teams)
     baselines = baselines or {}
     arbitros = arbitros or {}
     ajustes_de_estilo = ajustes_de_estilo or []
+    # games=None (por exemplo, em teste que nao monta um quadro completo)
+    # deixa forcas_mle vazio, e todo mundo segue na razao simples.
+    forcas_mle = ajustar_forcas_mle(games, bases) if games is not None else {}
 
     por_nome = {}
     for row in teams.to_dict("records"):
@@ -439,8 +507,10 @@ def build_predictions(teams, fixtures, baselines=None, arbitros=None,
         base_home, base_away = bases.get(
             competicao, bases.get(home["league"], (1.35, 1.15))
         )
+        home_com_mle = _com_forca_mle(home, forcas_mle, "home")
+        away_com_mle = _com_forca_mle(away, forcas_mle, "away")
         lambda_home, lambda_away = expected_goals(
-            home, away, base_home, base_away
+            home_com_mle, away_com_mle, base_home, base_away
         )
         # Chute a gol e profundidade de construcao nao mudam a soma de gols
         # esperada, so refinam a diferenca entre os dois lados - ver

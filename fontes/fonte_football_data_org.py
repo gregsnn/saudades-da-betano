@@ -202,6 +202,13 @@ def buscar_temporada(codigo, temporada, pode_ficar_em_cache):
 
     So a temporada corrente e buscada toda vez: as anteriores ja acabaram e
     o resultado delas nao vai mudar.
+
+    Uma temporada passada que devolve 404 tambem fica em cache - vazia, mas
+    em cache. Torneio de selecao (Copa do Mundo, Eurocopa) so acontece de 4
+    em 4 anos: sem isto, `SEASONS_BACK` faz toda execucao pagar de novo a
+    mesma requisicao fadada a falhar, para sempre. A temporada corrente
+    segue sem essa rede de protecao de proposito - um 404 nela costuma ser
+    codigo errado em leagues.txt, e essa falha deve continuar aparecendo.
     """
     destino = opcoes.CACHE_DA_API / f"{codigo}_{temporada}.json"
 
@@ -215,7 +222,17 @@ def buscar_temporada(codigo, temporada, pode_ficar_em_cache):
     if pode_ficar_em_cache:
         filtros["status"] = "FINISHED"
 
-    resposta = buscar(f"/competitions/{codigo}/matches", filtros)
+    try:
+        resposta = buscar(f"/competitions/{codigo}/matches", filtros)
+    except ErroDeUmaCompeticao:
+        if not pode_ficar_em_cache:
+            raise
+        resposta = {"matches": []}
+        opcoes.CACHE_DA_API.mkdir(parents=True, exist_ok=True)
+        destino.write_text(
+            json.dumps(resposta, ensure_ascii=False), encoding="utf-8"
+        )
+        return resposta, False
 
     if pode_ficar_em_cache:
         opcoes.CACHE_DA_API.mkdir(parents=True, exist_ok=True)

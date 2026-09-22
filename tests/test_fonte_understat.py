@@ -4,8 +4,12 @@ Gols esperados.
 Sem rede: tudo aqui parte de um JSON montado a mao no formato que a fonte
 usa. O que se testa e a remontagem das partidas, que e onde esse tipo de
 integracao erra em silencio - um jogo perdido nao levanta excecao nenhuma,
-so some.
+so some. Tambem testa o cache de `baixar`: a temporada em andamento tinha o
+mesmo bug que a football-data.co.uk - uma vez escrito, o cache nunca
+revalidava, mesmo a temporada ganhando jogo novo toda rodada.
 """
+import os
+import time
 from datetime import date
 
 import pytest
@@ -156,3 +160,63 @@ def test_partidas_saem_em_ordem_de_data(monkeypatch):
     monkeypatch.setattr(xg, "LIGAS", {"EPL": "Premier League"})
     p = xg.carregar(anos=(2026,))
     assert [x["data"].month for x in p] == [8, 9]
+
+
+# --------------------------------------------------------------------------
+# baixar: cache eterno so serve para temporada encerrada
+# --------------------------------------------------------------------------
+
+
+def _tornar_velho(caminho, horas):
+    marca = time.time() - horas * 3600
+    os.utime(caminho, (marca, marca))
+
+
+def test_temporada_passada_nunca_revalida(tmp_path, monkeypatch):
+    monkeypatch.setattr(xg, "CACHE", tmp_path)
+    monkeypatch.setattr(xg.opcoes, "TEMPORADA_ATUAL", 2026)
+    arquivo = tmp_path / "EPL_2023.json"
+    arquivo.write_text('{"antigo": true}', encoding="utf-8")
+    _tornar_velho(arquivo, horas=1000)
+
+    monkeypatch.setattr(
+        xg.requests, "get",
+        lambda *_a, **_k: (_ for _ in ()).throw(AssertionError("bateu na rede")),
+    )
+
+    assert xg.baixar("EPL", 2023) == {"antigo": True}
+
+
+def test_temporada_atual_com_cache_fresco_nao_revalida(tmp_path, monkeypatch):
+    monkeypatch.setattr(xg, "CACHE", tmp_path)
+    monkeypatch.setattr(xg.opcoes, "TEMPORADA_ATUAL", 2026)
+    arquivo = tmp_path / "EPL_2026.json"
+    arquivo.write_text('{"de_agora": true}', encoding="utf-8")  # mtime = agora
+
+    monkeypatch.setattr(
+        xg.requests, "get",
+        lambda *_a, **_k: (_ for _ in ()).throw(AssertionError("bateu na rede")),
+    )
+
+    assert xg.baixar("EPL", 2026) == {"de_agora": True}
+
+
+def test_temporada_atual_com_cache_velho_busca_de_novo(tmp_path, monkeypatch):
+    monkeypatch.setattr(xg, "CACHE", tmp_path)
+    monkeypatch.setattr(xg.opcoes, "TEMPORADA_ATUAL", 2026)
+    arquivo = tmp_path / "EPL_2026.json"
+    arquivo.write_text('{"antigo": true}', encoding="utf-8")
+    _tornar_velho(arquivo, horas=21)
+
+    class RespostaFalsa:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"novo": True}
+
+    monkeypatch.setattr(xg.requests, "get", lambda *_a, **_k: RespostaFalsa())
+    monkeypatch.setattr(xg.time, "sleep", lambda *_: None)
+
+    assert xg.baixar("EPL", 2026) == {"novo": True}
+    assert arquivo.read_text(encoding="utf-8") == '{"novo": true}'

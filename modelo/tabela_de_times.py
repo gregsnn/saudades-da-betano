@@ -207,7 +207,7 @@ def metricas(x):
 PESO_XG = opcoes.PESO_DO_XG
 
 
-def misturar_xg_nos_jogos(games):
+def misturar_xg_nos_jogos(games, partidas=None):
     """
     Mistura xG com gol na coluna que alimenta a forca de cada time.
 
@@ -222,11 +222,16 @@ def misturar_xg_nos_jogos(games):
 
     Sao seis campeonatos com xG, de treze. Os outros seguem com gol puro, e
     a coluna nova simplesmente repete `gf` para eles.
+
+    `partidas` aceita o resultado ja buscado de `fonte_understat.carregar()`
+    - quem chama e `ajustes_de_estilo` (deep completions) precisam dos mesmos
+    dados, e sem isto cada um buscaria e casaria nome por conta propria.
+    Omitido, busca sozinho - mantido para quem so quer chamar esta funcao.
     """
     games["gf_modelo"] = games["gf"].astype(float)
     games["ga_modelo"] = games["ga"].astype(float)
 
-    partidas = fonte_de_xg.carregar()
+    partidas = fonte_de_xg.carregar() if partidas is None else partidas
     if not partidas:
         return games, 0
 
