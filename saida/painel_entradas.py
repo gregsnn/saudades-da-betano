@@ -390,7 +390,7 @@ function oddDaCasa(e) {
   const bom = e.valor > 0;
   const sinal = e.valor > 0 ? "+" : "";
   return `<span class="paga ${bom ? "paga-bom" : "paga-ruim"}">`
-    + `casa paga ${e.odd_planilhas_publicas.toFixed(2)} `
+    + `casa paga ${e.odd_mercado.toFixed(2)} `
     + `(${sinal}${Math.round(e.valor * 100)}%)</span>`;
 }
 
