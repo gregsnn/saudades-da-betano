@@ -698,6 +698,38 @@ preditivo, e foi descartado como comparação.
 Só 6 campeonatos têm xG. Nos outros, a força do time continua saindo do gol
 puro, exatamente como antes.
 
+## Chute a gol e profundidade de construção
+
+Depois do xG, a pergunta virou: o que mais já baixamos e nunca usamos?
+Passaram pelo mesmo crivo — correlacionar com o **resíduo** do modelo de gols
+(o erro que sobra depois de gol e xG já terem sido considerados) — PPDA,
+cartão vermelho, falta e handicap asiático. Só dois sobraram.
+
+**Chute a gol** (football-data.co.uk, a mesma fonte de escanteios e cartões)
+e **deep completions** (Understat, passes concluídos perto do gol
+adversário — de onde a chance nasce, não a chance em si) correlacionavam
+0,11 e 0,13 com o resíduo, contra praticamente zero dos outros quatro. Os
+dois entraram no mesmo teste do xG — metade dos jogos treina a reta que
+converte a estatística em margem de gols e o peso da mistura, a outra metade
+mede o Brier do 1X2 sem ter visto nada disso:
+
+| candidato | peso escolhido | ganho de Brier no teste | amostra |
+|---|---|---|---|
+| chute a gol | 0,7 | +1,34% | 7.428 jogos, 8 ligas |
+| deep completions | 0,6 | +0,94% | 6.228 jogos, 5 ligas |
+
+Nos dois o peso ótimo ficou **no meio** da grade, não numa ponta — é o que
+separa sinal próprio de eco do que o modelo já sabe. Diferente do handicap
+asiático: ali o peso ótimo foi 1,0 (jogar o modelo fora e usar só o
+mercado), sinal de que ele só repetia, melhor, o que gol e xG já diziam — e
+usá-lo violaria o princípio deste projeto de calcular a partir de
+estatística, não de preço de aposta. Ficou de fora.
+
+O ajuste mexe só na diferença entre os dois lambdas, preservando a soma de
+gols esperados que o modelo já calcula, e usa o mesmo motor de escanteios e
+cartões (`HistoricoComPeso`, decaído no tempo, encolhido para a média
+enquanto a amostra é curta). Código em `modelo/ajustes_de_estilo.py`.
+
 ## O preço que as casas estão pedindo
 
 A mesma fonte publica as odds de fechamento. Isso permitiu a pergunta mais
@@ -852,11 +884,12 @@ nucleo/                 o que não depende de fonte nem de tela
 fontes/                 tudo que fala com o mundo lá fora
   fonte_football_data_org.py   a API: 13 competições, cota, cache
   fonte_football_data_uk.py    planilhas: odds, escanteios, 14 divisões
-  fonte_understat.py           xG
+  fonte_understat.py           xG, deep completions
 
 modelo/                 de estatística para probabilidade
   tabela_de_times.py    de jogos para uma linha por time
   modelo_de_gols.py     Poisson calibrado, mercados, entradas, textos
+  ajustes_de_estilo.py  chute a gol e deep completions ajustando o lambda
   escanteios_e_cartoes.py
   resultados_recentes.py  as duas últimas rodadas de cada campeonato
   banco.py              guarda o previsto e confere com o que aconteceu
@@ -956,7 +989,8 @@ pela própria interface do Windows.
 - Calibrar `SHRINK_K` e `HALF_LIFE_DAYS` pelo log loss do histórico, em vez
   de deixá-los no valor escolhido a olho
 - Preço para dupla chance e "o time marca" — os dois mercados em que o
-  modelo foi melhor e os únicos que seguem sem teste contra odd. Exige
-  Betfair (chave de aplicação gratuita) ou o pacote pago da football-data
+  modelo foi melhor e os únicos que seguem sem teste contra odd. A Betfair
+  bloqueia contas brasileiras desde janeiro de 2025 (conferido nesta sessão);
+  sobra o pacote pago da football-data (~€15, add-on de odds)
 - Refazer a análise de árbitro agora que há cartões no histórico: a hipótese
   original ("com esse juiz sai mais cartão") enfim é testável

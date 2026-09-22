@@ -13,15 +13,17 @@ import pytest
 from fontes import fonte_understat as xg
 
 
-def _json(jogos, times=None):
+def _json(jogos, times=None, profundidade=None):
     """
     Monta o JSON no formato da fonte: lista de jogos mais ficha por time.
 
     `jogos` = (id_casa, nome_casa, id_fora, nome_fora, gols_c, gols_f,
                xg_com_penalti_c, xg_com_penalti_f, quando)
     `times` = {(id_time, quando): (npxG, npxGA)} para o historico por time.
+    `profundidade` = {(id_time, quando): (deep, deep_allowed)}, opcional.
     """
     times = times or {}
+    profundidade = profundidade or {}
     fichas = {}
     for id_casa, nome_casa, id_fora, nome_fora, *_resto, quando in jogos:
         for id_time, nome in ((id_casa, nome_casa), (id_fora, nome_fora)):
@@ -30,9 +32,12 @@ def _json(jogos, times=None):
             )
             if (id_time, quando) in times:
                 npxg, npxga = times[(id_time, quando)]
-                ficha["history"].append(
-                    {"date": quando, "npxG": npxg, "npxGA": npxga}
-                )
+                entrada = {"date": quando, "npxG": npxg, "npxGA": npxga}
+                if (id_time, quando) in profundidade:
+                    deep, deep_allowed = profundidade[(id_time, quando)]
+                    entrada["deep"] = deep
+                    entrada["deep_allowed"] = deep_allowed
+                ficha["history"].append(entrada)
     return {
         "teams": fichas,
         "players": [],
@@ -119,6 +124,27 @@ def test_guarda_o_palpite_da_fonte_separado():
     """
     p = xg._partidas_do_json(_json([JOGO]), "EPL")[0]
     assert p["deles"] == {"casa": 0.5, "empate": 0.3, "fora": 0.2}
+
+
+def test_extrai_profundidade_dos_dois_lados():
+    """
+    deep_fora vem do deep_allowed do mandante, nao do historico do
+    visitante - o mesmo atalho ja usado para o xG, aplicado aqui.
+    """
+    dados = _json(
+        [JOGO],
+        times={("1", "2026-08-15 15:00:00"): (1.1, 0.9)},
+        profundidade={("1", "2026-08-15 15:00:00"): (7, 4)},
+    )
+    p = xg._partidas_do_json(dados, "EPL")[0]
+    assert p["deep_casa"] == 7
+    assert p["deep_fora"] == 4
+
+
+def test_sem_profundidade_fica_none():
+    p = xg._partidas_do_json(_json([JOGO]), "EPL")[0]
+    assert p["deep_casa"] is None
+    assert p["deep_fora"] is None
 
 
 def test_partidas_saem_em_ordem_de_data(monkeypatch):

@@ -1,5 +1,5 @@
 """
-Gols esperados (xG), da Understat.
+Gols esperados (xG) e profundidade de construcao, da Understat.
 
 O gol e o resultado de uma chance mais a sorte de converte-la. O xG e a
 chance sem a sorte: cada finalizacao vale a fracao de vezes que um chute
@@ -7,8 +7,13 @@ daquela posicao, naquele tipo de jogada, vira gol. Um time que criou 2,1 de
 xG e fez 0 gols jogou bem e perdeu; o placar guarda so a segunda metade
 dessa frase.
 
+Deep completions (`deep`) e outra coisa: passes concluidos perto do gol
+adversario, contagem bruta, sem julgar qualidade de chute nenhuma. E de
+onde a chance nasce, nao a chance em si - e por isso carrega sinal que nem
+gol nem xG tem sozinhos (medido em `ajustes_de_estilo`).
+
 Se isso melhora ou nao a previsao e pergunta empirica, e esta respondida em
-`backtest_xg` - nao aqui.
+`backtest_xg` e em `ajustes_de_estilo` - nao aqui.
 
 A fonte serve o mesmo JSON que alimenta o site, uma chamada por liga e
 temporada, e sao seis ligas. A coleta inteira cabe em duas dezenas de
@@ -80,10 +85,18 @@ def _partidas_do_json(dados, liga):
     entra so para trocar o xG com penalti pelo xG sem.
     """
     sem_penalti = {}
+    profundidade = {}
     for id_time, ficha in dados["teams"].items():
         for jogo in ficha["history"]:
             sem_penalti[(str(id_time), jogo["date"])] = (
                 jogo["npxG"], jogo["npxGA"]
+            )
+            # deep = passes concluidos perto do gol adversario nesta partida;
+            # deep_allowed e o mesmo, mas concedido - por simetria, o
+            # deep_allowed do mandante e o deep do visitante na mesma
+            # partida, o mesmo truque que evita guardar os dois lados do xG.
+            profundidade[(str(id_time), jogo["date"])] = (
+                jogo.get("deep"), jogo.get("deep_allowed")
             )
 
     partidas = []
@@ -92,6 +105,7 @@ def _partidas_do_json(dados, liga):
             continue
         quando = jogo["datetime"]
         proprio = sem_penalti.get((jogo["h"]["id"], quando))
+        deep = profundidade.get((jogo["h"]["id"], quando))
         partidas.append({
             "liga": LIGAS[liga],
             "data": datetime.strptime(quando, "%Y-%m-%d %H:%M:%S").date(),
@@ -105,6 +119,11 @@ def _partidas_do_json(dados, liga):
             "xg_casa": proprio[0] if proprio else float(jogo["xG"]["h"]),
             "xg_fora": proprio[1] if proprio else float(jogo["xG"]["a"]),
             "com_penalti": proprio is None,
+            # Profundidade de construcao de jogada. Sem fallback com penalti
+            # porque nao ha equivalente "com/sem" aqui - falta, fica None, e
+            # quem consome (ajustes_de_estilo) ja pula partida incompleta.
+            "deep_casa": deep[0] if deep else None,
+            "deep_fora": deep[1] if deep else None,
             # O palpite do proprio Understat para o resultado. Nao entra em
             # conta nenhuma: serve de termo de comparacao, como a linha das
             # casas serve em planilhas_publicas.py.

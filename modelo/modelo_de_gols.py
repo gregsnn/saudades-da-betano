@@ -21,6 +21,7 @@ com vantagem sobre o mercado - para isso faltaria a odd e a margem da casa.
 import math
 import random
 
+from modelo import ajustes_de_estilo as ajustes_de_estilo_mod
 from nucleo import opcoes, poisson
 from nucleo.forca_dos_times import encolher
 
@@ -34,7 +35,7 @@ MAX_GOALS = poisson.TETO_PADRAO
 
 # Etiqueta gravada junto de cada previsao. Quando o modelo muda, as previsoes
 # antigas continuam identificaveis e a comparacao entre versoes fica possivel.
-MODEL_VERSION = "poisson-calibrado-v3"
+MODEL_VERSION = "poisson-calibrado-v4"
 
 
 def _num(value, default=None):
@@ -401,11 +402,13 @@ def melhor_linha(linhas, competicao):
     return max(linhas, key=lambda linha: _num(linha.get("games_eff"), 0) or 0)
 
 
-def build_predictions(teams, fixtures, baselines=None, arbitros=None):
+def build_predictions(teams, fixtures, baselines=None, arbitros=None,
+                       ajustes_de_estilo=None):
     """Uma previsao por jogo agendado cujos dois times estao na base."""
     bases = league_bases(teams)
     baselines = baselines or {}
     arbitros = arbitros or {}
+    ajustes_de_estilo = ajustes_de_estilo or []
 
     por_nome = {}
     for row in teams.to_dict("records"):
@@ -438,6 +441,13 @@ def build_predictions(teams, fixtures, baselines=None, arbitros=None):
         )
         lambda_home, lambda_away = expected_goals(
             home, away, base_home, base_away
+        )
+        # Chute a gol e profundidade de construcao nao mudam a soma de gols
+        # esperada, so refinam a diferenca entre os dois lados - ver
+        # ajustes_de_estilo para a medicao que justifica isto.
+        lambda_home, lambda_away = ajustes_de_estilo_mod.aplicar_todos(
+            ajustes_de_estilo, competicao or home["league"],
+            home_name, away_name, lambda_home, lambda_away,
         )
         codigo = (match.get("competition") or {}).get("code", "")
         curto, completo = nome_da_liga(codigo, competicao or home["league"])

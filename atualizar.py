@@ -29,7 +29,14 @@ import pandas as pd
 
 from fontes import fonte_football_data_org as api
 from fontes import fonte_football_data_uk as planilhas_publicas
-from modelo import banco, escanteios_e_cartoes, resultados_recentes, tabela_de_times
+from fontes import fonte_understat
+from modelo import (
+    ajustes_de_estilo,
+    banco,
+    escanteios_e_cartoes,
+    resultados_recentes,
+    tabela_de_times,
+)
 from modelo import modelo_de_gols as previsao
 from nucleo import nomes_de_times as nomes
 from nucleo import opcoes
@@ -420,6 +427,37 @@ def anexar_odds_do_mercado(previsoes, entradas):
 # --------------------------------------------------------------------------
 
 
+def construir_ajustes_de_estilo(times, historico_das_planilhas):
+    """
+    Chute a gol e profundidade de construcao, prontos para o lambda.
+
+    Chute a gol usa a mesma coleta das odds e dos escanteios - nenhuma
+    chamada nova. Profundidade depende da Understat; se ela estiver fora do
+    ar, o pipeline segue so com chute a gol, do mesmo jeito que ja segue sem
+    escanteios/cartoes quando aquela fonte falha.
+    """
+    nossos_times_por_liga = {
+        liga: set(grupo["team"]) for liga, grupo in times.groupby("league")
+    }
+
+    ajustes = [
+        ajustes_de_estilo.construir_chutes(
+            nossos_times_por_liga, historico_das_planilhas
+        )
+    ]
+
+    try:
+        ajustes.append(
+            ajustes_de_estilo.construir_deep(
+                nossos_times_por_liga, fonte_understat.carregar()
+            )
+        )
+    except Exception as erro:
+        print(f"  (sem ajuste de profundidade desta vez: {erro})")
+
+    return ajustes
+
+
 def prever_os_jogos(times, resultados, marcados, arbitros):
     """
     De estatistica para probabilidade, e da probabilidade para a tela.
@@ -433,8 +471,19 @@ def prever_os_jogos(times, resultados, marcados, arbitros):
     for liga, valores in previsao.combined_baselines(resultados).items():
         medias.setdefault(liga, {}).update(valores)
 
+    # Buscada uma vez so: alimenta o ajuste de chutes a gol (antes da
+    # previsao) e escanteios/cartoes (depois). Falhar aqui nao pode derrubar
+    # o pipeline - os dois extras sao bonus, a previsao de gol e o produto.
+    try:
+        historico_das_planilhas = planilhas_publicas.carregar()
+    except Exception as erro:
+        print(f"  (sem chutes a gol nem escanteios/cartões desta vez: {erro})")
+        historico_das_planilhas = []
+
+    ajustes = construir_ajustes_de_estilo(times, historico_das_planilhas)
+
     previsoes, ignorados = previsao.build_predictions(
-        times, proximos, medias, arbitros
+        times, proximos, medias, arbitros, ajustes_de_estilo=ajustes
     )
     banco.guardar_previsoes(opcoes.BANCO, previsoes)
 
@@ -447,9 +496,7 @@ def prever_os_jogos(times, resultados, marcados, arbitros):
     # Escanteios e cartoes ganham pouco da media do campeonato, mas o numero
     # esperado em si ja diz coisa que o placar nao diz.
     try:
-        anexar_escanteios_e_cartoes(
-            previsoes, planilhas_publicas.carregar()
-        )
+        anexar_escanteios_e_cartoes(previsoes, historico_das_planilhas)
     except Exception as erro:
         print(f"  (sem escanteios/cartões desta vez: {erro})")
 
