@@ -100,6 +100,10 @@ ARQUIVO_DE_LIGAS = _caminho("LEAGUES_FILE", "leagues.txt")
 PLANILHA = _caminho("OUTPUT_XLSX", "futebol_gols.xlsx")
 PAGINA = _caminho("OUTPUT_HTML", "jogos.html")
 BANCO = _caminho("HISTORICO_DB", "historico.db")
+# CSV de previsoes e entradas, sobrescrito a cada execucao. Existe para
+# quem quiser olhar o historico sem abrir o SQLite - e para nao depender
+# de alguem lembrar de exportar na mao, que e o que acontecia antes.
+PASTA_EXPORTACOES = _caminho("EXPORT_DIR", "exportacoes")
 
 CACHE_DA_API = _caminho("CACHE_DIR", "cache")
 CACHE_DAS_PLANILHAS = _caminho("CACHE_MERCADO", "cache_mercado")

@@ -21,9 +21,11 @@ Tudo aqui recebe o caminho do banco como parametro, em vez de ler das
 opcoes: e o que deixa os testes rodarem cada um no seu arquivo temporario.
 """
 
+import csv
 import math
 import sqlite3
 from datetime import UTC, datetime
+from pathlib import Path
 
 from modelo.modelo_de_gols import MODEL_VERSION, VERIFICADORES
 
@@ -501,3 +503,39 @@ def lucro_das_entradas(db_path):
         for nome, grupo in sorted(por_familia.items())
     ]
     return saida
+
+
+def exportar_csv(db_path, pasta):
+    """
+    Copia previsoes e entradas para CSV, uma vez por execucao.
+
+    Existia uma exportacao deste banco, mas era manual - pedida uma vez,
+    feita uma vez, e desatualizada desde entao. Rodar isto a cada execucao
+    do `atualizar.py` e o que garante que o arquivo de fora nunca fica mais
+    velho que a ultima rodada processada.
+
+    `SELECT *` em vez de listar colunas de proposito: se o schema ganhar
+    uma coluna nova (como `odd` ganhou), o CSV acompanha sozinho, sem
+    precisar lembrar de atualizar esta funcao tambem.
+    """
+    pasta = Path(pasta)
+    pasta.mkdir(parents=True, exist_ok=True)
+
+    conexao = _abrir(db_path)
+    try:
+        # _abrir so garante a tabela previsoes. entradas so existe depois
+        # da primeira previsao com opcao destacada - garantir aqui evita
+        # "no such table" se a exportacao rodar antes disso acontecer.
+        conexao.executescript(ESTRUTURA_DAS_ENTRADAS)
+        for tabela in ("previsoes", "entradas"):
+            cursor = conexao.execute(f"SELECT * FROM {tabela}")
+            colunas = [descricao[0] for descricao in cursor.description]
+            destino = pasta / f"historico_{tabela}.csv"
+            # utf-8-sig: o Excel no Windows le acento sem precisar de
+            # import manual quando o arquivo comeca com o BOM.
+            with destino.open("w", newline="", encoding="utf-8-sig") as arquivo:
+                escritor = csv.writer(arquivo)
+                escritor.writerow(colunas)
+                escritor.writerows(cursor)
+    finally:
+        conexao.close()

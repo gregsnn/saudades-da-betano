@@ -521,6 +521,7 @@ def contar_o_que_aconteceu(resultado):
     )
     print()
     print(f"Painel pronto: {opcoes.PAGINA.resolve()}")
+    print(f"Banco exportado em: {opcoes.PASTA_EXPORTACOES.resolve()}")
     print(f"Requisições usadas nesta execução: {api.ritmo.total}")
 
 
@@ -541,6 +542,12 @@ def main():
     )
 
     resultado = prever_os_jogos(times, resultados, marcados, arbitros)
+
+    # CSV de fora do SQLite, sobrescrito a cada execucao. Sem isto a
+    # exportacao vira um pedido manual que ninguem lembra de repetir - e
+    # ja aconteceu aqui: o ultimo CSV ficou um dia inteiro atrasado do banco.
+    banco.exportar_csv(opcoes.BANCO, opcoes.PASTA_EXPORTACOES)
+
     painel_html.render(
         opcoes.PAGINA,
         resultado["previsoes"],
