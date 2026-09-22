@@ -1,0 +1,560 @@
+"""
+O ponto de entrada: roda tudo, na ordem certa, e conta o que aconteceu.
+
+    .venv\\Scripts\\python.exe atualizar.py
+
+Este arquivo nao calcula nada. Ele chama, na ordem, as pecas que calculam:
+
+    coletar_tudo()        junta as duas fontes de jogos num formato so
+    montar_os_times()     transforma placar em estatistica por time
+    prever_os_jogos()     transforma estatistica em probabilidade
+    planilha.escrever()   a planilha
+    painel_html.render()  a pagina
+
+Cada fase entrega o que a proxima precisa e nada mais. Se uma delas ficar
+grande de novo, e sinal de que virou duas.
+
+Produz dois arquivos:
+
+    futebol_gols.xlsx   estatistica por time, varias abas, para olhar devagar
+    jogos.html          os proximos jogos com a probabilidade de cada coisa
+
+E guarda cada previsao em `historico.db`, que e o que permite, algumas
+rodadas depois, responder se o modelo acerta - em vez de so afirmar que sim.
+"""
+
+import sys
+
+import pandas as pd
+
+from fontes import fonte_football_data_org as api
+from fontes import fonte_football_data_uk as planilhas_publicas
+from modelo import banco, escanteios_e_cartoes, resultados_recentes, tabela_de_times
+from modelo import modelo_de_gols as previsao
+from nucleo import nomes_de_times as nomes
+from nucleo import opcoes
+from saida import painel_html, planilha
+
+# Sem isto o console do Windows (cp1252) imprime "S?rie" e pode quebrar.
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
+
+# --------------------------------------------------------------------------
+# Coleta: duas fontes, um formato so
+# --------------------------------------------------------------------------
+
+
+def _linha_de_resultado(partida, liga, pais, temporada):
+    """Um jogo encerrado, no formato que o resto do projeto consome."""
+    intervalo = partida["score"].get("halfTime") or {}
+    return {
+        "league": liga,
+        "country": pais,
+        "season": temporada,
+        "date": partida["utcDate"],
+        "home": partida["homeTeam"]["name"],
+        "away": partida["awayTeam"]["name"],
+        "home_goals": partida["score"]["fullTime"]["home"],
+        "away_goals": partida["score"]["fullTime"]["away"],
+        "home_goals_ht": intervalo.get("home"),
+        "away_goals_ht": intervalo.get("away"),
+        "fixture_id": partida["id"],
+        "referee": tabela_de_times.arbitro_do_jogo(partida),
+        # A football-data.org informa o numero da rodada; a outra fonte nao,
+        # e la o agrupamento e por data. A aba de resultados usa os dois.
+        "matchday": partida.get("matchday"),
+    }
+
+
+def coletar_da_api():
+    """
+    As treze competicoes da football-data.org.
+
+    O calendario vem junto com o historico de cada temporada, entao o que ja
+    aconteceu vira base e o que ainda vai acontecer vira previsao - sem
+    gastar uma segunda requisicao para isso.
+    """
+    jogos_por_time, resultados, marcados = [], [], []
+
+    for codigo, temporada_inicial in api.ler_competicoes_escolhidas():
+        print()
+        print(previsao.nome_da_liga(codigo)[1])
+
+        for passado in range(opcoes.TEMPORADAS_ANTERIORES + 1):
+            temporada = temporada_inicial - passado
+            # A temporada corrente ainda recebe jogos; as antigas, nao, e
+            # por isso so elas podem ficar em cache no disco.
+            pode_ficar_em_cache = passado > 0
+
+            try:
+                resposta, do_disco = api.buscar_temporada(
+                    codigo, temporada, pode_ficar_em_cache
+                )
+                todas = resposta.get("matches", [])
+                encerradas = [
+                    p for p in todas if p.get("status") == "FINISHED"
+                ]
+                marcados.extend(
+                    p for p in todas
+                    if api.esta_dentro_da_janela(p, opcoes.DIAS_A_FRENTE)
+                )
+
+                if not encerradas:
+                    print(
+                        f"  temporada {temporada}: nenhum jogo encerrado ainda."
+                    )
+                    continue
+
+                # A competicao vem no topo da resposta; o pais vem em cada
+                # partida. Nao existe competition.area no formato v4.
+                competicao = (
+                    resposta.get("competition")
+                    or encerradas[0].get("competition")
+                    or {}
+                )
+                liga = competicao.get("name") or codigo
+                pais = (encerradas[0].get("area") or {}).get("name") or ""
+
+                for linha in tabela_de_times.uma_linha_por_time(encerradas):
+                    linha.update({
+                        "league_id": codigo, "league": liga,
+                        "country": pais, "season": temporada,
+                    })
+                    jogos_por_time.append(linha)
+
+                resultados.extend(
+                    _linha_de_resultado(p, liga, pais, temporada)
+                    for p in encerradas
+                )
+
+                origem = "do disco" if do_disco else "baixados"
+                a_jogar = [
+                    p for p in todas
+                    if api.esta_dentro_da_janela(p, opcoes.DIAS_A_FRENTE)
+                ]
+                extra = (
+                    f" (+{len(a_jogar)} ainda por jogar)" if a_jogar else ""
+                )
+                print(
+                    f"  temporada {temporada}: {len(encerradas)} jogos "
+                    f"{origem}{extra}"
+                )
+
+            except api.ErroQueInterrompeTudo as erro:
+                raise SystemExit(f"\nExecução interrompida - {erro}") from erro
+            except Exception as erro:
+                print(f"  [AVISO] {codigo} {temporada}: {erro}")
+
+    return jogos_por_time, resultados, marcados
+
+
+def coletar_das_planilhas_publicas():
+    """
+    As catorze divisoes que a football-data.org nao cobre.
+
+    Vem ja traduzidas para o mesmo formato, entao daqui para baixo nada sabe
+    a diferenca. Nao custa requisicao da cota: e outro servidor, com
+    arquivos estaticos que ficam em cache no disco.
+    """
+    marcados_por_codigo = {}
+    for partida in planilhas_publicas.proximos_novos():
+        codigo = partida["competition"]["code"]
+        marcados_por_codigo.setdefault(codigo, []).append(partida)
+
+    jogos_por_time, resultados, marcados = [], [], []
+    print()
+    print("Divisões da segunda fonte")
+    houve_jogo_marcado = False
+
+    for codigo, (liga, pais) in planilhas_publicas.NOVAS_LIGAS.items():
+        encerradas = planilhas_publicas.temporadas_novas(codigo)
+        if not encerradas:
+            continue
+
+        a_jogar = [
+            p for p in marcados_por_codigo.get(codigo, [])
+            if api.esta_dentro_da_janela(p, opcoes.DIAS_A_FRENTE)
+        ]
+        houve_jogo_marcado = houve_jogo_marcado or bool(a_jogar)
+        marcados.extend(a_jogar)
+
+        for linha in tabela_de_times.uma_linha_por_time(encerradas):
+            linha.update({
+                "league_id": codigo, "league": liga,
+                "country": pais, "season": opcoes.TEMPORADA_ATUAL,
+            })
+            jogos_por_time.append(linha)
+
+        resultados.extend(
+            _linha_de_resultado(p, liga, pais, opcoes.TEMPORADA_ATUAL)
+            for p in encerradas
+        )
+
+        extra = f" (+{len(a_jogar)} ainda por jogar)" if a_jogar else ""
+        print(f"  {liga}: {len(encerradas)} jogos{extra}")
+
+    if jogos_por_time and not houve_jogo_marcado:
+        # Silencio aqui parece defeito, e nao e. O arquivo de proximos jogos
+        # desta fonte so enche perto da rodada; em parada de selecao ele fica
+        # com a rodada que passou, e nenhuma destas divisoes tem jogo marcado.
+        print(
+            "  (nenhuma delas tem jogo marcado agora: o arquivo de próximos "
+            "jogos desta fonte só enche perto da rodada."
+        )
+        print(
+            "   O histórico delas já está valendo para escanteios e cartões.)"
+        )
+
+    return jogos_por_time, resultados, marcados
+
+
+def coletar_tudo():
+    """As duas fontes juntas, prontas para virar tabela."""
+    jogos, resultados, marcados = coletar_da_api()
+
+    try:
+        outros_jogos, outros_resultados, outros_marcados = (
+            coletar_das_planilhas_publicas()
+        )
+        jogos += outros_jogos
+        resultados += outros_resultados
+        marcados += outros_marcados
+    except Exception as erro:
+        print()
+        print(f"  [AVISO] divisões da segunda fonte fora desta execução: {erro}")
+
+    if not jogos:
+        raise SystemExit(
+            "Nenhum dado coletado. Verifique os códigos das competições e a "
+            "temporada em leagues.txt."
+        )
+    return jogos, resultados, marcados
+
+
+# --------------------------------------------------------------------------
+# Dos jogos para os times
+# --------------------------------------------------------------------------
+
+
+def _peso_por_idade(idade_em_dias):
+    """Decaimento exponencial: um ano atras vale metade de hoje."""
+    return 0.5 ** (max(idade_em_dias, 0) / opcoes.MEIA_VIDA_EM_DIAS)
+
+
+def montar_os_times(jogos_por_time, resultados):
+    """
+    A tabela de times, com o xG ja misturado onde ha.
+
+    Devolve tambem o quadro de jogos, que a previsao usa para a media de
+    cada campeonato.
+    """
+    quadro = pd.DataFrame(jogos_por_time)
+    quadro["date"] = pd.to_datetime(quadro["date"], utc=True, format="mixed")
+
+    idade = (
+        pd.Timestamp.now(tz="UTC") - quadro["date"]
+    ).dt.total_seconds() / 86400
+    quadro["w"] = 0.5 ** (
+        idade.clip(lower=0) / opcoes.MEIA_VIDA_EM_DIAS
+    )
+
+    for resultado in resultados:
+        dias = (
+            pd.Timestamp.now(tz="UTC") - pd.Timestamp(resultado["date"])
+        ).total_seconds() / 86400
+        resultado["weight"] = _peso_por_idade(dias)
+
+    # O xG entra antes da tabela: e ele que alimenta a forca de cada time nas
+    # seis ligas cobertas. Fonte fora do ar nao pode derrubar o resto - sem
+    # xG o modelo volta a ser o de gols, que e o que sempre foi.
+    try:
+        quadro, com_xg = tabela_de_times.misturar_xg_nos_jogos(quadro)
+        if com_xg:
+            print()
+            print(f"  xG em {com_xg} de {len(quadro)} partidas coletadas")
+    except Exception as erro:
+        print()
+        print(f"  (sem xG desta vez: {erro})")
+        quadro["gf_modelo"] = quadro["gf"].astype(float)
+        quadro["ga_modelo"] = quadro["ga"].astype(float)
+
+    todos = tabela_de_times.montar(quadro)
+    times = todos[todos["games"] >= opcoes.JOGOS_MINIMOS].copy()
+    _avisar_sobre_times_de_fora(todos, times)
+
+    if times.empty:
+        raise SystemExit(
+            f"Nenhum time atingiu {opcoes.JOGOS_MINIMOS} jogos. Reduza "
+            "MIN_GAMES no .env ou espere a temporada avançar."
+        )
+
+    times = tabela_de_times.acrescentar_forcas(times, quadro)
+    times = tabela_de_times.acrescentar_notas(times)
+    return times, quadro
+
+
+def _avisar_sobre_times_de_fora(todos, mantidos):
+    """
+    Sem este aviso, uma liga inteira some da planilha em silencio.
+
+    Acontece no comeco da temporada, quando ninguem jogou o bastante ainda -
+    e a pessoa procura um bug que nao existe.
+    """
+    de_fora = todos[todos["games"] < opcoes.JOGOS_MINIMOS]
+    if de_fora.empty:
+        return
+
+    print()
+    for liga, subconjunto in de_fora.groupby("league"):
+        restaram = (
+            int((mantidos["league"] == liga).sum())
+            if not mantidos.empty else 0
+        )
+        destino = (
+            "liga inteira fora do relatório" if restaram == 0
+            else f"{restaram} times mantidos"
+        )
+        print(
+            f"  [AVISO] {liga}: {len(subconjunto)} times com menos de "
+            f"{opcoes.JOGOS_MINIMOS} jogos - {destino}"
+        )
+    print(
+        f"  Para incluir esses times, reduza MIN_GAMES "
+        f"(hoje {opcoes.JOGOS_MINIMOS}) no arquivo .env."
+    )
+
+
+# --------------------------------------------------------------------------
+# Juncao das fontes na hora de prever
+# --------------------------------------------------------------------------
+
+
+def anexar_escanteios_e_cartoes(previsoes, historico_das_planilhas):
+    """
+    Poe escanteios e cartoes esperados em cada jogo que tiver historico.
+
+    Os nomes dos times vem de duas fontes diferentes, entao passam pelo
+    modulo `nomes` antes de casar. Jogo de campeonato que a fonte nao cobre
+    fica sem esses numeros, e e assim que deve ser.
+    """
+    historicos = {
+        estatistica: escanteios_e_cartoes.construir(
+            historico_das_planilhas, estatistica
+        )
+        for estatistica in escanteios_e_cartoes.COLUNAS
+    }
+
+    # Traduz o nome do nosso lado para o nome da outra fonte, por campeonato.
+    times_por_liga = {}
+    for (liga, equipe) in historicos["escanteios"].times:
+        times_por_liga.setdefault(liga, set()).add(equipe)
+
+    # O casamento vai sempre da outra fonte para a nossa, porque a tabela
+    # manual de `nomes` e chaveada pelos nomes de la ("Sp Lisbon"). Depois
+    # invertemos, que e o sentido que este codigo precisa consultar.
+    traducao = {}
+    ligas_previstas = {p["league"] for p in previsoes} & set(times_por_liga)
+    for liga in ligas_previstas:
+        nossos = {
+            p[lado] for p in previsoes if p["league"] == liga
+            for lado in ("home", "away")
+        }
+        mapa = nomes.mapear(times_por_liga[liga], nossos)[0]
+        traducao[liga] = {nosso: deles for deles, nosso in mapa.items()}
+
+    com_numero = 0
+    for jogo in previsoes:
+        mapa = traducao.get(jogo["league"])
+        if not mapa:
+            continue
+        casa, fora = mapa.get(jogo["home"]), mapa.get(jogo["away"])
+        if not casa or not fora:
+            continue
+        achado = escanteios_e_cartoes.prever_jogo(
+            historicos, jogo["league"], casa, fora
+        )
+        if achado:
+            jogo["extras"] = achado
+            com_numero += 1
+
+    if com_numero:
+        print(
+            f"  escanteios e cartões estimados em {com_numero} de "
+            f"{len(previsoes)} jogos"
+        )
+    return previsoes
+
+
+def anexar_odds_do_mercado(previsoes, entradas):
+    """
+    Poe o preco de fechamento em cada entrada que tiver mercado publicado.
+
+    Serve para duas coisas: mostrar se a odd paga o risco e, sobretudo,
+    ficar guardada no banco - sem preco da para medir acerto, mas nao lucro.
+    A fonte e gratuita e cobre poucos mercados, entao a maioria das entradas
+    segue sem odd, e isso e esperado.
+    """
+    try:
+        linhas = planilhas_publicas.proximos()
+        por_jogo = planilhas_publicas.casar_com_previsoes(previsoes, linhas)
+        planilhas_publicas.anexar_odds(entradas, por_jogo)
+        com_preco = sum(1 for e in entradas if e.get("odd_mercado"))
+        if com_preco:
+            print(
+                f"  odds do mercado em {com_preco} de {len(entradas)} "
+                f"entradas ({len(por_jogo)} jogos)"
+            )
+    except Exception as erro:
+        # Fonte externa fora do ar nao pode derrubar o painel inteiro: o
+        # preco e um extra, a probabilidade e o produto.
+        print(f"  (sem odds do mercado desta vez: {erro})")
+        for entrada in entradas:
+            entrada.setdefault("odd_mercado", None)
+            entrada.setdefault("valor", None)
+    return entradas
+
+
+# --------------------------------------------------------------------------
+# Previsao
+# --------------------------------------------------------------------------
+
+
+def prever_os_jogos(times, resultados, marcados, arbitros):
+    """
+    De estatistica para probabilidade, e da probabilidade para a tela.
+
+    Devolve tudo que o painel precisa desenhar, ja com o banco atualizado.
+    """
+    proximos = sorted(marcados, key=lambda p: p["utcDate"])
+
+    # A media real da liga: e contra ela que a probabilidade do jogo informa.
+    medias = previsao.league_baselines(resultados)
+    for liga, valores in previsao.combined_baselines(resultados).items():
+        medias.setdefault(liga, {}).update(valores)
+
+    previsoes, ignorados = previsao.build_predictions(
+        times, proximos, medias, arbitros
+    )
+    banco.guardar_previsoes(opcoes.BANCO, previsoes)
+
+    # Jogos que ja terminaram e tinham previsao: e o que permite medir depois
+    # se o modelo acerta, em vez de so afirmar que acerta.
+    conferidos = banco.conferir_previsoes(opcoes.BANCO, resultados)
+
+    entradas = previsao.entries(previsoes)
+
+    # Escanteios e cartoes ganham pouco da media do campeonato, mas o numero
+    # esperado em si ja diz coisa que o placar nao diz.
+    try:
+        anexar_escanteios_e_cartoes(
+            previsoes, planilhas_publicas.carregar()
+        )
+    except Exception as erro:
+        print(f"  (sem escanteios/cartões desta vez: {erro})")
+
+    anexar_odds_do_mercado(previsoes, entradas)
+
+    # Guarda cada entrada mostrada e confere as antigas contra o placar. E o
+    # que permite, daqui a algumas rodadas, responder se as entradas que o
+    # painel destaca realmente batem.
+    banco.guardar_entradas(opcoes.BANCO, entradas)
+
+    return {
+        "previsoes": previsoes,
+        "entradas": entradas,
+        "ignorados": ignorados,
+        "conferidos": conferidos,
+        "entradas_conferidas": banco.conferir_entradas(
+            opcoes.BANCO, resultados
+        ),
+        "calibracao": banco.calibracao_medida(opcoes.BANCO),
+        "metricas": banco.acerto_do_modelo(opcoes.BANCO),
+        "acerto_das_entradas": banco.acerto_das_entradas(opcoes.BANCO),
+        "lucro_das_entradas": banco.lucro_das_entradas(opcoes.BANCO),
+        # As duas ultimas rodadas de cada campeonato: o contexto de quanto
+        # tem saido de gol, que a aba dos proximos jogos nao mostra.
+        "rodadas": resultados_recentes.montar(resultados, opcoes.BANCO),
+    }
+
+
+# --------------------------------------------------------------------------
+# O relatorio final
+# --------------------------------------------------------------------------
+
+
+def contar_o_que_aconteceu(resultado):
+    """O resumo no terminal. E o unico lugar onde o projeto fala sozinho."""
+    print()
+    print(
+        f"{len(resultado['previsoes'])} jogos previstos para os próximos "
+        f"{opcoes.DIAS_A_FRENTE} dias."
+    )
+
+    ignorados = resultado["ignorados"]
+    if ignorados:
+        verbo = "ficou" if len(ignorados) == 1 else "ficaram"
+        print(
+            f"  {len(ignorados)} {verbo} de fora: campeonato sem histórico "
+            "coletado."
+        )
+    if resultado["entradas_conferidas"]:
+        total = resultado["acerto_das_entradas"]["total"]
+        print(
+            f"  {resultado['entradas_conferidas']} entradas conferidas contra "
+            f"o placar (total já medido: {total})."
+        )
+    if resultado["conferidos"]:
+        print(
+            f"  {resultado['conferidos']} previsões antigas foram conferidas "
+            "com o resultado real."
+        )
+    for metrica in resultado["metricas"]:
+        print(
+            f"  {metrica['mercado']:<16} Brier {metrica['brier']:.3f} | "
+            f"log loss {metrica['log_loss']:.3f} | "
+            f"ganho {metrica['ganho']:+.1%} ({metrica['jogos']} jogos)"
+        )
+    print(
+        f"  {len(resultado['entradas'])} opções de aposta com "
+        f"{opcoes.CHANCE_MINIMA_DA_ENTRADA:.0%} de chance ou mais."
+    )
+    print()
+    print(f"Painel pronto: {opcoes.PAGINA.resolve()}")
+    print(f"Requisições usadas nesta execução: {api.ritmo.total}")
+
+
+def main():
+    api.exigir_chave()
+
+    jogos_por_time, resultados, marcados = coletar_tudo()
+    times, _quadro = montar_os_times(jogos_por_time, resultados)
+
+    # Ficha de cada arbitro, sempre contra a media do campeonato dele. Sai
+    # aqui porque a planilha e a previsao usam a mesma.
+    arbitros = previsao.referee_stats(resultados)
+
+    planilha.escrever(
+        times, resultados, arbitros,
+        quantas_ligas=times["league"].nunique(),
+        requisicoes=api.ritmo.total,
+    )
+
+    resultado = prever_os_jogos(times, resultados, marcados, arbitros)
+    painel_html.render(
+        opcoes.PAGINA,
+        resultado["previsoes"],
+        resultado["entradas"],
+        resultado["calibracao"],
+        resultado["ignorados"],
+        resultado["metricas"],
+        opcoes.CHANCE_MINIMA_DA_ENTRADA,
+        resultado["acerto_das_entradas"],
+        resultado["lucro_das_entradas"],
+        resultado["rodadas"],
+    )
+    contar_o_que_aconteceu(resultado)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,45 @@
+# Uma liga por linha. Formato: CODIGO ou CODIGO:TEMPORADA
+# Linhas iniciadas com # sao ignoradas.
+#
+# Use o CODIGO da football-data.org (PL, PD, SA...). IDs numericos curtos
+# como 39, 140 ou 71 sao de outra API (API-Football) e devolvem 404 aqui.
+#
+# IMPORTANTE: informe sempre a temporada explicitamente.
+# Ligas europeias usam o ANO DE INICIO (2026/27 = 2026).
+# Ligas do calendario civil (Brasil) usam o ano corrente.
+# Torneios de selecao usam o ano da edicao.
+#
+# Cada competicao custa 1 requisicao por temporada. As temporadas passadas
+# ficam em cache e nao sao baixadas de novo.
+
+# --- Europa: temporada 2026/27 ---
+PL:2026     # England - Premier League
+ELC:2026    # England - Championship
+PD:2026     # Spain - La Liga
+SA:2026     # Italy - Serie A
+BL1:2026    # Germany - Bundesliga
+FL1:2026    # France - Ligue 1
+DED:2026    # Netherlands - Eredivisie
+PPL:2026    # Portugal - Primeira Liga
+
+# --- Calendario civil: temporada 2026 ---
+BSA:2026    # Brazil - Campeonato Brasileiro Serie A
+
+# --- Torneios continentais de clubes ---
+# O mesmo time aparece aqui e no campeonato nacional dele. A previsao usa a
+# forca da competicao onde ele tem mais jogos - quase sempre a nacional - e o
+# ambiente de gols da competicao onde o jogo acontece. Esses jogos aparecem
+# marcados no painel e com a confianca rebaixada, porque forca de ataque e
+# sempre relativa a propria liga: 1.30 no Brasileirao nao e 1.30 na Premier.
+CL:2026     # UEFA Champions League
+CLI:2026    # Copa Libertadores
+
+# --- Selecoes ---
+# Edicoes ja encerradas: entram como historico e nao geram previsao enquanto
+# nao houver jogo marcado.
+WC:2026     # Copa do Mundo 2026
+EC:2024     # Eurocopa 2024
+
+# Fora do plano Free (Serie B, MLS, A-League, Turquia, Argentina, Asia e
+# afins): a consulta volta 403. Existem na football-data, so que em plano
+# pago.

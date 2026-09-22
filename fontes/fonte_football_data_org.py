@@ -1,0 +1,242 @@
+"""
+Acesso a football-data.org.
+
+A fonte principal do projeto: treze competicoes no plano gratuito, dez
+requisicoes por minuto, e o calendario vindo junto com o historico de cada
+temporada - o que economiza uma chamada por competicao.
+
+Tudo que fala com aquela API esta aqui, e nada mais fala com ela. Trocar de
+fonte, ou acrescentar uma terceira, e mexer neste arquivo e em mais nenhum.
+
+A cota e o recurso escasso. Uma execucao inteira custa por volta de dezessete
+requisicoes, e o limite do plano gratuito e baixo o bastante para que uma
+coleta mal feita queime o dia. Por isso temporada passada fica em cache no
+disco e nunca e rebaixada.
+"""
+
+import json
+import time
+from collections import deque
+from datetime import UTC, datetime, timedelta
+
+import requests
+
+from nucleo import opcoes
+
+ENDERECO = "https://api.football-data.org/v4"
+
+CODIGOS_CONHECIDOS = {
+    "PL", "ELC", "PD", "SA", "BL1", "FL1", "DED", "PPL",
+    "BSA", "CL", "CLI", "EC", "WC",
+}
+
+sessao = requests.Session()
+if opcoes.CHAVE_DA_API:
+    sessao.headers.update({"X-Auth-Token": opcoes.CHAVE_DA_API})
+
+
+def exigir_chave():
+    """
+    Interrompe cedo se a chave nao estiver configurada.
+
+    Fica numa funcao, e nao no topo do modulo, para que os testes possam
+    importar daqui sem precisar de chave nenhuma.
+    """
+    if not opcoes.CHAVE_DA_API:
+        raise SystemExit(
+            "FOOTBALL_DATA_API_KEY nao configurada. Crie a variavel no arquivo .env."
+        )
+
+# --------------------------------------------------------------------------
+# Acesso a API
+# --------------------------------------------------------------------------
+
+
+class ControleDeRitmo:
+    """
+    Segura as chamadas para nao estourar o limite por minuto do plano.
+
+    Guarda o instante de cada requisicao dos ultimos sessenta segundos. Se
+    ja houver o limite dentro da janela, espera ate a mais antiga sair dela.
+    E preferivel esperar alguns segundos a levar um bloqueio da API, que
+    custa a execucao inteira.
+    """
+
+    def __init__(self, por_minuto):
+        self.por_minuto = max(1, por_minuto)
+        self.instantes = deque()
+        self.total = 0
+
+    def aguardar_a_vez(self):
+        agora = time.monotonic()
+        while self.instantes and agora - self.instantes[0] > 60:
+            self.instantes.popleft()
+
+        if len(self.instantes) >= self.por_minuto:
+            espera = 60 - (agora - self.instantes[0]) + 0.2
+            if espera > 0:
+                print(f"  [limite de requisições] aguardando {espera:.0f}s...")
+                time.sleep(espera)
+            while self.instantes and time.monotonic() - self.instantes[0] > 60:
+                self.instantes.popleft()
+
+        self.instantes.append(time.monotonic())
+        self.total += 1
+
+
+ritmo = ControleDeRitmo(opcoes.REQUISICOES_POR_MINUTO)
+
+
+class ErroQueInterrompeTudo(RuntimeError):
+    """Invalida a execucao inteira: chave, permissao ou cota estourada."""
+
+
+class ErroDeUmaCompeticao(RuntimeError):
+    """Restrito a uma competicao. As demais continuam."""
+
+
+def buscar(caminho, filtros=None, pode_repetir=True):
+    """
+    Uma requisicao a API, ja respeitando o ritmo e traduzindo os erros.
+
+    Os erros vem separados em dois tipos de proposito: o que derruba a
+    execucao inteira (chave, cota) e o que so afeta uma competicao (404).
+    Assim uma liga fora do plano nao leva as outras doze junto.
+    """
+    ritmo.aguardar_a_vez()
+    resposta = sessao.get(ENDERECO + caminho, params=filtros or {}, timeout=30)
+
+    if resposta.status_code == 429:
+        # A propria resposta diz quantos segundos faltam para a janela virar.
+        espera = resposta.headers.get("Retry-After") or resposta.headers.get(
+            "X-RequestCounter-Reset"
+        )
+        try:
+            espera = float(espera)
+        except (TypeError, ValueError):
+            espera = None
+
+        if pode_repetir and espera and espera <= 70:
+            print(f"  [429] aguardando {espera:.0f}s e repetindo...")
+            time.sleep(espera + 0.5)
+            return buscar(caminho, filtros, pode_repetir=False)
+
+        raise ErroQueInterrompeTudo(
+            "429: limite de requisicoes atingido. "
+            "Reduza REQUESTS_PER_MINUTE ou a quantidade de ligas no .env."
+        )
+    if resposta.status_code in (401, 403):
+        raise ErroQueInterrompeTudo(
+            "Chave ausente, invalida ou sem acesso a este recurso. Confira "
+            "FOOTBALL_DATA_API_KEY no .env. Temporadas passadas e competicoes "
+            "fora do plano Free exigem assinatura."
+        )
+    if resposta.status_code == 404:
+        raise ErroDeUmaCompeticao(
+            "404: competicao inexistente para esta chave. Use o codigo da "
+            "football-data.org (PL, PD, SA, BL1, FL1, BSA...), nao o ID "
+            "numerico de outras APIs."
+        )
+    resposta.raise_for_status()
+    return resposta.json()
+
+
+# --------------------------------------------------------------------------
+# Entrada
+# --------------------------------------------------------------------------
+
+
+def avisar_codigo_desconhecido(codigo):
+    """Avisa na leitura do arquivo, antes de gastar requisicao."""
+    if codigo in CODIGOS_CONHECIDOS or (codigo.isdigit() and len(codigo) == 4):
+        return
+    print(
+        f"[AVISO] '{codigo}' nao consta nos codigos do plano Free "
+        f"({', '.join(sorted(CODIGOS_CONHECIDOS))}). A consulta deve voltar 404."
+    )
+
+
+def ler_competicoes_escolhidas():
+    """Le leagues.txt. Aceita "PL" ou "PL:2026" (codigo:temporada)."""
+    if not opcoes.ARQUIVO_DE_LIGAS.exists():
+        raise SystemExit(
+            f"{opcoes.ARQUIVO_DE_LIGAS} nao encontrado. Crie-o com os IDs das ligas."
+        )
+
+    escolhidas = []
+    for linha_crua in opcoes.ARQUIVO_DE_LIGAS.read_text(
+        encoding="utf-8"
+    ).splitlines():
+        linha = linha_crua.split("#", 1)[0].strip()
+        if not linha:
+            continue
+
+        if ":" in linha:
+            codigo, temporada = (parte.strip() for parte in linha.split(":", 1))
+            if codigo and temporada.isdigit():
+                codigo = codigo.upper()
+                avisar_codigo_desconhecido(codigo)
+                escolhidas.append((codigo, int(temporada)))
+                continue
+            print(
+                f"[AVISO] linha ignorada em {opcoes.ARQUIVO_DE_LIGAS}: "
+                f"{linha_crua.strip()}"
+            )
+            continue
+
+        codigo = linha.upper()
+        avisar_codigo_desconhecido(codigo)
+        escolhidas.append((codigo, opcoes.TEMPORADA_ATUAL))
+
+    if not escolhidas:
+        raise SystemExit(
+            f"{opcoes.ARQUIVO_DE_LIGAS} nao possui nenhum código válido."
+        )
+
+    return escolhidas
+
+
+def buscar_temporada(codigo, temporada, pode_ficar_em_cache):
+    """
+    Partidas encerradas de uma temporada, do disco quando possivel.
+
+    So a temporada corrente e buscada toda vez: as anteriores ja acabaram e
+    o resultado delas nao vai mudar.
+    """
+    destino = opcoes.CACHE_DA_API / f"{codigo}_{temporada}.json"
+
+    if pode_ficar_em_cache and destino.exists():
+        return json.loads(destino.read_text(encoding="utf-8")), True
+
+    # Temporada passada: so interessam os jogos encerrados, e guardar so eles
+    # deixa o cache menor. Temporada atual: vem tudo, porque e dai que sai o
+    # calendario dos proximos jogos.
+    filtros = {"season": temporada}
+    if pode_ficar_em_cache:
+        filtros["status"] = "FINISHED"
+
+    resposta = buscar(f"/competitions/{codigo}/matches", filtros)
+
+    if pode_ficar_em_cache:
+        opcoes.CACHE_DA_API.mkdir(parents=True, exist_ok=True)
+        destino.write_text(
+            json.dumps(resposta, ensure_ascii=False), encoding="utf-8"
+        )
+
+    return resposta, False
+
+
+def esta_dentro_da_janela(partida, dias):
+    """
+    Jogo ainda por acontecer, dentro do horizonte pedido.
+
+    O endpoint global /matches ignora o dateTo neste plano - peca a janela
+    que pedir, ele devolve so o dia de hoje. O calendario util vem junto com
+    a temporada de cada competicao, que ja baixamos para o historico.
+    """
+    if partida.get("status") not in ("TIMED", "SCHEDULED"):
+        return False
+    quando = datetime.fromisoformat(
+        partida["utcDate"].replace("Z", "+00:00")
+    )
+    return quando <= datetime.now(UTC) + timedelta(days=dias)

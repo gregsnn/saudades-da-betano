@@ -1,0 +1,903 @@
+# Futebol Gols — football-data.org + Python + Excel
+
+Coleta os jogos encerrados das ligas escolhidas, calcula indicadores de gols
+por time e gera uma planilha Excel com abas de ranking.
+
+## Instalação
+
+Python 3.11 ou mais recente.
+
+```
+python -m venv .venv
+.venv\Scripts\activate        # Windows
+source .venv/bin/activate     # Linux / macOS
+
+pip install -r requirements.txt
+```
+
+## Configuração
+
+Crie uma conta na football-data.org e copie a sua chave.
+
+Para usar um arquivo local, copie `.env.example` para `.env` e substitua o
+valor de `FOOTBALL_DATA_API_KEY`. O arquivo `.env` nao deve ser versionado.
+
+```
+set FOOTBALL_DATA_API_KEY=SUA_CHAVE      # Windows CMD
+$env:FOOTBALL_DATA_API_KEY="SUA_CHAVE"   # PowerShell
+export FOOTBALL_DATA_API_KEY=SUA_CHAVE   # Linux / macOS
+```
+
+As demais variáveis são opcionais — veja `.env.example`. A temporada padrão
+é `FOOTBALL_DATA_SEASON` (os nomes antigos `API_FOOTBALL_KEY` e
+`API_FOOTBALL_SEASON` ainda funcionam, mas são de outra API e confundem).
+
+## Escolher as ligas
+
+Edite `leagues.txt`. O formato é `CODIGO:TEMPORADA`, um por linha:
+
+```
+PL:2026     # Premier League (temporada 2026/27)
+BSA:2026    # Brasileirão Série A (ano civil 2026)
+```
+
+Use o **código** da football-data.org, não o ID numérico de outras APIs —
+`39` ou `140` (API-Football) devolvem 404 aqui. O plano Free cobre 13
+competições:
+
+| Código | Competição | Código | Competição |
+|---|---|---|---|
+| Código | Competição | Em uso |
+|---|---|---|
+| `PL` | Premier League (Inglaterra) | sim |
+| `ELC` | Championship (Inglaterra) | sim |
+| `PD` | La Liga (Espanha) | sim |
+| `SA` | Serie A (Itália) | sim |
+| `BL1` | Bundesliga (Alemanha) | sim |
+| `FL1` | Ligue 1 (França) | sim |
+| `DED` | Eredivisie (Holanda) | sim |
+| `PPL` | Primeira Liga (Portugal) | sim |
+| `BSA` | Brasileirão Série A | sim |
+| `CL` | Champions League | sim |
+| `CLI` | Copa Libertadores | sim |
+| `EC` / `WC` | Eurocopa / Copa do Mundo | sim |
+
+**As 13 estão ligadas.** Para os torneios continentais, o modelo resolve o
+problema de o mesmo time aparecer em duas competições: a força vem da linha
+com mais jogos — quase sempre o campeonato nacional — e o ambiente de gols
+vem da competição onde o jogo acontece.
+
+Fica um limite que nenhum ajuste local resolve: força é sempre relativa à
+própria liga, então 1.30 de ataque no Brasileirão e 1.30 na Premier League
+não valem a mesma coisa. Comparar entre ligas exigiria um coeficiente de
+força por liga. Por isso esses jogos entram com a **confiança rebaixada um
+degrau** e o card avisa que são times de campeonatos diferentes.
+
+**Não há Ásia, Oceania, MLS, México, Argentina, Turquia nem Série B.** As
+competições dessas 25 áreas voltam vazias para esta chave, e pedir MLS ou
+A-League diretamente devolve `403 - restricted`. Elas existem na
+football-data, mas só em plano pago. O script avisa na leitura do arquivo
+quando o código não está na lista coberta.
+
+Informe sempre a temporada. Ligas europeias usam o ano de início da temporada;
+ligas de calendário civil usam o ano corrente. Uma variável única para as duas
+coisas erra metade dos casos entre janeiro e julho.
+
+## Rodar
+
+```
+.venv\Scripts\python.exe atualizar.py
+```
+
+Gera dois arquivos:
+
+- `jogos.html` — o painel, com duas abas: **Jogos** (um card por partida) e
+  **Entradas** (todos os mercados em uma tabela)
+- `futebol_gols.xlsx` — a planilha com o histórico de cada time
+
+O painel é um arquivo único e autossuficiente: as duas abas vivem dentro dele
+e trocam em JavaScript. Não há link para arquivo vizinho, então ele funciona
+mesmo copiado sozinho para qualquer pasta, anexo ou pendrive.
+
+## O painel dos jogos
+
+`jogos.html` é a porta de entrada: um card por jogo, **fechado por padrão**.
+Fechado ele mostra uma linha — times, gols esperados e a leitura mais forte —
+e abre no clique para o conteúdo inteiro: o confronto à esquerda, as chances
+no meio e a leitura à direita. Com 90 jogos, manter tudo aberto seriam mais
+de vinte mil pixels de rolagem.
+
+Há **busca por time** ao lado dos filtros, sem acento e sem caixa: digitar
+`sao paulo` acha `São Paulo`.
+
+O filtro de dia abre em **Próximos 3 dias** (hoje, amanhã e depois), e os
+chips *Hoje*, *Próximos 7 dias* e *Tudo o que já tem data* mudam o recorte.
+Só aparecem os recortes que têm jogo; em parada de seleção, quando as ligas
+ficam duas semanas sem jogar, o filtro abre sozinho no primeiro que tiver.
+
+Os jogos futuros vêm do **calendário da temporada**, na mesma requisição que
+traz o histórico. O endpoint global `/matches` ignora o `dateTo` neste plano
+— peça a janela que pedir, ele devolve só o dia de hoje. O da competição
+devolve a temporada inteira, encerrados e futuros, o que dá o calendário de
+graça e ainda economiza uma requisição. `UPCOMING_DAYS` (padrão 21) define
+até onde o painel enxerga.
+
+Também dá para filtrar por campeonato e ordenar por horário, por gols
+esperados, por chance de over ou de os dois times marcarem.
+
+Cada card traz os gols esperados de cada lado, a barra de vitória/empate/
+derrota, as linhas de over, ambos marcam, cada time marcar e cada time passar
+em branco, os três placares mais prováveis e o tamanho da amostra que sustenta
+tudo isso.
+
+### A leitura, não só o número
+
+Uma probabilidade sozinha não diz se o jogo é oportunidade ou rotina: 55% de
+over 2.5 é banal numa liga que entrega 54% e é muito numa que entrega 40%. Por
+isso cada linha do card mostra **quantos pontos percentuais ela está acima ou
+abaixo do que aquela liga entrega de fato** — a média vem dos jogos reais da
+temporada, não de estimativa.
+
+Em cima disso vêm três coisas:
+
+- **A etiqueta** — *tende a sair gol*, *tende a travar* ou *dentro do padrão
+  da liga* — decidida pelo desvio do over 2.5, não pelo número absoluto.
+- **A confiança** (alta, média, baixa), que sai do tamanho da amostra no
+  mando. Desvio grande com confiança baixa é palpite, não leitura.
+- **O porquê**, em frases com o dado na mão: *Flamengo sofre 0.7 por jogo em
+  casa, 39% abaixo da liga*. Só entra o que destoa em 25% ou mais.
+
+A ordenação padrão é por **maior desvio do padrão da liga**, com os jogos de
+confiança baixa empurrados para baixo. É a lista de onde há o que olhar, em
+vez da lista de quem tem o número mais alto.
+
+### De onde saem as probabilidades
+
+O modelo é Poisson alimentado pelas forças que a planilha já calculava:
+
+```
+gols esperados do mandante = força de ataque em casa (A)
+                           × força de defesa fora (B)
+                           × média de gols do mandante na liga
+```
+
+Com os dois números, a distribuição de placares dá o resto — over, BTTS,
+cada time marcar, não sofrer, 1X2 e o placar exato. As colunas `*_strength`
+da planilha são exatamente o insumo dessa conta.
+
+Times com poucos jogos têm a força puxada para a média da liga (*shrinkage*,
+`SHRINK_K` no `.env`, padrão 6). Com 4 rodadas, a diferença entre dois times
+ainda é quase sorteio, e sem isso a previsão exagera.
+
+### Quantas temporadas entram
+
+A base não é só a temporada corrente. `SEASONS_BACK` (padrão 2) manda buscar
+também as anteriores, e cada jogo entra com um **peso que decai com a idade**:
+meia-vida de `HALF_LIFE_DAYS` dias (padrão 365). Um jogo de ontem vale 1, um
+de um ano atrás vale 0.5, um de dois anos vale 0.25.
+
+Isso muda o patamar. Em setembro, um time europeu tem 2 jogos em casa nesta
+temporada — com as duas anteriores, passa a ter 36 jogos que pesam como 18.
+A planilha mostra os dois números: `games` é a contagem real e `games_eff` é
+quanto ela pesa de fato. A confiança do painel usa o segundo.
+
+Meia-vida curta anula o ganho: com 60 dias, um jogo da temporada passada pesa
+0.0002 e buscar o histórico não serviria para nada. Por isso o padrão é um
+ano, na linha do que a literatura de Dixon-Coles usa.
+
+Temporadas encerradas vão para `cache/` e não gastam cota de novo: a primeira
+execução usa ~19 requisições, as seguintes usam 8.
+
+### O que ele não faz
+
+Não considera escalação, lesão, suspensão, peso do jogo nem troca de técnico.
+E não usa odds: o modelo diz a probabilidade estimada, não se ela está acima
+da implícita no mercado.
+
+Poisson também trata os dois ataques como independentes, e por isso subestima
+um pouco 0-0 e 1-1 — o que empurra o BTTS para cima e o under para baixo. A
+correção de Dixon-Coles mexe só nesses quatro placares.
+
+### Primeiro e segundo tempo
+
+O placar do intervalo vem junto no mesmo payload e alimenta uma família de
+mercados própria: gol no 1º tempo, over 1.5 no 1º, gol no 2º, gol nos dois
+tempos. Não custa requisição nenhuma — o dado já estava sendo baixado e
+descartado.
+
+A divisão não é meio a meio. A Premier League de 2025 teve 43% dos gols antes
+do intervalo e 57% depois, e times têm perfis distintos: a planilha traz
+`gf_share_ht` e `ga_share_ht`, a fatia dos gols que o time marca e sofre no
+primeiro tempo. O modelo usa a média entre o ritmo de quem ataca e o de quem
+defende, cada uma puxada para o padrão da liga conforme a amostra de gols.
+
+### Combinadas, calculadas como se deve
+
+`P(A e B)` sai somando as células certas da matriz de placares, e **não**
+multiplicando `P(A) × P(B)`. A diferença é grande onde os mercados andam
+juntos:
+
+```
+Over 2.5:        69,7%
+Ambos marcam:    69,7%
+multiplicando:   48,6%   ← o que assume independência
+correto:         60,8%   ← somando a matriz
+```
+
+Doze pontos. Jogo que tem muito gol tende a ter gol dos dois lados, e essa
+correlação a multiplicação ignora. A referência da liga para cada combinada é
+contada com exatamente a mesma condição sobre os jogos reais, então previsão e
+referência falam da mesma coisa.
+
+### A faixa de incerteza
+
+Cada probabilidade dos mercados principais vem com uma faixa de 10% a 90%.
+Ela sai de sortear 400 pares de gols esperados plausíveis em torno do
+estimado — com desvio proporcional a `1/√(gols observados)`, que é a
+incerteza de estimar uma taxa de contagem — e recalcular tudo em cada
+sorteio.
+
+O efeito é o que se espera:
+
+| Amostra | Over 2.5 | Faixa |
+|---|---|---|
+| 20 jogos no mando | 57,7% | 40–72% |
+| 3 jogos no mando | 57,7% | 16–86% |
+
+O mesmo número, duas situações completamente diferentes. A semente do sorteio
+é fixa, então rodar duas vezes dá o mesmo intervalo — um número que se mexe
+sozinho entre execuções mina a confiança em tudo o mais.
+
+### O árbitro
+
+**O árbitro só chega depois do jogo.** Medido nesta fonte: dos 330 jogos
+futuros da Premier League e dos 104 do Brasileirão, nenhum traz o árbitro —
+nem os que acontecem no mesmo dia. Nos jogos encerrados ele vem em quase
+todos:
+
+| Campeonato | Jogos encerrados com árbitro |
+|---|---|
+| Premier League, Bundesliga, Serie A, Ligue 1 | ~100% |
+| La Liga | 96% |
+| Brasileirão | 59% nesta temporada, 6% nas anteriores |
+
+Ou seja: dá para montar o histórico de cada árbitro, e não dá para saber quem
+vai apitar antes da bola rolar. O painel diz isso no card em vez de prometer
+um dado que não vem.
+
+O que existe é a ficha de cada árbitro: quantos jogos apitou na nossa base,
+quantos gols saíram em média e quanto isso difere do campeonato dele. Quando
+o resultado de um jogo previsto chega, o árbitro é gravado junto no
+`historico.db` — ele é fato, não previsão, então pode ser preenchido depois
+sem contaminar a medição de acerto.
+
+**A comparação é sempre contra a própria liga, e o motivo é o que quase
+derruba a ideia inteira:** árbitro não troca de campeonato. A média bruta de
+um árbitro é quase a média da liga onde ele trabalha. Um italiano sempre vai
+parecer "de poucos gols" ao lado de um alemão — Serie A tem 2,50 gols por
+jogo, Bundesliga tem 3,19. Isso é a liga falando, não o árbitro.
+
+Testei se sobra algum efeito depois de descontar a liga, com os 3.512 jogos
+que têm árbitro identificado:
+
+```
+espalhamento real entre os árbitros: 0.275 gols
+esperado por puro acaso:            0.293 gols
+chance de ser só acaso:                  82%
+```
+
+Não sobra nada — a variação entre árbitros é **menor** que a de um sorteio.
+Dos 127 árbitros com 10+ jogos, 8 passam da margem de erro, e o acaso sozinho
+produziria cerca de 6. Por isso a ficha do árbitro é informação ao lado do
+jogo e **não entra na conta da previsão**.
+
+#### Enfim testado contra cartões
+
+Na primeira versão deste texto a conclusão parava aqui, com uma ressalva: o
+efeito documentado do árbitro é sobre **cartões e faltas**, não sobre gols, e
+cartão nós não tínhamos. Agora temos — 1.987 partidas com nome do juiz e
+cartões, na segunda fonte.
+
+O resultado é mais interessante que o anterior, e muda o que eu havia dito. O
+efeito **existe**, ao contrário do que acontece com gols:
+
+```
+cartões  espalhamento real entre juízes: 0.417   por acaso: 0.320
+faltas   espalhamento real entre juízes: 1.140   por acaso: 0.789
+```
+
+Sobra efeito real de 0,27 cartão e 0,82 falta por jogo. Entre os extremos, a
+distância chega a 1,8 cartão — parecida com a diferença entre os dois times.
+A sua intuição estava certa, e a minha medição anterior estava olhando para a
+estatística errada.
+
+**E mesmo assim não dá para usar.** O teste decisivo é se o desvio de um juiz
+na primeira metade dos jogos dele prevê a segunda metade. Prevê, mas muito
+fraco (correlação +0,13), e na prática:
+
+| quanto do desvio do juiz se usa | erro na previsão |
+|---|---|
+| nada (só a média do campeonato) | **0,425** |
+| 13% dele | 0,432 |
+| metade | 0,482 |
+| ele inteiro | 0,599 |
+
+O melhor peso é zero. Medido numa dúzia de jogos, o desvio de um árbitro é
+quase todo ruído; encolhido na medida certa, sobra um ajuste de 0,05 cartão
+sobre uma média de 3,80 — nada. Some a isso o fato de que **o árbitro só é
+publicado depois do jogo**, e não há o que fazer com ele hoje.
+
+Para virar algo útil faltam duas coisas: mais jogos por juiz, e a escalação
+das arbitragens antes da rodada — na Inglaterra a PGMOL publica na semana do
+jogo. Aí a conta pode ser refeita.
+
+### As entradas destacadas batem?
+
+Medir o modelo e medir as entradas são coisas diferentes. O modelo é medido
+em cinco mercados fixos; as entradas são o que o painel de fato coloca na sua
+frente, e podem ser um recorte enviesado.
+
+Por isso **cada entrada mostrada é gravada** na tabela `entradas` do
+`historico.db` — jogo, mercado, chance prometida, desvio — e conferida contra
+o placar quando a partida termina. Cada mercado sabe como se conferir: over
+olha o total de gols, "não leva gol" olha o adversário, os de tempo olham o
+placar do intervalo, e as combinadas usam a mesma condição que as gerou.
+
+O rodapé do painel mostra o resultado em duas tabelas: por faixa de chance
+(quando prometi 70–80%, bateu quanto?) e por tipo de aposta. Uma entrada já
+conferida nunca é reescrita, então a comparação não pode ser maquiada por uma
+execução posterior.
+
+### Backtest: medir no passado em vez de esperar o futuro
+
+Esperar as previsões do painel se confirmarem rende três ou quatro jogos por
+dia. Mas o cache já tem **7.286 partidas encerradas**, e cada uma pode ser
+prevista usando apenas o que se sabia antes dela.
+
+```
+.venv\Scripts\python.exe ferramentas\backtest.py
+```
+
+O módulo percorre o histórico em ordem cronológica mantendo uma base viva de
+forças e médias. A cada jogo ele pergunta *"com o que eu sabia até ontem, o
+que eu teria dito?"*, compara com o que aconteceu e **só depois** soma aquele
+jogo à base. Nenhuma informação do futuro entra na conta — há um teste
+dedicado a essa propriedade, que é a única que não pode falhar num backtest.
+
+**5.493 jogos foram avaliados** (os demais não tinham histórico suficiente),
+entre junho de 2024 e maio de 2026.
+
+### O que o backtest revelou
+
+O modelo **não acrescenta quase nada nos mercados de gols**, que eram
+justamente o foco do painel:
+
+| Mercado | Ganho sobre chutar a média da liga |
+|---|---|
+| Saem 2 / 3 / 4 gols ou mais | −0,9% a −0,4% |
+| Os dois times marcam | −0,9% |
+| **Vitória do mandante / visitante** | **+8,8%** |
+| **Mandante não perde** | **+8,8%** |
+| O mandante marca | +3,8% |
+
+Faz sentido: a **diferença** entre os dois ataques, que decide quem ganha, é
+mais estável do que a **soma** deles, que decide o total de gols.
+
+E a calibração mostrou excesso de convicção: quando o modelo dizia 70–80% de
+over 2.5, acontecia 66,5%; quando dizia 20–30%, acontecia 43,7%.
+
+### A correção, medida e aplicada
+
+O backtest procurou, mercado a mercado, quanto da convicção do modelo
+sobrevive ao teste:
+
+```
+p_final = média_da_liga + k × (p_modelo − média_da_liga)
+```
+
+| Mercado | k ideal |
+|---|---|
+| Gols (over/under) | 0,40 – 0,45 |
+| Os dois times marcam | 0,35 |
+| Quem marca | 0,80 – 0,95 |
+| Resultado (1X2) | 1,00 |
+
+Nos mercados de gols, **quase dois terços da convicção era exagero**. Os
+valores estão em `CALIBRACAO`, em `modelo/modelo_de_gols.py`, e são
+aplicados na origem —
+valem para o card, para as entradas e para o que vai ao banco.
+
+O efeito, medido sobre as mesmas 5.493 partidas:
+
+```
+                    entradas   prometido   bateu
+sem calibração        10.244       80,0%   79,6%
+com calibração         7.689       79,7%   80,8%
+```
+
+As 2.555 entradas que sumiram eram as que não se sustentavam: *"os dois times
+marcam"* prometia 72,9% e batia 60,9%; *"saem no máximo 2 gols"* prometia
+73,8% e batia 56,0%. Os mercados que funcionavam ficaram intactos.
+
+### Se o modelo presta
+
+Cada execução guarda as previsões em `historico.db` (SQLite) e, quando o jogo
+termina, casa a previsão com o placar real. Uma previsão já conferida nunca é
+reescrita — senão a calibração vira autoelogio. Cada linha guarda também a
+versão do modelo que a gerou, então dá para comparar versões depois.
+
+O rodapé do painel traz duas tabelas:
+
+**Acerto do modelo** — Brier (erro médio da probabilidade), log loss (pune
+quem crava alto e erra) e, a mais importante, o **ganho**: quanto o modelo
+melhora sobre prever sempre a taxa média do período. Ganho de 0% significa
+que ele não está agregando nada além do óbvio; negativo significa que
+atrapalha. É esse número que diz se uma mudança no modelo valeu a pena.
+
+**Calibração** — quando o modelo disse 70%, aconteceu quantas vezes?
+
+As duas começam vazias e se enchem sozinhas a cada rodada.
+
+## A aba "Já aconteceram"
+
+As outras duas abas respondem *qual a chance*. Esta responde a pergunta que
+vem antes: **quanto de gol tem saído neste campeonato nas últimas rodadas?**
+
+Um "mais de 2,5 gols" num campeonato que vem saindo 3,3 por rodada não é a
+mesma aposta que num que vem saindo 2,2 — e sem ver as duas coisas lado a
+lado, as duas parecem iguais. O modelo já leva isso em conta por dentro;
+quem aposta não via.
+
+Cada campeonato mostra **as duas últimas rodadas**, com quatro números por
+rodada — gols por jogo, 3 gols ou mais, os dois marcam, vitórias do mandante
+— e cada um comparado com a média da própria temporada. A comparação é
+sempre do campeonato com ele mesmo: a Bundesliga sempre teve mais gol que a
+Serie A, e saber disso não ajuda. O que ajuda é ver a Serie A saindo 3,90
+gols por jogo numa rodada em que a média dela é 2,53.
+
+Embaixo, os placares da rodada. Onde há **previmos** ao lado do placar,
+aquele jogo tinha previsão nossa antes de acontecer — é a única parte do
+painel em que dá para ver o modelo errando com nome e placar, e ela fica ao
+lado do resultado de propósito.
+
+### De onde sai o número da rodada
+
+A football-data.org publica o número em cada jogo. As catorze divisões que
+só a segunda fonte cobre não têm esse dado, e ali a rodada é **inferida pela
+data**: jogos próximos no calendário, fechando quando completa uma rodada de
+times. Quando é assim, a tela avisa.
+
+Duas armadilhas foram corrigidas aqui, e as duas chegaram a rodar errado:
+
+- **A rodada só identifica um jogo junto com a temporada.** Ordenar por
+  número fazia a rodada 38 de 2025 passar na frente da rodada 5 de agora.
+- **Intervalo de dias sozinho não separa rodadas.** Campeonato que joga
+  sábado e terça nunca abre três dias de folga, e o agrupamento engolia um
+  mês inteiro numa "rodada" de 71 jogos.
+
+### Por que só duas rodadas
+
+Porque a terceira já é outro momento do campeonato — mudam lesão, suspensão,
+técnico e calendário. E uma rodada tem por volta de dez jogos: **dez jogos
+não viram tendência.** Eles mostram o que aconteceu, e é só isso que a aba
+promete. Se uma rodada saiu muito acima da média, o mais provável é que a
+seguinte volte para perto dela.
+
+## A aba de entradas
+
+A segunda aba responde a outra pergunta: não "como é o jogo X", mas **o que
+cada jogo dos próximos dias oferece**. Um bloco por partida, com as entradas
+dela acima do corte listadas embaixo — pode ser uma, podem ser dez.
+
+O cabeçalho de cada bloco traz horário, liga, gols esperados, quantas entradas
+o jogo oferece e qual delas mais foge do padrão da liga. Jogo sem nenhuma
+entrada acima do corte não aparece, e uma linha no fim conta quantos ficaram
+de fora.
+
+Os filtros são liga, família de mercado, probabilidade mínima e confiança. A
+ordem dos blocos pode ser por horário, por maior desvio da liga ou por
+quantidade de entradas; dentro do bloco, sempre da mais provável para a
+menos.
+
+Os mercados saem todos da mesma distribuição de placares: over e under de 0.5
+a 4.5, ambos marcam (sim e não), cada time marcar ou passar em branco,
+resultado, dupla chance, **primeiro e segundo tempo** e **combinadas**.
+
+**A odd mínima é a coluna que decide.** Ela é `1 ÷ chance`: o preço em que a
+aposta empata no longo prazo. Uma entrada de 87% precisa de odd acima de
+**1,15** só para não dar prejuízo. Se a casa paga menos, a entrada está certa
+e a aposta está errada. O projeto não coleta odds, então a comparação é sua —
+mas o número que você precisa para fazê-la está na tela.
+
+**O corte é por desvio, e o desvio tem direção.** Medido no backtest, sobre
+5.493 partidas:
+
+| Desvio da média do campeonato | Entradas | Prometido | Bateu | |
+|---|---|---|---|---|
+| +8 pontos ou mais | 3.272 | 83,0% | 85,4% | **+2,4** |
+| perto de zero | 7.026 | 75,5% | 74,4% | −1,1 |
+| −8 pontos ou menos | 220 | 72,1% | 69,5% | **−2,5** |
+
+Quanto mais a entrada é **mais provável aqui do que o normal**, mais ela
+supera a própria promessa. E desvio negativo — "menos provável aqui do que
+num jogo qualquer" — entrega sistematicamente menos: não é candidato a
+aposta, é sinal de que a casa vai pagar mal.
+
+Por isso a aba abre em **só o que é bem mais provável aqui (8+ pontos)**, na
+direção positiva. Os outros recortes continuam disponíveis no filtro.
+
+O piso de chance é 70%, configurável em `ENTRY_MIN_PROB`.
+
+### O que não tem aqui
+
+Todos os mercados desta tela são derivados de gols. Escanteios e cartões
+existem, mas ficam no card do jogo, na outra aba, e não viram entrada —
+veja abaixo o porquê.
+
+## Escanteios e cartões
+
+A football-data.org no plano gratuito entrega só placares. Escanteios,
+faltas, cartões e chutes vêm de outra fonte, a **football-data.co.uk**, que
+publica planilhas estáticas e gratuitas com tudo isso — e também com as odds
+de fechamento das casas, o que abre a seção seguinte.
+
+São 15.427 partidas com essas estatísticas, em 22 campeonatos da Europa.
+Nem todos os do painel estão cobertos — Brasileirão, Libertadores e
+Champions ficam de fora. Na prática, pouco mais da metade dos jogos de cada
+rodada recebe o bloco; **o resto não recebe nada**, e essa é a resposta
+certa. Um número inventado seria pior que a ausência dele.
+
+O modelo é o mesmo dos gols em espírito — ataque × defesa × média do
+campeonato —, mas com dois ajustes que foram **medidos, não escolhidos**:
+
+- **Casa e fora não são separados.** Nos gols, separar ajuda. Em escanteios,
+  corta a amostra de cada time pela metade sem trazer sinal: a correlação
+  com o que aconteceu caiu de 0,15 para 0,11 quando testamos.
+- **O encolhimento é cinco vezes maior** (30 jogos, contra 6 dos gols). Com
+  o valor dos gols, o modelo de escanteios chegava a **perder** para a média
+  simples do campeonato.
+
+Com esse ajuste, medido em 12.027 partidas (escanteios) e 13.012
+(cartões), previstas só com o que se sabia antes delas:
+
+| | ganho de Brier sobre a média da liga | décimo mais calmo | décimo mais quente |
+|---|---|---|---|
+| escanteios | +0,73% a +0,82% | 8,9 | 10,6 |
+| cartões | +0,87% a +1,35% | 3,2 | 5,0 |
+
+Estes números foram medidos duas vezes: primeiro em 4.966 partidas, depois
+em 12.027, quando a base triplicou. Praticamente não mudaram — o que é o
+melhor sinal de que o efeito é real e não do período.
+
+O ganho é pequeno. Em cartões a separação é boa — o décimo mais calmo tem
+pouco mais da metade dos cartões do mais quente, e isso dá para ler. Em
+escanteios são 1,7 escanteio entre os extremos: informa, mas é pouco para
+apostar. Por isso esses números **não geram entrada destacada**; ficam no
+card como contexto.
+
+Uma tentativa foi descartada no caminho. Os cartões previstos ficavam 0,16
+acima do que acontecia no histórico inteiro, o que parecia pedir um fator de
+correção. Treinando o fator na primeira metade e testando na segunda, ele
+**piorou**: o viés que sobrava sem correção era +0,08 e a correção jogou
+para −0,18. O desvio era do período, não do modelo. Corrigir teria sido
+ajustar ruído.
+
+## Os campeonatos, e por que são de duas fontes
+
+A football-data.org no plano gratuito dá **13 competições**. A
+football-data.co.uk publica **22 divisões europeias**, e 14 delas não estão
+na primeira. Para essas 14 não existe outra fonte, então a história e o
+calendário saem dali:
+
+| | de onde vem |
+|---|---|
+| Premier League, Championship, La Liga, Serie A, Bundesliga, Ligue 1, Eredivisie, Primeira Liga, Brasileirão, Libertadores, Champions, Copa do Mundo, Eurocopa | football-data.org |
+| Bélgica, Grécia, Turquia, Escócia (4 divisões), 2ª da Alemanha, Espanha, França e Itália, 3ª/4ª/5ª da Inglaterra | football-data.co.uk |
+
+As 8 que existem nas duas continuam vindo da primeira, que tem placar do
+intervalo e identificador próprio de time. Trazer as mesmas ligas pelos dois
+caminhos só criaria time duplicado.
+
+Na entrada, as linhas da segunda fonte são **traduzidas para o formato da
+primeira**. Daí para baixo — tabela de times, previsão, painel, banco — nada
+sabe a diferença. Traduzir custa uma função; não traduzir custaria um
+caminho paralelo em cada uma dessas etapas.
+
+Como os jogos da segunda fonte não têm identificador oficial, ele é gerado a
+partir do nome (`sha1` do campeonato, data e times) numa faixa acima de
+900 milhões, que não encosta na faixa da primeira. Precisa ser estável entre
+execuções: é o que liga a previsão de hoje ao resultado de amanhã.
+
+**E essas 14 trazem o árbitro antes do jogo**, ao contrário da
+football-data.org. Não muda a previsão (veja a seção do árbitro: o melhor
+peso medido é zero), mas é o dado que faltava para refazer a conta quando
+houver mais histórico.
+
+Custo em requisições: **zero**. São arquivos estáticos em outro servidor,
+guardados em cache no disco.
+
+### O que não deu para trazer
+
+Perguntamos se dava para raspar o SofaScore e ter todas as ligas do mundo.
+Não dá, e a resposta é curta: a API interna deles responde **403 na primeira
+requisição**, sem volume nenhum. Passar disso exigiria falsificar impressão
+digital de TLS e proxies rotativos — evasão de um controle de acesso que
+eles colocaram de propósito. E mesmo funcionando, a primeira carga seriam
+~130 mil requisições, 60 a 80 horas de crawl, contra uma API não documentada
+que muda sem aviso e quebra em silêncio.
+
+Também há 16 países extras na football-data.co.uk (Argentina, Japão, México,
+EUA e outros). Eles têm histórico, mas **não têm arquivo de jogos futuros** —
+o endpoint devolve 404. História sem futuro não vira previsão, então ficaram
+de fora.
+
+O FBref, que tem xG da StatsBomb para muito mais ligas, responde 403.
+
+## Gols esperados (xG)
+
+O gol é a chance criada mais a sorte de convertê-la. O **xG** é a chance sem
+a sorte: cada finalização vale a fração de vezes que um chute daquela
+posição, naquele tipo de jogada, vira gol. Um time que criou 2,1 de xG e fez
+0 gols jogou bem e perdeu — o placar guarda só a segunda metade dessa frase.
+
+A fonte é a **Understat**, que serve o mesmo JSON que alimenta o site: uma
+chamada por campeonato e temporada, seis campeonatos. A coleta inteira cabe
+em duas dezenas de requisições, e fica em cache no disco.
+
+Usamos o **npxG**, que é o xG sem os pênaltis. Um pênalti vale ~0,76 de xG e
+depende pouco do jogo criado; incluí-lo inflaria a qualidade de quem só
+ganhou uma falta dentro da área.
+
+### Não substitui o gol — mistura com ele
+
+Medido em 7.390 partidas, prevendo cada uma só com o que se sabia antes:
+
+| o que alimenta a força do time | ganho de Brier sobre usar só gols |
+|---|---|
+| só gols | — |
+| 25% xG | +0,58% / +0,34% |
+| **50% xG (é o que usamos)** | **+0,87% / +0,50%** |
+| 65% xG | +0,88% / +0,50% |
+| 80% xG | +0,76% / +0,42% |
+| só xG | +0,39% / +0,20% |
+
+Os dois valores são as duas metades do período, medidas separadamente. O
+ótimo é achatado entre 0,5 e 0,65, e **xG puro é pior que a mistura** — o gol
+carrega informação que o xG perde, como qualidade de finalização.
+
+O ganho aparece nas duas metades e nos cinco mercados testados, dez células
+de dez positivas. É pequeno, e é o resultado mais consistente que este
+projeto mediu. Configurável em `PESO_XG`.
+
+Uma coisa que **não** entrou: a Understat publica o palpite dela para cada
+jogo, e ele bateu o nosso modelo em 19%. Fomos conferir de onde ele sai —
+correlaciona **0,94** com um Poisson construído a partir do xG daquela mesma
+partida. Ou seja, ele já viu o jogo acontecer. É retrospectivo, não
+preditivo, e foi descartado como comparação.
+
+Só 6 campeonatos têm xG. Nos outros, a força do time continua saindo do gol
+puro, exatamente como antes.
+
+## O preço que as casas estão pedindo
+
+A mesma fonte publica as odds de fechamento. Isso permitiu a pergunta mais
+desconfortável do projeto: **o nosso modelo bate o mercado?**
+
+Não bate. Em 7.251 partidas com preço, a linha de fechamento previu melhor
+que o modelo em todos os resultados do 1×2 (log loss 0,6106 contra 0,6379 na
+vitória do mandante). Simulando apostas nas entradas que o painel destaca, o
+retorno ficou entre −0,5% e −1,2% — e filtrar por "valor" piorou, para
+−3,8%. Nenhuma vantagem demonstrada, portanto.
+
+Duas ressalvas honestas: a amostra com preço é de 254 apostas, e essa fonte
+só publica 1×2 e over/under 2,5. Justamente os mercados em que o modelo se
+saiu melhor — dupla chance e "o time marca" — não têm preço aqui, e seguem
+sem teste.
+
+O que mudou na prática:
+
+- Quando a entrada cai num mercado com preço publicado, a odd aparece na
+  coluna **odd mínima**, embaixo do preço de equilíbrio, verde se paga mais
+  do que o risco pede e vermelho se paga menos.
+- **A odd fica gravada no banco junto com a entrada**, e é a primeira vista
+  que vale — o preço no momento em que o painel destacou aquilo, não o de
+  depois. Sem isso dá para medir se a entrada acertou, mas não se deu lucro,
+  e essas duas coisas são diferentes.
+- O rodapé ganhou a tabela **E deu lucro?**, que soma exatamente isso.
+
+Se essa tabela aparecer bem positiva depois de algumas centenas de entradas,
+o primeiro passo é desconfiar do dado — não comemorar.
+
+## Abas da planilha
+
+| Aba | Conteúdo |
+|---|---|
+| README | Metadados da execução e legenda dos indicadores |
+| Painel_Time | Um time aberto em casa × fora, contra a média da liga |
+| Mando | Todos os times, casa e fora lado a lado, com escala de cor |
+| Graficos | Dispersões casa × fora de gols feitos e sofridos, e ataque × defesa |
+| Confronto | Dois times lado a lado, barra proporcional entre eles |
+| Times | Todos os times com todas as métricas |
+| Top_Ataques | Ordenado por `attack_score` |
+| Mais_Sofrem | Ordenado por `vulnerability_score` |
+| Ranking_Gols | Ordenado por `goal_environment_score` |
+| Casa_Fora | Recorte por mando de campo |
+| Ligas | Média de gols e percentuais de over por liga |
+| Arbitros | Cada árbitro comparado com a média do campeonato dele |
+| Resultados | Todos os jogos coletados |
+
+## Painéis
+
+O eixo dos painéis é o mando de campo. Painel_Time e Confronto vivem de
+fórmula: troque o time no dropdown e tudo se refaz na hora, sem rodar o script.
+
+**Painel_Time** abre um time em casa × fora, indicador por indicador. Cada
+linha traz o valor em casa, o valor fora, a média da liga naquele mesmo mando
+e uma barra de **diferença** — ela cresce para o lado do mando maior, na
+proporção da distância entre os dois. O valor fica verde quando está melhor
+que a média da liga e vermelho quando está pior; nas linhas de defesa a
+leitura inverte sozinha (sofrer menos é melhor).
+
+A barra de diferença existe porque a barra proporcional não informa: 1.71
+contra 1.21 vira 5 blocos contra 4 e some no meio. A de diferença mostra os
+mesmos dados como "meio gol a mais em casa", que é a leitura que interessa.
+
+**Mando** é a mesma ideia para a liga inteira, em tabela: todos os times, o
+bloco de casa à esquerda, o de fora à direita, e duas colunas de casa − fora
+no fim. A escala de cor vai de vermelho a verde, com o filtro do cabeçalho
+ligado — dá para ordenar por "quem mais cai fora de casa" em um clique.
+
+**Graficos** tem três dispersões, uma cor por liga: gols marcados casa × fora,
+gols sofridos casa × fora, e ataque × defesa geral. Quem fica embaixo e à
+direita na primeira é o time que depende do mando.
+
+**Confronto** é o formato SofaScore, dois times lado a lado. Ficou por último
+de propósito: a barra dele divide o espaço entre os dois times, então dois
+números parecidos aparecem como empate visual. Serve para bater dois times de
+relance, não para entender um time.
+
+Os painéis usam `MAXIFS` e `MINIFS`, que pedem Excel 2019 ou 365 (ou
+LibreOffice 5.2+). Em versões mais antigas essas células mostram `#NOME?`.
+
+## Como ler os indicadores
+
+**Scores (0 a 100)** são normalizados **dentro de cada liga**. Comparar o
+`attack_score` de um time inglês com o de um time holandês não significa nada —
+cada um foi medido contra os rivais da própria liga.
+
+**Strength (razão)** é o que permite comparação entre ligas. `attack_strength`
+de 1.30 quer dizer que o time marca 30% acima da média da própria liga.
+`defense_strength` de 0.80 quer dizer que sofre 20% abaixo da média — ou seja,
+quanto **menor**, melhor a defesa. Esses são os mesmos insumos que alimentam
+modelos de Poisson.
+
+`attack_score` e `vulnerability_score` não compartilham componentes. Um time que
+faz muito gol e leva muito gol aparece alto nos dois, mas por motivos medidos
+separadamente, não por dupla contagem.
+
+## Limites que valem conhecer
+
+O plano gratuito da football-data.org limita as requisições por minuto. Cada
+competição consome uma requisição. Se as abas vierem vazias, verifique o código
+da competição e a temporada pedida.
+
+O script inclui um rate limiter e, ao receber um 429, espera o tempo indicado
+pela própria resposta e tenta de novo uma vez. Mas ele não sabe quantas
+requisições você já gastou hoje — isso está no seu dashboard.
+
+Erro de chave, permissão ou cota (401, 403, 429) interrompe a execução na hora.
+Um 404 de uma competição só descarta aquela competição e segue para as
+próximas.
+
+## Sobre o uso dos números
+
+Os indicadores descrevem o que **já aconteceu**. Não são probabilidades. Não
+consideram odds, escalações, lesões, calendário, importância do jogo nem
+mudança de técnico.
+
+Transformar isso em estimativa de probabilidade exigiria um modelo (Poisson com
+força de ataque/defesa por mando é o caminho usual, e as colunas `*_strength`
+já são os insumos dele). E mesmo com o modelo pronto, o teste não é acertar o
+resultado: é a probabilidade estimada ficar acima da implícita na odd com margem
+suficiente para cobrir a vigorish da casa — que fica tipicamente entre 5% e 8%
+nos mercados de gols e é justamente o que torna o jogo desfavorável no longo
+prazo.
+
+## Testes
+
+As partes de cálculo são testáveis sem rede:
+
+```
+pip install -r requirements-dev.txt
+.venv\Scripts\python.exe -m pytest -q
+.venv\Scripts\python.exe -m ruff check .
+```
+
+## Como o projeto é organizado
+
+A regra é uma só: **cada pasta depende só das de cima dela.** `nucleo` não
+sabe que existem fontes de dados; `modelo` não sabe que existe tela; `saida`
+não sabe de onde os números vieram. Trocar uma fonte, ou acrescentar uma
+terceira, não toca no modelo.
+
+```
+atualizar.py            o ponto de entrada: chama as fases na ordem
+
+nucleo/                 o que não depende de fonte nem de tela
+  opcoes.py             todas as configurações, num lugar só
+  poisson.py            a distribuição e o que se pergunta a ela
+  forca_dos_times.py    o acumulador com peso que decai no tempo
+  nomes_de_times.py     casa o nome do time entre fontes diferentes
+
+fontes/                 tudo que fala com o mundo lá fora
+  fonte_football_data_org.py   a API: 13 competições, cota, cache
+  fonte_football_data_uk.py    planilhas: odds, escanteios, 14 divisões
+  fonte_understat.py           xG
+
+modelo/                 de estatística para probabilidade
+  tabela_de_times.py    de jogos para uma linha por time
+  modelo_de_gols.py     Poisson calibrado, mercados, entradas, textos
+  escanteios_e_cartoes.py
+  resultados_recentes.py  as duas últimas rodadas de cada campeonato
+  banco.py              guarda o previsto e confere com o que aconteceu
+
+saida/                  o que a pessoa vê
+  painel_html.py        a página, aba de jogos
+  painel_entradas.py    a página, aba de entradas
+  painel_resultados.py  a página, aba das rodadas encerradas
+  planilha.py           as abas de dados do Excel
+  paineis_do_excel.py   as abas visuais do Excel
+
+ferramentas/
+  backtest.py           mede o modelo contra o passado, sem olhar o futuro
+
+tests/                  um arquivo por módulo, sem rede
+exportacoes/            o banco exportado, quando você pediu
+cache/                  respostas da API (temporadas passadas)
+cache_mercado/          planilhas da segunda fonte
+cache_xg/               JSON de xG
+historico.db            previsões feitas e resultados conferidos
+```
+
+### Três decisões que evitam quebrar ao acrescentar coisas
+
+**Uma configuração, um lugar.** Todas as opções vivem em `nucleo/opcoes.py`.
+Antes eram 21 chamadas a `os.getenv` espalhadas por 6 arquivos, e **duas
+liam a mesma variável em lugares diferentes** — `HALF_LIFE_DAYS` no coletor e
+no backtest. Enquanto os valores batiam ninguém percebia; no dia em que um
+mudasse, o backtest passaria a medir um modelo que não é o que roda.
+
+**Um cálculo, um lugar.** O acumulador com peso estava escrito três vezes,
+com nomes diferentes, e só uma tinha teste. A distribuição de Poisson, duas
+vezes, com tetos diferentes e uma sem normalizar. Agora são um `nucleo/` só.
+A troca foi verificada contra as versões antigas em 16.081 previsões: zero
+diferenças.
+
+**Tradução na entrada.** As linhas da football-data.co.uk viram o formato da
+football-data.org em `fonte_football_data_uk.py`. Daí para baixo, nada no
+projeto sabe que existem duas fontes.
+
+## Automatizar
+
+Agendador de Tarefas do Windows, uma vez por dia:
+
+- Ação: iniciar um programa
+- Programa: caminho do `python.exe` do venv
+- Argumento: caminho completo de `atualizar.py`
+- Iniciar em: a pasta do projeto
+
+Mais de uma execução por dia estoura a cota do plano Free rapidamente.
+
+## Próximos passos possíveis
+
+- Correção de Dixon-Coles para 0-0, 1-0, 0-1 e 1-1, que o Poisson puro
+  subestima por assumir que os dois ataques são independentes
+- Ajuste de ataque e defesa por máxima verossimilhança, corrigindo por força
+  do adversário — hoje quem pegou os piores parece melhor do que é
+- Calibrar `SHRINK_K` e `HALF_LIFE_DAYS` pelo log loss do histórico, em vez
+  de deixá-los no valor escolhido a olho
+- Preço para dupla chance e "o time marca" — os dois mercados em que o
+  modelo foi melhor e os únicos que seguem sem teste contra odd. Exige
+  Betfair (chave de aplicação gratuita) ou o pacote pago da football-data
+- Refazer a análise de árbitro agora que há cartões no histórico: a hipótese
+  original ("com esse juiz sai mais cartão") enfim é testável

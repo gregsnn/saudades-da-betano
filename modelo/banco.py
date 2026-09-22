@@ -1,0 +1,503 @@
+"""
+O banco: guardar o que foi previsto e conferir contra o que aconteceu.
+
+E a peca que separa este projeto de uma planilha com formulas. Sem ela da
+para afirmar que o modelo acerta; com ela da para medir.
+
+Duas tabelas, com a mesma regra em comum:
+
+    previsoes   uma linha por jogo previsto
+    entradas    uma linha por mercado destacado no painel
+
+**Previsao ja conferida nunca e reescrita.** E a regra mais importante daqui,
+e esta no `WHERE ... IS NULL` de cada UPDATE. Sem ela, uma execucao feita
+depois do jogo reescreveria a previsao com a base que ja viu o resultado, e
+a medicao de acerto viraria autoelogio silencioso.
+
+Cada linha guarda tambem a versao do modelo que a gerou, para que a
+comparacao entre versoes continue possivel depois de uma mudanca.
+
+Tudo aqui recebe o caminho do banco como parametro, em vez de ler das
+opcoes: e o que deixa os testes rodarem cada um no seu arquivo temporario.
+"""
+
+import math
+import sqlite3
+from datetime import UTC, datetime
+
+from modelo.modelo_de_gols import MODEL_VERSION, VERIFICADORES
+
+# --------------------------------------------------------------------------
+
+ESTRUTURA_DAS_PREVISOES = """
+CREATE TABLE IF NOT EXISTS previsoes (
+    fixture_id   INTEGER PRIMARY KEY,
+    criado_em    TEXT NOT NULL,
+    atualizado_em TEXT NOT NULL,
+    data_jogo    TEXT NOT NULL,
+    liga         TEXT,
+    casa         TEXT,
+    fora         TEXT,
+    lambda_casa  REAL,
+    lambda_fora  REAL,
+    jogos_casa   REAL,
+    jogos_fora   REAL,
+    versao       TEXT,
+    arbitro      TEXT,
+    p_casa       REAL,
+    p_empate     REAL,
+    p_fora       REAL,
+    p_over_1_5   REAL,
+    p_over_2_5   REAL,
+    p_over_3_5   REAL,
+    p_btts       REAL,
+    p_casa_marca REAL,
+    p_fora_marca REAL,
+    gols_casa    INTEGER,
+    gols_fora    INTEGER
+);
+"""
+
+
+def _abrir(db_path):
+    conn = sqlite3.connect(db_path)
+    conn.executescript(ESTRUTURA_DAS_PREVISOES)
+
+    # Banco criado por uma versao anterior nao tem a coluna de versao.
+    colunas = {linha[1] for linha in conn.execute("PRAGMA table_info(previsoes)")}
+    for coluna, tipo in (("versao", "TEXT"), ("arbitro", "TEXT")):
+        if coluna not in colunas:
+            conn.execute(f"ALTER TABLE previsoes ADD COLUMN {coluna} {tipo}")
+    conn.commit()
+
+    return conn
+def guardar_previsoes(db_path, previsoes):
+    """Guarda a previsao. Depois do jogo apitado, ela congela."""
+    agora = datetime.now(UTC).isoformat(timespec="seconds")
+    conn = _abrir(db_path)
+    with conn:
+        for p in previsoes:
+            conn.execute(
+                """
+                INSERT INTO previsoes (
+                    fixture_id, criado_em, atualizado_em, data_jogo, liga,
+                    casa, fora, lambda_casa, lambda_fora, jogos_casa,
+                    jogos_fora, p_casa, p_empate, p_fora, p_over_1_5,
+                    p_over_2_5, p_over_3_5, p_btts, p_casa_marca, p_fora_marca,
+                    versao
+                ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                ON CONFLICT(fixture_id) DO UPDATE SET
+                    atualizado_em = excluded.atualizado_em,
+                    lambda_casa   = excluded.lambda_casa,
+                    lambda_fora   = excluded.lambda_fora,
+                    jogos_casa    = excluded.jogos_casa,
+                    jogos_fora    = excluded.jogos_fora,
+                    p_casa        = excluded.p_casa,
+                    p_empate      = excluded.p_empate,
+                    p_fora        = excluded.p_fora,
+                    p_over_1_5    = excluded.p_over_1_5,
+                    p_over_2_5    = excluded.p_over_2_5,
+                    p_over_3_5    = excluded.p_over_3_5,
+                    p_btts        = excluded.p_btts,
+                    p_casa_marca  = excluded.p_casa_marca,
+                    p_fora_marca  = excluded.p_fora_marca,
+                    versao        = excluded.versao
+                -- Depois que o resultado entrou, a previsao nao se mexe mais:
+                -- senao a calibracao vira autoelogio.
+                WHERE previsoes.gols_casa IS NULL
+                """,
+                (
+                    p["fixture_id"], agora, agora, p["utc_date"], p["league"],
+                    p["home"], p["away"], p["lambda_home"], p["lambda_away"],
+                    p.get("home_games_eff", p["home_games"]),
+                    p.get("away_games_eff", p["away_games"]), p["home_win"],
+                    p["draw"], p["away_win"], p["over_1_5"], p["over_2_5"],
+                    p["over_3_5"], p["btts"], p["home_scores"],
+                    p["away_scores"], MODEL_VERSION,
+                ),
+            )
+    conn.close()
+
+
+def conferir_previsoes(db_path, fixture_rows):
+    """
+    Casa os jogos ja encerrados com as previsoes feitas antes deles.
+
+    O arbitro entra aqui, e nao na previsao, porque a fonte so informa quem
+    apitou depois do jogo terminar.
+    """
+    conn = _abrir(db_path)
+    atualizados = 0
+    with conn:
+        for f in fixture_rows:
+            if f.get("home_goals") is None or f.get("away_goals") is None:
+                continue
+            cur = conn.execute(
+                """
+                UPDATE previsoes
+                SET gols_casa = ?, gols_fora = ?, arbitro = ?
+                WHERE fixture_id = ? AND gols_casa IS NULL
+                """,
+                (
+                    f["home_goals"], f["away_goals"], f.get("referee"),
+                    f["fixture_id"],
+                ),
+            )
+            atualizados += cur.rowcount
+
+            # O arbitro e fato, nao previsao: pode preencher depois sem
+            # contaminar a medicao de acerto.
+            if f.get("referee"):
+                conn.execute(
+                    "UPDATE previsoes SET arbitro = ? "
+                    "WHERE fixture_id = ? AND arbitro IS NULL",
+                    (f["referee"], f["fixture_id"]),
+                )
+    conn.close()
+    return atualizados
+
+
+def calibracao_medida(db_path, coluna="p_over_2_5", faixas=5):
+    """
+    A unica pergunta que importa: quando o modelo disse 70%, aconteceu 70%?
+
+    Devolve faixas de probabilidade com o previsto e o observado lado a lado.
+    """
+    conn = _abrir(db_path)
+    linhas = conn.execute(
+        f"""
+        SELECT {coluna}, gols_casa, gols_fora FROM previsoes
+        WHERE gols_casa IS NOT NULL AND {coluna} IS NOT NULL
+        """
+    ).fetchall()
+    conn.close()
+
+    if not linhas:
+        return []
+
+    def aconteceu(gc, gf):
+        if coluna == "p_over_2_5":
+            return gc + gf >= 3
+        if coluna == "p_over_1_5":
+            return gc + gf >= 2
+        if coluna == "p_over_3_5":
+            return gc + gf >= 4
+        if coluna == "p_btts":
+            return gc >= 1 and gf >= 1
+        if coluna == "p_casa":
+            return gc > gf
+        return False
+
+    baldes = [[] for _ in range(faixas)]
+    for p, gc, gf in linhas:
+        idx = min(int(p * faixas), faixas - 1)
+        baldes[idx].append((p, aconteceu(gc, gf)))
+
+    saida = []
+    for i, balde in enumerate(baldes):
+        if not balde:
+            continue
+        previsto = sum(p for p, _ in balde) / len(balde)
+        observado = sum(1 for _, ok in balde if ok) / len(balde)
+        saida.append({
+            "faixa": f"{i * 100 // faixas}-{(i + 1) * 100 // faixas}%",
+            "jogos": len(balde),
+            "previsto": previsto,
+            "observado": observado,
+        })
+    return saida
+
+# --------------------------------------------------------------------------
+# Metricas: sem elas, "melhorou" e opiniao
+# --------------------------------------------------------------------------
+
+# (coluna no banco, rotulo, o que precisa acontecer para o evento ser 1)
+MERCADOS_AVALIADOS = [
+    ("p_over_2_5", "Saem 3 gols ou mais", lambda gc, gf: gc + gf >= 3),
+    ("p_over_1_5", "Saem 2 gols ou mais", lambda gc, gf: gc + gf >= 2),
+    ("p_btts", "Os dois times marcam", lambda gc, gf: gc >= 1 and gf >= 1),
+    ("p_casa", "Vitória do mandante", lambda gc, gf: gc > gf),
+    ("p_casa_marca", "O mandante marca", lambda gc, _gf: gc >= 1),
+]
+
+# Log loss explode se a previsao for 0 ou 1 exatos e o evento vier do outro
+# lado. Nenhum modelo honesto crava 100%, entao o corte e so uma protecao.
+EPS = 1e-6
+
+
+def acerto_do_modelo(db_path, versao=None):
+    """
+    Quanto o modelo acerta, e se ele bate o chute preguicoso.
+
+    Brier  - erro quadratico medio da probabilidade. Menor e melhor.
+    Log loss - pune com forca quem crava alto e erra. Menor e melhor.
+    Ganho  - quanto o modelo melhora sobre prever sempre a taxa media do
+             periodo. Zero significa que ele nao esta agregando nada, e
+             negativo significa que atrapalha.
+    """
+    conn = _abrir(db_path)
+    filtro = " AND versao = ?" if versao else ""
+    parametros = (versao,) if versao else ()
+    colunas = ", ".join(coluna for coluna, _, _ in MERCADOS_AVALIADOS)
+    linhas = conn.execute(
+        f"SELECT gols_casa, gols_fora, {colunas} FROM previsoes "
+        f"WHERE gols_casa IS NOT NULL{filtro}",
+        parametros,
+    ).fetchall()
+    conn.close()
+
+    if not linhas:
+        return []
+
+    saida = []
+    for indice, (_, rotulo, aconteceu) in enumerate(MERCADOS_AVALIADOS):
+        pares = [
+            (linha[2 + indice], 1.0 if aconteceu(linha[0], linha[1]) else 0.0)
+            for linha in linhas
+            if linha[2 + indice] is not None
+        ]
+        if not pares:
+            continue
+
+        n = len(pares)
+        brier = sum((p - y) ** 2 for p, y in pares) / n
+        log_loss = -sum(
+            y * math.log(min(max(p, EPS), 1 - EPS))
+            + (1 - y) * math.log(1 - min(max(p, EPS), 1 - EPS))
+            for p, y in pares
+        ) / n
+
+        # A referencia preguicosa: prever sempre a taxa observada no periodo.
+        taxa = sum(y for _, y in pares) / n
+        brier_base = sum((taxa - y) ** 2 for _, y in pares) / n
+        ganho = 1 - brier / brier_base if brier_base else 0.0
+
+        saida.append({
+            "mercado": rotulo,
+            "jogos": n,
+            "brier": brier,
+            "log_loss": log_loss,
+            "brier_base": brier_base,
+            "ganho": ganho,
+            "taxa_real": taxa,
+        })
+
+    return saida
+
+
+ESTRUTURA_DAS_ENTRADAS = """
+CREATE TABLE IF NOT EXISTS entradas (
+    fixture_id INTEGER NOT NULL,
+    chave      TEXT NOT NULL,
+    mercado    TEXT,
+    familia    TEXT,
+    criado_em  TEXT NOT NULL,
+    prob       REAL,
+    base       REAL,
+    delta      REAL,
+    versao     TEXT,
+    odd        REAL,
+    bateu      INTEGER,
+    PRIMARY KEY (fixture_id, chave)
+);
+"""
+
+
+def _acrescentar_colunas_que_faltam(conn, tabela, colunas):
+    """
+    Acrescenta coluna que o banco antigo nao tem.
+
+    Quem ja roda o projeto tem um banco criado antes desta coluna existir, e
+    CREATE TABLE IF NOT EXISTS nao mexe em tabela que ja esta la. Sem isto o
+    proximo run quebraria no banco de quem mais tem historico acumulado.
+    """
+    existentes = {
+        linha[1] for linha in conn.execute(f"PRAGMA table_info({tabela})")
+    }
+    for nome, tipo in colunas.items():
+        if nome not in existentes:
+            conn.execute(f"ALTER TABLE {tabela} ADD COLUMN {nome} {tipo}")
+
+
+def guardar_entradas(db_path, entradas):
+    """
+    Guarda cada entrada mostrada no painel, para conferir depois.
+
+    Sem isto da para medir se o modelo acerta, mas nao se as entradas que o
+    painel destaca acertam - que e a pergunta que interessa a quem usa.
+    """
+    agora = datetime.now(UTC).isoformat(timespec="seconds")
+    conn = _abrir(db_path)
+    with conn:
+        conn.executescript(ESTRUTURA_DAS_ENTRADAS)
+        _acrescentar_colunas_que_faltam(conn, "entradas", {"odd": "REAL"})
+        for e in entradas:
+            conn.execute(
+                """
+                INSERT INTO entradas (
+                    fixture_id, chave, mercado, familia, criado_em,
+                    prob, base, delta, versao, odd
+                ) VALUES (?,?,?,?,?,?,?,?,?,?)
+                ON CONFLICT(fixture_id, chave) DO UPDATE SET
+                    prob = excluded.prob,
+                    base = excluded.base,
+                    delta = excluded.delta,
+                    versao = excluded.versao,
+                    -- A primeira odd vista manda: e o preco que estava na
+                    -- mesa quando a entrada apareceu. COALESCE guarda a
+                    -- antiga e so preenche se ainda nao havia nenhuma.
+                    odd = COALESCE(entradas.odd, excluded.odd)
+                -- Depois de conferida, a entrada congela.
+                WHERE entradas.bateu IS NULL
+                """,
+                (
+                    e["fixture_id"], e["chave"], e["mercado"], e["familia"],
+                    agora, e["prob"], e["base"], e["delta"], MODEL_VERSION,
+                    e.get("odd_mercado"),
+                ),
+            )
+    conn.close()
+
+
+def conferir_entradas(db_path, fixture_rows):
+    """Confere cada entrada guardada contra o placar do jogo."""
+    conn = _abrir(db_path)
+    conn.executescript(ESTRUTURA_DAS_ENTRADAS)
+
+    placares = {
+        f["fixture_id"]: (
+            f["home_goals"], f["away_goals"],
+            f.get("home_goals_ht"), f.get("away_goals_ht"),
+        )
+        for f in fixture_rows
+        if f.get("home_goals") is not None and f.get("away_goals") is not None
+    }
+
+    pendentes = conn.execute(
+        "SELECT fixture_id, chave FROM entradas WHERE bateu IS NULL"
+    ).fetchall()
+
+    conferidas = 0
+    with conn:
+        for fixture_id, chave in pendentes:
+            placar = placares.get(fixture_id)
+            verificador = VERIFICADORES.get(chave)
+            if not placar or not verificador:
+                continue
+
+            bateu = verificador(*placar)
+            if bateu is None:
+                continue
+
+            conn.execute(
+                "UPDATE entradas SET bateu = ? WHERE fixture_id = ? AND chave = ?",
+                (1 if bateu else 0, fixture_id, chave),
+            )
+            conferidas += 1
+
+    conn.close()
+    return conferidas
+
+
+def acerto_das_entradas(db_path, faixas=(0.60, 0.70, 0.80, 0.90, 1.01)):
+    """
+    O painel disse 70%; bateu 70% das vezes?
+
+    Agrupa as entradas ja conferidas por faixa de probabilidade e compara o
+    que foi prometido com o que aconteceu.
+    """
+    conn = _abrir(db_path)
+    conn.executescript(ESTRUTURA_DAS_ENTRADAS)
+    linhas = conn.execute(
+        "SELECT prob, bateu, familia FROM entradas WHERE bateu IS NOT NULL"
+    ).fetchall()
+    conn.close()
+
+    if not linhas:
+        return {"faixas": [], "familias": [], "total": 0}
+
+    saida_faixas = []
+    for inicio, fim in zip(faixas, faixas[1:], strict=False):
+        balde = [linha for linha in linhas if inicio <= linha[0] < fim]
+        if not balde:
+            continue
+        saida_faixas.append({
+            "faixa": f"{inicio:.0%} a {min(fim, 1.0):.0%}",
+            "entradas": len(balde),
+            "previsto": sum(linha[0] for linha in balde) / len(balde),
+            "bateu": sum(linha[1] for linha in balde) / len(balde),
+        })
+
+    por_familia = {}
+    for prob, bateu, familia in linhas:
+        atual = por_familia.setdefault(familia, {"n": 0, "prev": 0.0, "ok": 0})
+        atual["n"] += 1
+        atual["prev"] += prob
+        atual["ok"] += bateu
+
+    saida_familias = [
+        {
+            "familia": nome,
+            "entradas": dados["n"],
+            "previsto": dados["prev"] / dados["n"],
+            "bateu": dados["ok"] / dados["n"],
+        }
+        for nome, dados in sorted(por_familia.items())
+    ]
+
+    return {
+        "faixas": saida_faixas,
+        "familias": saida_familias,
+        "total": len(linhas),
+    }
+
+
+def lucro_das_entradas(db_path):
+    """
+    Acertar e lucrar nao sao a mesma coisa.
+
+    Uma entrada de 85% que paga 1,10 acerta quase sempre e perde dinheiro no
+    fim do mes. Esta funcao olha so as entradas que tinham odd guardada e ja
+    foram conferidas, e responde a pergunta que importa: apostando 1 em cada
+    uma delas, sobrou ou faltou?
+
+    No teste historico o modelo perdeu para a linha de fechamento das casas,
+    entao o numero esperado aqui e proximo de zero ou negativo. Se depois de
+    algumas centenas de entradas ele aparecer bem positivo, e motivo para
+    desconfiar do dado antes de comemorar.
+    """
+    conn = _abrir(db_path)
+    conn.executescript(ESTRUTURA_DAS_ENTRADAS)
+    _acrescentar_colunas_que_faltam(conn, "entradas", {"odd": "REAL"})
+    linhas = conn.execute(
+        """
+        SELECT familia, prob, odd, bateu FROM entradas
+        WHERE bateu IS NOT NULL AND odd IS NOT NULL AND odd > 1
+        """
+    ).fetchall()
+    conn.close()
+
+    if not linhas:
+        return {"entradas": 0, "familias": []}
+
+    def resumir(grupo):
+        apostado = len(grupo)
+        retorno = sum(odd for _, _, odd, bateu in grupo if bateu)
+        return {
+            "entradas": apostado,
+            "lucro": retorno - apostado,
+            "retorno": (retorno - apostado) / apostado,
+            "odd_media": sum(o for _, _, o, _ in grupo) / apostado,
+            "bateu": sum(b for _, _, _, b in grupo) / apostado,
+        }
+
+    por_familia = {}
+    for linha in linhas:
+        por_familia.setdefault(linha[0], []).append(linha)
+
+    saida = resumir(linhas)
+    saida["familias"] = [
+        dict(resumir(grupo), familia=nome)
+        for nome, grupo in sorted(por_familia.items())
+    ]
+    return saida

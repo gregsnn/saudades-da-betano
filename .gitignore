@@ -1,0 +1,22 @@
+# A chave da API mora aqui.
+.env
+
+# Ambientes virtuais e caches de ferramenta
+.venv/
+.venv-1/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+
+# Gerados a cada execução
+futebol_gols.xlsx
+jogos.html
+historico.db
+
+# Baixados uma vez e reaproveitados
+cache/
+cache_mercado/
+cache_xg/
+
+# Exportações do banco, feitas sob demanda
+exportacoes/

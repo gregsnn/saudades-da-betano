@@ -1,0 +1,130 @@
+"""
+Gols esperados (xG), da Understat.
+
+O gol e o resultado de uma chance mais a sorte de converte-la. O xG e a
+chance sem a sorte: cada finalizacao vale a fracao de vezes que um chute
+daquela posicao, naquele tipo de jogada, vira gol. Um time que criou 2,1 de
+xG e fez 0 gols jogou bem e perdeu; o placar guarda so a segunda metade
+dessa frase.
+
+Se isso melhora ou nao a previsao e pergunta empirica, e esta respondida em
+`backtest_xg` - nao aqui.
+
+A fonte serve o mesmo JSON que alimenta o site, uma chamada por liga e
+temporada, e sao seis ligas. A coleta inteira cabe em duas dezenas de
+requisicoes, entao e educado guardar em disco e nao voltar la sem motivo.
+"""
+
+import json
+import os
+import time
+from datetime import datetime
+from pathlib import Path
+
+import requests
+
+# Nome na Understat -> nome do campeonato como o resto do projeto o chama.
+LIGAS = {
+    "EPL": "Premier League",
+    "La_liga": "Primera Division",
+    "Bundesliga": "Bundesliga",
+    "Serie_A": "Serie A",
+    "Ligue_1": "Ligue 1",
+    "RFPL": "Premier Liga",
+}
+
+URL = "https://understat.com/getLeagueData/{liga}/{ano}"
+CACHE = Path(os.getenv("CACHE_XG", "cache_xg"))
+PAUSA = 1.5
+
+CABECALHO = {
+    "User-Agent": (
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+        "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36"
+    ),
+    "X-Requested-With": "XMLHttpRequest",
+}
+
+
+def baixar(liga, ano):
+    """O JSON de uma liga numa temporada, do disco se ja estiver la."""
+    CACHE.mkdir(exist_ok=True)
+    arquivo = CACHE / f"{liga}_{ano}.json"
+    if arquivo.exists():
+        return json.loads(arquivo.read_text(encoding="utf-8"))
+
+    resposta = requests.get(
+        URL.format(liga=liga, ano=ano),
+        headers={**CABECALHO, "Referer": f"https://understat.com/league/{liga}/{ano}"},
+        timeout=30,
+    )
+    resposta.raise_for_status()
+    dados = resposta.json()
+    arquivo.write_text(json.dumps(dados), encoding="utf-8")
+    time.sleep(PAUSA)
+    return dados
+
+
+def _partidas_do_json(dados, liga):
+    """
+    Monta as partidas a partir da lista de jogos, com o npxG por cima.
+
+    A fonte traz as duas coisas em lugares diferentes. A lista `dates` tem
+    todos os jogos, cada um com os dois times - e a unica que nao confunde
+    duas partidas que comecaram no mesmo minuto, o que numa rodada inglesa
+    de sabado as tres da tarde sao cinco jogos de uma vez. Mas o xG de la
+    inclui penalti.
+
+    O historico por time tem o npxG, que e o que queremos, indexado por time
+    e horario. Entao: a lista manda em quem jogou contra quem, e o historico
+    entra so para trocar o xG com penalti pelo xG sem.
+    """
+    sem_penalti = {}
+    for id_time, ficha in dados["teams"].items():
+        for jogo in ficha["history"]:
+            sem_penalti[(str(id_time), jogo["date"])] = (
+                jogo["npxG"], jogo["npxGA"]
+            )
+
+    partidas = []
+    for jogo in dados["dates"]:
+        if not jogo.get("isResult"):
+            continue
+        quando = jogo["datetime"]
+        proprio = sem_penalti.get((jogo["h"]["id"], quando))
+        partidas.append({
+            "liga": LIGAS[liga],
+            "data": datetime.strptime(quando, "%Y-%m-%d %H:%M:%S").date(),
+            "casa": jogo["h"]["title"],
+            "fora": jogo["a"]["title"],
+            "gols_casa": int(jogo["goals"]["h"]),
+            "gols_fora": int(jogo["goals"]["a"]),
+            # npxG quando ha; senao o xG com penalti, que e o que existe.
+            # Penalti vale ~0,76 de xG e depende pouco do jogo criado, entao
+            # inflaria a qualidade de quem so ganhou uma falta na area.
+            "xg_casa": proprio[0] if proprio else float(jogo["xG"]["h"]),
+            "xg_fora": proprio[1] if proprio else float(jogo["xG"]["a"]),
+            "com_penalti": proprio is None,
+            # O palpite do proprio Understat para o resultado. Nao entra em
+            # conta nenhuma: serve de termo de comparacao, como a linha das
+            # casas serve em planilhas_publicas.py.
+            "deles": {
+                "casa": float(jogo["forecast"]["w"]),
+                "empate": float(jogo["forecast"]["d"]),
+                "fora": float(jogo["forecast"]["l"]),
+            } if jogo.get("forecast") else None,
+        })
+    return partidas
+
+
+def carregar(anos=(2022, 2023, 2024, 2025, 2026), ligas=None):
+    """Todas as partidas com xG que conseguirmos, de todas as ligas."""
+    partidas = []
+    for liga in ligas or LIGAS:
+        for ano in anos:
+            try:
+                partidas += _partidas_do_json(baixar(liga, ano), liga)
+            except requests.HTTPError:
+                # Temporada que ainda nao existe, ou liga que parou.
+                continue
+    return sorted(partidas, key=lambda p: p["data"])
