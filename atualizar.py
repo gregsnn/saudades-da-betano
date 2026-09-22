@@ -33,6 +33,7 @@ from fontes import fonte_understat
 from modelo import (
     ajustes_de_estilo,
     banco,
+    classificacao,
     escanteios_e_cartoes,
     resultados_recentes,
     tabela_de_times,
@@ -345,6 +346,37 @@ def _avisar_sobre_times_de_fora(todos, mantidos):
 # --------------------------------------------------------------------------
 
 
+def anexar_classificacao(previsoes, resultados):
+    """
+    Poe colocacao e forma recente de cada time no jogo.
+
+    Os dois lados de um jogo podem vir de ligas diferentes (Champions
+    League, por exemplo) - por isso usa `liga_da_casa`/`liga_do_visitante`
+    (a liga onde o TIME joga de verdade), nao `league` (a competicao do
+    jogo em si). Mesma fonte que o resto do projeto, nomes ja batem: sem
+    traducao nenhuma, ao contrario de escanteios e cartoes.
+    """
+    tabela = classificacao.montar(resultados)
+    if not tabela:
+        return previsoes
+
+    com_dado = 0
+    for jogo in previsoes:
+        casa = tabela.get((jogo.get("liga_da_casa"), jogo["home"]))
+        fora = tabela.get((jogo.get("liga_do_visitante"), jogo["away"]))
+        if casa:
+            jogo["home_colocacao"] = casa["posicao"]
+            jogo["home_forma"] = casa["forma"]
+            com_dado += 1
+        if fora:
+            jogo["away_colocacao"] = fora["posicao"]
+            jogo["away_forma"] = fora["forma"]
+
+    if com_dado:
+        print(f"  colocação e forma em {com_dado} de {len(previsoes)} jogos")
+    return previsoes
+
+
 def anexar_escanteios_e_cartoes(previsoes, historico_das_planilhas):
     """
     Poe escanteios e cartoes esperados em cada jogo que tiver historico.
@@ -507,6 +539,13 @@ def prever_os_jogos(times, quadro, resultados, marcados, arbitros,
     conferidos = banco.conferir_previsoes(opcoes.BANCO, resultados)
 
     entradas = previsao.entries(previsoes)
+
+    # Colocacao e forma recente: contexto, nao calculo - vem do mesmo
+    # `resultados` que o resto do pipeline ja tem, sem requisicao nova.
+    try:
+        anexar_classificacao(previsoes, resultados)
+    except Exception as erro:
+        print(f"  (sem colocação/forma desta vez: {erro})")
 
     # Escanteios e cartoes ganham pouco da media do campeonato, mas o numero
     # esperado em si ja diz coisa que o placar nao diz.

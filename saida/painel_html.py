@@ -396,6 +396,29 @@ function escudo(url, alt) {
     onerror="this.style.visibility='hidden'">`;
 }
 
+function colocacaoAntes(posicao) {
+  // Visitante: posicao perto do centro do card, rotulo ("visitante") do
+  // lado de fora, perto do escudo.
+  return posicao ? `<span class="colocacao">${posicao}&ordm; &middot; </span>` : "";
+}
+
+function colocacaoDepois(posicao) {
+  // Mandante: mesma ideia espelhada - rotulo ("em casa") perto do escudo,
+  // posicao perto do centro.
+  return posicao ? `<span class="colocacao"> &middot; ${posicao}&ordm;</span>` : "";
+}
+
+function forma(sequencia) {
+  if (!sequencia || !sequencia.length) return "";
+  const classe = { V: "bom", E: "alerta", D: "ruim" };
+  const pontos = sequencia.map(r =>
+    `<i class="forma-ponto ${classe[r] || ""}" title="${
+      r === "V" ? "Vitória" : r === "E" ? "Empate" : "Derrota"
+    }">${r}</i>`
+  ).join("");
+  return `<span class="forma">${pontos}</span>`;
+}
+
 // ====================================================================
 // O card
 // ====================================================================
@@ -420,7 +443,8 @@ function card(j) {
           ${escudo(j.home_crest)}
           <div>
             <div class="nome-time">${j.home_short}</div>
-            <span class="mando">em casa</span>
+            <span class="mando">em casa${colocacaoDepois(j.home_colocacao)}</span>
+            ${forma(j.home_forma)}
           </div>
         </div>
         <div class="mega-bloco">
@@ -431,7 +455,8 @@ function card(j) {
           ${escudo(j.away_crest)}
           <div>
             <div class="nome-time">${j.away_short}</div>
-            <span class="mando">visitante</span>
+            <span class="mando">${colocacaoAntes(j.away_colocacao)}visitante</span>
+            ${forma(j.away_forma)}
           </div>
         </div>
       </div>

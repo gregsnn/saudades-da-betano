@@ -130,6 +130,26 @@ derrota, as linhas de over, ambos marcam, cada time marcar e cada time passar
 em branco, os três placares mais prováveis e o tamanho da amostra que sustenta
 tudo isso.
 
+### Colocação e forma recente
+
+Embaixo do nome de cada time, a colocação dele na tabela do campeonato e os
+últimos 5 resultados, em quadradinhos coloridos (verde = vitória, amarelo =
+empate, vermelho = derrota), do mais antigo para o mais recente — sempre da
+esquerda para a direita, como uma linha do tempo. A colocação fica do lado
+de fora, perto do nome ("em casa · 1º" no mandante, "11º · visitante" no
+visitante), com "casa"/"fora" mais perto do centro do card nos dois lados. É
+contexto puro — não entra em nenhuma conta de gol esperado nem de
+probabilidade, só responde "como esse time está chegando nesse jogo?".
+
+A colocação usa só a temporada mais recente de cada liga (a passada tem
+outro elenco, não diz nada sobre agora), com o desempate clássico (pontos,
+depois saldo de gols, depois gols pró) — não é a tabela oficial de cada
+campeonato, que às vezes usa confronto direto ou desconta ponto por punição.
+Os últimos 5 jogos, ao contrário, **não** cortam na fronteira de temporada:
+um time com 2 jogos na temporada nova ainda é, em boa parte, o time da
+temporada passada, e cortar ali deixaria a forma incompleta bem quando mais
+importa (início de temporada). Código em `modelo/classificacao.py`.
+
 ### A leitura, não só o número
 
 Uma probabilidade sozinha não diz se o jogo é oportunidade ou rotina: 55% de
@@ -948,6 +968,7 @@ modelo/                 de estatística para probabilidade
   ajustes_de_estilo.py  chute a gol e deep completions ajustando o lambda
   escanteios_e_cartoes.py
   resultados_recentes.py  as duas últimas rodadas de cada campeonato
+  classificacao.py       colocação na tabela e forma recente (V/E/D)
   banco.py              guarda o previsto e confere com o que aconteceu
 
 saida/                  o que a pessoa vê

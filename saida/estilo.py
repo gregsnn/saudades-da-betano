@@ -460,6 +460,31 @@ ESTILO = r"""<style>
   .lado.dono .mando { color: var(--casa); }
   .lado.visita .mando { color: var(--fora); }
 
+  /* --- colocacao e forma recente, embaixo do nome do time ---
+     A forma le sempre do mais antigo (esquerda) para o mais recente
+     (direita), nos dois lados - nao espelha com o resto do card visitante,
+     porque uma linha do tempo que troca de sentido conforme o lado confunde
+     mais do que ajuda. */
+  .colocacao { color: var(--ink-3); }
+  .forma {
+    display: inline-flex;
+    gap: 3px;
+    margin-top: 5px;
+  }
+  .forma-ponto {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 15px;
+    height: 15px;
+    border-radius: 4px;
+    font-size: 9px;
+    font-weight: 800;
+  }
+  .forma-ponto.bom { background: rgba(52,211,153,.18); color: var(--bom); }
+  .forma-ponto.alerta { background: rgba(251,191,36,.18); color: var(--alerta); }
+  .forma-ponto.ruim { background: rgba(251,113,133,.18); color: var(--ruim); }
+
   /* O unico numero grande da tela. */
   .mega-bloco { text-align: center; padding: 0 var(--esp-2); }
   .mega {
