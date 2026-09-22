@@ -69,65 +69,80 @@ CSS = r"""
     white-space: nowrap;
   }
 
-  /* --- a tabela --- */
-  .entradas {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: var(--t-p);
-    min-width: 0;
+  /* --- mercados, agrupados por familia -----------------------------
+     Uma caixa por familia ("Quantidade de gols", "Quem ganha"...),
+     dentro dela uma linha por opcao: o texto do mercado a esquerda, a
+     nossa chance grande a direita - o mesmo par "rotulo / numero
+     grande" de uma casa de apostas, so que o numero grande aqui e
+     probabilidade, nao odd. Foi decisao do projeto desde o comeco nao
+     mostrar odd como numero principal.
+     ------------------------------------------------------------------ */
+  .mercados {
+    display: flex;
+    flex-direction: column;
+    gap: var(--esp-3);
+    padding: clamp(14px, 2vw, 20px);
   }
-  .entradas th {
-    text-align: right;
-    padding: 9px clamp(10px, 1.4vw, 16px);
-    color: var(--ink-3);
+  .familia-grupo {
+    background: var(--fundo-2);
+    border: 1px solid var(--linha);
+    border-radius: var(--r-m);
+    overflow: hidden;
+  }
+  .familia-titulo {
+    padding: 9px clamp(12px, 1.6vw, 16px);
+    background: var(--sup-2);
+    border-bottom: 1px solid var(--linha);
     font-size: var(--t-pp);
     font-weight: 800;
-    letter-spacing: .06em;
+    letter-spacing: .04em;
     text-transform: uppercase;
-    border-bottom: 1px solid var(--linha);
-    white-space: nowrap;
+    color: var(--ink-2);
   }
-  .entradas th:first-child { text-align: left; }
-  .entradas td {
-    padding: 10px clamp(10px, 1.4vw, 16px);
-    border-bottom: 1px solid var(--linha);
-    text-align: right;
-    vertical-align: middle;
-  }
-  .entradas tr:last-child td { border-bottom: 0; }
-  .entradas tbody tr { transition: background var(--transicao); }
-  .entradas tbody tr:hover { background: var(--sup-2); }
 
-  .celula-mercado { text-align: left !important; }
-  .mercado { display: block; color: var(--ink); font-weight: 700; }
-  .familia {
+  .linha-mercado {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--esp-3);
+    padding: 10px clamp(12px, 1.6vw, 16px);
+    border-bottom: 1px solid var(--linha);
+    transition: background var(--transicao);
+  }
+  .linha-mercado:last-child { border-bottom: 0; }
+  .linha-mercado:hover { background: var(--sup-2); }
+
+  .linha-texto { min-width: 0; }
+  .linha-nome {
     display: block;
+    color: var(--ink);
+    font-weight: 700;
+    font-size: var(--t-p);
+  }
+  /* Normal do campeonato, desvio, faixa e odd - tudo numa linha so,
+     pequena, embaixo do nome do mercado. Era quatro colunas de tabela;
+     em forma de frase cabe em qualquer largura de tela sem virar lista. */
+  .linha-secundaria {
+    display: block;
+    margin-top: 2px;
     color: var(--ink-3);
     font-size: var(--t-pp);
-    margin-top: 1px;
   }
+  .linha-secundaria .up { color: var(--bom); font-weight: 700; }
+  .linha-secundaria .down { color: var(--ruim); font-weight: 700; }
+  .linha-secundaria .odd-min { color: var(--alerta); font-weight: 700; }
+  .linha-secundaria .paga-bom { color: var(--bom); font-weight: 700; }
+  .linha-secundaria .paga-ruim { color: var(--ruim); font-weight: 700; }
 
-  .prob { font-weight: 800; font-size: var(--t-m); }
-  .p-alta { color: var(--bom); }
-  .p-media { color: var(--ink); }
-  .base { color: var(--ink-3); }
-  .faixa-inc { color: var(--ink-3); font-size: var(--t-pp); }
-
-  .dif { font-weight: 800; }
-  .dif.up { color: var(--bom); }
-  .dif.down { color: var(--ruim); }
-  .dif.zero { color: var(--ink-3); }
-
-  .odd { font-weight: 800; color: var(--alerta); }
-  /* O preco real da casa, embaixo do preco de equilibrio. */
-  .paga {
-    display: block;
-    font-weight: 700;
-    font-size: var(--t-pp);
-    margin-top: 2px;
+  .linha-chance {
+    flex-shrink: 0;
+    font-weight: 800;
+    font-size: var(--t-g);
+    letter-spacing: -.02em;
+    font-variant-numeric: tabular-nums;
   }
-  .paga-bom { color: var(--bom); }
-  .paga-ruim { color: var(--ruim); }
+  .linha-chance.p-alta { color: var(--bom); }
+  .linha-chance.p-media { color: var(--ink); }
 
   .sem-entrada {
     padding: var(--esp-4);
@@ -135,36 +150,9 @@ CSS = r"""
     font-size: var(--t-p);
   }
 
-  /* Telas estreitas: a tabela vira lista. Cada celula ganha o proprio
-     rotulo, que ja vinha no data-rotulo da marcacao. */
-  @media (max-width: 760px) {
-    .entradas thead { display: none; }
-    .entradas, .entradas tbody, .entradas tr, .entradas td { display: block; }
-    .entradas tr {
-      padding: var(--esp-3) clamp(12px, 2vw, 16px);
-      border-bottom: 1px solid var(--linha);
-    }
-    .entradas td {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      gap: var(--esp-3);
-      padding: 3px 0;
-      border: 0;
-      text-align: right;
-    }
-    .entradas td::before {
-      content: attr(data-rotulo);
-      color: var(--ink-3);
-      font-size: var(--t-pp);
-      text-transform: uppercase;
-      letter-spacing: .05em;
-      font-weight: 700;
-      text-align: left;
-    }
-    .celula-mercado { padding-bottom: var(--esp-2) !important; }
-    .celula-mercado::before { content: none; }
-    .bloco-resumo { margin-left: 0; width: 100%; }
+  @media (max-width: 480px) {
+    .linha-mercado { flex-direction: column; align-items: flex-start; gap: 4px; }
+    .linha-chance { font-size: var(--t-m); }
   }
 
   /* ==================================================================
@@ -353,24 +341,10 @@ const JOGO = Object.fromEntries(JOGOS.map(j => [j.fixture_id, j]));
 // "historico alta".
 const FORCA = {alta: "forte", media: "médio", baixa: "fraco"};
 
-function classeDif(delta) {
-  if (delta === null || delta === undefined) return "zero";
-  const pontos = Math.round(delta * 100);
-  if (Math.abs(pontos) < 3) return "zero";
-  return pontos > 0 ? "up" : "down";
-}
-
 function textoDif(delta) {
   if (delta === null || delta === undefined) return "&mdash;";
   const pontos = Math.round(delta * 100);
   return (pontos > 0 ? "+" : "") + pontos;
-}
-
-// A faixa em que a probabilidade pode estar, dado o tamanho da amostra.
-// 74% (61-84) e 74% (71-77) sao decisoes diferentes com o mesmo numero.
-function faixa(e) {
-  if (e.lo === null || e.lo === undefined) return "&mdash;";
-  return `${Math.round(e.lo * 100)}&ndash;${Math.round(e.hi * 100)}`;
 }
 
 // Abaixo desta odd a aposta perde dinheiro no longo prazo, mesmo que a
@@ -380,29 +354,81 @@ function oddMinima(prob) {
   return (1 / prob).toFixed(2);
 }
 
-// O preco que a casa esta pedindo, quando a fonte publica esse mercado - o
-// que e minoria deles. Acima da odd minima, a aposta paga mais do que o
-// risco pede SEGUNDO O NOSSO MODELO; e o modelo ja perdeu para a linha de
-// fechamento das casas no teste historico. Trate como pista, nao como
-// dinheiro na mesa.
-function oddDaCasa(e) {
-  if (!e.odd_mercado) return "";
-  const bom = e.valor > 0;
-  const sinal = e.valor > 0 ? "+" : "";
-  return `<span class="paga ${bom ? "paga-bom" : "paga-ruim"}">`
-    + `casa paga ${e.odd_mercado.toFixed(2)} `
-    + `(${sinal}${Math.round(e.valor * 100)}%)</span>`;
+// A ordem em que as familias aparecem - a mesma do filtro "Mais filtros",
+// para o vocabulario da tela bater com o do filtro em tudo. Familia que a
+// fonte de dados nao previu para este jogo simplesmente nao gera secao.
+const ORDEM_DAS_FAMILIAS = [
+  "Quantidade de gols", "Quem ganha", "Quem marca",
+  "Primeiro e segundo tempo", "Combinadas",
+];
+
+// Tudo que nao e a chance em si, numa frase so - onde uma casa de apostas
+// mostraria so a odd, a gente mostra de onde ela veio: quanto e o normal do
+// campeonato, quanto este jogo foge disso, e a odd minima para nao virar
+// prejuízo caso exista preço publicado.
+function linhaSecundaria(e) {
+  const partes = [`normal do campeonato ${pct(e.base)}`];
+
+  const pontos = Math.round((e.delta || 0) * 100);
+  if (Math.abs(pontos) >= 3) {
+    const classe = pontos > 0 ? "up" : "down";
+    partes.push(`<span class="${classe}">${pontos > 0 ? "+" : ""}${pontos} pontos</span>`);
+  }
+
+  if (e.lo !== null && e.lo !== undefined) {
+    partes.push(`faixa ${Math.round(e.lo * 100)}&ndash;${Math.round(e.hi * 100)}%`);
+  }
+
+  partes.push(`<span class="odd-min">odd mínima ${oddMinima(e.prob)}</span>`);
+
+  // "Casa paga" so aparece quando a fonte publica esse mercado - minoria
+  // deles. Verde quer dizer que a casa paga mais do que o risco pede
+  // SEGUNDO O NOSSO MODELO; e o modelo ja perdeu para a linha de
+  // fechamento no teste historico. Trate como pista, nao como dinheiro
+  // garantido na mesa.
+  if (e.odd_mercado) {
+    const bom = e.valor > 0;
+    const sinal = e.valor > 0 ? "+" : "";
+    partes.push(
+      `<span class="${bom ? "paga-bom" : "paga-ruim"}">casa paga `
+      + `${e.odd_mercado.toFixed(2)} (${sinal}${Math.round(e.valor * 100)}%)</span>`
+    );
+  }
+
+  return partes.join(" &middot; ");
 }
 
-function linhaEntrada(e) {
-  return `<tr>
-    <td class="celula-mercado"><span class="mercado">${e.mercado}</span> <span class="familia">${e.familia}</span></td>
-    <td class="num prob ${e.prob >= 0.85 ? "p-alta" : "p-media"}" data-rotulo="chance">${pct(e.prob)}</td>
-    <td class="num base" data-rotulo="normal no campeonato">${pct(e.base)}</td>
-    <td class="num dif ${classeDif(e.delta)}" data-rotulo="comparado ao normal">${textoDif(e.delta)}</td>
-    <td class="num faixa-inc" data-rotulo="pode variar entre">${faixa(e)}</td>
-    <td class="num odd" data-rotulo="odd mínima">${oddMinima(e.prob)}${oddDaCasa(e)}</td>
-  </tr>`;
+// Uma opcao de aposta, no mesmo par que uma casa de apostas usa - o rotulo
+// a esquerda, o numero grande a direita. So que o numero grande aqui e a
+// nossa chance, nunca uma odd: decisao do projeto desde o inicio.
+function linhaMercado(e) {
+  const classe = e.prob >= 0.85 ? "p-alta" : "p-media";
+  return `<div class="linha-mercado">
+    <div class="linha-texto">
+      <span class="linha-nome">${e.mercado}</span>
+      <span class="linha-secundaria">${linhaSecundaria(e)}</span>
+    </div>
+    <div class="linha-chance ${classe}">${pct(e.prob)}</div>
+  </div>`;
+}
+
+// As entradas do jogo, uma caixa por familia de mercado - "Quantidade de
+// gols", "Quem ganha" - no mesmo espirito de uma casa de apostas separar
+// "Total de Gols" de "Chance Dupla" em caixas proprias, em vez de uma
+// tabela so misturando tudo por ordem de probabilidade.
+function gruposPorFamilia(lista) {
+  const por_familia = new Map();
+  lista.forEach(e => {
+    if (!por_familia.has(e.familia)) por_familia.set(e.familia, []);
+    por_familia.get(e.familia).push(e);
+  });
+  const ordenadas = [...por_familia.keys()].sort(
+    (a, b) => ORDEM_DAS_FAMILIAS.indexOf(a) - ORDEM_DAS_FAMILIAS.indexOf(b)
+  );
+  return ordenadas.map(nome => `<div class="familia-grupo">
+    <div class="familia-titulo">${nome}</div>
+    ${por_familia.get(nome).map(linhaMercado).join("")}
+  </div>`).join("");
 }
 
 // Cada jogo vira um bloco com as entradas dele. Um jogo pode ter uma entrada
@@ -432,17 +458,7 @@ function blocoJogo(lista) {
       </span>
     </div>
     </summary>
-    <table class="entradas">
-      <thead><tr>
-        <th>O que pode acontecer</th>
-        <th class="num">Chance</th>
-        <th class="num">Normal no campeonato</th>
-        <th class="num">Comparado ao normal</th>
-        <th class="num">Pode variar entre</th>
-        <th class="num">Odd mínima</th>
-      </tr></thead>
-      <tbody>${lista.map(linhaEntrada).join("")}</tbody>
-    </table>
+    <div class="mercados">${gruposPorFamilia(lista)}</div>
   </details>`;
 }
 
