@@ -94,18 +94,17 @@ coisas erra metade dos casos entre janeiro e julho.
 .venv\Scripts\python.exe atualizar.py
 ```
 
-Gera dois arquivos:
+Grava os dados do painel em `dados/` (um JSON por aba) e as previsões no
+`historico.db`. Quem mostra é o servidor (seção **Servidor e tela nova**):
+`servidor.bat` no PC, ou o endereço no Render.
 
-- `jogos.html` — o painel, com duas abas: **Jogos** (um card por partida) e
-  **Entradas** (todos os mercados em uma tabela)
-
-O painel é um arquivo único e autossuficiente: as duas abas vivem dentro dele
-e trocam em JavaScript. Não há link para arquivo vizinho, então ele funciona
-mesmo copiado sozinho para qualquer pasta, anexo ou pendrive.
+Até 26/09/2026 o pipeline também montava o `jogos.html`, um arquivo único
+com tudo embutido. Saiu quando a tela nova (`web/`) passou a cobrir as seis
+abas.
 
 ## O painel dos jogos
 
-`jogos.html` é a porta de entrada: um card por jogo, **fechado por padrão**.
+A aba Jogos é a porta de entrada: um card por jogo, **fechado por padrão**.
 Fechado ele mostra uma linha — times, gols esperados e a leitura mais forte —
 e abre no clique para o conteúdo inteiro: o confronto à esquerda, as chances
 no meio e a leitura à direita. Com 90 jogos, manter tudo aberto seriam mais
@@ -1189,21 +1188,12 @@ ranking e painéis visuais. Ninguém consultava mais - tudo passou pelo
 painel - e ela custava 45 a 60 segundos por execução (reabrir o arquivo
 para formatar célula por célula). Foi removida junto com o `openpyxl`. O
 que ela mostrava continua calculado: a tabela de times é a mesma, e o
-histórico fica no `historico.db` e em `exportacoes/`.
+histórico fica no `historico.db` (em CSV, sob demanda:
+`ferramentas/exportar_banco.py`).
 
-## O painel publicado no claude.ai
-
-O painel pode ser publicado como página privada no claude.ai, para abrir
-de qualquer lugar. A página publicada roda num quadro fechado, que não
-carrega imagem de nenhum outro site, então a publicação usa uma cópia
-preparada por `ferramentas/preparar_artifact.py`: cada escudo embutido uma
-vez só (a versão pequena do FotMob), a aba Ao vivo escondida (ela lê um
-arquivo do computador) e o título curto. A cópia sai em
-`painel_artifact.html`, com uns 9 MB (o limite é 16 MB).
-
-É uma foto do momento: não se atualiza sozinha com o pipeline. Para
-atualizar, rode `atualizar.py`, depois `preparar_artifact.py`, e publique
-de novo no mesmo endereço.
+O painel chegou a ser publicado como página no claude.ai (uma cópia do
+`jogos.html` com os escudos embutidos). Com o servidor no Render, isso
+deixou de ser necessário, e a ferramenta que preparava a cópia saiu.
 
 ## Como ler os indicadores
 
@@ -1265,9 +1255,11 @@ agora, que já está garantido.
 minuto enquanto houver jogo rolando e compara cada leitura com a anterior.
 Saiu gol, apitou o intervalo, começou o segundo tempo, acabou: a cada
 evento, recalcula a chance de cada mercado a partir daquele minuto e
-daquele placar. Tudo vai para o `ao_vivo.js`, ao lado do `jogos.html`, e a
-aba **Ao vivo** do painel relê esse arquivo sozinha a cada 30 segundos. Não
-é preciso digitar minuto nem placar, nem recarregar a página.
+daquele placar. Tudo vai para o `ao_vivo.json`, que o servidor repassa, e
+a aba **Ao vivo** pergunta de novo sozinha a cada 30 segundos. Não é
+preciso digitar minuto nem placar, nem recarregar a página. (Desde
+26/09/2026 o servidor faz isso sozinho quando alguém abre a aba; o
+monitor é opcional.)
 
 Cada card mostra o placar, o minuto, quantos gols ainda devem sair, quem
 deve fazer o próximo, cada mercado com a chance de **antes** do jogo ao lado
@@ -1385,12 +1377,19 @@ modelo/                 de estatística para probabilidade
   recalibracao.py       a calibração remedida nas previsões conferidas
   selecoes.py           gols esperados de seleções pelo Elo
 
-saida/                  o que a pessoa vê
-  painel_html.py        a página, aba de jogos
-  painel_entradas.py    a página, aba de entradas
-  painel_resultados.py  a página, aba das rodadas encerradas
-  painel_ao_vivo.py     a página, aba Ao vivo (lê o ao_vivo.js)
-  painel_revisao.py     a página, aba Revisão
+saida/
+  dados_json.py         os dados de cada aba, em dados/*.json
+
+servidor/               entrega os dados e a tela (FastAPI)
+  app.py                as rotas, a senha, o ao vivo
+  ao_vivo.py            o ao vivo calculado quando alguém abre a aba
+  nuvem.py              na nuvem, os dados vêm do ramo dados do GitHub
+
+web/                    a tela (Preact + htm, sem build)
+  app.js                a casca: cabeçalho, abas
+  jogos.js, destaques.js, aovivo.js, resultados.js, revisao.js,
+  desempenho.js         uma aba cada
+  estilo.css            o sistema de design
 
 ferramentas/
   backtest.py           mede o modelo contra o passado, sem olhar o futuro
@@ -1399,8 +1398,10 @@ ferramentas/
   ao_vivo.py            um jogo avulso ao vivo, na mão
 
 tests/                  um arquivo por módulo, sem rede
+dados/                  os dados do painel, um JSON por aba
 exportacoes/            o banco exportado, quando você pediu
-cache/                  respostas da API (temporadas passadas)
+cache/                  respostas da API (temporadas passadas e a em
+                        andamento, enquanto nenhum jogo dela mudou)
 cache_mercado/          planilhas da segunda fonte
 cache_xg/               JSON de xG
 historico.db            previsões feitas e resultados conferidos
@@ -1439,10 +1440,8 @@ os novos. `/api/docs` lista tudo.
 
 A tela (`web/`) é **Preact + htm**, sem Node e sem etapa de build: arquivos
 `.js` comuns, com as duas bibliotecas guardadas em `web/vendor/` em versões
-fixas (Preact 10.29.8, htm 3.1.1). O visual é o mesmo do `jogos.html`: o
-servidor monta o `/estilo.css` de `saida/estilo.py`. As abas passam para a
-tela nova uma de cada vez; as que ainda não passaram apontam para o painel
-de sempre, em `/legado`.
+fixas (Preact 10.29.8, htm 3.1.1). O visual é o do antigo `jogos.html`,
+agora num arquivo de verdade, `web/estilo.css`.
 
 O **ao vivo** é calculado pelo próprio servidor quando alguém abre a aba
 (`servidor/ao_vivo.py`): a cada pedido, ele vê se já passou a hora da
@@ -1546,8 +1545,8 @@ schtasks /change /tn "FutebolGols_AtualizarNoite" /enable
 certa (o `.env` com a chave é lido da pasta atual) e guarda tudo em
 `log_atualizar.txt`.
 
-O monitor da aba Ao vivo roda no PC, porque o painel lê o `ao_vivo.js` do
-disco. Ele dorme até perto do primeiro jogo e sai sozinho depois do último:
+O monitor da aba Ao vivo (opcional: o servidor calcula o ao vivo sozinho)
+dorme até perto do primeiro jogo e sai sozinho depois do último:
 
 ```
 schtasks /create /tn "FutebolGols_AoVivo" /tr "CAMINHO\acompanhar.bat" /sc daily /st 07:30 /f

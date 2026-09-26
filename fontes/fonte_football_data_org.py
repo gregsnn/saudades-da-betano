@@ -196,12 +196,45 @@ def ler_competicoes_escolhidas():
     return escolhidas
 
 
+# A temporada em andamento guardada vale no maximo isto, mesmo sem jogo:
+# e o que pega jogo remarcado e calendario novo (mata-mata sorteado).
+REVALIDAR_A_TEMPORADA_ATUAL = timedelta(hours=24)
+
+# Status de jogo que ainda pode mudar. Jogo encerrado, adiado ou cancelado
+# nao muda mais de uma execucao para a outra.
+AINDA_PODE_MUDAR = frozenset({"SCHEDULED", "TIMED", "IN_PLAY", "PAUSED", "LIVE"})
+
+
+def temporada_atual_ainda_vale(resposta, guardada_em, agora):
+    """
+    A copia da temporada em andamento serve, sem pedir de novo?
+
+    Serve se tem menos de 24 horas e nenhum jogo dela comecou (ou deveria
+    ter comecado) desde entao - nenhum jogo ainda "por jogar" ou "rolando"
+    com horario ja passado. Com o pipeline de 3 em 3 horas, isto poupa a
+    maioria dos pedidos: de madrugada, em data FIFA e em torneio que ja
+    acabou (a Copa, a Eurocopa), nada mudou desde a execucao anterior - e a
+    cota gratuita (10 pedidos por minuto) fazia cada execucao esperar quase
+    dois minutos parada.
+    """
+    if agora - guardada_em > REVALIDAR_A_TEMPORADA_ATUAL:
+        return False
+    for partida in resposta.get("matches", []):
+        if partida.get("status") not in AINDA_PODE_MUDAR:
+            continue
+        quando = datetime.fromisoformat(partida["utcDate"].replace("Z", "+00:00"))
+        if quando <= agora:
+            return False
+    return True
+
+
 def buscar_temporada(codigo, temporada, pode_ficar_em_cache):
     """
     Partidas encerradas de uma temporada, do disco quando possivel.
 
-    So a temporada corrente e buscada toda vez: as anteriores ja acabaram e
-    o resultado delas nao vai mudar.
+    As temporadas anteriores ja acabaram: ficam em disco para sempre. A
+    corrente tambem fica guardada, mas so e reaproveitada enquanto nenhum
+    jogo dela pode ter mudado (temporada_atual_ainda_vale).
 
     Uma temporada passada que devolve 404 tambem fica em cache - vazia, mas
     em cache. Torneio de selecao (Copa do Mundo, Eurocopa) so acontece de 4
@@ -211,9 +244,16 @@ def buscar_temporada(codigo, temporada, pode_ficar_em_cache):
     codigo errado em leagues.txt, e essa falha deve continuar aparecendo.
     """
     destino = opcoes.CACHE_DA_API / f"{codigo}_{temporada}.json"
+    atual = opcoes.CACHE_DA_API / f"{codigo}_{temporada}_em_andamento.json"
 
     if pode_ficar_em_cache and destino.exists():
         return json.loads(destino.read_text(encoding="utf-8")), True
+
+    if not pode_ficar_em_cache and atual.exists():
+        guardada = json.loads(atual.read_text(encoding="utf-8"))
+        guardada_em = datetime.fromtimestamp(atual.stat().st_mtime, UTC)
+        if temporada_atual_ainda_vale(guardada, guardada_em, datetime.now(UTC)):
+            return guardada, True
 
     # Temporada passada: so interessam os jogos encerrados, e guardar so eles
     # deixa o cache menor. Temporada atual: vem tudo, porque e dai que sai o
@@ -234,12 +274,10 @@ def buscar_temporada(codigo, temporada, pode_ficar_em_cache):
         )
         return resposta, False
 
-    if pode_ficar_em_cache:
-        opcoes.CACHE_DA_API.mkdir(parents=True, exist_ok=True)
-        destino.write_text(
-            json.dumps(resposta, ensure_ascii=False), encoding="utf-8"
-        )
-
+    opcoes.CACHE_DA_API.mkdir(parents=True, exist_ok=True)
+    (destino if pode_ficar_em_cache else atual).write_text(
+        json.dumps(resposta, ensure_ascii=False), encoding="utf-8"
+    )
     return resposta, False
 
 
