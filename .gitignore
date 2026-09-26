@@ -20,6 +20,7 @@ calibracao_ajustada.json
 cache/
 cache_mercado/
 cache_xg/
+cache_fotmob/
 
 # Exportações do banco, feitas sob demanda
 exportacoes/

@@ -26,6 +26,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from fontes import fonte_football_data_org as api
+from fontes import fonte_fotmob as fotmob
 from modelo import banco
 from modelo.acompanhamento import ANTES, Acompanhamento
 from nucleo import opcoes
@@ -126,14 +127,41 @@ def contar(estado, evento):
     print(f"  [{evento['texto']}{minuto}] {placar} | {resumo}")
 
 
+def _do_fotmob(acompanhamento, agora):
+    """
+    As partidas de hoje das ligas do FotMob (Serie B e cia.), que a
+    football-data.org nao conhece. So pergunta nos dias em que o painel
+    previu jogo dessas ligas, e para de perguntar quando todos eles
+    acabaram - a API nao e nossa, e cada leitura e uma requisicao a mais.
+    """
+    ligas = fotmob.ler_ligas_escolhidas()
+    if not ligas:
+        return []
+    dias = banco.dias_com_jogo_a_conferir(opcoes.BANCO, fotmob.BASE_ID, agora)
+    vistos = [
+        e for chave, e in acompanhamento.jogos.items()
+        if fotmob.e_do_fotmob(chave)
+    ]
+    if vistos and all(e["fase"] in ("fim", "adiado") for e in vistos):
+        return []
+    partidas = []
+    for dia in dias:
+        try:
+            partidas.extend(fotmob.jogos_do_dia(dia, ligas))
+        except fotmob.ErroDoFotmob as erro:
+            print(f"  (FotMob fora nesta leitura: {erro})")
+    return partidas
+
+
 def uma_leitura(acompanhamento, agora):
     """
     Busca os jogos de hoje, atualiza o acompanhamento e devolve as partidas
     lidas. A janela padrao da API (hoje e amanha, em UTC) cobre os jogos da
-    noite no Brasil, que ja sao madrugada em UTC.
+    noite no Brasil, que ja sao madrugada em UTC. As ligas do FotMob vem de
+    la, pela mesma porta.
     """
     resposta = api.buscar("/matches")
-    partidas = resposta.get("matches", [])
+    partidas = resposta.get("matches", []) + _do_fotmob(acompanhamento, agora)
     previsoes = banco.previsoes_dos_jogos(
         opcoes.BANCO, [p["id"] for p in partidas]
     )

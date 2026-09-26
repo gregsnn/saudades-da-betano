@@ -24,7 +24,7 @@ opcoes: e o que deixa os testes rodarem cada um no seu arquivo temporario.
 import csv
 import math
 import sqlite3
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from modelo.modelo_de_gols import MODEL_VERSION, VERIFICADORES
@@ -624,3 +624,27 @@ def previsoes_conferidas(db_path):
         return [dict(zip(colunas, linha, strict=True)) for linha in cursor]
     finally:
         conexao.close()
+
+
+def dias_com_jogo_a_conferir(db_path, id_minimo, agora, horas=30):
+    """
+    As datas (UTC) com jogo ainda sem placar, de fixture_id a partir de
+    `id_minimo`, entre algumas horas atras e `horas` a frente. E como o
+    monitor ao vivo sabe em que dias perguntar a uma fonte por data.
+    """
+    conexao = _abrir(db_path)
+    try:
+        linhas = conexao.execute(
+            "SELECT data_jogo FROM previsoes "
+            "WHERE fixture_id >= ? AND gols_casa IS NULL",
+            (int(id_minimo),),
+        ).fetchall()
+    finally:
+        conexao.close()
+    inicio, fim = agora - timedelta(hours=4), agora + timedelta(hours=horas)
+    dias = set()
+    for (texto,) in linhas:
+        quando = datetime.fromisoformat(str(texto).replace("Z", "+00:00"))
+        if inicio <= quando <= fim:
+            dias.add(quando.date())
+    return sorted(dias)

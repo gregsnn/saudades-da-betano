@@ -138,6 +138,11 @@ def sem_rede(monkeypatch, tmp_path):
     monkeypatch.setattr(
         opcoes, "ARQUIVO_CALIBRACAO", tmp_path / "calibracao_ajustada.json"
     )
+    # Sem arquivo de ligas, a terceira fonte fica desligada: o teste nao
+    # pode depender das ligas que quem roda a suite escolheu, nem da rede.
+    monkeypatch.setattr(
+        opcoes, "ARQUIVO_LIGAS_FOTMOB", tmp_path / "sem_ligas_fotmob.txt"
+    )
     monkeypatch.setattr(opcoes, "PASTA_EXPORTACOES", tmp_path / "exportacoes")
     monkeypatch.setattr(opcoes, "CACHE_DA_API", tmp_path / "cache")
 

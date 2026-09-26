@@ -1,0 +1,270 @@
+"""
+A terceira fonte: FotMob, para as ligas que as outras duas nao cobrem.
+
+A football-data.org gratuita tem 13 competicoes; as planilhas da
+football-data.co.uk, mais 14 divisoes europeias. Serie B, Serie C, MLS e
+quase todo o resto do mundo nao estao em nenhuma das duas. O FotMob tem,
+com calendario, placar e temporadas antigas, e responde ao Python sem chave.
+
+A ressalva que importa: a API do FotMob **nao e oficial**. E a que o proprio
+site usa, sem documentacao e sem promessa - pode mudar de formato ou passar
+a bloquear sem aviso. Por isso ela e opcional em tudo: as ligas vem de um
+arquivo (ligas_fotmob.txt) que pode ficar vazio; qualquer erro aqui vira
+aviso, nunca queda do pipeline; e as temporadas encerradas ficam em cache,
+para que um bloqueio futuro nao apague o historico ja baixado. E educada:
+um segundo entre uma requisicao e outra, e poucas por dia (uma por liga,
+mais as temporadas antigas na primeira vez).
+
+Como a segunda fonte, tudo e traduzido na entrada para o formato da
+football-data.org. Daqui para baixo, nada no projeto sabe que o FotMob
+existe.
+"""
+
+import json
+import time
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+import requests
+
+from nucleo import opcoes
+
+ENDERECO = "https://www.fotmob.com/api/data"
+
+# Os ids do FotMob viram ids do projeto somando isto: nao colidem com os da
+# football-data.org (centenas de milhares) nem com os sinteticos da
+# segunda fonte (a partir de 900 milhoes).
+BASE_ID = 3_000_000_000
+
+# Pausa entre duas requisicoes. A API nao e nossa; nao custa ser educado.
+PAUSA = 1.0
+
+# A temporada corrente e baixada de novo depois disto; as encerradas, nunca.
+IDADE_MAXIMA_TEMPORADA_ATUAL = timedelta(hours=20)
+
+sessao = requests.Session()
+sessao.headers["User-Agent"] = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) futebol-gols/1.0"
+)
+_ultima = 0.0
+
+
+class ErroDoFotmob(RuntimeError):
+    """Qualquer falha desta fonte. Quem chama transforma em aviso."""
+
+
+def id_do_projeto(id_fotmob):
+    return BASE_ID + int(id_fotmob)
+
+
+def e_do_fotmob(fixture_id):
+    return int(fixture_id) >= BASE_ID
+
+
+def _buscar(caminho, filtros=None):
+    global _ultima
+    espera = PAUSA - (time.monotonic() - _ultima)
+    if espera > 0:
+        time.sleep(espera)
+    try:
+        resposta = sessao.get(ENDERECO + caminho, params=filtros or {}, timeout=30)
+    except requests.RequestException as erro:
+        raise ErroDoFotmob(f"sem resposta do FotMob: {erro}") from erro
+    finally:
+        _ultima = time.monotonic()
+    if resposta.status_code != 200:
+        raise ErroDoFotmob(f"FotMob respondeu {resposta.status_code} em {caminho}")
+    try:
+        return resposta.json()
+    except ValueError as erro:
+        raise ErroDoFotmob(
+            f"FotMob devolveu algo que nao e JSON em {caminho}"
+        ) from erro
+
+
+# --------------------------------------------------------------------------
+# Quais ligas
+# --------------------------------------------------------------------------
+
+
+def ler_ligas_escolhidas(caminho=None):
+    """
+    [(id, nome)] do arquivo de ligas. Formato: `ID  Nome da liga`, uma por
+    linha; # comenta. Sem arquivo, nenhuma liga - a fonte fica desligada.
+    """
+    caminho = Path(caminho or opcoes.ARQUIVO_LIGAS_FOTMOB)
+    if not caminho.exists():
+        return []
+    ligas = []
+    for linha in caminho.read_text(encoding="utf-8").splitlines():
+        linha = linha.split("#", 1)[0].strip()
+        if not linha:
+            continue
+        codigo, _, nome = linha.partition(" ")
+        if codigo.isdigit():
+            ligas.append((int(codigo), nome.strip() or f"FotMob {codigo}"))
+    return ligas
+
+
+# --------------------------------------------------------------------------
+# Temporadas
+# --------------------------------------------------------------------------
+
+
+def _arquivo_de_cache(liga, temporada):
+    nome = f"{liga}_{str(temporada).replace('/', '-')}.json"
+    return Path(opcoes.CACHE_DO_FOTMOB) / nome
+
+
+def temporada(liga, qual=None, encerrada=False):
+    """
+    O JSON de uma temporada da liga (a atual, se `qual` for None). As
+    encerradas ficam em cache para sempre; a atual vale 20 horas.
+    """
+    if qual is not None:
+        arquivo = _arquivo_de_cache(liga, qual)
+        if arquivo.exists():
+            idade = datetime.now() - datetime.fromtimestamp(arquivo.stat().st_mtime)
+            if encerrada or idade < IDADE_MAXIMA_TEMPORADA_ATUAL:
+                return json.loads(arquivo.read_text(encoding="utf-8"))
+
+    filtros = {"id": liga}
+    if qual is not None:
+        filtros["season"] = qual
+    dados = _buscar("/leagues", filtros)
+    escolhida = (dados.get("details") or {}).get("selectedSeason") or qual
+    if escolhida:
+        arquivo = _arquivo_de_cache(liga, escolhida)
+        arquivo.parent.mkdir(parents=True, exist_ok=True)
+        arquivo.write_text(json.dumps(dados, ensure_ascii=False), encoding="utf-8")
+    return dados
+
+
+def temporadas_disponiveis(dados):
+    return list(dados.get("allAvailableSeasons") or [])
+
+
+# --------------------------------------------------------------------------
+# Traducao para o formato da football-data.org
+# --------------------------------------------------------------------------
+
+
+def _instante(texto):
+    """'2026-09-26T19:30:00.000Z' ou '...Z' -> o formato das outras fontes."""
+    quando = datetime.fromisoformat(str(texto).replace("Z", "+00:00"))
+    return quando.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _placar(bruta):
+    """Os gols, do scoreStr ('2 - 1') ou dos campos de cada time."""
+    casa = (bruta.get("home") or {}).get("score")
+    fora = (bruta.get("away") or {}).get("score")
+    if casa is not None and fora is not None:
+        return int(casa), int(fora)
+    texto = (bruta.get("status") or {}).get("scoreStr") or ""
+    partes = [p.strip() for p in texto.split("-")]
+    if len(partes) == 2 and all(p.isdigit() for p in partes):
+        return int(partes[0]), int(partes[1])
+    return None, None
+
+
+def _status(bruta):
+    """Os status da football-data.org, a partir dos booleanos do FotMob."""
+    status = bruta.get("status") or {}
+    motivo = ((status.get("reason") or {}).get("short") or "").upper()
+    if status.get("cancelled"):
+        return "POSTPONED" if "PP" in motivo or "POST" in motivo else "CANCELLED"
+    if status.get("finished") or status.get("awarded"):
+        return "FINISHED"
+    if status.get("started"):
+        return "PAUSED" if motivo == "HT" else "IN_PLAY"
+    return "TIMED"
+
+
+def _minuto(bruta):
+    """
+    (minuto, acrescimo) do relogio ao vivo do FotMob ('34'', '45+2''), ou
+    (None, None). E o que o acompanhamento ao vivo prefere ao proprio relogio.
+    """
+    texto = (((bruta.get("status") or {}).get("liveTime") or {}).get("short") or "")
+    texto = texto.replace("'", "").replace("’", "").strip()
+    base, _, extra = texto.partition("+")
+    if not base.isdigit():
+        return None, None
+    return int(base), int(extra) if extra.isdigit() else None
+
+
+def como_partida(bruta, codigo, nome, pais):
+    """Uma partida do FotMob no formato da football-data.org."""
+    casa, fora = bruta.get("home") or {}, bruta.get("away") or {}
+    quando = (bruta.get("status") or {}).get("utcTime")
+    if not quando or not casa.get("name") or not fora.get("name"):
+        return None
+    gols_casa, gols_fora = _placar(bruta)
+    status = _status(bruta)
+    if status == "FINISHED" and gols_casa is None:
+        return None
+    rodada = str(bruta.get("round") or "")
+    partida = {
+        "id": id_do_projeto(bruta["id"]),
+        "utcDate": _instante(quando),
+        "status": status,
+        "matchday": int(rodada) if rodada.isdigit() else None,
+        "competition": {"name": nome, "code": codigo},
+        "area": {"name": pais},
+        "homeTeam": {"id": id_do_projeto(casa.get("id") or 0), "name": casa["name"],
+                     "shortName": casa.get("shortName") or casa["name"]},
+        "awayTeam": {"id": id_do_projeto(fora.get("id") or 0), "name": fora["name"],
+                     "shortName": fora.get("shortName") or fora["name"]},
+        "score": {
+            "fullTime": {"home": gols_casa, "away": gols_fora},
+            # A lista da temporada nao traz o placar do intervalo; as
+            # metricas de tempo simplesmente ignoram estes jogos.
+            "halfTime": {"home": None, "away": None},
+        },
+        "referees": [],
+    }
+    minuto, acrescimo = _minuto(bruta)
+    if minuto is not None:
+        partida["minute"] = minuto
+        partida["injuryTime"] = acrescimo
+    return partida
+
+
+def partidas(dados, codigo, nome):
+    """Todas as partidas de uma temporada, ja traduzidas."""
+    pais = (dados.get("details") or {}).get("country") or ""
+    brutas = ((dados.get("fixtures") or {}).get("allMatches")) or []
+    return [p for p in (como_partida(b, codigo, nome, pais) for b in brutas) if p]
+
+
+def codigo(liga):
+    """O codigo da liga dentro do projeto, no lugar do PL/BSA das outras."""
+    return f"FM{liga}"
+
+
+# --------------------------------------------------------------------------
+# Ao vivo
+# --------------------------------------------------------------------------
+
+
+def jogos_do_dia(dia, ligas):
+    """
+    As partidas de um dia (data UTC) das ligas escolhidas, traduzidas - com
+    minuto e status ao vivo. E o que o acompanhar.py le para as ligas desta
+    fonte, que a football-data.org nao conhece.
+    """
+    dados = _buscar("/matches", {"date": dia.strftime("%Y%m%d")})
+    nomes = dict(ligas)
+    saida = []
+    for bloco in dados.get("leagues") or []:
+        liga = bloco.get("primaryId")
+        if liga not in nomes:
+            continue
+        for bruta in bloco.get("matches") or []:
+            partida = como_partida(
+                bruta, codigo(liga), nomes[liga], bloco.get("ccode") or ""
+            )
+            if partida:
+                saida.append(partida)
+    return saida

@@ -105,6 +105,8 @@ JOGOS_MINIMOS_POR_MANDO = _inteiro("MIN_SPLIT_GAMES", 4)
 # --------------------------------------------------------------------------
 
 ARQUIVO_DE_LIGAS = _caminho("LEAGUES_FILE", "leagues.txt")
+# As ligas da terceira fonte (FotMob), que as outras duas nao cobrem.
+ARQUIVO_LIGAS_FOTMOB = _caminho("FOTMOB_LEAGUES_FILE", "ligas_fotmob.txt")
 PLANILHA = _caminho("OUTPUT_XLSX", "futebol_gols.xlsx")
 PAGINA = _caminho("OUTPUT_HTML", "jogos.html")
 BANCO = _caminho("HISTORICO_DB", "historico.db")
@@ -116,6 +118,7 @@ PASTA_EXPORTACOES = _caminho("EXPORT_DIR", "exportacoes")
 CACHE_DA_API = _caminho("CACHE_DIR", "cache")
 CACHE_DAS_PLANILHAS = _caminho("CACHE_MERCADO", "cache_mercado")
 CACHE_DO_XG = _caminho("CACHE_XG", "cache_xg")
+CACHE_DO_FOTMOB = _caminho("CACHE_FOTMOB", "cache_fotmob")
 
 # A aba Ao vivo le este arquivo, que o acompanhar.py reescreve a cada
 # leitura. Precisa ficar na mesma pasta do jogos.html: a pagina o carrega

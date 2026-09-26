@@ -29,6 +29,7 @@ import pandas as pd
 
 from fontes import fonte_football_data_org as api
 from fontes import fonte_football_data_uk as planilhas_publicas
+from fontes import fonte_fotmob as fotmob
 from fontes import fonte_understat
 from modelo import (
     ajustes_de_estilo,
@@ -216,8 +217,66 @@ def coletar_das_planilhas_publicas():
     return jogos_por_time, resultados, marcados
 
 
+def coletar_do_fotmob():
+    """
+    As ligas de ligas_fotmob.txt, que nenhuma das outras duas fontes cobre.
+
+    Fonte nao oficial (ver fontes/fonte_fotmob.py): cada liga que falhar
+    vira aviso e as outras seguem. As temporadas encerradas vem do cache
+    depois da primeira vez.
+    """
+    jogos_por_time, resultados, marcados = [], [], []
+    ligas = fotmob.ler_ligas_escolhidas()
+    if not ligas:
+        return jogos_por_time, resultados, marcados
+
+    print()
+    print("Ligas da terceira fonte (FotMob)")
+    for liga, nome in ligas:
+        codigo = fotmob.codigo(liga)
+        try:
+            atual = fotmob.temporada(liga)
+            temporadas = [(atual, (atual.get("details") or {}).get("selectedSeason"))]
+            anteriores = fotmob.temporadas_disponiveis(atual)[1:]
+            for qual in anteriores[:opcoes.TEMPORADAS_ANTERIORES]:
+                temporadas.append(
+                    (fotmob.temporada(liga, qual, encerrada=True), qual)
+                )
+        except fotmob.ErroDoFotmob as erro:
+            print(f"  [AVISO] {nome}: {erro}")
+            continue
+
+        for dados, qual in temporadas:
+            todas = fotmob.partidas(dados, codigo, nome)
+            encerradas = [p for p in todas if p["status"] == "FINISHED"]
+            if dados is atual:
+                marcados.extend(
+                    p for p in todas
+                    if p["status"] == "TIMED"
+                    and api.esta_dentro_da_janela(p, opcoes.DIAS_A_FRENTE)
+                )
+            if not encerradas:
+                continue
+            pais = (dados.get("details") or {}).get("country") or ""
+            ano = int(str(qual)[:4]) if qual else opcoes.TEMPORADA_ATUAL
+            for linha in tabela_de_times.uma_linha_por_time(encerradas):
+                linha.update({
+                    "league_id": codigo, "league": nome,
+                    "country": pais, "season": ano,
+                })
+                jogos_por_time.append(linha)
+            resultados.extend(
+                _linha_de_resultado(p, nome, pais, ano) for p in encerradas
+            )
+            print(f"  {nome} {qual}: {len(encerradas)} jogos")
+    a_jogar = sum(1 for p in marcados)
+    if a_jogar:
+        print(f"  ({a_jogar} jogos marcados nos próximos {opcoes.DIAS_A_FRENTE} dias)")
+    return jogos_por_time, resultados, marcados
+
+
 def coletar_tudo():
-    """As duas fontes juntas, prontas para virar tabela."""
+    """As tres fontes juntas, prontas para virar tabela."""
     jogos, resultados, marcados = coletar_da_api()
 
     try:
@@ -230,6 +289,15 @@ def coletar_tudo():
     except Exception as erro:
         print()
         print(f"  [AVISO] divisões da segunda fonte fora desta execução: {erro}")
+
+    try:
+        outros_jogos, outros_resultados, outros_marcados = coletar_do_fotmob()
+        jogos += outros_jogos
+        resultados += outros_resultados
+        marcados += outros_marcados
+    except Exception as erro:
+        print()
+        print(f"  [AVISO] ligas do FotMob fora desta execução: {erro}")
 
     if not jogos:
         raise SystemExit(

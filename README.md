@@ -75,11 +75,13 @@ nunca estão na base — segue o limite de antes. Nos dois casos o jogo entra
 com a **confiança rebaixada um degrau** e o card avisa que são times de
 campeonatos diferentes, e se o fator entrou.
 
-**Não há Ásia, Oceania, MLS, México, Argentina, Turquia nem Série B.** As
-competições dessas 25 áreas voltam vazias para esta chave, e pedir MLS ou
+**Não há Ásia, Oceania, MLS, México, Argentina, Turquia nem Série B nesta
+chave.** As competições dessas 25 áreas voltam vazias, e pedir MLS ou
 A-League diretamente devolve `403 - restricted`. Elas existem na
 football-data, mas só em plano pago. O script avisa na leitura do arquivo
-quando o código não está na lista coberta.
+quando o código não está na lista coberta. A **Série B** (e o que mais for
+posto em `ligas_fotmob.txt`) vem da terceira fonte, o FotMob: ver *A
+terceira fonte: FotMob*.
 
 Informe sempre a temporada. Ligas europeias usam o ano de início da temporada;
 ligas de calendário civil usam o ano corrente. Uma variável única para as duas
@@ -874,7 +876,32 @@ EUA e outros). Eles têm histórico, mas **não têm arquivo de jogos futuros** 
 o endpoint devolve 404. História sem futuro não vira previsão, então ficaram
 de fora.
 
-O FBref, que tem xG da StatsBomb para muito mais ligas, responde 403.
+O FBref, que tem xG da StatsBomb para muito mais ligas, responde 403. E
+desde 20/01/2026 nem tem mais as estatísticas avançadas: a Opta encerrou o
+contrato.
+
+### A terceira fonte: FotMob
+
+O FotMob cobre o que as outras duas não cobrem (Série B, Série C, MLS e
+quase todo o resto do mundo), com calendário, placar e temporadas antigas,
+e responde ao Python sem chave. As ligas ficam em `ligas_fotmob.txt`, uma
+por linha (`8814  Brasileirão Série B`); o ID é o número que aparece no
+endereço da liga no site. Vem só a Série B ligada.
+
+A ressalva: a API do FotMob **não é oficial**. É a que o próprio site usa,
+sem documentação nem promessa, e pode mudar de formato ou passar a
+bloquear sem aviso. Por isso ela é opcional em tudo: arquivo de ligas
+vazio desliga a fonte; qualquer erro vira aviso, nunca queda do pipeline; e
+as temporadas encerradas ficam em `cache_fotmob/`, para um bloqueio futuro
+não apagar o histórico já baixado. As requisições saem com um segundo de
+intervalo, uma por liga por dia (mais as temporadas antigas na primeira
+vez).
+
+Como a segunda fonte, tudo é traduzido na entrada para o formato da
+football-data.org: daí para baixo, tabela de times, previsão, painel e
+banco não sabem que o FotMob existe. O monitor ao vivo também lê as ligas
+dele (pelo relógio ao vivo do próprio FotMob), só nos dias com jogo
+previsto dessas ligas. Código em `fontes/fonte_fotmob.py`.
 
 ## Gols esperados (xG)
 
@@ -1119,8 +1146,9 @@ Como ele se comporta:
   partir do horário de início; no segundo, a partir do instante em que o
   monitor viu o jogo voltar do intervalo.
 - **Só acompanha jogo que o painel previu.** Sem os gols esperados de antes
-  do jogo, não há chance para recalcular. Série B, seleções e as outras
-  ligas fora das 13 competições da API não aparecem.
+  do jogo, não há chance para recalcular. As 13 competições da API e as
+  ligas do FotMob entram; as divisões das planilhas (sem placar ao vivo) e
+  as seleções, não.
 
 O placar chega com até um minuto de atraso, e o plano gratuito da API pode
 atrasar mais. A aba avisa quando a próxima leitura passou da hora (monitor
@@ -1194,6 +1222,7 @@ fontes/                 tudo que fala com o mundo lá fora
   fonte_football_data_org.py   a API: 13 competições, cota, cache
   fonte_football_data_uk.py    planilhas: odds, escanteios, 14 divisões
   fonte_understat.py           xG, deep completions
+  fonte_fotmob.py              Série B e outras ligas (não oficial)
 
 modelo/                 de estatística para probabilidade
   tabela_de_times.py    de jogos para uma linha por time
