@@ -1298,3 +1298,14 @@ def test_liga_sem_amostra_para_mle_cai_na_razao_simples():
     assert com_games[0]["lambda_away"] == pytest.approx(
         sem_games[0]["lambda_away"]
     )
+
+
+@pytest.mark.parametrize("lc, lf, ec, ef", [
+    (1.4, 1.1, 0.25, 0.30), (2.6, 0.5, 0.6, 0.4), (0.7, 0.8, 0.15, 0.9),
+])
+def test_faixa_em_lote_e_igual_a_laco_por_laco(lc, lf, ec, ef):
+    em_lote = previsao.intervals(lc, lf, ec, ef)
+    laco = previsao._intervals_em_python_puro(lc, lf, ec, ef)
+    for chave, faixa in laco.items():
+        assert em_lote[chave]["lo"] == pytest.approx(faixa["lo"], abs=1e-9)
+        assert em_lote[chave]["hi"] == pytest.approx(faixa["hi"], abs=1e-9)

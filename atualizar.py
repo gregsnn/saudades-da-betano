@@ -24,7 +24,7 @@ rodadas depois, responder se o modelo acerta - em vez de so afirmar que sim.
 """
 
 import sys
-from datetime import date
+from datetime import date, datetime
 
 import pandas as pd
 
@@ -483,7 +483,7 @@ def completar_com_detalhes_do_fotmob(resultados):
 LIGAS_COM_DETALHES_DO_FOTMOB = ("Campeonato Brasileiro Série A",)
 
 
-def linhas_de_mercado_do_fotmob(resultados, buscar_ate=60):
+def linhas_de_mercado_do_fotmob(resultados, buscar_ate=60, dias_recentes=30):
     """
     Cartoes, escanteios e arbitro dos jogos de clube do FotMob, no formato
     das planilhas - para o modelo de escanteios e cartoes cobrir a Serie B.
@@ -511,7 +511,15 @@ def linhas_de_mercado_do_fotmob(resultados, buscar_ate=60):
         else:
             continue
         resumo = fotmob.detalhes_em_cache(id_fotmob)
-        if resumo is None and buscados < buscar_ate:
+        # Pela rede, so jogo recente (a rodada nova). O historico vem de uma
+        # vez por ferramentas/baixar_detalhes_fotmob.py - senao cada liga
+        # nova gastaria 60 requisicoes por execucao por semanas.
+        recente = (
+            date.today() - datetime.fromisoformat(
+                str(resultado["date"]).replace("Z", "+00:00")
+            ).date()
+        ).days <= dias_recentes
+        if resumo is None and recente and buscados < buscar_ate:
             try:
                 resumo = fotmob.detalhes(id_fotmob)
                 buscados += 1

@@ -1531,6 +1531,11 @@ pela própria interface do Windows.
 
 **Para depois:**
 
+- ClubElo (Elo de clubes, uma segunda régua para conferir o fator entre
+  ligas): a API respondeu 502 em 25 e 26/09/2026, com o site no ar. Tentar
+  de novo; raspar o site não compensa, porque o fator já está medido em 775
+  jogos cruzados.
+
 - Anotações por jogo (expulsão, time reserva...): útil, mas manual demais
   hoje. Retomar se alguma fonte trouxer isso sozinha.
 - Painel e avisos no celular: quando as apostas voltarem a ser permitidas

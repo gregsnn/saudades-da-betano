@@ -159,11 +159,28 @@ def _arquivo_de_cache(liga, temporada):
     return Path(opcoes.CACHE_DO_FOTMOB) / nome
 
 
+# O que o projeto usa da pagina de uma temporada. O resto (visao geral,
+# estatisticas, tabela) era 75% dos 870 KB de cada arquivo em cache - 107 MB
+# de cache_fotmob/ sem uso nenhum.
+PARTES_USADAS = ("details", "allAvailableSeasons", "fixtures")
+
+# Dentro de uma execucao, a temporada atual de uma liga e pedida por mais de
+# um lugar (coleta, escudos, ligacao de jogos, reserva). Uma vez basta.
+_nesta_execucao = {}
+
+
+def _enxugar(dados):
+    return {chave: dados[chave] for chave in PARTES_USADAS if chave in dados}
+
+
 def temporada(liga, qual=None, encerrada=False):
     """
-    O JSON de uma temporada da liga (a atual, se `qual` for None). As
-    encerradas ficam em cache para sempre; a atual vale 20 horas.
+    O JSON de uma temporada da liga (a atual, se `qual` for None), so com as
+    partes que o projeto usa. As encerradas ficam em cache para sempre; a
+    atual vale 20 horas, e dentro de uma execucao e buscada uma vez so.
     """
+    if (liga, qual) in _nesta_execucao:
+        return _nesta_execucao[(liga, qual)]
     if qual is not None:
         arquivo = _arquivo_de_cache(liga, qual)
         if arquivo.exists():
@@ -174,12 +191,13 @@ def temporada(liga, qual=None, encerrada=False):
     filtros = {"id": liga}
     if qual is not None:
         filtros["season"] = qual
-    dados = _buscar("/leagues", filtros)
+    dados = _enxugar(_buscar("/leagues", filtros))
     escolhida = (dados.get("details") or {}).get("selectedSeason") or qual
     if escolhida:
         arquivo = _arquivo_de_cache(liga, escolhida)
         arquivo.parent.mkdir(parents=True, exist_ok=True)
         arquivo.write_text(json.dumps(dados, ensure_ascii=False), encoding="utf-8")
+    _nesta_execucao[(liga, qual)] = dados
     return dados
 
 
@@ -445,22 +463,48 @@ def linha_de_mercado(resultado, resumo):
     }
 
 
+# --------------------------------------------------------------------------
+# O que se sabe de um jogo que ainda vai acontecer: arbitro e estadio
+# --------------------------------------------------------------------------
+
+# O arbitro pode mudar ate a vespera; o estadio, nao. Doze horas cobrem a
+# distancia entre as duas execucoes do dia (10h e 22h) sem buscar de novo o
+# que a primeira ja trouxe.
+VALIDADE_DO_PROXIMO = timedelta(hours=12)
+
+
+def proximo_jogo(id_fotmob):
+    """
+    {"arbitro", "pais_do_estadio"} de um jogo que ainda nao comecou, da
+    pagina dele. Uma requisicao, e em cache por 12 horas.
+    """
+    arquivo = Path(opcoes.CACHE_DO_FOTMOB) / "proximos" / f"{int(id_fotmob)}.json"
+    if arquivo.exists():
+        idade = datetime.now() - datetime.fromtimestamp(arquivo.stat().st_mtime)
+        if idade < VALIDADE_DO_PROXIMO:
+            return json.loads(arquivo.read_text(encoding="utf-8"))
+    dados = _buscar("/matchDetails", {"matchId": int(id_fotmob)})
+    info = ((dados.get("content") or {}).get("matchFacts") or {}).get("infoBox") or {}
+    resumo = {
+        "arbitro": (info.get("Referee") or {}).get("text"),
+        "pais_do_estadio": (info.get("Stadium") or {}).get("country"),
+    }
+    arquivo.parent.mkdir(parents=True, exist_ok=True)
+    arquivo.write_text(json.dumps(resumo, ensure_ascii=False), encoding="utf-8")
+    return resumo
+
+
 def arbitro_escalado(id_fotmob):
     """
     Quem vai apitar um jogo que ainda nao comecou, ou None. O FotMob
-    publica a escala antes do jogo - a football-data.org, so depois. Sem
-    cache: a escala pode mudar ate a vespera.
+    publica a escala antes do jogo - a football-data.org, so depois.
     """
-    dados = _buscar("/matchDetails", {"matchId": int(id_fotmob)})
-    info = ((dados.get("content") or {}).get("matchFacts") or {}).get("infoBox") or {}
-    return (info.get("Referee") or {}).get("text")
+    return proximo_jogo(id_fotmob)["arbitro"]
 
 
 def pais_do_estadio(id_fotmob):
     """
-    O pais onde o jogo vai ser (ou foi) jogado, ou None. E como se sabe
-    que Mexico x Colombia e em campo neutro - em Baltimore.
+    O pais onde o jogo vai ser jogado, ou None. E como se sabe que Mexico x
+    Colombia e em campo neutro - em Baltimore.
     """
-    dados = _buscar("/matchDetails", {"matchId": int(id_fotmob)})
-    info = ((dados.get("content") or {}).get("matchFacts") or {}).get("infoBox") or {}
-    return (info.get("Stadium") or {}).get("country")
+    return proximo_jogo(id_fotmob)["pais_do_estadio"]

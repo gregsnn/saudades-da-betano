@@ -21,6 +21,7 @@ com vantagem sobre o mercado - para isso faltaria a odd e a margem da casa.
 import math
 import random
 
+import numpy as np
 import pandas as pd
 
 from modelo import ajustes_de_estilo as ajustes_de_estilo_mod
@@ -1079,6 +1080,39 @@ def relative_error(home, away):
     return erro_casa, erro_fora
 
 
+def _mercados_em_lote(lh, la, teto=MAX_GOALS):
+    """
+    Os mercados de COM_INTERVALO para muitos pares de lambdas de uma vez -
+    a mesma conta de `probabilities`, em numpy. Com 400 sorteios por jogo e
+    quinhentos jogos, o laco em Python puro levava 38 dos 434 segundos do
+    pipeline.
+    """
+    gols = np.arange(teto + 1)
+    fatorial = np.array([math.factorial(k) for k in gols], dtype=float)
+    pc = np.exp(-lh[:, None]) * lh[:, None] ** gols / fatorial
+    pf = np.exp(-la[:, None]) * la[:, None] ** gols / fatorial
+    grade = pc[:, :, None] * pf[:, None, :]
+    grade /= grade.sum(axis=(1, 2), keepdims=True)
+    i, j = np.meshgrid(gols, gols, indexing="ij")
+
+    def soma(mascara):
+        return (grade * mascara).sum(axis=(1, 2))
+
+    home_win, draw, away_win = soma(i > j), soma(i == j), soma(i < j)
+    home_scores, away_scores = 1 - np.exp(-lh), 1 - np.exp(-la)
+    saida = {
+        "home_win": home_win, "draw": draw, "away_win": away_win,
+        "home_or_draw": home_win + draw, "draw_or_away": draw + away_win,
+        "btts": home_scores * away_scores,
+        "home_scores": home_scores, "away_scores": away_scores,
+    }
+    for linha in (1, 2, 3):
+        abaixo = soma(i + j <= linha)
+        saida[f"over_{linha}_5"] = 1 - abaixo
+        saida[f"under_{linha}_5"] = abaixo
+    return saida
+
+
 def intervals(lambda_home, lambda_away, erro_casa, erro_fora,
               chaves=None, sorteios=SORTEIOS):
     """
@@ -1086,19 +1120,41 @@ def intervals(lambda_home, lambda_away, erro_casa, erro_fora,
 
     Sorteia lambdas plausiveis em torno dos estimados (lognormal, que nunca
     devolve gol esperado negativo), recalcula tudo em cada sorteio e olha
-    onde as pontas caem.
+    onde as pontas caem. Os sorteios sao os mesmos de sempre (random, com a
+    semente fixa); so a conta de cada um e feita em lote.
+    """
+    chaves = chaves or COM_INTERVALO
+    sorteio = random.Random(SEMENTE)
+    lh, la = np.empty(sorteios), np.empty(sorteios)
+    for k in range(sorteios):
+        lh[k] = lambda_home * math.exp(sorteio.gauss(0, erro_casa) - erro_casa**2 / 2)
+        la[k] = lambda_away * math.exp(sorteio.gauss(0, erro_fora) - erro_fora**2 / 2)
+    lote = _mercados_em_lote(lh, la)
+
+    saida = {}
+    for chave in chaves:
+        valores = np.sort(lote[chave])
+        baixo = float(valores[int(0.10 * len(valores))])
+        alto = float(valores[int(0.90 * len(valores)) - 1])
+        saida[chave] = {"lo": baixo, "hi": alto, "largura": alto - baixo}
+    return saida
+
+
+def _intervals_em_python_puro(lambda_home, lambda_away, erro_casa, erro_fora,
+                              chaves=None, sorteios=SORTEIOS):
+    """
+    A versao anterior, laco por laco. Fica para o teste provar que a em
+    lote da exatamente o mesmo resultado.
     """
     chaves = chaves or COM_INTERVALO
     sorteio = random.Random(SEMENTE)
     coletado = {chave: [] for chave in chaves}
-
     for _ in range(sorteios):
         lh = lambda_home * math.exp(sorteio.gauss(0, erro_casa) - erro_casa**2 / 2)
         la = lambda_away * math.exp(sorteio.gauss(0, erro_fora) - erro_fora**2 / 2)
         amostra = probabilities(lh, la)
         for chave in chaves:
             coletado[chave].append(amostra[chave])
-
     saida = {}
     for chave, valores in coletado.items():
         valores.sort()
