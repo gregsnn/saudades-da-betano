@@ -7,7 +7,9 @@ projeto:
 
     jogos.html         o painel
     historico.db       o banco (o monitor ao vivo lê as previsões dele)
-    log_atualizar.txt  o log da execução, com o balanço da rodada
+    log_atualizar.txt  o log da execução, com o balanço da rodada -
+                       acrescentado no fim, uma vez por execução, porque o
+                       arquivo do PC guarda o histórico de todas
 
 e os detalhes de jogo do FotMob, para uma execução local (ou o backfill)
 não baixar de novo o que o GitHub já tem.
@@ -26,7 +28,8 @@ from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
 RAMO = "origin/dados"
-ARQUIVOS = ("jogos.html", "historico.db", "log_atualizar.txt")
+ARQUIVOS = ("jogos.html", "historico.db")
+LOG = RAIZ / "log_atualizar.txt"
 
 
 def _git(*argumentos):
@@ -48,6 +51,16 @@ def main():
             conteudo = _git("show", f"{RAMO}:{nome}")
             (RAIZ / nome).write_bytes(conteudo)
             print(f"  {nome}: {len(conteudo) / 1e6:.1f} MB")
+
+    cabecalho = f"=== GitHub Actions: {quando} ==="
+    ja_tem = LOG.exists() and cabecalho in LOG.read_text(
+        encoding="utf-8", errors="replace"
+    )
+    if "log_atualizar.txt" in presentes and not ja_tem:
+        texto = _git("show", f"{RAMO}:log_atualizar.txt").decode("utf-8", "replace")
+        with LOG.open("a", encoding="utf-8") as log:
+            log.write(f"\n{cabecalho}\n{texto}\n")
+        print("  log_atualizar.txt: execução acrescentada no fim")
 
     if "detalhes_fotmob.tar.gz" in presentes:
         destino = RAIZ / "cache_fotmob"
