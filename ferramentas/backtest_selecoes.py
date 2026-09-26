@@ -76,6 +76,35 @@ def rodar(jogos, anos):
     return saida
 
 
+def erro_dos_gols_esperados(jogos, anos):
+    """
+    O desvio relativo s dos gols esperados, pela variacao alem do Poisson:
+    soma de (gols - lambda)^2 - lambda, sobre a soma de lambda^2, e
+    e^(s^2) - 1. Cada ano com os parametros ajustados so nos anteriores.
+    """
+    numerador = denominador = 0.0
+    por_ano = {}
+    for ano in anos:
+        modelo = ModeloDeSelecoes()
+        if not modelo.ajustar([j for j in jogos if j["data"] < date(ano, 1, 1)]):
+            continue
+        num_ano = den_ano = 0.0
+        for j in (x for x in jogos if x["data"].year == ano):
+            lambdas = modelo.lambdas(
+                j["elo_casa"], j["elo_fora"], j["local"], j["torneio"] == AMISTOSO
+            )
+            placar = (j["gols_casa"], j["gols_fora"])
+            for lam, gols in zip(lambdas, placar, strict=True):
+                num_ano += (gols - lam) ** 2 - lam
+                den_ano += lam ** 2
+        numerador += num_ano
+        denominador += den_ano
+        k = num_ano / den_ano if den_ano else 0.0
+        por_ano[ano] = math.sqrt(math.log(1 + k)) if k > 0 else 0.0
+    k = numerador / denominador if denominador else 0.0
+    return (math.sqrt(math.log(1 + k)) if k > 0 else 0.0), por_ano
+
+
 def main():
     jogos = eloratings.resultados(desde=2010)
     print(f"{len(jogos)} jogos de seleção desde 2010")
@@ -91,6 +120,11 @@ def main():
     if linhas:
         print()
         print("Parâmetros do último ajuste:", linhas[-1]["modelo"].descrever())
+    geral, por_ano = erro_dos_gols_esperados(jogos, range(2021, date.today().year + 1))
+    print(
+        f"Erro relativo dos gols esperados: {geral:.3f} "
+        f"(por ano: {', '.join(f'{a} {s:.2f}' for a, s in por_ano.items())})"
+    )
 
 
 if __name__ == "__main__":

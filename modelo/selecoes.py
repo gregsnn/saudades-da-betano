@@ -29,6 +29,14 @@ from scipy.optimize import minimize
 # Amistosos no eloratings.
 AMISTOSO = "F"
 
+# O quanto os gols esperados pelo Elo erram, em termos relativos: o desvio
+# da faixa de incerteza do card. Medido pela variacao que sobra alem do
+# Poisson nos jogos de 2021 a 2026, cada ano com os parametros ajustados so
+# nos anteriores (ferramentas/backtest_selecoes.py): se o gol esperado
+# erra por um fator lognormal de desvio s, a variancia dos gols e
+# lambda + lambda^2 * (e^(s^2) - 1). Deu s = 0,23 (0,15 a 0,29 por ano).
+ERRO_DOS_GOLS_ESPERADOS = 0.23
+
 # Anos de histórico no ajuste. Seleção muda pouco a regra do jogo; o que
 # muda é o Elo, e ele já entra jogo a jogo.
 MEIA_VIDA_EM_ANOS = 8.0
@@ -225,8 +233,7 @@ def gols_esperados_dos_jogos(partidas, modelo, elo_atual, por_nome, amistosos):
             "lambdas": lambdas,
             # O "normal" de um jogo destes: duas selecoes de mesmo Elo.
             "base": modelo.lambdas(1500, 1500, local, amistoso),
-            # A incerteza do Elo nao foi medida; faixa fixa de 20%.
-            "erro": (0.20, 0.20),
+            "erro": (ERRO_DOS_GOLS_ESPERADOS, ERRO_DOS_GOLS_ESPERADOS),
             "texto": (
                 f"gols esperados pelo Elo das seleções "
                 f"({elo_atual[casa]} x {elo_atual[fora]}, eloratings.net)"

@@ -437,7 +437,10 @@ só para os dos próximos três dias, e o card diz quando é campo neutro. Sem
 o estádio, vale a regra de antes: **Copa e Eurocopa** (as da
 football-data.org) em campo neutro, menos os anfitriões de cada edição
 (`ANFITRIOES` em `modelo/selecoes.py`); o resto, na casa do mandante.
-A incerteza do Elo não foi medida: a faixa do card é fixa em ±20%. Código em `modelo/selecoes.py` e
+A faixa de incerteza do card usa o erro medido dos gols esperados pelo
+Elo: pela variação que sobra além do Poisson nos jogos de 2021 a 2026
+(cada ano com os parâmetros ajustados nos anteriores), o gol esperado erra
+por um fator de desvio **0,23** (0,15 a 0,29 conforme o ano). Código em `modelo/selecoes.py` e
 `fontes/fonte_eloratings.py`.
 
 ### O que ele não faz
