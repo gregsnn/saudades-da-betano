@@ -14,6 +14,15 @@
 
 8814    Brasileirão Série B
 
+# Copas de clube: C na frente do ID. Juntam times de ligas diferentes; os
+# nomes dos times viram os das nossas ligas, para cada um levar a força da
+# liga nacional dele, e os jogos alimentam o fator entre ligas. O nome
+# tem que ser exatamente este (COMPETICOES_CONTINENTAIS em modelo_de_gols).
+C73     Europa League
+C10216  Conference League
+C299    Copa Sul-Americana
+C9067   Copa do Brasil
+
 # Seleções: S na frente do ID. Os gols esperados delas vêm do Elo
 # (eloratings.net), não da força de clube. O FotMob não diz quando o jogo é
 # em campo neutro, então todo jogo conta como na casa do mandante - por

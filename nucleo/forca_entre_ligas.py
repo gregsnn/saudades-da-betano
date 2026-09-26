@@ -34,6 +34,12 @@ ferramentas/backtest_entre_ligas.py):
 
 Aplicar o fator nos dois lambdas sem preservar a soma ganhava o mesmo no
 1X2, mas piorava o mais de 2.5 em 0,4% - ficou de fora.
+
+Remedido com cinco temporadas do FotMob, as tres copas europeias e 11
+ligas (ferramentas/backtest_fator_copas.py, 775 jogos cruzados), o fator
+ajustado nos jogos das tres copas melhora o 1X2 em +6,0% [+4,0%, +8,0%]
+- mais que ajustado so na Champions (+4,5%). O ganho no ambas marcam das
+duas temporadas era ruido: com cinco, -0,1% [-0,9%, +0,7%].
 """
 
 import math

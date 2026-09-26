@@ -314,16 +314,36 @@ ajustado só com os jogos cruzados anteriores):
 | ambas marcam | 0,6895 | 0,6793 | +1,5% | [+0,2%, +2,8%] |
 | mais de 2.5 | igual, por construção | | | |
 
-A melhora no 1X2 é provável, não provada: o intervalo ainda cruza o zero
-com esta amostra. O "ambas marcam" é significativo. Aplicar o fator nos dois
+Com essas duas temporadas, a melhora no 1X2 era provável, não provada (o
+intervalo cruzava o zero).
+
+**Remedido com cinco temporadas e as três copas europeias** (FotMob,
+`ferramentas/backtest_fator_copas.py`, 775 jogos cruzados de Champions,
+Europa League e Conference League, 11 ligas nacionais):
+
+| jogos cruzados | fator ajustado só na Champions | fator ajustado nas três copas |
+|---|---|---|
+| Champions (412) | +3,9% [+1,4%, +6,5%] | **+5,2% [+2,7%, +7,9%]** |
+| Europa League (277) | +5,5% [+2,6%, +8,4%] | **+7,8% [+4,5%, +11,1%]** |
+| Conference League (86) | +3,8% [−1,5%, +9,3%] | +3,2% [−3,5%, +9,9%] |
+| **todas (775)** | +4,5% [+2,7%, +6,3%] | **+6,0% [+4,0%, +8,0%]** |
+
+(log loss do 1X2, ganho sobre não usar fator nenhum.) Agora provado, e
+ajustado com os jogos das três copas, que é como o pipeline faz. O ganho
+de +1,5% no "ambas marcam" das duas temporadas **era ruído**: com cinco,
+−0,1% [−0,9%, +0,7%]. Aplicar o fator nos dois
 lambdas sem preservar a soma ganhava o mesmo no 1X2, mas piorava o mais de
 2.5 em 0,4%, e ficou de fora.
 
 O fator ao fim do período: Premier League 1,19 · Ligue 1 1,15 · Bundesliga
 1,02 · LaLiga 1,01 · Serie A 0,95 · Eredivisie 0,88 · Liga Portugal 0,85.
 
-Entra só em torneio continental (`COMPETICOES_CONTINENTAIS` em
-`modelo_de_gols.py`) e só quando as duas ligas têm fator. O pipeline estima
+Entra só nas competições que juntam times de ligas diferentes
+(`COMPETICOES_CONTINENTAIS` em `modelo_de_gols.py`: Champions, Europa
+League, Conference League, Libertadores, Sul-Americana e Copa do Brasil) e
+só quando as duas ligas têm fator. As quatro últimas vêm do FotMob (C em
+`ligas_fotmob.txt`), com o nome de cada time trocado pelo das nossas ligas,
+pelo id do time no FotMob, para ele levar a força da liga nacional dele. O pipeline estima
 o fator com a força de hoje de cada time, e por isso a medição honesta fica
 em `ferramentas/backtest_entre_ligas.py`, que anda no tempo. Código em
 `nucleo/forca_entre_ligas.py`.

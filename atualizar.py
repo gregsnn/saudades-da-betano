@@ -266,18 +266,39 @@ def escalar_arbitros(partidas, dias=3, teto=30):
             partida["referees"] = [{"type": "REFEREE", "name": nome}]
 
 
-def coletar_do_fotmob():
+def _traduzir_times(partidas, nosso_por_id):
+    """Troca o nome do FotMob pelo nosso, pelo id do time, onde houver par."""
+    for partida in partidas:
+        for lado in ("homeTeam", "awayTeam"):
+            time = partida[lado]
+            nosso = nosso_por_id.get(time["id"] - fotmob.BASE_ID)
+            if nosso:
+                time["name"] = time["shortName"] = nosso
+
+
+def coletar_do_fotmob(nomes_por_liga=None):
     """
     As ligas de ligas_fotmob.txt, que nenhuma das outras duas fontes cobre.
 
     Fonte nao oficial (ver fontes/fonte_fotmob.py): cada liga que falhar
     vira aviso e as outras seguem. As temporadas encerradas vem do cache
     depois da primeira vez.
+
+    As copas (C no arquivo: Europa League, Copa do Brasil...) juntam times
+    de ligas diferentes; os nomes deles viram os das nossas ligas
+    (`nomes_por_liga`), para cada um achar a forca da liga nacional dele.
     """
     jogos_por_time, resultados, marcados = [], [], []
     ligas = fotmob.ler_ligas_escolhidas()
     if not ligas:
         return jogos_por_time, resultados, marcados
+    copas = fotmob.ids_de_copas()
+    nosso_por_id = {}
+    if copas and nomes_por_liga:
+        try:
+            nosso_por_id = pares_fotmob.nossos_por_id(nomes_por_liga)
+        except fotmob.ErroDoFotmob as erro:
+            print(f"  [AVISO] sem tradução de nomes para as copas: {erro}")
 
     print()
     print("Ligas da terceira fonte (FotMob)")
@@ -297,6 +318,8 @@ def coletar_do_fotmob():
 
         for dados, qual in temporadas:
             todas = fotmob.partidas(dados, codigo, nome)
+            if liga in copas:
+                _traduzir_times(todas, nosso_por_id)
             encerradas = [p for p in todas if p["status"] == "FINISHED"]
             if dados is atual:
                 a_jogar = [
@@ -499,8 +522,15 @@ def coletar_tudo():
         print()
         print(f"  [AVISO] divisões da segunda fonte fora desta execução: {erro}")
 
+    # Os nomes de cada liga ate aqui: e para eles que os times das copas do
+    # FotMob sao traduzidos.
+    nomes_por_liga = {}
+    for linha in jogos:
+        nomes_por_liga.setdefault(linha["league"], set()).add(linha["team"])
     try:
-        outros_jogos, outros_resultados, outros_marcados = coletar_do_fotmob()
+        outros_jogos, outros_resultados, outros_marcados = coletar_do_fotmob(
+            nomes_por_liga
+        )
         jogos += outros_jogos
         resultados += outros_resultados
         marcados += outros_marcados

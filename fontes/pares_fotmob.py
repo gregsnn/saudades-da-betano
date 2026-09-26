@@ -107,6 +107,24 @@ def times_da_liga(liga):
     return times
 
 
+def nossos_por_id(nomes_por_liga):
+    """
+    {id do time no FotMob: nosso nome}, de todas as nossas ligas que tem par
+    no FotMob. E o que traduz os times de uma copa do FotMob (Europa
+    League, Copa do Brasil...) para os nomes das nossas ligas - pelo id,
+    que nao tem ambiguidade de nome.
+    """
+    saida = {}
+    for liga, nomes in nomes_por_liga.items():
+        id_da_liga = LIGAS.get(liga)
+        if not id_da_liga:
+            continue
+        pares, _ = casar_times(nomes, times_da_liga(id_da_liga))
+        for nosso, (_, id_do_time) in pares.items():
+            saida.setdefault(id_do_time, nosso)
+    return saida
+
+
 def casar_times(nossos, times_do_fotmob):
     """
     {nosso nome: (nome no FotMob, id)} e a lista do que não casou. Apelido
