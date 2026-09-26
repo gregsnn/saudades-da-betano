@@ -11,12 +11,19 @@
 #   * cache do Actions: os outros downloads (cache*/). Se sumir, o pipeline
 #     baixa de novo - demora mais, não quebra.
 #
-# Por enquanto só roda a mão (aba Actions -> Run workflow). O horário (10h e
-# 22h de Brasília) entra depois de uma execução manual conferida.
+# Roda às 10h e às 22h de Brasília (o GitHub pode atrasar uns minutos em
+# hora de pico) e a mão, pela aba Actions -> Run workflow. O PC traz o
+# resultado com baixar_do_github.bat, 45 minutos depois de cada horário.
+# Conferido contra o PC em 26/09/2026: 568 x 568 jogos, e as diferenças
+# que sobraram eram dado mais novo do lado do GitHub.
 name: Atualizar
 
 on:
   workflow_dispatch:
+  schedule:
+    # Horário do GitHub é UTC; Brasília é UTC-3 (sem horário de verão).
+    - cron: "0 13 * * *"   # 10h
+    - cron: "0 1 * * *"    # 22h
 
 # Duas execuções ao mesmo tempo escreveriam o banco uma por cima da outra.
 concurrency:
