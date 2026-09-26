@@ -1,0 +1,27 @@
+# Confere se as fontes de dados respondem a partir dos servidores do GitHub,
+# antes de mudar o pipeline para cá. Roda só quando alguém clica em
+# "Run workflow" (aba Actions): não grava nada, não mexe no banco.
+name: Teste de acesso às fontes
+
+on:
+  workflow_dispatch:
+
+jobs:
+  testar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Pedir cada fonte uma vez
+        env:
+          FOOTBALL_DATA_API_KEY: ${{ secrets.FOOTBALL_DATA_API_KEY }}
+          PYTHONIOENCODING: utf-8
+        run: python ferramentas/teste_de_acesso.py
