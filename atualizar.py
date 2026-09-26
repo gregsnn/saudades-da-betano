@@ -319,9 +319,13 @@ def gols_esperados_das_selecoes(marcados):
     houver jogo de selecao, ou se o eloratings estiver fora do ar - ai esses
     jogos so ficam de fora do painel desta vez.
     """
+    # Os das competicoes com S no FotMob, e Copa e Eurocopa da
+    # football-data.org: selecao e selecao, venha de onde vier.
     jogos = [
         p for p in marcados
         if (p.get("competition") or {}).get("code", "").startswith("FMS")
+        or (p.get("competition") or {}).get("code")
+        in selecoes.TORNEIOS_EM_CAMPO_NEUTRO
     ]
     if not jogos:
         return {}
