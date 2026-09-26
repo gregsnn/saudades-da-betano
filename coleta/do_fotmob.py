@@ -1,0 +1,373 @@
+"""
+Tudo o que vem do FotMob (fonte nao oficial; ver fontes/fonte_fotmob.py).
+
+    coletar_do_fotmob()                ligas e copas de ligas_fotmob.txt
+    coletar_selecoes_do_fotmob()       jogos de selecao (S no arquivo)
+    gols_esperados_das_selecoes()      os lambdas deles, pelo Elo
+    escalar_arbitros_da_football_data  arbitro dos proximos jogos da Serie A
+    completar_com_detalhes_do_fotmob   placar do intervalo para conferir
+    linhas_de_mercado_do_fotmob        cartoes e escanteios, como planilha
+    completar_escudos                  escudo de quem veio sem
+
+Cada funcao trata a falha do FotMob sozinha: vira aviso, e o pipeline segue.
+"""
+
+from datetime import date, datetime
+
+from coleta.principais import _linha_de_resultado
+from fontes import fonte_eloratings as eloratings
+from fontes import fonte_football_data_org as api
+from fontes import fonte_fotmob as fotmob
+from fontes import pares_fotmob
+from modelo import banco, selecoes, tabela_de_times
+from modelo import modelo_de_gols as previsao
+from nucleo import opcoes
+
+
+def escalar_arbitros(partidas, dias=3, teto=30):
+    """
+    O arbitro dos jogos dos proximos dias, pela pagina de cada um no
+    FotMob - e o que o modelo de cartoes usa (escanteios_e_cartoes). Uma
+    requisicao por jogo, so para os proximos `dias` e no maximo `teto`.
+    """
+    consultados = 0
+    for partida in partidas:
+        if consultados >= teto or not api.esta_dentro_da_janela(partida, dias):
+            continue
+        try:
+            nome = fotmob.arbitro_escalado(partida["id"] - fotmob.BASE_ID)
+        except fotmob.ErroDoFotmob:
+            return
+        consultados += 1
+        if nome:
+            partida["referees"] = [{"type": "REFEREE", "name": nome}]
+
+
+def _traduzir_times(partidas, nosso_por_id):
+    """Troca o nome do FotMob pelo nosso, pelo id do time, onde houver par."""
+    for partida in partidas:
+        for lado in ("homeTeam", "awayTeam"):
+            time = partida[lado]
+            nosso = nosso_por_id.get(time["id"] - fotmob.BASE_ID)
+            if nosso:
+                time["name"] = time["shortName"] = nosso
+
+
+def coletar_do_fotmob(nomes_por_liga=None):
+    """
+    As ligas de ligas_fotmob.txt, que nenhuma das outras duas fontes cobre.
+
+    Fonte nao oficial (ver fontes/fonte_fotmob.py): cada liga que falhar
+    vira aviso e as outras seguem. As temporadas encerradas vem do cache
+    depois da primeira vez.
+
+    As copas (C no arquivo: Europa League, Copa do Brasil...) juntam times
+    de ligas diferentes; os nomes deles viram os das nossas ligas
+    (`nomes_por_liga`), para cada um achar a forca da liga nacional dele.
+    """
+    jogos_por_time, resultados, marcados = [], [], []
+    ligas = fotmob.ler_ligas_escolhidas()
+    if not ligas:
+        return jogos_por_time, resultados, marcados
+    # Dois tradutores de nome (pelo id do time no FotMob):
+    #   * copas: pelos nomes de todas as nossas ligas - cada time da Europa
+    #     League precisa achar a linha da liga nacional dele;
+    #   * ligas: so pelos nomes das competicoes continentais - e o que faz o
+    #     Boca da liga argentina ser o mesmo "CA Boca Juniors" da
+    #     Libertadores. Pelos nomes do Brasileirao, nao: um time que caiu
+    #     teria o mesmo nome na Serie A e na B, e a forca de Serie A poderia
+    #     entrar num jogo de Serie B.
+    copas = fotmob.ids_de_copas()
+    para_copas, para_ligas = {}, {}
+    if nomes_por_liga:
+        continentais = {
+            liga: nomes for liga, nomes in nomes_por_liga.items()
+            if liga in previsao.COMPETICOES_CONTINENTAIS
+        }
+        try:
+            if copas:
+                para_copas = pares_fotmob.nossos_por_id(nomes_por_liga)
+            para_ligas = pares_fotmob.nossos_por_id(continentais)
+        except fotmob.ErroDoFotmob as erro:
+            print(f"  [AVISO] sem tradução de nomes do FotMob: {erro}")
+
+    print()
+    print("Ligas da terceira fonte (FotMob)")
+    for liga, nome in ligas:
+        codigo = fotmob.codigo(liga)
+        try:
+            atual = fotmob.temporada(liga)
+            temporadas = [(atual, (atual.get("details") or {}).get("selectedSeason"))]
+            anteriores = fotmob.temporadas_disponiveis(atual)[1:]
+            for qual in anteriores[:opcoes.TEMPORADAS_ANTERIORES]:
+                temporadas.append(
+                    (fotmob.temporada(liga, qual, encerrada=True), qual)
+                )
+        except fotmob.ErroDoFotmob as erro:
+            print(f"  [AVISO] {nome}: {erro}")
+            continue
+
+        for dados, qual in temporadas:
+            todas = fotmob.partidas(dados, codigo, nome)
+            _traduzir_times(todas, para_copas if liga in copas else para_ligas)
+            encerradas = [p for p in todas if p["status"] == "FINISHED"]
+            if dados is atual:
+                a_jogar = [
+                    p for p in todas
+                    if p["status"] == "TIMED"
+                    and api.esta_dentro_da_janela(p, opcoes.DIAS_A_FRENTE)
+                ]
+                escalar_arbitros(a_jogar)
+                marcados.extend(a_jogar)
+            if not encerradas:
+                continue
+            pais = (dados.get("details") or {}).get("country") or ""
+            ano = int(str(qual)[:4]) if qual else opcoes.TEMPORADA_ATUAL
+            for linha in tabela_de_times.uma_linha_por_time(encerradas):
+                linha.update({
+                    "league_id": codigo, "league": nome,
+                    "country": pais, "season": ano,
+                })
+                jogos_por_time.append(linha)
+            resultados.extend(
+                _linha_de_resultado(p, nome, pais, ano) for p in encerradas
+            )
+            print(f"  {nome} {qual}: {len(encerradas)} jogos")
+    a_jogar = sum(1 for p in marcados)
+    if a_jogar:
+        print(f"  ({a_jogar} jogos marcados nos próximos {opcoes.DIAS_A_FRENTE} dias)")
+    return jogos_por_time, resultados, marcados
+
+
+def _onde_vai_ser(partidas, dias=3, teto=60):
+    """
+    O pais do estadio dos jogos de selecao dos proximos dias, pela pagina
+    de cada um no FotMob: e o que diz se o jogo e em campo neutro (Mexico x
+    Colombia em Baltimore). Uma requisicao por jogo, so nos proximos `dias`.
+    """
+    consultados = 0
+    for partida in partidas:
+        if consultados >= teto or not api.esta_dentro_da_janela(partida, dias):
+            continue
+        try:
+            partida["pais_do_estadio"] = fotmob.pais_do_estadio(
+                partida["id"] - fotmob.BASE_ID
+            )
+        except fotmob.ErroDoFotmob:
+            return
+        consultados += 1
+
+
+def coletar_selecoes_do_fotmob():
+    """
+    Os jogos de selecao das competicoes com S em ligas_fotmob.txt: os
+    marcados (para prever) e os encerrados da temporada (so para conferir).
+
+    Nao viram tabela de time: a forca de uma selecao vem do Elo
+    (modelo.selecoes), nao de gols contra adversarios de confederacoes que
+    quase nunca se cruzam.
+    """
+    marcados, encerrados = [], []
+    competicoes = fotmob.ler_competicoes_de_selecoes()
+    if not competicoes:
+        return marcados, encerrados
+    print()
+    print("Jogos de seleção (FotMob; gols esperados pelo Elo)")
+    for liga, nome in competicoes:
+        try:
+            dados = fotmob.temporada(liga)
+        except fotmob.ErroDoFotmob as erro:
+            print(f"  [AVISO] {nome}: {erro}")
+            continue
+        todas = fotmob.partidas(dados, fotmob.codigo(liga, de_selecoes=True), nome)
+        a_jogar = [
+            p for p in todas
+            if p["status"] == "TIMED"
+            and api.esta_dentro_da_janela(p, opcoes.DIAS_A_FRENTE)
+        ]
+        _onde_vai_ser(a_jogar)
+        marcados.extend(a_jogar)
+        encerrados.extend(
+            _linha_de_resultado(p, nome, "", opcoes.TEMPORADA_ATUAL)
+            for p in todas if p["status"] == "FINISHED"
+        )
+        print(f"  {nome}: {len(a_jogar)} jogos marcados")
+    return marcados, encerrados
+
+
+def gols_esperados_das_selecoes(marcados):
+    """
+    Os gols esperados dos jogos de selecao marcados, pelo Elo. Vazio se nao
+    houver jogo de selecao, ou se o eloratings estiver fora do ar - ai esses
+    jogos so ficam de fora do painel desta vez.
+    """
+    # Os das competicoes com S no FotMob, e Copa e Eurocopa da
+    # football-data.org: selecao e selecao, venha de onde vier.
+    jogos = [
+        p for p in marcados
+        if (p.get("competition") or {}).get("code", "").startswith("FMS")
+        or (p.get("competition") or {}).get("code")
+        in selecoes.TORNEIOS_EM_CAMPO_NEUTRO
+    ]
+    if not jogos:
+        return {}
+    try:
+        historico = eloratings.resultados(desde=2010)
+        elo = eloratings.elo_atual()
+        nomes = eloratings.nomes_das_selecoes()
+    except eloratings.ErroDoEloratings as erro:
+        print(f"  [AVISO] sem Elo das seleções desta vez: {erro}")
+        return {}
+    modelo = selecoes.ModeloDeSelecoes()
+    if not modelo.ajustar(historico):
+        return {}
+    amistosos = {fotmob.codigo(fotmob.AMISTOSOS_DE_SELECOES, de_selecoes=True)}
+    return selecoes.gols_esperados_dos_jogos(
+        jogos, modelo, elo, selecoes.codigos_por_nome(nomes, elo), amistosos
+    )
+
+
+def completar_com_detalhes_do_fotmob(resultados):
+    """
+    O placar do intervalo (e o arbitro) dos jogos do FotMob que ainda tem
+    mercado esperando conferencia. A lista da temporada so traz o placar
+    final; sem o intervalo, os mercados de 1o e 2o tempo nao se conferem.
+    Uma requisicao por jogo, e so para os que precisam.
+    """
+    pendentes = banco.fixtures_com_mercados_pendentes(opcoes.BANCO, fotmob.BASE_ID)
+    completados = 0
+    for linha in resultados:
+        if (linha["fixture_id"] not in pendentes
+                or linha.get("home_goals_ht") is not None):
+            continue
+        try:
+            resumo = fotmob.detalhes(linha["fixture_id"] - fotmob.BASE_ID)
+        except fotmob.ErroDoFotmob as erro:
+            print(f"  [AVISO] detalhes do FotMob fora desta vez: {erro}")
+            break
+        if resumo.get("intervalo"):
+            linha["home_goals_ht"], linha["away_goals_ht"] = resumo["intervalo"]
+            completados += 1
+        if resumo.get("arbitro") and not linha.get("referee"):
+            linha["referee"] = resumo["arbitro"]
+    if completados:
+        print(f"  placar do intervalo de {completados} jogos do FotMob")
+
+
+# Ligas da football-data.org cujos cartoes, escanteios e arbitro vem do
+# FotMob, pelo par de cada jogo: as europeias ja tem isso nas planilhas; o
+# Brasileirao nao tem em lugar nenhum de graca.
+LIGAS_COM_DETALHES_DO_FOTMOB = ("Campeonato Brasileiro Série A",)
+
+
+def linhas_de_mercado_do_fotmob(resultados, buscar_ate=60, dias_recentes=30):
+    """
+    Cartoes, escanteios e arbitro dos jogos de clube do FotMob, no formato
+    das planilhas - para o modelo de escanteios e cartoes cobrir a Serie B.
+
+    O historico vem do cache (ferramentas/baixar_detalhes_fotmob.py enche de
+    uma vez); os jogos novos sao buscados aqui, ate `buscar_ate` por
+    execucao - uma requisicao cada, e a rodada tem uns dez.
+    """
+    # Jogo da football-data.org de liga com detalhe no FotMob: o id dele la.
+    id_la = {}
+    for liga in LIGAS_COM_DETALHES_DO_FOTMOB:
+        try:
+            id_la.update(pares_fotmob.ids_dos_jogos(
+                [r for r in resultados if r["league"] == liga], liga
+            ))
+        except fotmob.ErroDoFotmob as erro:
+            print(f"  [AVISO] sem par no FotMob para {liga} desta vez: {erro}")
+
+    linhas, buscados = [], 0
+    for resultado in resultados:
+        if resultado["fixture_id"] >= fotmob.BASE_ID:
+            id_fotmob = resultado["fixture_id"] - fotmob.BASE_ID
+        elif resultado["fixture_id"] in id_la:
+            id_fotmob = id_la[resultado["fixture_id"]]
+        else:
+            continue
+        resumo = fotmob.detalhes_em_cache(id_fotmob)
+        # Pela rede, so jogo recente (a rodada nova). O historico vem de uma
+        # vez por ferramentas/baixar_detalhes_fotmob.py - senao cada liga
+        # nova gastaria 60 requisicoes por execucao por semanas.
+        recente = (
+            date.today() - datetime.fromisoformat(
+                str(resultado["date"]).replace("Z", "+00:00")
+            ).date()
+        ).days <= dias_recentes
+        if resumo is None and recente and buscados < buscar_ate:
+            try:
+                resumo = fotmob.detalhes(id_fotmob)
+                buscados += 1
+            except fotmob.ErroDoFotmob as erro:
+                print(f"  [AVISO] detalhes do FotMob fora desta vez: {erro}")
+                buscar_ate = 0
+        if resumo:
+            linhas.append(fotmob.linha_de_mercado(resultado, resumo))
+    return linhas
+
+
+def completar_escudos(previsoes):
+    """
+    O escudo de quem ainda nao tem: os times das divisoes das planilhas (que
+    nao trazem escudo nenhum) e qualquer outro que tenha vindo sem. Sai do
+    FotMob, pelo par de cada time (fontes.pares_fotmob) - uma requisicao por
+    liga por semana, e so das ligas com escudo faltando.
+    """
+    faltando = {}
+    for p in previsoes:
+        for lado in ("home", "away"):
+            if not p.get(f"{lado}_crest"):
+                faltando.setdefault(p["league"], set()).add(p[lado])
+    completados = 0
+    for liga, sem_escudo in faltando.items():
+        id_da_liga = pares_fotmob.LIGAS.get(liga)
+        if not id_da_liga:
+            continue
+        try:
+            pares, _ = pares_fotmob.casar_times(
+                sem_escudo, pares_fotmob.times_da_liga(id_da_liga)
+            )
+        except fotmob.ErroDoFotmob as erro:
+            print(f"  [AVISO] escudos de {liga} fora desta vez: {erro}")
+            continue
+        for p in previsoes:
+            if p["league"] != liga:
+                continue
+            for lado in ("home", "away"):
+                par = pares.get(p[lado])
+                if par and not p.get(f"{lado}_crest"):
+                    p[f"{lado}_crest"] = fotmob.escudo(par[1])
+                    completados += 1
+    if completados:
+        print(f"  escudos completados pelo FotMob: {completados}")
+
+
+def escalar_arbitros_da_football_data(marcados, dias=3, teto=30):
+    """
+    O arbitro dos proximos jogos das ligas da football-data.org com detalhe
+    no FotMob (a football-data.org so informa o arbitro depois do jogo).
+    Uma requisicao por jogo dos proximos `dias`.
+    """
+    for liga in LIGAS_COM_DETALHES_DO_FOTMOB:
+        proximos = [
+            p for p in marcados
+            if (p.get("competition") or {}).get("name") == liga
+            and api.esta_dentro_da_janela(p, dias)
+        ][:teto]
+        if not proximos:
+            continue
+        try:
+            id_la = pares_fotmob.ids_dos_jogos([
+                {"fixture_id": p["id"], "date": p["utcDate"],
+                 "home": p["homeTeam"]["name"], "away": p["awayTeam"]["name"]}
+                for p in proximos
+            ], liga)
+            for partida in proximos:
+                if partida["id"] in id_la:
+                    nome = fotmob.arbitro_escalado(id_la[partida["id"]])
+                    if nome:
+                        partida["referees"] = [{"type": "REFEREE", "name": nome}]
+        except fotmob.ErroDoFotmob as erro:
+            print(f"  [AVISO] sem árbitro de {liga} desta vez: {erro}")

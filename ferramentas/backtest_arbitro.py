@@ -30,7 +30,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import numpy as np
 
-import atualizar
+from coleta import do_fotmob
 from fontes import fonte_football_data_uk as planilhas
 from fontes import fonte_fotmob as fotmob
 from modelo import escanteios_e_cartoes
@@ -90,7 +90,7 @@ def main():
         {"fixture_id": fotmob.BASE_ID + id_, **dados}
         for id_, dados in _resultados_do_fotmob()
     ]
-    linhas += atualizar.linhas_de_mercado_do_fotmob(resultados, buscar_ate=0)
+    linhas += do_fotmob.linhas_de_mercado_do_fotmob(resultados, buscar_ate=0)
     avaliados = rodar(linhas)
     for fonte in ("planilhas", "Série B"):
         grupo = [a for a in avaliados if a["fonte"] == fonte]

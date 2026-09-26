@@ -52,7 +52,7 @@ def test_partida_do_fotmob_ja_vem_com_escudo():
 
 
 def test_pipeline_completa_so_quem_esta_sem_escudo(monkeypatch):
-    import atualizar
+    from coleta import do_fotmob
 
     monkeypatch.setattr(pares, "times_da_liga",
                         lambda _id: {"Hearts FC": 5, "Celtic": 6})
@@ -63,7 +63,7 @@ def test_pipeline_completa_so_quem_esta_sem_escudo(monkeypatch):
         {"league": "Liga Sem Par", "home": "X", "away": "Y",
          "home_crest": "", "away_crest": ""},
     ]
-    atualizar.completar_escudos(previsoes)
+    do_fotmob.completar_escudos(previsoes)
     assert previsoes[0]["home_crest"] == fotmob.escudo(5)
     assert previsoes[0]["away_crest"] == "ja-tinha.png"
     assert previsoes[1]["home_crest"] == ""

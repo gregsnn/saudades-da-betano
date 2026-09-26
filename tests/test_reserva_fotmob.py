@@ -12,7 +12,7 @@ import json
 
 import pytest
 
-import atualizar
+from coleta import principais
 from fontes import fonte_fotmob as fotmob
 from fontes import reserva_fotmob
 
@@ -62,16 +62,16 @@ def test_pipeline_usa_a_reserva_so_quando_a_org_falha(monkeypatch):
     def org_fora(*_a):
         raise RuntimeError("503 do servidor")
 
-    monkeypatch.setattr(atualizar.api, "buscar_temporada", org_fora)
-    resposta, do_disco = atualizar._temporada_com_reserva("BSA", 2026, False)
+    monkeypatch.setattr(principais.api, "buscar_temporada", org_fora)
+    resposta, do_disco = principais._temporada_com_reserva("BSA", 2026, False)
     assert do_disco is False
     assert resposta["matches"][0]["homeTeam"]["name"] == "CA Mineiro"
 
     da_org = {"matches": [{"homeTeam": {"name": "CA Mineiro"},
                            "awayTeam": {"name": "Remo FC"}}]}
-    monkeypatch.setattr(atualizar.api, "buscar_temporada",
+    monkeypatch.setattr(principais.api, "buscar_temporada",
                         lambda *_a: (da_org, False))
-    resposta, _ = atualizar._temporada_com_reserva("BSA", 2026, False)
+    resposta, _ = principais._temporada_com_reserva("BSA", 2026, False)
     assert resposta is da_org
     # Resposta boa da temporada atual: os nomes ficam guardados para a reserva.
     assert "Remo FC" in reserva_fotmob.nossos_nomes("BSA")
@@ -84,19 +84,19 @@ def test_se_a_reserva_tambem_falha_segue_o_erro_original(monkeypatch):
     def fotmob_fora(*_a, **_k):
         raise fotmob.ErroDoFotmob("FotMob fora")
 
-    monkeypatch.setattr(atualizar.api, "buscar_temporada", org_fora)
+    monkeypatch.setattr(principais.api, "buscar_temporada", org_fora)
     monkeypatch.setattr(reserva_fotmob, "temporada", fotmob_fora)
     with pytest.raises(RuntimeError, match="503"):
-        atualizar._temporada_com_reserva("BSA", 2026, False)
+        principais._temporada_com_reserva("BSA", 2026, False)
 
 
 def test_competicao_sem_par_no_fotmob_nao_tem_reserva(monkeypatch):
     def org_fora(*_a):
         raise RuntimeError("404")
 
-    monkeypatch.setattr(atualizar.api, "buscar_temporada", org_fora)
+    monkeypatch.setattr(principais.api, "buscar_temporada", org_fora)
     with pytest.raises(RuntimeError):
-        atualizar._temporada_com_reserva("XYZ", 2026, False)
+        principais._temporada_com_reserva("XYZ", 2026, False)
 
 
 def test_nomes_da_temporada_atual_ficam_guardados_para_a_reserva(cache_da_org):

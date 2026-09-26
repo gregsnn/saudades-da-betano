@@ -165,10 +165,10 @@ def test_sem_evento_de_intervalo_nao_inventa_placar():
 
 
 def test_pipeline_completa_o_intervalo_so_de_quem_precisa(monkeypatch):
-    import atualizar
+    from coleta import do_fotmob
 
     pedido = []
-    monkeypatch.setattr(atualizar.banco, "fixtures_com_mercados_pendentes",
+    monkeypatch.setattr(do_fotmob.banco, "fixtures_com_mercados_pendentes",
                         lambda *_a, **_k: {fotmob.BASE_ID + 7})
 
     def detalhes(id_fotmob):
@@ -180,7 +180,7 @@ def test_pipeline_completa_o_intervalo_so_de_quem_precisa(monkeypatch):
         {"fixture_id": fotmob.BASE_ID + 7, "home_goals_ht": None},
         {"fixture_id": fotmob.BASE_ID + 8, "home_goals_ht": None},
     ]
-    atualizar.completar_com_detalhes_do_fotmob(linhas)
+    do_fotmob.completar_com_detalhes_do_fotmob(linhas)
     assert pedido == [7]
     assert (linhas[0]["home_goals_ht"], linhas[0]["away_goals_ht"]) == (0, 1)
     assert linhas[0]["referee"] == "Sicrano"
@@ -204,7 +204,7 @@ def test_detalhe_vira_linha_no_formato_das_planilhas():
 
 
 def test_pipeline_busca_detalhe_so_do_que_falta_e_com_teto(monkeypatch):
-    import atualizar
+    from coleta import do_fotmob
 
     monkeypatch.setattr(fotmob, "detalhes_em_cache",
                         lambda id_: {"cartoes": {}} if id_ == 1 else None)
@@ -222,6 +222,6 @@ def test_pipeline_busca_detalhe_so_do_que_falta_e_com_teto(monkeypatch):
         for i in (1, 2, 3, 4)
     ] + [{"fixture_id": 555, "league": "PL", "date": "2026-09-20T14:00:00Z",
           "home": "C", "away": "D", "home_goals": 0, "away_goals": 0}]
-    linhas = atualizar.linhas_de_mercado_do_fotmob(resultados, buscar_ate=2)
+    linhas = do_fotmob.linhas_de_mercado_do_fotmob(resultados, buscar_ate=2)
     assert buscados == [2, 3]
     assert len(linhas) == 3

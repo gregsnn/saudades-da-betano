@@ -162,7 +162,7 @@ def test_copa_e_em_campo_neutro_menos_para_o_anfitriao(codigo, casa, fora, esper
 
 
 def test_copa_da_football_data_vai_pelo_elo(monkeypatch):
-    import atualizar
+    from coleta import do_fotmob
 
     class Modelo:
         def ajustar(self, _jogos):
@@ -171,18 +171,18 @@ def test_copa_da_football_data_vai_pelo_elo(monkeypatch):
         def lambdas(self, *_a):
             return 1.3, 0.9
 
-    monkeypatch.setattr(atualizar.eloratings, "resultados", lambda **_k: [])
-    monkeypatch.setattr(atualizar.eloratings, "elo_atual",
+    monkeypatch.setattr(do_fotmob.eloratings, "resultados", lambda **_k: [])
+    monkeypatch.setattr(do_fotmob.eloratings, "elo_atual",
                         lambda: {"BR": 2000, "MA": 1900})
-    monkeypatch.setattr(atualizar.eloratings, "nomes_das_selecoes",
+    monkeypatch.setattr(do_fotmob.eloratings, "nomes_das_selecoes",
                         lambda: {"BR": "Brazil", "MA": "Morocco"})
-    monkeypatch.setattr(atualizar.selecoes, "ModeloDeSelecoes", Modelo)
+    monkeypatch.setattr(do_fotmob.selecoes, "ModeloDeSelecoes", Modelo)
     copa = {"id": 99, "competition": {"code": "WC"},
             "season": {"startDate": "2030-06-01"},
             "homeTeam": {"name": "Brazil"}, "awayTeam": {"name": "Morocco"}}
     clube = {"id": 100, "competition": {"code": "PL"},
              "homeTeam": {"name": "Arsenal"}, "awayTeam": {"name": "Chelsea"}}
-    assert set(atualizar.gols_esperados_das_selecoes([copa, clube])) == {99}
+    assert set(do_fotmob.gols_esperados_das_selecoes([copa, clube])) == {99}
 
 
 @pytest.mark.parametrize("pais, esperado", [

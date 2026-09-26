@@ -1,0 +1,203 @@
+"""
+As duas fontes principais de jogos, no formato que o resto do projeto usa.
+
+A football-data.org (as treze competicoes da API, com reserva no FotMob se
+ela falhar) e as planilhas da football-data.co.uk (as divisoes que a API nao
+cobre).
+"""
+
+from fontes import fonte_football_data_org as api
+from fontes import fonte_football_data_uk as planilhas_publicas
+from fontes import fonte_fotmob as fotmob
+from fontes import reserva_fotmob
+from modelo import modelo_de_gols as previsao
+from modelo import tabela_de_times
+from nucleo import opcoes
+
+
+def _linha_de_resultado(partida, liga, pais, temporada):
+    """Um jogo encerrado, no formato que o resto do projeto consome."""
+    intervalo = partida["score"].get("halfTime") or {}
+    return {
+        "league": liga,
+        "country": pais,
+        "season": temporada,
+        "date": partida["utcDate"],
+        "home": partida["homeTeam"]["name"],
+        "away": partida["awayTeam"]["name"],
+        "home_goals": partida["score"]["fullTime"]["home"],
+        "away_goals": partida["score"]["fullTime"]["away"],
+        "home_goals_ht": intervalo.get("home"),
+        "away_goals_ht": intervalo.get("away"),
+        "fixture_id": partida["id"],
+        "referee": tabela_de_times.arbitro_do_jogo(partida),
+        # A football-data.org informa o numero da rodada; a outra fonte nao,
+        # e la o agrupamento e por data. A aba de resultados usa os dois.
+        "matchday": partida.get("matchday"),
+    }
+
+
+def _temporada_com_reserva(codigo, temporada, pode_ficar_em_cache):
+    """
+    A temporada pela football-data.org; se ela falhar, pelo FotMob, com os
+    nomes de time de la (fontes/reserva_fotmob.py). So se a reserva tambem
+    falhar o erro original segue - e ai vale o tratamento de sempre.
+    """
+    try:
+        resposta, do_disco = api.buscar_temporada(
+            codigo, temporada, pode_ficar_em_cache
+        )
+    except Exception as erro:
+        if codigo not in reserva_fotmob.CODIGOS:
+            raise
+        try:
+            resposta = reserva_fotmob.temporada(codigo, temporada)
+        except fotmob.ErroDoFotmob:
+            raise erro from None
+        print(
+            f"  [RESERVA] football-data.org falhou em {codigo} {temporada} "
+            f"({erro}); temporada veio do FotMob"
+        )
+        return resposta, False
+    if not pode_ficar_em_cache:
+        reserva_fotmob.lembrar_nomes(codigo, resposta)
+    return resposta, do_disco
+
+
+def coletar_da_api():
+    """
+    As treze competicoes da football-data.org.
+
+    O calendario vem junto com o historico de cada temporada, entao o que ja
+    aconteceu vira base e o que ainda vai acontecer vira previsao - sem
+    gastar uma segunda requisicao para isso.
+    """
+    jogos_por_time, resultados, marcados = [], [], []
+
+    for codigo, temporada_inicial in api.ler_competicoes_escolhidas():
+        print()
+        print(previsao.nome_da_liga(codigo)[1])
+
+        for passado in range(opcoes.TEMPORADAS_ANTERIORES + 1):
+            temporada = temporada_inicial - passado
+            # A temporada corrente ainda recebe jogos; as antigas, nao, e
+            # por isso so elas podem ficar em cache no disco.
+            pode_ficar_em_cache = passado > 0
+
+            try:
+                resposta, do_disco = _temporada_com_reserva(
+                    codigo, temporada, pode_ficar_em_cache
+                )
+                todas = resposta.get("matches", [])
+                encerradas = [
+                    p for p in todas if p.get("status") == "FINISHED"
+                ]
+                a_jogar = [
+                    p for p in todas
+                    if api.esta_dentro_da_janela(p, opcoes.DIAS_A_FRENTE)
+                ]
+                marcados.extend(a_jogar)
+
+                if not encerradas:
+                    print(
+                        f"  temporada {temporada}: nenhum jogo encerrado ainda."
+                    )
+                    continue
+
+                # A competicao vem no topo da resposta; o pais vem em cada
+                # partida. Nao existe competition.area no formato v4.
+                competicao = (
+                    resposta.get("competition")
+                    or encerradas[0].get("competition")
+                    or {}
+                )
+                liga = competicao.get("name") or codigo
+                pais = (encerradas[0].get("area") or {}).get("name") or ""
+
+                for linha in tabela_de_times.uma_linha_por_time(encerradas):
+                    linha.update({
+                        "league_id": codigo, "league": liga,
+                        "country": pais, "season": temporada,
+                    })
+                    jogos_por_time.append(linha)
+
+                resultados.extend(
+                    _linha_de_resultado(p, liga, pais, temporada)
+                    for p in encerradas
+                )
+
+                origem = "do disco" if do_disco else "baixados"
+                extra = (
+                    f" (+{len(a_jogar)} ainda por jogar)" if a_jogar else ""
+                )
+                print(
+                    f"  temporada {temporada}: {len(encerradas)} jogos "
+                    f"{origem}{extra}"
+                )
+
+            except api.ErroQueInterrompeTudo as erro:
+                raise SystemExit(f"\nExecução interrompida - {erro}") from erro
+            except Exception as erro:
+                print(f"  [AVISO] {codigo} {temporada}: {erro}")
+
+    return jogos_por_time, resultados, marcados
+
+
+def coletar_das_planilhas_publicas():
+    """
+    As catorze divisoes que a football-data.org nao cobre.
+
+    Vem ja traduzidas para o mesmo formato, entao daqui para baixo nada sabe
+    a diferenca. Nao custa requisicao da cota: e outro servidor, com
+    arquivos estaticos que ficam em cache no disco.
+    """
+    marcados_por_codigo = {}
+    for partida in planilhas_publicas.proximos_novos():
+        codigo = partida["competition"]["code"]
+        marcados_por_codigo.setdefault(codigo, []).append(partida)
+
+    jogos_por_time, resultados, marcados = [], [], []
+    print()
+    print("Divisões da segunda fonte")
+    houve_jogo_marcado = False
+
+    for codigo, (liga, pais) in planilhas_publicas.NOVAS_LIGAS.items():
+        encerradas = planilhas_publicas.temporadas_novas(codigo)
+        if not encerradas:
+            continue
+
+        a_jogar = [
+            p for p in marcados_por_codigo.get(codigo, [])
+            if api.esta_dentro_da_janela(p, opcoes.DIAS_A_FRENTE)
+        ]
+        houve_jogo_marcado = houve_jogo_marcado or bool(a_jogar)
+        marcados.extend(a_jogar)
+
+        for linha in tabela_de_times.uma_linha_por_time(encerradas):
+            linha.update({
+                "league_id": codigo, "league": liga,
+                "country": pais, "season": opcoes.TEMPORADA_ATUAL,
+            })
+            jogos_por_time.append(linha)
+
+        resultados.extend(
+            _linha_de_resultado(p, liga, pais, opcoes.TEMPORADA_ATUAL)
+            for p in encerradas
+        )
+
+        extra = f" (+{len(a_jogar)} ainda por jogar)" if a_jogar else ""
+        print(f"  {liga}: {len(encerradas)} jogos{extra}")
+
+    if jogos_por_time and not houve_jogo_marcado:
+        # Silencio aqui parece defeito, e nao e. O arquivo de proximos jogos
+        # desta fonte so enche perto da rodada; em parada de selecao ele fica
+        # com a rodada que passou, e nenhuma destas divisoes tem jogo marcado.
+        print(
+            "  (nenhuma delas tem jogo marcado agora: o arquivo de próximos "
+            "jogos desta fonte só enche perto da rodada."
+        )
+        print(
+            "   O histórico delas já está valendo para escanteios e cartões.)"
+        )
+
+    return jogos_por_time, resultados, marcados
