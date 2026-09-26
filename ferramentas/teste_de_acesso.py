@@ -58,13 +58,21 @@ def testar(sessao, url, parametros, cabecalhos):
         return None, 0, f"sem resposta: {type(erro).__name__}"
     tempo = time.monotonic() - inicio
     tipo = resposta.headers.get("Content-Type", "").split(";")[0]
-    return resposta.status_code, tempo, f"{len(resposta.content):,} bytes, {tipo}"
+    detalhe = f"{len(resposta.content):,} bytes, {tipo}"
+    if resposta.status_code != 200 and "json" in tipo:
+        # A mensagem da fonte diz o motivo (chave invalida, limite...).
+        detalhe += f" - {resposta.text[:200]}"
+    return resposta.status_code, tempo, detalhe
 
 
 def main():
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    chave = "presente" if opcoes.CHAVE_DA_API else "AUSENTE"
+    # O tamanho, nunca o valor: diz se veio cortada ou com sobra.
+    chave = (
+        f"presente ({len(opcoes.CHAVE_DA_API)} caracteres; o normal e 32)"
+        if opcoes.CHAVE_DA_API else "AUSENTE"
+    )
     print(f"Chave da football-data.org: {chave}")
     print()
     falhas_essenciais = 0

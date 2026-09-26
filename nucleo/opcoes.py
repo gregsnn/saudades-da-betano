@@ -43,7 +43,11 @@ def _caminho(nome, padrao):
 # --------------------------------------------------------------------------
 
 # O nome antigo continua valendo: quem ja tinha um .env nao precisa mexer.
-CHAVE_DA_API = _texto("FOOTBALL_DATA_API_KEY") or _texto("API_FOOTBALL_KEY")
+# Espacos e aspas em volta saem: colar a chave num campo (o secret do GitHub)
+# costuma trazer junto.
+CHAVE_DA_API = (
+    _texto("FOOTBALL_DATA_API_KEY") or _texto("API_FOOTBALL_KEY") or ""
+).strip().strip("\"'") or None
 
 # Temporada em que a coleta comeca. Temporada de futebol e identificada pelo
 # ano de inicio, entao em janeiro ainda estamos na temporada do ano passado.
@@ -95,9 +99,12 @@ PESO_DO_XG = _numero("PESO_XG", 0.5)
 CHANCE_MINIMA_DA_ENTRADA = _numero("ENTRY_MIN_PROB", 0.70)
 
 # Jogos minimos para um time entrar no relatorio, e para as estatisticas de
-# mando serem calculadas separadamente.
-JOGOS_MINIMOS = _inteiro("MIN_GAMES", 8)
-JOGOS_MINIMOS_POR_MANDO = _inteiro("MIN_SPLIT_GAMES", 4)
+# mando serem calculadas separadamente. 1 = sem filtro: o encolhimento para
+# a media da liga ja cuida de quem tem poucos jogos. E o valor que o .env
+# sempre usou; o padrao precisa ser o mesmo, porque no GitHub Actions nao
+# existe .env.
+JOGOS_MINIMOS = _inteiro("MIN_GAMES", 1)
+JOGOS_MINIMOS_POR_MANDO = _inteiro("MIN_SPLIT_GAMES", 1)
 
 
 # --------------------------------------------------------------------------
