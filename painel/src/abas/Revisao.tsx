@@ -1,0 +1,142 @@
+// Aba Revisao: previsto x aconteceu, por liga e rodada, com a variacao
+// natural na conta (modelo/revisao.py).
+
+import { useRevisao } from "../api/consultas";
+import type {
+  GolsRevisados, JogoRevisado, LigaRevisada, MercadoRevisado, ResumoRevisado,
+  SurpresaRevisada, Veredito as TipoVeredito,
+} from "../api/tipos";
+import { Aviso, Carregando } from "../componentes/basicos";
+import { diaMes, pct } from "../util/numeros";
+
+const CLASSE_DO_VEREDITO: Record<string, string> = {
+  "dentro do esperado": "dentro",
+  "fora do esperado": "fora",
+  "erro sistemático": "sistematico",
+};
+
+function Veredito({ v }: { v: TipoVeredito }) {
+  return <span className={`rv-veredito ${CLASSE_DO_VEREDITO[v] ?? ""}`}>{v}</span>;
+}
+
+function Gols({ g }: { g?: GolsRevisados | null }) {
+  if (!g) return null;
+  return (
+    <div className="rv-linha">Gols por jogo: previsto{" "}
+      <b>{g.por_jogo_esperado.toFixed(2)}</b>, saiu <b>{g.por_jogo_saiu.toFixed(2)}</b>{" "}
+      <Veredito v={g.veredito} /></div>
+  );
+}
+
+function Surpresa({ s }: { s?: SurpresaRevisada | null }) {
+  if (!s) return null;
+  const texto = s.real > s.esperada
+    ? "os resultados surpreenderam mais do que o modelo esperava"
+    : "os resultados surpreenderam menos do que o modelo esperava";
+  return <div className="rv-linha">Quem venceu: {texto} <Veredito v={s.veredito} /></div>;
+}
+
+function Mercados({ mercados }: { mercados: MercadoRevisado[] }) {
+  if (!mercados.length) return null;
+  // Num celular a coluna do veredito passa da borda do card: a tabela rola
+  // dentro dela mesma, como as tabelas do Desempenho.
+  return (
+    <div className="tabela-rolavel">
+    <table className="rv-tabela">
+      <thead><tr><th>mercado</th><th>previsto</th><th>aconteceu</th><th /></tr></thead>
+      <tbody>
+        {mercados.map(m => (
+          <tr key={m.mercado}>
+            <td>{m.mercado}</td><td>{pct(m.previsto)}</td><td>{pct(m.aconteceu)}</td>
+            <td><Veredito v={m.veredito} /></td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    </div>
+  );
+}
+
+function Resumo({ r }: { r: ResumoRevisado }) {
+  return (
+    <>
+      <Gols g={r.gols} />
+      <Surpresa s={r.surpresa_1x2} />
+      <Mercados mercados={r.mercados} />
+    </>
+  );
+}
+
+function JogoConferido({ j }: { j: JogoRevisado }) {
+  return (
+    <div className="rv-jogo">
+      <span>{diaMes(j.data)} · {j.casa} <b>{j.gols_casa}–{j.gols_fora}</b> {j.fora}
+        {j.gols_esperados !== null && ` · previstos ${j.gols_esperados.toFixed(1)} gols`}</span>
+      <span>
+        {j.chance_do_resultado !== null && `o resultado tinha ${pct(j.chance_do_resultado)} `}
+        {j.rotulo && (
+          <span className={`rv-rotulo${j.rotulo === "zebra" ? "" : " favorito"}`}>{j.rotulo}</span>
+        )}
+      </span>
+    </div>
+  );
+}
+
+function Liga({ l }: { l: LigaRevisada }) {
+  const a = l.acumulado;
+  // Liga com erro sistematico abre sozinha: e o que precisa ser visto.
+  const alerta = [a.gols, a.surpresa_1x2, ...a.mercados]
+    .filter(x => x && x.veredito === "erro sistemático").length;
+  const n = l.competicoes?.length ?? 0;
+  return (
+    <details className="rv-liga" open={alerta > 0}>
+      <summary>
+        <span className="rv-nome">{l.liga}</span>
+        {n > 0 && <span className="rv-sub">soma de {n} {n === 1 ? "competição" : "competições"}</span>}
+        {alerta
+          ? <Veredito v="erro sistemático" />
+          : <span className="rv-sub">{a.jogos} jogos conferidos</span>}
+      </summary>
+      <div className="rv-corpo">
+        <div className="rv-titulo">Tudo que já foi conferido nesta liga · {a.jogos} jogos</div>
+        <Resumo r={a} />
+        {l.rodadas.map((r, i) => (
+          <div key={r.de}>
+            <div className="rv-titulo">
+              {i === 0 ? "Última rodada" : "Rodada anterior"} ·{" "}
+              {r.de === r.ate ? diaMes(r.de) : `${diaMes(r.de)} a ${diaMes(r.ate)}`} · {r.resumo.jogos} jogos
+            </div>
+            <Resumo r={r.resumo} />
+            <div className="rv-titulo">Do mais surpreendente ao mais esperado</div>
+            {r.jogos.map((j, k) => <JogoConferido key={k} j={j} />)}
+          </div>
+        ))}
+      </div>
+    </details>
+  );
+}
+
+export function TelaRevisao() {
+  const { data, error } = useRevisao();
+  if (!data) return <Carregando erro={error} />;
+  return (
+    <section>
+      <Aviso>
+        <b>O modelo errou, ou só deu azar?</b> Chance não é certeza: 60% de
+        vitória quer dizer que em 4 de cada 10 jogos assim o favorito <b>não</b>{" "}
+        vence. Por isso cada número aqui é comparado com o que o próprio modelo
+        esperava, <b>contando a variação natural</b>.
+        <br /><br />
+        <Veredito v="dentro do esperado" /> a rodada ficou na faixa normal de sorteio.{" "}
+        <Veredito v="fora do esperado" /> passou de dois desvios: vale olhar, mas uma
+        rodada assim em cada vinte é puro acaso.{" "}
+        <Veredito v="erro sistemático" /> o mesmo desvio se repete em 30 jogos ou mais
+        da liga: aí é o modelo, não o sorteio.
+      </Aviso>
+      {data.ligas.length
+        ? data.ligas.map(l => <Liga key={l.liga} l={l} />)
+        : <div className="empty">Ainda não há jogos conferidos. A revisão aparece
+            depois da primeira rodada com previsão registrada.</div>}
+    </section>
+  );
+}

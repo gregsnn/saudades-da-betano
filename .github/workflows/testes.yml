@@ -26,3 +26,25 @@ jobs:
       - run: ruff check .
 
       - run: python -m pytest -q
+
+  # A tela: tipos, testes e build (o mesmo build que o Render faz).
+  painel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: painel
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: painel/package-lock.json
+
+      - run: npm ci
+
+      - run: npm test
+
+      - run: npm run build

@@ -1,0 +1,61 @@
+// Pecas pequenas que mais de uma aba usa.
+
+import type { ReactNode } from "react";
+
+export function Escudo({ url }: { url?: string | null }) {
+  if (!url) return <div className="escudo" />;
+  return (
+    <img className="escudo" src={url} alt="" loading="lazy"
+      onError={e => { e.currentTarget.style.visibility = "hidden"; }} />
+  );
+}
+
+export function Carregando({ erro }: { erro?: Error | null }) {
+  if (erro) return <div className="empty">Não deu para carregar os dados: {erro.message}</div>;
+  return <div className="empty">Carregando…</div>;
+}
+
+export function Aviso({ children }: { children: ReactNode }) {
+  return <div className="aviso">{children}</div>;
+}
+
+// Uma lista de escolha: [[valor, rotulo], ...].
+export function Escolha({ valor, opcoes, aoTrocar }: {
+  valor: string;
+  opcoes: readonly (readonly [string, string])[];
+  aoTrocar: (v: string) => void;
+}) {
+  return (
+    <select value={valor} onChange={e => aoTrocar(e.currentTarget.value)}>
+      {opcoes.map(([v, r]) => <option key={v} value={v}>{r}</option>)}
+    </select>
+  );
+}
+
+export function Busca({ valor, aoTrocar, dica = "Buscar time..." }: {
+  valor: string;
+  aoTrocar: (v: string) => void;
+  dica?: string;
+}) {
+  return (
+    <input className="busca" type="search" placeholder={dica}
+      value={valor} onChange={e => aoTrocar(e.currentTarget.value)} />
+  );
+}
+
+// Uma tabela simples: cabecalho e linhas de texto.
+export function Tabela({ cabecalho, linhas }: {
+  cabecalho: string[];
+  linhas: ReactNode[][];
+}) {
+  return (
+    <div className="tabela-rolavel">
+      <table>
+        <thead><tr>{cabecalho.map((c, i) => <th key={i}>{c}</th>)}</tr></thead>
+        <tbody>
+          {linhas.map((l, i) => <tr key={i}>{l.map((c, j) => <td key={j}>{c}</td>)}</tr>)}
+        </tbody>
+      </table>
+    </div>
+  );
+}

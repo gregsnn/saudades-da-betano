@@ -1,7 +1,8 @@
 """
 O servidor do painel: entrega os dados e a tela nova.
 
-    /                 a tela (web/), aba por aba
+    /                 a tela (painel/, React + TypeScript), ja compilada em
+                      painel/dist
     /api/<aba>        os dados de cada aba, como o pipeline gravou em dados/
     /api/ao-vivo      os jogos de hoje com a chance de agora (servidor/ao_vivo.py)
     /saude            se o servidor esta de pe e de onde le os dados
@@ -35,7 +36,8 @@ from servidor import nuvem
 from servidor.ao_vivo import AoVivoSobDemanda, monitor_do_pc_rodando
 
 RAIZ = Path(__file__).resolve().parent.parent
-WEB = RAIZ / "web"
+# A tela compilada (cd painel && npm run build). No Render, o build faz isso.
+TELA = RAIZ / "painel" / "dist"
 
 # So estes nomes viram arquivo: nada de /api/../../.env.
 ABAS = ("meta", "jogos", "destaques", "resultados", "revisao", "desempenho")
@@ -81,7 +83,8 @@ async def porteiro(request: Request, seguir):
 
 @app.get("/saude")
 def saude():
-    return {"ok": True, **nuvem.situacao()}
+    # "tela": a tela compilada existe (o build do Render deu certo).
+    return {"ok": True, "tela": (TELA / "index.html").exists(), **nuvem.situacao()}
 
 
 def _pasta_dados():
@@ -115,20 +118,25 @@ def dados_da_aba(aba: str):
     return FileResponse(arquivo, media_type="application/json", headers=SEM_GUARDAR)
 
 
-class TelaSempreConferida(StaticFiles):
+class Tela(StaticFiles):
     """
-    Os arquivos da tela, com "confira antes de usar". Sem isso o navegador
-    guarda o .js por conta propria e continua rodando a versao velha depois
-    de uma mudanca na tela; com isso ele pergunta, e o servidor responde
-    304 (vazio) quando nada mudou.
+    Os arquivos da tela. Os de painel/dist/assets tem o hash do conteudo no
+    nome (index-Bsvblbyi.js): mudou o conteudo, muda o nome - entao podem
+    ficar guardados no navegador para sempre. O resto (o index.html, que
+    aponta para eles) vai com "confira antes de usar": senao o navegador
+    seguiria abrindo a versao velha depois de uma publicacao.
     """
 
-    def file_response(self, *argumentos, **nomeados):
-        resposta = super().file_response(*argumentos, **nomeados)
-        resposta.headers["Cache-Control"] = "no-cache"
+    def file_response(self, caminho_completo, *argumentos, **nomeados):
+        resposta = super().file_response(caminho_completo, *argumentos, **nomeados)
+        if Path(caminho_completo).parent.name == "assets":
+            resposta.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        else:
+            resposta.headers["Cache-Control"] = "no-cache"
         return resposta
 
 
-# Por ultimo: o que nao for /api nem /saude e arquivo da tela (web/, com o
-# estilo.css junto).
-app.mount("/", TelaSempreConferida(directory=WEB, html=True), name="web")
+# Por ultimo: o que nao for /api nem /saude e arquivo da tela. check_dir
+# desligado: sem o build (nos testes do Python, por exemplo), a API continua
+# de pe.
+app.mount("/", Tela(directory=TELA, html=True, check_dir=False), name="tela")

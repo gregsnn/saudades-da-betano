@@ -99,7 +99,7 @@ Grava os dados do painel em `dados/` (um JSON por aba) e as previsões no
 `servidor.bat` no PC, ou o endereço no Render.
 
 Até 26/09/2026 o pipeline também montava o `jogos.html`, um arquivo único
-com tudo embutido. Saiu quando a tela nova (`web/`) passou a cobrir as seis
+com tudo embutido. Saiu quando a tela nova (hoje `painel/`) passou a cobrir as seis
 abas.
 
 ## O painel dos jogos
@@ -1385,11 +1385,13 @@ servidor/               entrega os dados e a tela (FastAPI)
   ao_vivo.py            o ao vivo calculado quando alguém abre a aba
   nuvem.py              na nuvem, os dados vêm do ramo dados do GitHub
 
-web/                    a tela (Preact + htm, sem build)
-  app.js                a casca: cabeçalho, abas
-  jogos.js, destaques.js, aovivo.js, resultados.js, revisao.js,
-  desempenho.js         uma aba cada
-  estilo.css            o sistema de design
+painel/                 a tela (React + TypeScript + Vite)
+  src/App.tsx           a casca: cabeçalho, abas
+  src/abas/             uma aba por arquivo (Jogos.tsx, Destaques.tsx...)
+  src/api/tipos.ts      o formato de cada JSON de dados/
+  src/api/consultas.ts  as consultas ao servidor (TanStack Query)
+  src/estilos/          o sistema de design
+  dist/                 a tela compilada, que o servidor entrega
 
 ferramentas/
   backtest.py           mede o modelo contra o passado, sem olhar o futuro
@@ -1438,10 +1440,28 @@ pipeline gravou em `dados/` (um JSON por aba: `meta`, `jogos`, `destaques`,
 `baixar_do_github.bat` troca os arquivos por baixo e a próxima visita já vê
 os novos. `/api/docs` lista tudo.
 
-A tela (`web/`) é **Preact + htm**, sem Node e sem etapa de build: arquivos
-`.js` comuns, com as duas bibliotecas guardadas em `web/vendor/` em versões
-fixas (Preact 10.29.8, htm 3.1.1). O visual é o do antigo `jogos.html`,
-agora num arquivo de verdade, `web/estilo.css`.
+A tela (`painel/`) é **React + TypeScript**, compilada pelo **Vite**. O
+formato de cada JSON que o pipeline grava está descrito em
+`src/api/tipos.ts`: se o Python mudar um campo, o build acusa antes de
+publicar. As consultas ao servidor passam pelo **TanStack Query**, que
+guarda as respostas, reaproveita entre as abas, pergunta de novo quando a
+pessoa volta para a aba do navegador e relê o ao vivo a cada 30 segundos.
+O visual é o do antigo `jogos.html` (`src/estilos/estilo.css`).
+
+```
+cd painel
+npm ci              # uma vez
+npm run dev         # a tela em http://localhost:5173, com o servidor.bat aberto
+npm test            # os testes da tela
+npm run build       # compila em dist/ (o servidor.bat e o Render fazem isto)
+```
+
+O servidor entrega `painel/dist`. Os arquivos de `dist/assets` têm o hash
+do conteúdo no nome e ficam guardados no navegador; o `index.html` é sempre
+conferido, então uma publicação nova aparece na próxima visita.
+
+Até 26/09/2026 a tela era Preact + htm sem build (`web/`); passou para
+React + TypeScript no mesmo dia, com o mesmo visual.
 
 O **ao vivo** é calculado pelo próprio servidor quando alguém abre a aba
 (`servidor/ao_vivo.py`): a cada pedido, ele vê se já passou a hora da

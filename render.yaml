@@ -21,11 +21,17 @@ services:
     plan: free
     region: virginia
     branch: master
-    buildCommand: pip install -r requirements.txt -r requirements-servidor.txt
+    # O Python do servidor e a tela (React + TypeScript), compilada em
+    # painel/dist - o Render tem Node na hora do build.
+    buildCommand: >-
+      pip install -r requirements.txt -r requirements-servidor.txt
+      && cd painel && npm ci && npm run build
     startCommand: uvicorn servidor.app:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /saude
     # A versao do Python vem do .python-version (3.13, ultimo patch).
     envVars:
+      - key: NODE_VERSION
+        value: "24"
       - key: TZ
         value: America/Sao_Paulo
       - key: GITHUB_REPO

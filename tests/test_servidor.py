@@ -67,15 +67,20 @@ def test_ao_vivo_vira_json(cliente):
     assert http.get("/api/ao-vivo").json() == {"jogos": [], "lido": True}
 
 
-def test_estilo_e_a_tela(cliente):
+@pytest.mark.skipif(
+    not (modulo_app.TELA / "index.html").exists(),
+    reason="tela nao compilada (cd painel && npm run build)",
+)
+def test_tela_compilada(cliente):
     http, _ = cliente
-    css = http.get("/estilo.css")
-    assert css.status_code == 200 and ":root" in css.text
     tela = http.get("/")
-    assert tela.status_code == 200 and "importmap" in tela.text
-    # Os .js da tela sao sempre conferidos: senao, depois de uma mudanca,
-    # o navegador segue rodando a versao velha.
-    assert http.get("/app.js").headers["cache-control"] == "no-cache"
+    assert tela.status_code == 200 and 'id="app"' in tela.text
+    # O index.html e sempre conferido; os arquivos com hash, guardados.
+    assert tela.headers["cache-control"] == "no-cache"
+    import re
+
+    js = re.search(r'src="(/assets/[^"]+\.js)"', tela.text).group(1)
+    assert "immutable" in http.get(js).headers["cache-control"]
 
 
 def test_painel_antigo_nao_existe_mais(cliente):
