@@ -6,11 +6,14 @@
 // campeonato, quanto este jogo foge dele, a faixa - e entra no topo quanto
 // os destaques ja conferidos bateram, faixa por faixa.
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useDestaques, useJogos } from "../api/consultas";
 import type { FaixaDeAcerto, ItemDestaque, Jogo } from "../api/tipos";
 import { Aviso, Busca, Carregando, Escolha } from "../componentes/basicos";
-import { casaComBusca, ChipsDia, opcoesDeDia, opcoesDeLiga, passaNoDia } from "../componentes/filtros";
+import {
+  casaComBusca, ChipsDia, doCampeonato, opcoesDeDia, opcoesDeLiga, passaNoDia,
+} from "../componentes/filtros";
+import { irPara } from "../navegacao";
 import { pct, quando, sinal } from "../util/numeros";
 
 // O rotulo concorda com a palavra: "historico forte", nao "historico alta".
@@ -148,11 +151,10 @@ function Bloco({ j, lista }: { j: Jogo; lista: ItemDestaque[] }) {
   );
 }
 
-export function TelaDestaques() {
+export function TelaDestaques({ campeonato }: { campeonato: string | null }) {
   const { data: jogos, error: erroJogos } = useJogos();
   const { data: dados, error } = useDestaques();
   const [dia, setDia] = useState<string | null>(null);
-  const [liga, setLiga] = useState("todas");
   const [busca, setBusca] = useState("");
   const [desvio, setDesvio] = useState<string>("0.08");
   const [ordem, setOrdem] = useState<string>("data");
@@ -163,7 +165,11 @@ export function TelaDestaques() {
   // Cada destaque traz so o id do jogo; horario, campeonato e confianca vem
   // do jogo, sem repetir os mesmos campos em milhares de linhas.
   const porId = useMemo(() => new Map((jogos ?? []).map(j => [j.fixture_id, j])), [jogos]);
-  const dias = useMemo(() => (jogos ? opcoesDeDia(jogos) : []), [jogos]);
+  const doEscolhido = useMemo(
+    () => (jogos ?? []).filter(j => doCampeonato(j, campeonato)), [jogos, campeonato],
+  );
+  useEffect(() => { setDia(null); }, [campeonato]);
+  const dias = useMemo(() => opcoesDeDia(doEscolhido), [doEscolhido]);
   const ligas = useMemo(() => (jogos ? opcoesDeLiga(jogos) : []), [jogos]);
   const diaAtivo = dia ?? dias[0]?.[0] ?? "todos";
 
@@ -181,7 +187,7 @@ export function TelaDestaques() {
       if (corte >= 0 && (e.delta ?? 0) < corte) continue;
       const passa = e.prob >= chanceMinima
         && passaNoDia(j, diaAtivo)
-        && (liga === "todas" || j.league_code === liga)
+        && doCampeonato(j, campeonato)
         && (familia === "todas" || e.familia === familia)
         && (confianca === "todas"
           || (confianca === "alta" && j.confidence === "alta")
@@ -198,10 +204,10 @@ export function TelaDestaques() {
     return [...porJogo.values()]
       .map(l => l.sort((a, b) => b.prob - a.prob))
       .sort((a, b) => (chave(a) > chave(b) ? 1 : chave(a) < chave(b) ? -1 : 0));
-  }, [jogos, dados, porId, desvio, minimo, diaAtivo, liga, familia, confianca, busca, ordem]);
+  }, [jogos, dados, porId, desvio, minimo, diaAtivo, campeonato, familia, confianca, busca, ordem]);
 
   if (!jogos || !dados) return <Carregando erro={erroJogos ?? error} />;
-  const semDestaque = jogos.filter(j => passaNoDia(j, diaAtivo)).length - blocos.length;
+  const semDestaque = doEscolhido.filter(j => passaNoDia(j, diaAtivo)).length - blocos.length;
 
   return (
     <section>
@@ -210,7 +216,8 @@ export function TelaDestaques() {
         <ChipsDia opcoes={dias} atual={diaAtivo} aoTrocar={setDia} />
         <div className="barra-filtros">
           <Busca valor={busca} aoTrocar={setBusca} />
-          <Escolha valor={liga} opcoes={ligas} aoTrocar={setLiga} />
+          <Escolha valor={campeonato ?? "todas"} opcoes={ligas}
+            aoTrocar={v => irPara("destaques", v === "todas" ? null : v)} />
           <Escolha valor={desvio} opcoes={OPCOES_DE_DESVIO} aoTrocar={setDesvio} />
           <Escolha valor={ordem} opcoes={OPCOES_DE_ORDEM} aoTrocar={setOrdem} />
           <details className="mais-filtros">

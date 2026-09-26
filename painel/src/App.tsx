@@ -1,32 +1,18 @@
-// A casca do painel: o cabecalho, as abas e qual aba esta aberta.
+// A casca do painel: o menu lateral em arvore, o cabecalho e a aba aberta.
 //
-// A aba aberta fica no endereco (#revisao): recarregar a pagina ou mandar o
-// link abre na mesma aba.
+// Onde a pessoa esta (aba e campeonato) mora no endereco - navegacao.ts:
+// recarregar a pagina ou mandar o link abre no mesmo lugar.
 
 import { useEffect, useState } from "react";
 import { useAoVivo, useMeta } from "./api/consultas";
-import { TelaAoVivo, temJogoRolando } from "./abas/AoVivo";
+import { TelaAoVivo } from "./abas/AoVivo";
 import { TelaDesempenho } from "./abas/Desempenho";
 import { TelaDestaques } from "./abas/Destaques";
 import { TelaJogos } from "./abas/Jogos";
 import { TelaResultados } from "./abas/Resultados";
 import { TelaRevisao } from "./abas/Revisao";
-
-const ABAS = [
-  { id: "jogos", nome: "Jogos" },
-  { id: "destaques", nome: "Destaques" },
-  { id: "ao-vivo", nome: "Ao vivo" },
-  { id: "resultados", nome: "Já aconteceram" },
-  { id: "revisao", nome: "Revisão" },
-  { id: "desempenho", nome: "Desempenho" },
-] as const;
-
-type IdDaAba = (typeof ABAS)[number]["id"];
-
-function abaDoEndereco(): IdDaAba {
-  const id = location.hash.slice(1);
-  return ABAS.find(a => a.id === id)?.id ?? "jogos";
-}
+import { Menu, useCampeonatos } from "./componentes/Menu";
+import { ABAS, endereco, useRota } from "./navegacao";
 
 function Subtitulo() {
   const { data: meta } = useMeta();
@@ -47,39 +33,63 @@ function Subtitulo() {
 }
 
 export function App() {
-  const [atual, setAtual] = useState<IdDaAba>(abaDoEndereco);
-  useEffect(() => {
-    const aoMudar = () => setAtual(abaDoEndereco());
-    addEventListener("hashchange", aoMudar);
-    return () => removeEventListener("hashchange", aoMudar);
-  }, []);
-
-  // O ao vivo e lido aqui, e nao na aba: o ponto vermelho na aba avisa que
-  // tem jogo rolando mesmo com outra aba aberta.
+  const rota = useRota();
+  const [gaveta, setGaveta] = useState(false);
+  // O ao vivo e lido aqui, e nao na aba: o menu acende o ponto vermelho no
+  // campeonato que tem jogo rolando, com qualquer aba aberta.
   const aoVivo = useAoVivo();
-  const rolando = temJogoRolando(aoVivo.data);
+  const { nomes } = useCampeonatos(aoVivo.data);
+  const aba = ABAS.find(a => a.id === rota.aba)!;
+  const campeonato = rota.campeonato;
+  const nomeDoCampeonato = campeonato ? nomes.get(campeonato) ?? campeonato : null;
+
+  // Gaveta aberta no celular: Esc fecha, e a pagina nao rola por baixo.
+  useEffect(() => {
+    if (!gaveta) return;
+    const aoTeclar = (e: KeyboardEvent) => { if (e.key === "Escape") setGaveta(false); };
+    addEventListener("keydown", aoTeclar);
+    document.body.classList.add("gaveta-aberta");
+    return () => {
+      removeEventListener("keydown", aoTeclar);
+      document.body.classList.remove("gaveta-aberta");
+    };
+  }, [gaveta]);
+
+  // Trocou de aba ou campeonato: volta para o topo.
+  useEffect(() => { scrollTo({ top: 0 }); }, [rota.aba, rota.campeonato]);
 
   return (
-    <>
-      <header>
-        <h1>Chance de gol nos próximos jogos<span className="ponto">.</span></h1>
-        <Subtitulo />
-        <nav className="nav">
-          {ABAS.map(a => (
-            <button key={a.id} className={a.id === atual ? "atual" : ""}
-              onClick={() => { location.hash = a.id; }}>
-              {a.nome}
-              {a.id === "ao-vivo" && rolando && <span className="vivo-ponto" />}
-            </button>
-          ))}
-        </nav>
-      </header>
-      {atual === "jogos" && <TelaJogos />}
-      {atual === "destaques" && <TelaDestaques />}
-      {atual === "ao-vivo" && <TelaAoVivo dados={aoVivo.data} erro={aoVivo.error} />}
-      {atual === "resultados" && <TelaResultados />}
-      {atual === "revisao" && <TelaRevisao />}
-      {atual === "desempenho" && <TelaDesempenho />}
-    </>
+    <div className="casca">
+      <aside className={`lateral${gaveta ? " aberta" : ""}`}>
+        <a className="lateral-marca" href={endereco("jogos")} onClick={() => setGaveta(false)}>
+          Futebol Gols<span className="ponto">.</span>
+        </a>
+        <Menu rota={rota} aoVivo={aoVivo.data} aoEscolher={() => setGaveta(false)} />
+      </aside>
+      {gaveta && <div className="lateral-fundo" onClick={() => setGaveta(false)} />}
+
+      <main className="conteudo">
+        <header>
+          <button className="abrir-menu" aria-label="Abrir o menu" aria-expanded={gaveta}
+            onClick={() => setGaveta(true)}>
+            <span aria-hidden="true">☰</span> Menu
+          </button>
+          <h1>Chance de gol nos próximos jogos<span className="ponto">.</span></h1>
+          <Subtitulo />
+          <div className="trilha">
+            <a href={endereco(aba.id)}>{aba.nome}</a>
+            {nomeDoCampeonato && <> <span aria-hidden="true">›</span> <b>{nomeDoCampeonato}</b></>}
+          </div>
+        </header>
+        {rota.aba === "jogos" && <TelaJogos campeonato={campeonato} />}
+        {rota.aba === "destaques" && <TelaDestaques campeonato={campeonato} />}
+        {rota.aba === "ao-vivo" && (
+          <TelaAoVivo dados={aoVivo.data} erro={aoVivo.error} campeonato={campeonato} />
+        )}
+        {rota.aba === "resultados" && <TelaResultados campeonato={campeonato} />}
+        {rota.aba === "revisao" && <TelaRevisao campeonato={campeonato} />}
+        {rota.aba === "desempenho" && <TelaDesempenho />}
+      </main>
+    </div>
   );
 }

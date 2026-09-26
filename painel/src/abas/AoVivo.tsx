@@ -4,6 +4,7 @@
 
 import type { AoVivo, JogoAoVivo } from "../api/tipos";
 import { Aviso } from "../componentes/basicos";
+import { slug } from "../util/ligas";
 import { hora, pct, sinal } from "../util/numeros";
 
 const RODANDO = new Set(["1t", "intervalo", "2t"]);
@@ -108,9 +109,12 @@ const GRUPOS: [string, (j: JogoAoVivo) => boolean][] = [
   ["Adiados", j => j.fase === "adiado"],
 ];
 
-export function TelaAoVivo({ dados, erro }: { dados?: AoVivo; erro?: Error | null }) {
+export function TelaAoVivo({ dados, erro, campeonato }: {
+  dados?: AoVivo; erro?: Error | null; campeonato: string | null;
+}) {
+  const doEscolhido = (dados?.jogos ?? []).filter(j => !campeonato || slug(j.liga) === campeonato);
   const grupos = dados
-    ? GRUPOS.map(([titulo, filtro]) => [titulo, dados.jogos.filter(filtro)] as const)
+    ? GRUPOS.map(([titulo, filtro]) => [titulo, doEscolhido.filter(filtro)] as const)
         .filter(([, lista]) => lista.length)
     : [];
   return (
@@ -135,7 +139,9 @@ export function TelaAoVivo({ dados, erro }: { dados?: AoVivo; erro?: Error | nul
               </div>
             </div>
           ))
-        : <div className="empty">Nenhum jogo previsto pelo painel para hoje.</div>)}
+        : <div className="empty">{campeonato
+            ? "Nenhum jogo deste campeonato hoje."
+            : "Nenhum jogo previsto pelo painel para hoje."}</div>)}
     </section>
   );
 }

@@ -1386,7 +1386,10 @@ servidor/               entrega os dados e a tela (FastAPI)
   nuvem.py              na nuvem, os dados vêm do ramo dados do GitHub
 
 painel/                 a tela (React + TypeScript + Vite)
-  src/App.tsx           a casca: cabeçalho, abas
+  src/App.tsx           a casca: menu lateral, cabeçalho, aba aberta
+  src/componentes/Menu.tsx  o menu em árvore: aba > região > campeonato
+  src/navegacao.ts      a rota no endereço (#jogos/campeonato-brasileiro-serie-a)
+  src/util/ligas.ts     nome curto e região de cada campeonato
   src/abas/             uma aba por arquivo (Jogos.tsx, Destaques.tsx...)
   src/api/tipos.ts      o formato de cada JSON de dados/
   src/api/consultas.ts  as consultas ao servidor (TanStack Query)

@@ -1,18 +1,150 @@
 /* Ajustes da tela em Preact sobre o estilo.css (o sistema de design, que
    veio do painel antigo). */
 
-/* O estilo.css poe largura e margem direto nos filhos do body (header e as
-   telas), como era no painel antigo. Aqui eles moram dentro de #app: a
-   mesma regra, um nivel abaixo. */
-#app > header,
-#app > section,
-#app > .aviso {
-  width: var(--larg);
+/* ------------------------------------------------------------------
+   A casca: menu lateral em arvore + conteudo (App.tsx, Menu.tsx)
+   No computador o menu fica fixo a esquerda; abaixo de 1000 px vira uma
+   gaveta que abre pelo botao "Menu" do cabecalho.
+   ------------------------------------------------------------------ */
+.casca {
+  display: grid;
+  grid-template-columns: 264px minmax(0, 1fr);
+  min-height: 100vh;
+}
+.conteudo { min-width: 0; }
+.conteudo > header,
+.conteudo > section {
+  width: min(1180px, 100%);
   margin-inline: auto;
   padding-inline: clamp(14px, 2.4vw, 32px);
+  box-sizing: border-box;
 }
-#app > section { padding-bottom: var(--esp-6); }
-#app > .aviso { box-sizing: border-box; }
+.conteudo > section { padding-bottom: var(--esp-6); }
+
+.lateral {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: var(--esp-4) var(--esp-2) var(--esp-6);
+  background: var(--fundo-2);
+  border-right: 1px solid var(--linha);
+  scrollbar-width: thin;
+}
+.lateral-marca {
+  display: block;
+  padding: 0 var(--esp-2) var(--esp-4);
+  color: var(--ink);
+  font-weight: 800;
+  font-size: var(--t-m);
+  text-decoration: none;
+}
+.lateral-marca .ponto, h1 .ponto { color: var(--casa); }
+
+.abrir-menu {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: var(--esp-3);
+  padding: 6px 12px;
+  border: 1px solid var(--linha);
+  border-radius: 999px;
+  background: var(--sup-1);
+  color: var(--ink-2);
+  font: inherit;
+  font-size: var(--t-p);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Onde a pessoa esta: "Jogos > Brasileirao Serie A". */
+.trilha {
+  margin-top: var(--esp-3);
+  color: var(--ink-3);
+  font-size: var(--t-p);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: baseline;
+}
+.trilha a { color: var(--ink-2); text-decoration: none; font-weight: 700; }
+.trilha b { color: var(--ink); }
+
+/* O menu */
+.menu ul { list-style: none; margin: 0; padding: 0; }
+.menu-aba + .menu-aba { margin-top: 2px; }
+.menu-linha { display: flex; align-items: center; }
+.menu-seta {
+  flex: 0 0 22px;
+  height: 28px;
+  border: 0;
+  background: none;
+  color: var(--ink-3);
+  font-size: 11px;
+  cursor: pointer;
+  padding: 0;
+}
+.menu-seta.vazia { display: inline-block; }
+.menu a {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+  padding: 5px 8px;
+  border-radius: var(--r-p);
+  color: var(--ink-2);
+  text-decoration: none;
+  transition: background var(--transicao), color var(--transicao);
+}
+.menu-linha > a { font-weight: 700; font-size: var(--t-p); }
+.menu a:hover { background: var(--sup-1); color: var(--ink); }
+.menu a.atual { background: var(--sup-2); color: var(--ink); box-shadow: inset 2px 0 0 var(--casa); }
+.menu-aba.dentro > .menu-linha > a:not(.atual) { color: var(--ink); }
+
+.menu-grupos { margin: 2px 0 var(--esp-2) 22px; }
+.menu-regiao {
+  display: block;
+  padding: var(--esp-2) 8px 2px;
+  color: var(--ink-3);
+  font-size: var(--t-pp);
+  font-weight: 800;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.menu-campeonato { font-size: var(--t-p); }
+.menu-nome { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.menu-n {
+  color: var(--ink-3);
+  font-size: var(--t-pp);
+  font-variant-numeric: tabular-nums;
+}
+.menu .vivo-ponto {
+  display: inline-block;
+  flex: 0 0 7px;
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--ruim);
+  animation: pulsar 1.6s ease-in-out infinite;
+}
+
+@media (max-width: 999px) {
+  .casca { grid-template-columns: minmax(0, 1fr); }
+  .lateral {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 40;
+    width: min(300px, 86vw);
+    transform: translateX(-100%);
+    transition: transform var(--transicao);
+    box-shadow: var(--sombra);
+  }
+  .lateral.aberta { transform: none; }
+  .lateral-fundo { position: fixed; inset: 0; z-index: 30; background: rgba(0, 0, 0, .55); }
+  .abrir-menu { display: inline-flex; }
+  body.gaveta-aberta { overflow: hidden; }
+}
 
 /* ------------------------------------------------------------------
    Grafico de calibracao (componentes/GraficoDeCalibracao.tsx)

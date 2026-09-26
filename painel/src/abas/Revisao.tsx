@@ -7,6 +7,7 @@ import type {
   SurpresaRevisada, Veredito as TipoVeredito,
 } from "../api/tipos";
 import { Aviso, Carregando } from "../componentes/basicos";
+import { slug } from "../util/ligas";
 import { diaMes, pct } from "../util/numeros";
 
 const CLASSE_DO_VEREDITO: Record<string, string> = {
@@ -82,14 +83,14 @@ function JogoConferido({ j }: { j: JogoRevisado }) {
   );
 }
 
-function Liga({ l }: { l: LigaRevisada }) {
+function Liga({ l, aberta }: { l: LigaRevisada; aberta: boolean }) {
   const a = l.acumulado;
   // Liga com erro sistematico abre sozinha: e o que precisa ser visto.
   const alerta = [a.gols, a.surpresa_1x2, ...a.mercados]
     .filter(x => x && x.veredito === "erro sistemático").length;
   const n = l.competicoes?.length ?? 0;
   return (
-    <details className="rv-liga" open={alerta > 0}>
+    <details className="rv-liga" open={aberta || alerta > 0}>
       <summary>
         <span className="rv-nome">{l.liga}</span>
         {n > 0 && <span className="rv-sub">soma de {n} {n === 1 ? "competição" : "competições"}</span>}
@@ -116,9 +117,10 @@ function Liga({ l }: { l: LigaRevisada }) {
   );
 }
 
-export function TelaRevisao() {
+export function TelaRevisao({ campeonato }: { campeonato: string | null }) {
   const { data, error } = useRevisao();
   if (!data) return <Carregando erro={error} />;
+  const ligas = data.ligas.filter(l => !campeonato || slug(l.liga) === campeonato);
   return (
     <section>
       <Aviso>
@@ -133,8 +135,8 @@ export function TelaRevisao() {
         <Veredito v="erro sistemático" /> o mesmo desvio se repete em 30 jogos ou mais
         da liga: aí é o modelo, não o sorteio.
       </Aviso>
-      {data.ligas.length
-        ? data.ligas.map(l => <Liga key={l.liga} l={l} />)
+      {ligas.length
+        ? ligas.map(l => <Liga key={l.liga} l={l} aberta={!!campeonato} />)
         : <div className="empty">Ainda não há jogos conferidos. A revisão aparece
             depois da primeira rodada com previsão registrada.</div>}
     </section>

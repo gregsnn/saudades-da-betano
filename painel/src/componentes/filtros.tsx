@@ -1,6 +1,7 @@
 // Os filtros que Jogos e Destaques dividem: dia, campeonato e busca.
 
 import type { Jogo } from "../api/tipos";
+import { nomeCurto, slug } from "../util/ligas";
 import { diasAte, normalizar } from "../util/numeros";
 
 export type FiltroDeDia = "3" | "7" | "todos" | `${number}`;
@@ -28,19 +29,26 @@ export function opcoesDeDia(lista: Pick<Jogo, "utc_date">[], hoje = new Date()) 
   return opcoes.length ? opcoes : [["todos", "Tudo o que já tem data"] as [string, string]];
 }
 
-// Por nome, com quantos jogos cada competicao tem.
+// Por nome, com quantos jogos cada competicao tem. O valor e o slug do
+// campeonato - o mesmo do endereco (#jogos/<slug>) e do menu lateral.
 export function opcoesDeLiga(lista: Jogo[]): [string, string][] {
   const contagem = new Map<string, { nome: string; n: number }>();
   for (const j of lista) {
-    const atual = contagem.get(j.league_code) ?? { nome: j.league_curto, n: 0 };
+    const chave = slug(j.league);
+    const atual = contagem.get(chave) ?? { nome: nomeCurto(j.league, j.league_curto), n: 0 };
     atual.n += 1;
-    contagem.set(j.league_code, atual);
+    contagem.set(chave, atual);
   }
   const ordenadas = [...contagem].sort((a, b) => a[1].nome.localeCompare(b[1].nome));
   return [
     ["todas", `Todos os campeonatos (${lista.length})`],
     ...ordenadas.map(([codigo, { nome, n }]): [string, string] => [codigo, `${nome} (${n})`]),
   ];
+}
+
+// O jogo e do campeonato do endereco? Sem campeonato, todos sao.
+export function doCampeonato(j: Pick<Jogo, "league">, campeonato: string | null) {
+  return !campeonato || slug(j.league) === campeonato;
 }
 
 export function casaComBusca(jogo: Jogo, termo: string) {

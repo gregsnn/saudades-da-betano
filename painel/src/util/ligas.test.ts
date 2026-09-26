@@ -1,0 +1,32 @@
+import { describe, expect, it } from "vitest";
+import { agrupar, nomeCurto, regiao, slug } from "./ligas";
+
+describe("ligas no menu", () => {
+  it("cada campeonato na sua regiao", () => {
+    expect(regiao("Campeonato Brasileiro Série A")).toBe("Brasil");
+    expect(regiao("Copa do Brasil")).toBe("Brasil");
+    expect(regiao("Copa Libertadores")).toBe("América do Sul");
+    expect(regiao("UEFA Champions League")).toBe("Copas europeias");
+    // A Championship inglesa tem "champions" no nome e e liga, nao copa.
+    expect(regiao("Championship")).toBe("Europa");
+    expect(regiao("Serie A")).toBe("Europa");
+    expect(regiao("Liga das Nações UEFA A")).toBe("Seleções");
+    expect(regiao("Seleções (todas as competições)")).toBe("Seleções");
+    expect(regiao("FIFA World Cup")).toBe("Seleções");
+  });
+
+  it("nome curto e endereco", () => {
+    expect(nomeCurto("FIFA World Cup")).toBe("Copa do Mundo");
+    expect(nomeCurto("Bundesliga", "Bundesliga")).toBe("Bundesliga");
+    expect(slug("Campeonato Brasileiro Série A")).toBe("campeonato-brasileiro-serie-a");
+    expect(slug("Seleções (todas as competições)")).toBe("selecoes-todas-as-competicoes");
+  });
+
+  it("agrupa na ordem das regioes", () => {
+    const grupos = agrupar([
+      { liga: "Premier League", curto: "Premier League", n: 10 },
+      { liga: "Brasileirão Série B", curto: "Série B", n: 5 },
+    ]);
+    expect(grupos.map(g => g.regiao)).toEqual(["Brasil", "Europa"]);
+  });
+});

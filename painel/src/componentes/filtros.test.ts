@@ -24,11 +24,13 @@ describe("filtros", () => {
   });
 
   it("campeonatos em ordem de nome, com a contagem", () => {
-    const lista = [jogo({ league_code: "B", league_curto: "Bundesliga" }),
-      jogo({ league_code: "A", league_curto: "Argentino" }),
-      jogo({ league_code: "A", league_curto: "Argentino" })];
+    const lista = [jogo({ league: "Bundesliga", league_curto: "Bundesliga" }),
+      jogo({ league: "Campeonato Argentino", league_curto: "Argentino" }),
+      jogo({ league: "Campeonato Argentino", league_curto: "Argentino" })];
+    // O valor e o slug do endereco (#jogos/campeonato-argentino).
     expect(opcoesDeLiga(lista)).toEqual([
-      ["todas", "Todos os campeonatos (3)"], ["A", "Argentino (2)"], ["B", "Bundesliga (1)"],
+      ["todas", "Todos os campeonatos (3)"],
+      ["campeonato-argentino", "Argentino (2)"], ["bundesliga", "Bundesliga (1)"],
     ]);
   });
 

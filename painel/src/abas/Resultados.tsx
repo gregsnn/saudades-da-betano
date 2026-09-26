@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { useResultados } from "../api/consultas";
 import type { Campeonato, JogoEncerrado, ResumoDaRodada, RodadaEncerrada } from "../api/tipos";
 import { Aviso, Busca, Carregando, Escolha } from "../componentes/basicos";
+import { slug } from "../util/ligas";
 import { diaMes, pct } from "../util/numeros";
 
 const OPCOES_DE_ORDEM = [
@@ -116,7 +117,7 @@ function CampeonatoEncerrado({ c }: { c: Campeonato }) {
   );
 }
 
-export function TelaResultados() {
+export function TelaResultados({ campeonato }: { campeonato: string | null }) {
   const { data, error } = useResultados();
   const [busca, setBusca] = useState("");
   const [ordem, setOrdem] = useState<string>("recente");
@@ -124,7 +125,9 @@ export function TelaResultados() {
   const lista = useMemo(() => {
     if (!data) return [];
     const termo = busca.trim().toLowerCase();
-    const filtrados = data.campeonatos.filter(c => !termo
+    const filtrados = data.campeonatos
+      .filter(c => !campeonato || slug(c.liga) === campeonato)
+      .filter(c => !termo
       || c.liga.toLowerCase().includes(termo)
       || c.rodadas.some(r => r.jogos.some(j => `${j.casa} ${j.fora}`.toLowerCase().includes(termo))));
     const primeira = (c: Campeonato) => c.rodadas[0];
@@ -135,7 +138,7 @@ export function TelaResultados() {
     }[ordem as "recente"];
     const ordenados = [...filtrados].sort((a, b) => (chave(a) > chave(b) ? 1 : -1));
     return ordem === "recente" ? ordenados.reverse() : ordenados;
-  }, [data, busca, ordem]);
+  }, [data, busca, ordem, campeonato]);
 
   if (!data) return <Carregando erro={error} />;
 

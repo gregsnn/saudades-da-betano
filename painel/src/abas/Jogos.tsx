@@ -1,10 +1,13 @@
 // Aba Jogos: os proximos jogos, um card por jogo.
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useJogos } from "../api/consultas";
 import type { Extra, Jogo, JogoDaForma, Sequencia } from "../api/tipos";
 import { Busca, Carregando, Escolha, Escudo } from "../componentes/basicos";
-import { casaComBusca, ChipsDia, opcoesDeDia, opcoesDeLiga, passaNoDia } from "../componentes/filtros";
+import {
+  casaComBusca, ChipsDia, doCampeonato, opcoesDeDia, opcoesDeLiga, passaNoDia,
+} from "../componentes/filtros";
+import { irPara } from "../navegacao";
 import { distTotal, matrizPlacares, pct, quando, sinal } from "../util/numeros";
 
 const ORDENS: Record<string, (j: Jogo) => number | string> = {
@@ -344,25 +347,28 @@ function Card({ j }: { j: Jogo }) {
 // A aba
 // ====================================================================
 
-export function TelaJogos() {
+export function TelaJogos({ campeonato }: { campeonato: string | null }) {
   const { data: jogos, error } = useJogos();
   const [dia, setDia] = useState<string | null>(null);
-  const [liga, setLiga] = useState("todas");
   const [ordem, setOrdem] = useState<string>("leitura");
   const [busca, setBusca] = useState("");
 
-  const dias = useMemo(() => (jogos ? opcoesDeDia(jogos) : []), [jogos]);
+  // O campeonato vem do endereco (menu lateral). Os dias sao os dele: um
+  // campeonato que so joga daqui a cinco dias abre no dia em que joga.
+  const doEscolhido = useMemo(
+    () => (jogos ?? []).filter(j => doCampeonato(j, campeonato)), [jogos, campeonato],
+  );
+  useEffect(() => { setDia(null); }, [campeonato]);
+  const dias = useMemo(() => opcoesDeDia(doEscolhido), [doEscolhido]);
   const ligas = useMemo(() => (jogos ? opcoesDeLiga(jogos) : []), [jogos]);
   const diaAtivo = dia ?? dias[0]?.[0] ?? "todos";
 
   const lista = useMemo(() => {
-    if (!jogos) return [];
     const chave = ORDENS[ordem]!;
-    return jogos
-      .filter(j => (liga === "todas" || j.league_code === liga)
-        && passaNoDia(j, diaAtivo) && casaComBusca(j, busca))
+    return doEscolhido
+      .filter(j => passaNoDia(j, diaAtivo) && casaComBusca(j, busca))
       .sort((a, b) => (chave(a) > chave(b) ? 1 : -1));
-  }, [jogos, liga, diaAtivo, busca, ordem]);
+  }, [doEscolhido, diaAtivo, busca, ordem]);
 
   if (!jogos) return <Carregando erro={error} />;
 
@@ -372,7 +378,8 @@ export function TelaJogos() {
         <ChipsDia opcoes={dias} atual={diaAtivo} aoTrocar={setDia} />
         <div className="barra-filtros">
           <Busca valor={busca} aoTrocar={setBusca} />
-          <Escolha valor={liga} opcoes={ligas} aoTrocar={setLiga} />
+          <Escolha valor={campeonato ?? "todas"} opcoes={ligas}
+            aoTrocar={v => irPara("jogos", v === "todas" ? null : v)} />
           <Escolha valor={ordem} opcoes={OPCOES_DE_ORDEM} aoTrocar={setOrdem} />
         </div>
       </div>
