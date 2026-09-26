@@ -36,8 +36,13 @@ PEDIDOS = [
     ("FotMob (jogos do dia)", fotmob.sessao,
      f"{fotmob.ENDERECO}/matches", {"date": time.strftime("%Y%m%d")}, {}, False),
     ("FotMob (escudo)", fotmob.sessao, fotmob.escudo(8634), {}, {}, False),
-    ("eloratings.net (seleções)", eloratings.sessao,
+    ("eloratings.net (ranking)", eloratings.sessao,
      f"{eloratings.ENDERECO}/World.tsv", {}, {}, False),
+    ("eloratings.net (resultados)", eloratings.sessao,
+     f"{eloratings.ENDERECO}/{opcoes.TEMPORADA_ATUAL - 1}_results.tsv", {}, {},
+     False),
+    ("eloratings.net (nomes)", eloratings.sessao,
+     f"{eloratings.ENDERECO}/en.teams.tsv", {}, {}, False),
     ("Understat (xG)", None,
      understat.URL.format(liga="EPL", ano=opcoes.TEMPORADA_ATUAL - 1), {},
      {**understat.CABECALHO,
@@ -59,6 +64,12 @@ def testar(sessao, url, parametros, cabecalhos):
     tempo = time.monotonic() - inicio
     tipo = resposta.headers.get("Content-Type", "").split(";")[0]
     detalhe = f"{len(resposta.content):,} bytes, {tipo}"
+    if resposta.status_code == 200 and url.endswith(".tsv"):
+        # 200 nao basta: um bloqueio pode devolver uma pagina HTML com 200.
+        linhas = [li for li in resposta.text.splitlines() if "	" in li]
+        detalhe += f", {len(linhas)} linhas com tabulação"
+        if not linhas:
+            return 0, tempo, detalhe + f" - começa com: {resposta.text[:120]!r}"
     if resposta.status_code != 200 and "json" in tipo:
         # A mensagem da fonte diz o motivo (chave invalida, limite...).
         detalhe += f" - {resposta.text[:200]}"

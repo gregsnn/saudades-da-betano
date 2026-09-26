@@ -220,11 +220,24 @@ def gols_esperados_das_selecoes(marcados):
         return {}
     modelo = selecoes.ModeloDeSelecoes()
     if not modelo.ajustar(historico):
+        # Em voz alta: calado, os jogos de selecao somem do painel sem que
+        # ninguem saiba por que (aconteceu na primeira execucao no GitHub).
+        print(
+            f"  [AVISO] modelo das seleções não ajustou: {len(historico)} jogos "
+            f"no histórico do eloratings, {len(elo)} no ranking, "
+            f"{len(nomes)} nomes"
+        )
         return {}
     amistosos = {fotmob.codigo(fotmob.AMISTOSOS_DE_SELECOES, de_selecoes=True)}
-    return selecoes.gols_esperados_dos_jogos(
+    saida = selecoes.gols_esperados_dos_jogos(
         jogos, modelo, elo, selecoes.codigos_por_nome(nomes, elo), amistosos
     )
+    if len(saida) < len(jogos):
+        print(
+            f"  [AVISO] Elo em {len(saida)} de {len(jogos)} jogos de seleção "
+            f"(os outros: nome sem par no eloratings)"
+        )
+    return saida
 
 
 def completar_com_detalhes_do_fotmob(resultados):
