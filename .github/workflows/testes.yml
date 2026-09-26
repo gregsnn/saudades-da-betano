@@ -1,0 +1,28 @@
+# Os testes e o ruff a cada envio para o GitHub. Sem isto, uma mudança que
+# quebra alguma coisa só aparece na execução das 10h ou das 22h - e aí o
+# painel fica sem atualizar até alguém notar.
+name: Testes
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  testes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - run: pip install -r requirements.txt -r requirements-dev.txt
+
+      - run: ruff check .
+
+      - run: python -m pytest -q

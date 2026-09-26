@@ -21,6 +21,7 @@ E guarda cada previsao em `historico.db`, que e o que permite, algumas
 rodadas depois, responder se o modelo acerta - em vez de so afirmar que sim.
 """
 
+import os
 import sys
 from datetime import date
 
@@ -592,7 +593,24 @@ def contar_o_que_aconteceu(resultado):
     print(f"Requisições usadas nesta execução: {api.ritmo.total}")
 
 
+def _avisar_se_o_principal_e_o_github():
+    """
+    O pipeline principal roda no GitHub Actions. Rodado no PC, ele grava no
+    banco local - que o baixar_do_github.bat substitui na busca seguinte. Nao
+    e erro (serve para testar), mas precisa estar dito.
+    """
+    if os.getenv("GITHUB_ACTIONS"):
+        return
+    print(
+        "[AVISO] Rodando no PC. O pipeline principal roda no GitHub, e o "
+        "banco e o painel daqui serão substituídos na próxima busca "
+        "(baixar_do_github.bat)."
+    )
+    print()
+
+
 def main():
+    _avisar_se_o_principal_e_o_github()
     api.exigir_chave()
 
     jogos_por_time, resultados, marcados, resultados_de_selecoes = coletar_tudo()

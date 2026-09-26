@@ -24,11 +24,17 @@ import io
 import subprocess
 import sys
 import tarfile
+import time
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
 RAMO = "origin/dados"
 ARQUIVOS = ("jogos.html", "historico.db")
+
+# O GitHub roda de 12 em 12 horas; passou disto, alguma execução falhou (ou
+# o horário foi desligado) e o painel no PC está parado. O GitHub manda
+# e-mail quando falha, mas e-mail se perde - aqui fica no log do PC também.
+HORAS_ATE_FICAR_VELHO = 14
 LOG = RAIZ / "log_atualizar.txt"
 
 
@@ -44,6 +50,12 @@ def main():
     _git("fetch", "-q", "origin", "dados")
     quando = _git("log", "-1", "--format=%s", RAMO).decode("utf-8").strip()
     print(f"Ramo dados: {quando}")
+    idade = (time.time() - int(_git("log", "-1", "--format=%ct", RAMO))) / 3600
+    if idade > HORAS_ATE_FICAR_VELHO:
+        print(
+            f"  [AVISO] a última execução no GitHub tem {idade:.0f} horas: "
+            "alguma falhou. Veja a aba Actions do repositório."
+        )
 
     presentes = set(_git("ls-tree", "--name-only", RAMO).decode().split())
     for nome in ARQUIVOS:
