@@ -26,6 +26,7 @@ import pandas as pd
 from modelo import ajustes_de_estilo as ajustes_de_estilo_mod
 from nucleo import opcoes, poisson
 from nucleo.forca_dos_times import encolher
+from nucleo.forca_entre_ligas import ForcaEntreLigas
 from nucleo.forca_mle import ForcaPorMaximaVerossimilhanca
 
 # Quantos jogos "ficticios" de media da liga entram na conta de cada time.
@@ -38,7 +39,7 @@ MAX_GOALS = poisson.TETO_PADRAO
 
 # Etiqueta gravada junto de cada previsao. Quando o modelo muda, as previsoes
 # antigas continuam identificaveis e a comparacao entre versoes fica possivel.
-MODEL_VERSION = "poisson-calibrado-v6"
+MODEL_VERSION = "poisson-calibrado-v7"
 
 
 def _num(value, default=None):
@@ -198,6 +199,15 @@ LEITURA_FORTE = 0.07
 # Quantos jogos a linha da propria competicao precisa ter para ser usada em
 # vez da linha do campeonato nacional do time.
 MIN_AMOSTRA_PROPRIA = 8
+
+# Competicoes que juntam times de campeonatos nacionais diferentes. Sao os
+# jogos delas que ensinam quanto vale cada liga (nucleo.forca_entre_ligas) e
+# os unicos onde esse fator e aplicado - numa liga nacional todo mundo ja e
+# medido na mesma regua.
+COMPETICOES_CONTINENTAIS = frozenset({
+    "UEFA Champions League",
+    "Copa Libertadores",
+})
 
 
 def league_baselines(fixture_rows):
@@ -467,8 +477,68 @@ def _com_forca_mle(linha, forcas_mle, prefixo):
     return linha
 
 
+def _linha_nacional(linhas):
+    """
+    A linha do campeonato nacional do time: a de maior amostra fora dos
+    torneios continentais. None se ele so aparece em torneio continental.
+    """
+    nacionais = [
+        linha for linha in linhas
+        if linha.get("league") not in COMPETICOES_CONTINENTAIS
+    ]
+    if not nacionais:
+        return None
+    return max(nacionais, key=lambda linha: _num(linha.get("games_eff"), 0) or 0)
+
+
+def ajustar_forca_entre_ligas(games, por_nome, bases, forcas_mle):
+    """
+    O fator de cada liga, tirado dos jogos continentais ja disputados.
+
+    Cada jogo entra com os gols esperados que `build_predictions` daria a
+    ele sem o fator: a forca de cada time na liga NACIONAL dele (com o MLE
+    onde houver) e o ambiente de gols da competicao continental. Usa a forca
+    de hoje, nao a da vespera de cada jogo - aceitavel para prever, e por
+    isso a medicao honesta mora em ferramentas/backtest_entre_ligas.py, que
+    anda no tempo.
+
+    None quando nao ha jogo cruzado suficiente: nada muda nas previsoes.
+    """
+    partidas = _partidas_por_liga(games)
+    partidas = partidas[partidas["league"].isin(COMPETICOES_CONTINENTAIS)]
+    if partidas.empty:
+        return None
+
+    agora = pd.Timestamp.now(tz="UTC")
+    lista = []
+    for linha in partidas.itertuples(index=False):
+        nacional_casa = _linha_nacional(por_nome.get(linha.casa, []))
+        nacional_fora = _linha_nacional(por_nome.get(linha.fora, []))
+        if not nacional_casa or not nacional_fora:
+            continue
+        base_home, base_away = bases.get(linha.league, (1.35, 1.15))
+        lambda_casa, lambda_fora = expected_goals(
+            _com_forca_mle(nacional_casa, forcas_mle, "home"),
+            _com_forca_mle(nacional_fora, forcas_mle, "away"),
+            base_home, base_away,
+        )
+        lista.append({
+            "liga_casa": nacional_casa["league"],
+            "liga_fora": nacional_fora["league"],
+            "lambda_casa": lambda_casa,
+            "lambda_fora": lambda_fora,
+            "gols_casa": int(linha.gols_casa),
+            "gols_fora": int(linha.gols_fora),
+            "dias_atras": max((agora - linha.date).total_seconds() / 86400, 0.0),
+        })
+
+    ajuste = ForcaEntreLigas()
+    return ajuste if ajuste.ajustar(lista) else None
+
+
 def build_predictions(teams, fixtures, baselines=None, arbitros=None,
-                       ajustes_de_estilo=None, games=None):
+                       ajustes_de_estilo=None, games=None,
+                       forca_entre_ligas=None):
     """Uma previsao por jogo agendado cujos dois times estao na base."""
     bases = league_bases(teams)
     baselines = baselines or {}
@@ -481,6 +551,13 @@ def build_predictions(teams, fixtures, baselines=None, arbitros=None,
     por_nome = {}
     for row in teams.to_dict("records"):
         por_nome.setdefault(row["team"], []).append(row)
+
+    # Quanto vale cada liga, tirado dos jogos continentais. Quem chama pode
+    # passar um ja ajustado (os testes fazem isso); sem quadro, fica sem.
+    if forca_entre_ligas is None and games is not None:
+        forca_entre_ligas = ajustar_forca_entre_ligas(
+            games, por_nome, bases, forcas_mle
+        )
 
     previsoes = []
     ignorados = []
@@ -512,6 +589,23 @@ def build_predictions(teams, fixtures, baselines=None, arbitros=None,
         lambda_home, lambda_away = expected_goals(
             home_com_mle, away_com_mle, base_home, base_away
         )
+        # Times de ligas nacionais diferentes num torneio continental: a
+        # forca de cada um esta na regua da propria liga, e o fator de liga
+        # traz as duas para a mesma regua - so a diferenca muda, a soma de
+        # gols esperados fica.
+        fator_casa = fator_fora = None
+        if (
+            forca_entre_ligas is not None
+            and competicao in COMPETICOES_CONTINENTAIS
+            and home["league"] != away["league"]
+        ):
+            ajustado = forca_entre_ligas.aplicar(
+                lambda_home, lambda_away, home["league"], away["league"]
+            )
+            if ajustado != (lambda_home, lambda_away):
+                lambda_home, lambda_away = ajustado
+                fator_casa = forca_entre_ligas.fator(home["league"])
+                fator_fora = forca_entre_ligas.fator(away["league"])
         # Chute a gol e profundidade de construcao nao mudam a soma de gols
         # esperada, so refinam a diferenca entre os dois lados - ver
         # ajustes_de_estilo para a medicao que justifica isto.
@@ -571,7 +665,10 @@ def build_predictions(teams, fixtures, baselines=None, arbitros=None,
             leitura["confidence"] = (
                 "media" if leitura["confidence"] == "alta" else "baixa"
             )
-            leitura["confidence_text"] += " (times de campeonatos diferentes)"
+            leitura["confidence_text"] += " (times de campeonatos diferentes"
+            leitura["confidence_text"] += (
+                ", ajustado pela força de cada liga)" if fator_casa else ")"
+            )
 
         probs = {**probs, **leitura}
 
@@ -583,6 +680,9 @@ def build_predictions(teams, fixtures, baselines=None, arbitros=None,
             "competicao_mista": misturado,
             "liga_da_casa": home.get("league"),
             "liga_do_visitante": away.get("league"),
+            # Quanto cada liga vale frente as outras, quando o fator entrou.
+            "fator_liga_casa": fator_casa,
+            "fator_liga_visitante": fator_fora,
             "league_curto": curto,
             "league_nome": completo,
             "home": home_name,

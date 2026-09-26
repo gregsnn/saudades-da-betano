@@ -117,6 +117,20 @@ CACHE_DA_API = _caminho("CACHE_DIR", "cache")
 CACHE_DAS_PLANILHAS = _caminho("CACHE_MERCADO", "cache_mercado")
 CACHE_DO_XG = _caminho("CACHE_XG", "cache_xg")
 
+# A aba Ao vivo le este arquivo, que o acompanhar.py reescreve a cada
+# leitura. Precisa ficar na mesma pasta do jogos.html: a pagina o carrega
+# pelo nome, sem caminho.
+ARQUIVO_AO_VIVO = PAGINA.with_name("ao_vivo.js")
+
+# O que o acompanhar.py sabe de cada jogo do dia, para poder ser reiniciado
+# no meio de um jogo sem perder a linha do tempo.
+ESTADO_AO_VIVO = CACHE_DA_API / "ao_vivo_estado.json"
+
+# De quanto em quanto tempo o acompanhar.py consulta a API com jogo rolando.
+# Uma requisicao por leitura: 60 segundos gasta 1 das 10 por minuto do
+# plano gratuito, e o atualizar.py pode rodar junto sem estourar.
+INTERVALO_AO_VIVO = _inteiro("LIVE_POLL_SECONDS", 60)
+
 # Quantos dias a frente o painel olha. Nao custa requisicao nenhuma: o
 # calendario ja vem junto com o historico de cada competicao.
 DIAS_A_FRENTE = _inteiro("UPCOMING_DAYS", 21)

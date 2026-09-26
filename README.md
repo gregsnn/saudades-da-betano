@@ -67,11 +67,13 @@ problema de o mesmo time aparecer em duas competições: a força vem da linha
 com mais jogos — quase sempre o campeonato nacional — e o ambiente de gols
 vem da competição onde o jogo acontece.
 
-Fica um limite que nenhum ajuste local resolve: força é sempre relativa à
-própria liga, então 1.30 de ataque no Brasileirão e 1.30 na Premier League
-não valem a mesma coisa. Comparar entre ligas exigiria um coeficiente de
-força por liga. Por isso esses jogos entram com a **confiança rebaixada um
-degrau** e o card avisa que são times de campeonatos diferentes.
+Força é sempre relativa à própria liga: 1.30 de ataque na Eredivisie e 1.30
+na Premier League não valem a mesma coisa. Na Champions, um **fator por
+liga** traz as duas para a mesma régua (ver *Força entre ligas*, abaixo).
+Onde não há fator — Libertadores, cujos adversários dos brasileiros quase
+nunca estão na base — segue o limite de antes. Nos dois casos o jogo entra
+com a **confiança rebaixada um degrau** e o card avisa que são times de
+campeonatos diferentes, e se o fator entrou.
 
 **Não há Ásia, Oceania, MLS, México, Argentina, Turquia nem Série B.** As
 competições dessas 25 áreas voltam vazias para esta chave, e pedir MLS ou
@@ -278,6 +280,56 @@ Onde a liga não tem amostra suficiente (menos de 60 jogos ou menos de 6
 times — divisão pequena, ou pouco histórico coletado ainda), o ajuste
 simplesmente não acontece e a razão simples de sempre continua valendo.
 Nunca fica sem número. Precisa de `scipy`. Código em `nucleo/forca_mle.py`.
+
+### Força entre ligas
+
+A força de cada time é medida dentro da liga dele. Na Champions isso
+compara números de réguas diferentes: o líder da Eredivisie e o quarto da
+Premier League podem ter a mesma força "1,30", e não são a mesma coisa.
+
+O fator de liga é estimado nos jogos em que times de ligas nacionais
+diferentes já se enfrentaram na Champions. Cada jogo entra com os gols
+esperados que o modelo daria sem o fator e com o placar que saiu. A
+pergunta é por quanto multiplicar o favoritismo de cada liga para esses
+placares ficarem mais prováveis: máxima verossimilhança, como no ajuste dos
+times, só que com uma liga no lugar de cada time. É **um número por liga**,
+e não ataque e defesa separados, porque a amostra é de cerca de 100 jogos
+cruzados por temporada. Com regularização forte (ridge 10), o fator só se
+afasta de 1,00 quando os placares insistem.
+
+O fator mexe só na **diferença** entre os dois lambdas e preserva a soma, o
+mesmo princípio do ajuste por chute a gol. O total de gols esperado não
+muda.
+
+Medido em walk-forward nos 175 jogos cruzados da Champions de 2024/25 e
+2025/26 (cada jogo previsto só com o que se sabia na véspera, e o fator
+ajustado só com os jogos cruzados anteriores):
+
+| métrica | sem fator | com fator | ganho | IC 90% |
+|---|---|---|---|---|
+| 1X2, log loss | 1,0029 | 0,9786 | +2,4% | [−0,9%, +5,7%] |
+| 1X2, Brier | 0,6020 | 0,5823 | +3,3% | [−0,8%, +7,3%] |
+| ambas marcam | 0,6895 | 0,6793 | +1,5% | [+0,2%, +2,8%] |
+| mais de 2.5 | igual, por construção | | | |
+
+A melhora no 1X2 é provável, não provada: o intervalo ainda cruza o zero
+com esta amostra. O "ambas marcam" é significativo. Aplicar o fator nos dois
+lambdas sem preservar a soma ganhava o mesmo no 1X2, mas piorava o mais de
+2.5 em 0,4%, e ficou de fora.
+
+O fator ao fim do período: Premier League 1,19 · Ligue 1 1,15 · Bundesliga
+1,02 · LaLiga 1,01 · Serie A 0,95 · Eredivisie 0,88 · Liga Portugal 0,85.
+
+Entra só em torneio continental (`COMPETICOES_CONTINENTAIS` em
+`modelo_de_gols.py`) e só quando as duas ligas têm fator. O pipeline estima
+o fator com a força de hoje de cada time, e por isso a medição honesta fica
+em `ferramentas/backtest_entre_ligas.py`, que anda no tempo. Código em
+`nucleo/forca_entre_ligas.py`.
+
+Um achado de passagem, ainda não aplicado: nos 50 jogos em que dava para
+prever só com a campanha do time na própria Champions, usar a força da liga
+nacional foi melhor (log loss 0,944 contra 0,993). Com 50 jogos, fica como
+pista, não como mudança.
 
 ### O que ele não faz
 
@@ -953,6 +1005,89 @@ suficiente para cobrir a vigorish da casa — que fica tipicamente entre 5% e 8%
 nos mercados de gols e é justamente o que torna o jogo desfavorável no longo
 prazo.
 
+## Com o jogo rolando
+
+A previsão de antes do jogo dá os gols esperados dos 90 minutos. Com a bola
+rolando, o que importa é quanto disso ainda falta, somado ao placar de
+agora, que já está garantido.
+
+### A aba Ao vivo, automática
+
+```
+.venv\Scripts\python.exe acompanhar.py
+```
+
+(ou dois cliques no `acompanhar.bat`). O monitor consulta a API uma vez por
+minuto enquanto houver jogo rolando e compara cada leitura com a anterior.
+Saiu gol, apitou o intervalo, começou o segundo tempo, acabou: a cada
+evento, recalcula a chance de cada mercado a partir daquele minuto e
+daquele placar. Tudo vai para o `ao_vivo.js`, ao lado do `jogos.html`, e a
+aba **Ao vivo** do painel relê esse arquivo sozinha a cada 30 segundos. Não
+é preciso digitar minuto nem placar, nem recarregar a página.
+
+Cada card mostra o placar, o minuto, quantos gols ainda devem sair, quem
+deve fazer o próximo, cada mercado com a chance de **antes** do jogo ao lado
+da de **agora**, e a linha do tempo dos eventos com a chance em cada um.
+
+Como ele se comporta:
+
+- **Fora do horário de jogo, dorme** até 3 minutos antes do próximo início,
+  sem gastar requisição (acorda no máximo a cada 30 minutos, porque horário
+  muda). Depois do último jogo do dia, grava o retrato final e sai sozinho.
+  Dá para agendar para de manhã, depois do `atualizar.bat`, sem se
+  preocupar com o horário dos jogos.
+- **Uma requisição por minuto**, das 10 do plano gratuito. O `atualizar.py`
+  pode rodar ao mesmo tempo sem estourar a cota.
+- **Pode ser reiniciado no meio do jogo.** O estado fica em
+  `cache/ao_vivo_estado.json`. Ligado com o jogo já rolando, ele não inventa
+  eventos para os gols que já saíram, porque o minuto deles seria chute:
+  registra "acompanhando a partir daqui" e segue.
+- **O minuto sai do relógio** quando a API não manda: no primeiro tempo, a
+  partir do horário de início; no segundo, a partir do instante em que o
+  monitor viu o jogo voltar do intervalo.
+- **Só acompanha jogo que o painel previu.** Sem os gols esperados de antes
+  do jogo, não há chance para recalcular. Série B, seleções e as outras
+  ligas fora das 13 competições da API não aparecem.
+
+O placar chega com até um minuto de atraso, e o plano gratuito da API pode
+atrasar mais. A aba avisa quando a próxima leitura passou da hora (monitor
+parado).
+
+### Um jogo avulso, na mão
+
+Para jogo que o painel não previu, ou para conferir um cashout:
+
+```
+.venv\Scripts\python.exe ferramentas\ao_vivo.py "Arsenal" "Chelsea" 60 1 1
+... ao_vivo.py "Haiti" "Trinidad" 34 1 1 --lambdas 2.7 0.8 --media 2.6
+... ao_vivo.py "Haiti" "Trinidad" 34 1 1 --lambdas 2.7 0.8 --retorno 3660 --mercado over_2_5
+```
+
+Com `--retorno` e `--mercado`, devolve quanto a aposta vale agora (retorno
+× chance).
+
+### O cálculo, medido
+
+Três escolhas, medidas nos 5.492 jogos do cache com placar de intervalo
+(prevendo o segundo tempo aos 45', com os gols esperados calculados só com
+o que se sabia na véspera):
+
+- **O tempo é contado em fatia de gols, não em minutos.** 44,5% dos gols
+  saíram no primeiro tempo, o mesmo `SHARE_HT_PADRAO` (0,44) que o painel já
+  usa. Os acréscimos contam dentro de cada tempo: 47 minutos no primeiro,
+  50 no segundo.
+- **O total é encolhido para a média da liga (k = 0,45)**, como na
+  calibração dos mercados de gols antes do jogo. Sem encolher, o mais de
+  2.5 ao vivo perdia 0,5% de log loss; encolher tudo também perdia. A média
+  da liga vem dos jogos conferidos no banco, ou da média das previsões
+  enquanto houver pouco jogo conferido.
+- **Quem está vencendo não desacelera no modelo.** O efeito existe, mas
+  mudou o 1X2 em 0,2% e não mexeu nos totais. Ficou de fora.
+
+Não sabe de expulsão, lesão durante o jogo nem pressão em campo: só minuto e
+placar. Código em `modelo/ao_vivo.py` (o cálculo), `modelo/acompanhamento.py`
+(os eventos) e `acompanhar.py` (o monitor).
+
 ## Testes
 
 As partes de cálculo são testáveis sem rede:
@@ -972,12 +1107,14 @@ terceira, não toca no modelo.
 
 ```
 atualizar.py            o ponto de entrada: chama as fases na ordem
+acompanhar.py           o monitor dos jogos do dia, para a aba Ao vivo
 
 nucleo/                 o que não depende de fonte nem de tela
   opcoes.py             todas as configurações, num lugar só
   poisson.py            a distribuição e o que se pergunta a ela
   forca_dos_times.py    o acumulador com peso que decai no tempo
   forca_mle.py          ataque/defesa por máxima verossimilhança
+  forca_entre_ligas.py  quanto vale cada liga, nos jogos continentais
   nomes_de_times.py     casa o nome do time entre fontes diferentes
 
 fontes/                 tudo que fala com o mundo lá fora
@@ -993,16 +1130,21 @@ modelo/                 de estatística para probabilidade
   resultados_recentes.py  as duas últimas rodadas de cada campeonato
   classificacao.py       colocação na tabela e forma recente (V/E/D)
   banco.py              guarda o previsto e confere com o que aconteceu
+  ao_vivo.py            o resto do jogo, a partir do minuto e do placar
+  acompanhamento.py     de leitura em leitura da API, os eventos do jogo
 
 saida/                  o que a pessoa vê
   painel_html.py        a página, aba de jogos
   painel_entradas.py    a página, aba de entradas
   painel_resultados.py  a página, aba das rodadas encerradas
+  painel_ao_vivo.py     a página, aba Ao vivo (lê o ao_vivo.js)
   planilha.py           as abas de dados do Excel
   paineis_do_excel.py   as abas visuais do Excel
 
 ferramentas/
   backtest.py           mede o modelo contra o passado, sem olhar o futuro
+  backtest_entre_ligas.py  o fator de liga nos jogos cruzados da Champions
+  ao_vivo.py            um jogo avulso ao vivo, na mão
 
 tests/                  um arquivo por módulo, sem rede
 exportacoes/            o banco exportado, quando você pediu
@@ -1063,6 +1205,14 @@ Para ver o estado dela, mudar o horário ou remover:
 schtasks /query /tn "FutebolGols_AtualizarDiario" /v /fo list
 schtasks /change /tn "FutebolGols_AtualizarDiario" /st 08:30
 schtasks /delete /tn "FutebolGols_AtualizarDiario" /f
+```
+
+O monitor da aba Ao vivo pode ser agendado do mesmo jeito, para depois do
+`atualizar.bat`. Ele dorme até perto do primeiro jogo e sai sozinho depois
+do último, então o horário da tarefa não precisa acompanhar os jogos:
+
+```
+schtasks /create /tn "FutebolGols_AoVivo" /tr "CAMINHO\acompanhar.bat" /sc daily /st 07:30 /f
 ```
 
 ### A ressalva que importa

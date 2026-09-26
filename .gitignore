@@ -11,6 +11,8 @@ __pycache__/
 # Gerados a cada execução
 futebol_gols.xlsx
 jogos.html
+ao_vivo.js
+ao_vivo.tmp
 historico.db
 
 # Baixados uma vez e reaproveitados
@@ -23,3 +25,4 @@ exportacoes/
 
 # Log da execução agendada (atualizar.bat)
 log_atualizar.txt
+log_acompanhar.txt

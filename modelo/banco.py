@@ -539,3 +539,69 @@ def exportar_csv(db_path, pasta):
                 escritor.writerows(cursor)
     finally:
         conexao.close()
+
+
+# --------------------------------------------------------------------------
+# Com o jogo rolando: o que foi previsto antes, para projetar o resto
+# --------------------------------------------------------------------------
+
+# Abaixo disso a media de gols conferidos da liga e ruido.
+JOGOS_MINIMOS_PARA_MEDIA = 30
+
+# Cada previsao ja e uma media de gols esperados, nao um placar: poucas
+# bastam para a media delas ficar estavel.
+PREVISOES_MINIMAS_PARA_MEDIA = 10
+
+
+def previsoes_dos_jogos(db_path, fixture_ids):
+    """
+    Os gols esperados gravados para cada jogo, por fixture_id. Jogo que o
+    painel nunca previu simplesmente nao aparece no dicionario.
+    """
+    ids = [int(i) for i in fixture_ids]
+    if not ids:
+        return {}
+    conexao = _abrir(db_path)
+    try:
+        marcadores = ",".join("?" * len(ids))
+        linhas = conexao.execute(
+            "SELECT fixture_id, casa, fora, liga, data_jogo, lambda_casa, "
+            f"lambda_fora FROM previsoes WHERE fixture_id IN ({marcadores})",
+            ids,
+        ).fetchall()
+    finally:
+        conexao.close()
+    return {
+        fixture_id: {
+            "casa": casa, "fora": fora, "liga": liga, "data": data_jogo,
+            "lambda_casa": lambda_casa, "lambda_fora": lambda_fora,
+        }
+        for fixture_id, casa, fora, liga, data_jogo, lambda_casa, lambda_fora
+        in linhas
+    }
+
+
+def media_de_gols_da_liga(db_path, liga):
+    """
+    Media de gols por jogo da liga, ou None.
+
+    O que saiu de verdade nos jogos ja conferidos, quando ha jogo
+    suficiente. Antes disso, a media dos gols esperados de todas as
+    previsoes da liga - a forca dos times e medida contra a media da liga,
+    entao a media das previsoes fica perto dela.
+    """
+    conexao = _abrir(db_path)
+    try:
+        jogos, media = conexao.execute(
+            "SELECT COUNT(*), AVG(gols_casa + gols_fora) FROM previsoes "
+            "WHERE liga = ? AND gols_casa IS NOT NULL", (liga,)
+        ).fetchone()
+        if jogos >= JOGOS_MINIMOS_PARA_MEDIA:
+            return media
+        jogos, media = conexao.execute(
+            "SELECT COUNT(*), AVG(lambda_casa + lambda_fora) FROM previsoes "
+            "WHERE liga = ?", (liga,)
+        ).fetchone()
+    finally:
+        conexao.close()
+    return media if jogos >= PREVISOES_MINIMAS_PARA_MEDIA else None

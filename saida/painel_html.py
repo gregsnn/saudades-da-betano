@@ -9,7 +9,7 @@ import json
 from datetime import datetime
 from pathlib import Path
 
-from saida import painel_entradas, painel_resultados
+from saida import painel_ao_vivo, painel_entradas, painel_resultados
 from saida.estilo import ESTILO
 
 # Quantas casas decimais os numeros levam para o HTML. Probabilidade nao tem
@@ -55,6 +55,7 @@ __ESTILO__
   <div class="nav">
     <button class="atual" data-tela="jogos">Jogos</button>
     <button data-tela="entradas">Entradas <span id="e-contagem" class="conta"></span></button>
+    <button data-tela="ao-vivo">Ao vivo</button>
     <button data-tela="resultados">Já aconteceram</button>
     <button data-tela="desempenho">Desempenho</button>
   </div>
@@ -83,6 +84,10 @@ __ESTILO__
 
 <section id="tela-entradas" hidden>
 __SECAO_ENTRADAS__
+</section>
+
+<section id="tela-ao-vivo" hidden>
+__SECAO_AO_VIVO__
 </section>
 
 <section id="tela-resultados" hidden>
@@ -589,12 +594,14 @@ __SCRIPT_ENTRADAS__
 
 __SCRIPT_RESULTADOS__
 
+__SCRIPT_AO_VIVO__
+
 // Troca de aba: as duas ja estao na pagina, so uma fica visivel. Nada de
 // link para outro arquivo, que quebraria se alguem abrisse so este.
 document.querySelectorAll(".nav button").forEach(botao => {
   botao.addEventListener("click", () => {
     const alvo = botao.dataset.tela;
-    ["jogos", "entradas", "resultados", "desempenho"].forEach(tela => {
+    ["jogos", "entradas", "ao-vivo", "resultados", "desempenho"].forEach(tela => {
       document.getElementById("tela-" + tela).hidden = tela !== alvo;
     });
     document.querySelectorAll(".nav button")
@@ -826,7 +833,9 @@ def render(
     """Escreve o painel inteiro - as duas abas - em um arquivo so."""
     agora = datetime.now().astimezone().strftime("%d/%m/%Y %H:%M")
     ligas = len({p["league"] for p in previsoes})
-    entradas_css = painel_entradas.CSS + painel_resultados.CSS
+    entradas_css = (
+        painel_entradas.CSS + painel_resultados.CSS + painel_ao_vivo.CSS
+    )
     plural = "jogo" if len(previsoes) == 1 else "jogos"
     subtitulo = (
         f"{len(previsoes)} {plural} nos próximos dias, em "
@@ -866,6 +875,8 @@ def render(
         .replace("__SECAO_ENTRADAS__", painel_entradas.SECAO)
         .replace("__SCRIPT_ENTRADAS__", painel_entradas.SCRIPT)
         .replace("__SECAO_RESULTADOS__", painel_resultados.SECAO)
+        .replace("__SECAO_AO_VIVO__", painel_ao_vivo.SECAO)
+        .replace("__SCRIPT_AO_VIVO__", painel_ao_vivo.SCRIPT)
         .replace(
             "__SCRIPT_RESULTADOS__",
             painel_resultados.SCRIPT.replace(
@@ -886,7 +897,8 @@ def render(
             + _tabela_calibracao(calibracao)
             + NOTA
             + painel_entradas.NOTA
-            + painel_resultados.NOTA,
+            + painel_resultados.NOTA
+            + painel_ao_vivo.NOTA,
         )
         .replace("__DADOS__", json.dumps(compacto(jogos), ensure_ascii=False))
     )
