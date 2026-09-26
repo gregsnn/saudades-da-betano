@@ -285,3 +285,20 @@ def test_temporada_atual_do_fotmob_reaproveita_do_disco(tmp_path, monkeypatch):
     monkeypatch.setattr(fotmob, "_nesta_execucao", {})   # outra execucao
     fotmob.temporada(268)
     assert len(pedidos) == 1
+
+
+def test_minuto_com_marcas_invisiveis_e_acrescimo_escrito_como_96():
+    # Como o FotMob mandou em 26/09/2026, com os jogos nos acrescimos: marcas
+    # de direcao (U+200E) em volta do apostrofo, e 96 em vez de 90+6.
+    texto = "96‎’‎"
+    p = fotmob.como_partida(
+        _bruta({"started": True, "liveTime": {"short": texto, "maxTime": 90}}),
+        "FM8814", "Série B", "BRA",
+    )
+    assert (p["minute"], p["injuryTime"]) == (90, 6)
+    # No meio do jogo, o minuto e o minuto.
+    p = fotmob.como_partida(
+        _bruta({"started": True, "liveTime": {"short": "67‎’‎", "maxTime": 90}}),
+        "FM8814", "Série B", "BRA",
+    )
+    assert (p["minute"], p["injuryTime"]) == (67, None)

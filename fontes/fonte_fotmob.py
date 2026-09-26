@@ -21,6 +21,7 @@ existe.
 """
 
 import json
+import re
 import time
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -292,12 +293,21 @@ def _minuto(bruta):
     (minuto, acrescimo) do relogio ao vivo do FotMob ('34'', '45+2''), ou
     (None, None). E o que o acompanhamento ao vivo prefere ao proprio relogio.
     """
-    texto = (((bruta.get("status") or {}).get("liveTime") or {}).get("short") or "")
-    texto = texto.replace("'", "").replace("’", "").strip()
-    base, _, extra = texto.partition("+")
-    if not base.isdigit():
+    relogio = (bruta.get("status") or {}).get("liveTime") or {}
+    # O texto vem com marcas invisiveis de direcao (U+200E) em volta do "96’":
+    # so os numeros interessam. Sem isto o minuto nao era lido, o relogio
+    # proprio assumia e parava em 90+10.
+    achado = re.search(r"(\d+)\s*(?:\+\s*(\d+))?", relogio.get("short") or "")
+    if not achado:
         return None, None
-    return int(base), int(extra) if extra.isdigit() else None
+    base = int(achado.group(1))
+    extra = int(achado.group(2)) if achado.group(2) else None
+    # Nos acrescimos o FotMob as vezes escreve 96 em vez de 90+6: com o fim
+    # do tempo em maxTime (45 ou 90), vira 90 mais 6.
+    limite = relogio.get("maxTime")
+    if extra is None and isinstance(limite, int) and base > limite:
+        base, extra = limite, base - limite
+    return base, extra
 
 
 def como_partida(bruta, codigo, nome, pais):
