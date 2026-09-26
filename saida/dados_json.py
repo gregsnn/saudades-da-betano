@@ -19,7 +19,10 @@ import json
 from datetime import datetime
 from pathlib import Path
 
+from pydantic import TypeAdapter, ValidationError
+
 from modelo.modelo_de_gols import ENTRADAS
+from saida.contrato import ARQUIVOS
 
 # Quantas casas decimais os numeros levam. Probabilidade nao tem
 # significado nenhum na decima quinta casa, e guardar todas elas triplicava
@@ -58,12 +61,28 @@ def rotulo_do_mercado(chave):
 VERSAO_DO_FORMATO = 1
 
 
+class ForaDoContrato(RuntimeError):
+    """Um arquivo do painel saiu diferente do que a tela espera."""
+
+
 def _escrever(pasta, nome, conteudo):
+    """
+    Grava um arquivo do painel - depois de conferir contra o contrato
+    (saida/contrato.py). Fora dele, a execucao para aqui, com o campo que
+    faltou: e melhor o painel ficar com os dados da execucao anterior do que
+    publicar um arquivo que quebra a tela.
+    """
+    # Confere o texto que vai para o disco, e nao o dict: no Python a linha
+    # de escanteio e a chave 8.5 (numero); no JSON, "8.5" (texto).
+    texto = json.dumps(compacto(conteudo), ensure_ascii=False, separators=(",", ":"))
+    try:
+        TypeAdapter(ARQUIVOS[nome.removesuffix(".json")]).validate_json(texto)
+    except ValidationError as erro:
+        raise ForaDoContrato(
+            f"{nome} fora do contrato (saida/contrato.py):\n{erro}"
+        ) from erro
     arquivo = pasta / nome
-    arquivo.write_text(
-        json.dumps(compacto(conteudo), ensure_ascii=False, separators=(",", ":")),
-        encoding="utf-8",
-    )
+    arquivo.write_text(texto, encoding="utf-8")
     return arquivo
 
 

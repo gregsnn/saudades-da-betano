@@ -8,7 +8,8 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "tipos": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "contrato": "json2ts -i src/api/contrato.schema.json -o src/api/contrato.ts --additionalProperties=false --bannerComment \"/* Gerado de saida/contrato.py (ferramentas/contrato.py + npm run contrato). Nao edite. */\""
   },
   "dependencies": {
     "@tanstack/react-query": "5.104.0",
@@ -21,6 +22,7 @@
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.1.1",
     "jsdom": "30.1.1",
+    "json-schema-to-typescript": "16.0.0",
     "typescript": "7.0.2",
     "vite": "8.3.1",
     "vitest": "5.0.2"

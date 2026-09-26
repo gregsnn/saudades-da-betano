@@ -180,3 +180,52 @@ def test_pipeline_roda_duas_vezes_sem_quebrar(sem_rede):
     atualizar.main()
 
     assert (sem_rede / "dados" / "jogos.json").exists()
+
+
+def test_arquivo_fora_do_contrato_nao_e_gravado(tmp_path):
+    import pytest
+
+    from saida import dados_json
+
+    # meta.json sem "jogos": a tela quebraria. A gravacao para antes.
+    with pytest.raises(dados_json.ForaDoContrato, match="jogos"):
+        dados_json._escrever(tmp_path, "meta.json", {
+            "formato": 1, "atualizado_em": "2026-09-26T18:00-03:00",
+            "ligas": 3, "ignorados": 0,
+        })
+    assert not (tmp_path / "meta.json").exists()
+
+
+def test_contrato_da_tela_em_dia():
+    # O JSON Schema que a tela usa (painel/src/api) saiu do contrato atual.
+    import importlib.util
+    from pathlib import Path
+
+    caminho = Path(__file__).resolve().parent.parent / "ferramentas" / "contrato.py"
+    especificacao = importlib.util.spec_from_file_location("contrato", caminho)
+    ferramenta = importlib.util.module_from_spec(especificacao)
+    especificacao.loader.exec_module(ferramenta)
+    assert ferramenta.main(["--conferir"]) == 0
+
+
+def test_contrato_confere_o_json_e_nao_o_dict(tmp_path):
+    # No Python a linha de escanteio e a chave 8.5 (numero); no JSON vira
+    # "8.5". A conferencia olha o que vai para o disco - foi o que derrubou
+    # a primeira execucao real com o contrato.
+    import json
+
+    from saida import dados_json
+    from saida.contrato import Jogo
+
+    obrigatorios = {
+        nome: (0.5 if campo.annotation is float else
+               1 if campo.annotation is int else
+               "alta" if nome == "confidence" else "x")
+        for nome, campo in Jogo.model_fields.items() if campo.is_required()
+    }
+    jogo = {**obrigatorios, "extras": {"escanteios": {
+        "casa": 5.1, "fora": 4.2, "total": 9.3, "linhas": {8.5: 0.61, 9.5: 0.48},
+    }}}
+    arquivo = dados_json._escrever(tmp_path, "jogos.json", [jogo])
+    linhas = json.loads(arquivo.read_text(encoding="utf-8"))[0]["extras"]["escanteios"]
+    assert linhas["linhas"] == {"8.5": 0.61, "9.5": 0.48}

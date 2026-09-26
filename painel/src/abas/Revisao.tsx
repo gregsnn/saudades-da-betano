@@ -71,9 +71,9 @@ function JogoConferido({ j }: { j: JogoRevisado }) {
   return (
     <div className="rv-jogo">
       <span>{diaMes(j.data)} · {j.casa} <b>{j.gols_casa}–{j.gols_fora}</b> {j.fora}
-        {j.gols_esperados !== null && ` · previstos ${j.gols_esperados.toFixed(1)} gols`}</span>
+        {j.gols_esperados != null && ` · previstos ${j.gols_esperados.toFixed(1)} gols`}</span>
       <span>
-        {j.chance_do_resultado !== null && `o resultado tinha ${pct(j.chance_do_resultado)} `}
+        {j.chance_do_resultado != null && `o resultado tinha ${pct(j.chance_do_resultado)} `}
         {j.rotulo && (
           <span className={`rv-rotulo${j.rotulo === "zebra" ? "" : " favorito"}`}>{j.rotulo}</span>
         )}

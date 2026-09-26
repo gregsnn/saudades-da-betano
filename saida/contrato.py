@@ -1,0 +1,418 @@
+"""
+O contrato dos dados do painel: o formato de cada arquivo de dados/ e do
+/api/ao-vivo, descrito uma vez so, aqui.
+
+Tres coisas saem daqui:
+
+  * o pipeline confere cada arquivo contra o contrato antes de gravar
+    (saida/dados_json.py) - um campo que sumir ou mudar de tipo derruba a
+    execucao com o nome do campo, em vez de publicar um arquivo que quebra
+    a tela;
+  * os tipos da tela (painel/src/api/contrato.ts) sao gerados daqui:
+    ferramentas/contrato.py grava o JSON Schema em painel/src/api/, e o
+    `npm run contrato` transforma em TypeScript;
+  * o GitHub confere se os dois estao em dia a cada envio.
+
+Os nomes das classes sao os nomes dos tipos na tela. Campo novo que a tela
+nao usa pode existir no JSON sem estar aqui (extra="ignore"); campo que a
+tela usa precisa estar.
+"""
+
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict
+
+
+class Modelo(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+
+Confianca = Literal["alta", "media", "baixa"]
+
+# ------------------------------------------------------------------ meta.json
+
+
+class Meta(Modelo):
+    formato: int
+    atualizado_em: str
+    jogos: int
+    ligas: int
+    ignorados: int
+
+
+# ----------------------------------------------------------------- jogos.json
+
+
+class Destaque(Modelo):
+    market: str
+    chave: str
+    prob: float
+    delta: float | None = None
+    base: float | None = None
+
+
+class Intervalo(Modelo):
+    lo: float
+    hi: float
+    largura: float
+
+
+class JogoDaForma(Modelo):
+    resultado: Literal["V", "E", "D"]
+    adversario: str
+    mando: Literal["casa", "fora"]
+    gols_time: int
+    gols_adversario: int
+    data: str
+    colocacao_adversario: int | None = None
+
+
+class Sequencia(Modelo):
+    tipo: str
+    contagem: int
+
+
+class Arbitro(Modelo):
+    nome: str
+    jogos: int
+    fator: float
+
+
+class Extra(Modelo):
+    casa: float
+    fora: float
+    total: float
+    linhas: dict[str, float]
+    arbitro: Arbitro | None = None
+
+
+class Extras(Modelo):
+    escanteios: Extra | None = None
+    cartoes: Extra | None = None
+
+
+class Jogo(Modelo):
+    fixture_id: int
+    utc_date: str
+    league: str
+    league_code: str
+    league_curto: str
+    league_nome: str
+    home: str
+    away: str
+    home_short: str
+    away_short: str
+    home_crest: str | None = None
+    away_crest: str | None = None
+
+    lambda_home: float
+    lambda_away: float
+    expected_total: float
+    ht_expected: float
+    sh_expected: float
+
+    home_win: float
+    draw: float
+    away_win: float
+    over_0_5: float
+    over_1_5: float
+    over_2_5: float
+    over_3_5: float
+    over_4_5: float
+    under_2_5: float
+    btts: float
+    home_scores: float
+    away_scores: float
+    home_clean_sheet: float
+    away_clean_sheet: float
+    ht_over_0_5: float
+    gol_nos_dois_tempos: float
+
+    highlight: Destaque | None = None
+    deltas: dict[str, float | None] | None = None
+    intervals: dict[str, Intervalo] | None = None
+    extras: Extras | None = None
+    why: list[str] | None = None
+
+    tag: str
+    tag_label: str
+    confidence: Confianca
+    confidence_text: str | None = None
+
+    home_games: int
+    away_games: int
+    home_games_eff: float
+    away_games_eff: float
+
+    home_colocacao: int | None = None
+    away_colocacao: int | None = None
+    home_forma: list[JogoDaForma] | None = None
+    away_forma: list[JogoDaForma] | None = None
+    home_sequencia: Sequencia | None = None
+    away_sequencia: Sequencia | None = None
+    home_saldo_recente: int | None = None
+    away_saldo_recente: int | None = None
+
+
+# ------------------------------------------------------------- destaques.json
+
+
+class ItemDestaque(Modelo):
+    fixture_id: int
+    chave: str
+    familia: str
+    mercado: str
+    prob: float
+    base: float | None = None
+    delta: float | None = None
+    lo: float | None = None
+    hi: float | None = None
+
+
+class FaixaDeAcerto(Modelo):
+    faixa: str
+    entradas: int
+    previsto: float
+    bateu: float
+
+
+class AcertoDosDestaques(Modelo):
+    faixas: list[FaixaDeAcerto] | None = None
+
+
+class Destaques(Modelo):
+    minimo: float
+    destaques: list[ItemDestaque]
+    acerto: AcertoDosDestaques | None = None
+
+
+# ------------------------------------------------------------ resultados.json
+
+
+class ResumoDaRodada(Modelo):
+    jogos: int
+    gols: int
+    gols_por_jogo: float
+    over_2_5: float
+    btts: float
+    casa_venceu: float
+    empates: float
+
+
+class Previsao(Modelo):
+    gols_esperados: float
+
+
+class JogoEncerrado(Modelo):
+    fixture_id: int
+    casa: str
+    fora: str
+    gols_casa: int
+    gols_fora: int
+    total: int
+    previmos: Previsao | None = None
+
+
+class RodadaEncerrada(Modelo):
+    numero: int | None = None
+    numero_exato: bool
+    de: str
+    ate: str
+    resumo: ResumoDaRodada
+    diferenca_de_gols: float | None = None
+    jogos: list[JogoEncerrado]
+
+
+class Campeonato(Modelo):
+    liga: str
+    temporada: ResumoDaRodada | None = None
+    rodadas: list[RodadaEncerrada]
+    ultimo_jogo: str
+
+
+class Resultados(Modelo):
+    campeonatos: list[Campeonato]
+
+
+# --------------------------------------------------------------- revisao.json
+
+
+class GolsRevisados(Modelo):
+    por_jogo_esperado: float
+    por_jogo_saiu: float
+    veredito: str
+
+
+class SurpresaRevisada(Modelo):
+    real: float
+    esperada: float
+    veredito: str
+
+
+class MercadoRevisado(Modelo):
+    mercado: str
+    jogos: int
+    previsto: float
+    aconteceu: float
+    veredito: str
+
+
+class ResumoRevisado(Modelo):
+    jogos: int
+    gols: GolsRevisados | None = None
+    surpresa_1x2: SurpresaRevisada | None = None
+    mercados: list[MercadoRevisado]
+
+
+class JogoRevisado(Modelo):
+    data: str
+    casa: str
+    fora: str
+    gols_casa: int
+    gols_fora: int
+    gols_esperados: float | None = None
+    chance_do_resultado: float | None = None
+    rotulo: str | None = None
+
+
+class RodadaRevisada(Modelo):
+    de: str
+    ate: str
+    resumo: ResumoRevisado
+    jogos: list[JogoRevisado]
+
+
+class LigaRevisada(Modelo):
+    liga: str
+    ultimo_jogo: str
+    competicoes: list[str] | None = None
+    acumulado: ResumoRevisado
+    rodadas: list[RodadaRevisada]
+
+
+class Revisao(Modelo):
+    ligas: list[LigaRevisada]
+    jogos: int
+
+
+# ------------------------------------------------------------ desempenho.json
+
+
+class Metrica(Modelo):
+    mercado: str
+    jogos: int
+    brier: float
+    log_loss: float
+    ganho: float
+
+
+class FaixaDeCalibracao(Modelo):
+    faixa: str
+    jogos: int
+    previsto: float
+    observado: float
+
+
+class MercadoConferido(Modelo):
+    chave: str | None = None
+    rotulo: str | None = None
+    faixa: str | None = None
+    jogos: int
+    previsto: float
+    aconteceu: float
+    veredito: str
+
+
+class TodosOsMercados(Modelo):
+    conferidos: int
+    pendentes: int
+    faixas: list[MercadoConferido]
+    mercados: list[MercadoConferido]
+
+
+class MedicaoDeCalibracao(Modelo):
+    mercado: str
+    jogos: int
+    previsto: float | None = None
+    aconteceu: float | None = None
+    inclinacao: float | None = None
+    veredito: str
+
+
+class AjusteDeCalibracao(Modelo):
+    quando: str | None = None
+
+
+class AjusteNovo(Modelo):
+    mercados: list[str]
+
+
+class Recalibracao(Modelo):
+    medicao: list[MedicaoDeCalibracao]
+    ajuste: AjusteDeCalibracao | None = None
+    novo: AjusteNovo | None = None
+
+
+class Desempenho(Modelo):
+    metricas: list[Metrica] | None = None
+    calibracao: list[FaixaDeCalibracao] | None = None
+    mercados: TodosOsMercados | None = None
+    recalibracao: Recalibracao | None = None
+
+
+# ------------------------------------------------------ /api/ao-vivo (servidor)
+
+Fase = Literal["antes", "1t", "intervalo", "2t", "fim", "adiado"]
+
+
+class EventoAoVivo(Modelo):
+    tipo: str
+    texto: str
+    minuto: str
+    placar: tuple[int, int]
+    quando: str
+    chances: dict[str, float]
+
+
+class JogoAoVivo(Modelo):
+    id: int
+    liga: str
+    casa: str
+    fora: str
+    inicio: str
+    fase: Fase
+    minuto: str
+    placar: tuple[int, int]
+    placar_1t: tuple[int, int] | None = None
+    antes: dict[str, float]
+    agora: dict[str, float]
+    eventos: list[EventoAoVivo]
+
+
+class MercadoDoCard(Modelo):
+    chave: str
+    rotulo: str
+
+
+class AoVivo(Modelo):
+    atualizado_em: str | None = None
+    proxima_leitura: str | None = None
+    encerrado: bool | None = None
+    mercados: list[MercadoDoCard] | None = None
+    jogos: list[JogoAoVivo]
+    erro: str | None = None
+
+
+# O que cada arquivo de dados/ tem: e o que o pipeline confere antes de gravar.
+ARQUIVOS = {
+    "meta": Meta,
+    "jogos": list[Jogo],
+    "destaques": Destaques,
+    "resultados": Resultados,
+    "revisao": Revisao,
+    "desempenho": Desempenho,
+}
+
+# Os tipos que a tela recebe (os de cima e o do ao vivo): e o que vira
+# TypeScript.
+PARA_A_TELA = [Meta, Jogo, Destaques, Resultados, Revisao, Desempenho, AoVivo]

@@ -1,0 +1,339 @@
+/* Gerado de saida/contrato.py (ferramentas/contrato.py + npm run contrato). Nao edite. */
+
+/**
+ * Gerado por ferramentas/contrato.py a partir de saida/contrato.py. Nao edite.
+ */
+export interface Contrato {
+  AoVivo: AoVivo;
+  Desempenho: Desempenho;
+  Destaques: Destaques;
+  Jogo: Jogo;
+  Meta: Meta;
+  Resultados: Resultados;
+  Revisao: Revisao;
+}
+export interface AoVivo {
+  atualizado_em?: string | null;
+  encerrado?: boolean | null;
+  erro?: string | null;
+  jogos: JogoAoVivo[];
+  mercados?: MercadoDoCard[] | null;
+  proxima_leitura?: string | null;
+}
+export interface JogoAoVivo {
+  agora: {
+    [k: string]: number;
+  };
+  antes: {
+    [k: string]: number;
+  };
+  casa: string;
+  eventos: EventoAoVivo[];
+  fase: "antes" | "1t" | "intervalo" | "2t" | "fim" | "adiado";
+  fora: string;
+  id: number;
+  inicio: string;
+  liga: string;
+  minuto: string;
+  /**
+   * @minItems 2
+   * @maxItems 2
+   */
+  placar: [number, number];
+  placar_1t?: [number, number] | null;
+}
+export interface EventoAoVivo {
+  chances: {
+    [k: string]: number;
+  };
+  minuto: string;
+  /**
+   * @minItems 2
+   * @maxItems 2
+   */
+  placar: [number, number];
+  quando: string;
+  texto: string;
+  tipo: string;
+}
+export interface MercadoDoCard {
+  chave: string;
+  rotulo: string;
+}
+export interface Desempenho {
+  calibracao?: FaixaDeCalibracao[] | null;
+  mercados?: TodosOsMercados | null;
+  metricas?: Metrica[] | null;
+  recalibracao?: Recalibracao | null;
+}
+export interface FaixaDeCalibracao {
+  faixa: string;
+  jogos: number;
+  observado: number;
+  previsto: number;
+}
+export interface TodosOsMercados {
+  conferidos: number;
+  faixas: MercadoConferido[];
+  mercados: MercadoConferido[];
+  pendentes: number;
+}
+export interface MercadoConferido {
+  aconteceu: number;
+  chave?: string | null;
+  faixa?: string | null;
+  jogos: number;
+  previsto: number;
+  rotulo?: string | null;
+  veredito: string;
+}
+export interface Metrica {
+  brier: number;
+  ganho: number;
+  jogos: number;
+  log_loss: number;
+  mercado: string;
+}
+export interface Recalibracao {
+  ajuste?: AjusteDeCalibracao | null;
+  medicao: MedicaoDeCalibracao[];
+  novo?: AjusteNovo | null;
+}
+export interface AjusteDeCalibracao {
+  quando?: string | null;
+}
+export interface MedicaoDeCalibracao {
+  aconteceu?: number | null;
+  inclinacao?: number | null;
+  jogos: number;
+  mercado: string;
+  previsto?: number | null;
+  veredito: string;
+}
+export interface AjusteNovo {
+  mercados: string[];
+}
+export interface Destaques {
+  acerto?: AcertoDosDestaques | null;
+  destaques: ItemDestaque[];
+  minimo: number;
+}
+export interface AcertoDosDestaques {
+  faixas?: FaixaDeAcerto[] | null;
+}
+export interface FaixaDeAcerto {
+  bateu: number;
+  entradas: number;
+  faixa: string;
+  previsto: number;
+}
+export interface ItemDestaque {
+  base?: number | null;
+  chave: string;
+  delta?: number | null;
+  familia: string;
+  fixture_id: number;
+  hi?: number | null;
+  lo?: number | null;
+  mercado: string;
+  prob: number;
+}
+export interface Jogo {
+  away: string;
+  away_clean_sheet: number;
+  away_colocacao?: number | null;
+  away_crest?: string | null;
+  away_forma?: JogoDaForma[] | null;
+  away_games: number;
+  away_games_eff: number;
+  away_saldo_recente?: number | null;
+  away_scores: number;
+  away_sequencia?: Sequencia | null;
+  away_short: string;
+  away_win: number;
+  btts: number;
+  confidence: "alta" | "media" | "baixa";
+  confidence_text?: string | null;
+  deltas?: {
+    [k: string]: number | null;
+  } | null;
+  draw: number;
+  expected_total: number;
+  extras?: Extras | null;
+  fixture_id: number;
+  gol_nos_dois_tempos: number;
+  highlight?: Destaque | null;
+  home: string;
+  home_clean_sheet: number;
+  home_colocacao?: number | null;
+  home_crest?: string | null;
+  home_forma?: JogoDaForma[] | null;
+  home_games: number;
+  home_games_eff: number;
+  home_saldo_recente?: number | null;
+  home_scores: number;
+  home_sequencia?: Sequencia | null;
+  home_short: string;
+  home_win: number;
+  ht_expected: number;
+  ht_over_0_5: number;
+  intervals?: {
+    [k: string]: Intervalo;
+  } | null;
+  lambda_away: number;
+  lambda_home: number;
+  league: string;
+  league_code: string;
+  league_curto: string;
+  league_nome: string;
+  over_0_5: number;
+  over_1_5: number;
+  over_2_5: number;
+  over_3_5: number;
+  over_4_5: number;
+  sh_expected: number;
+  tag: string;
+  tag_label: string;
+  under_2_5: number;
+  utc_date: string;
+  why?: string[] | null;
+}
+export interface JogoDaForma {
+  adversario: string;
+  colocacao_adversario?: number | null;
+  data: string;
+  gols_adversario: number;
+  gols_time: number;
+  mando: "casa" | "fora";
+  resultado: "V" | "E" | "D";
+}
+export interface Sequencia {
+  contagem: number;
+  tipo: string;
+}
+export interface Extras {
+  cartoes?: Extra | null;
+  escanteios?: Extra | null;
+}
+export interface Extra {
+  arbitro?: Arbitro | null;
+  casa: number;
+  fora: number;
+  linhas: {
+    [k: string]: number;
+  };
+  total: number;
+}
+export interface Arbitro {
+  fator: number;
+  jogos: number;
+  nome: string;
+}
+export interface Destaque {
+  base?: number | null;
+  chave: string;
+  delta?: number | null;
+  market: string;
+  prob: number;
+}
+export interface Intervalo {
+  hi: number;
+  largura: number;
+  lo: number;
+}
+export interface Meta {
+  atualizado_em: string;
+  formato: number;
+  ignorados: number;
+  jogos: number;
+  ligas: number;
+}
+export interface Resultados {
+  campeonatos: Campeonato[];
+}
+export interface Campeonato {
+  liga: string;
+  rodadas: RodadaEncerrada[];
+  temporada?: ResumoDaRodada | null;
+  ultimo_jogo: string;
+}
+export interface RodadaEncerrada {
+  ate: string;
+  de: string;
+  diferenca_de_gols?: number | null;
+  jogos: JogoEncerrado[];
+  numero?: number | null;
+  numero_exato: boolean;
+  resumo: ResumoDaRodada;
+}
+export interface JogoEncerrado {
+  casa: string;
+  fixture_id: number;
+  fora: string;
+  gols_casa: number;
+  gols_fora: number;
+  previmos?: Previsao | null;
+  total: number;
+}
+export interface Previsao {
+  gols_esperados: number;
+}
+export interface ResumoDaRodada {
+  btts: number;
+  casa_venceu: number;
+  empates: number;
+  gols: number;
+  gols_por_jogo: number;
+  jogos: number;
+  over_2_5: number;
+}
+export interface Revisao {
+  jogos: number;
+  ligas: LigaRevisada[];
+}
+export interface LigaRevisada {
+  acumulado: ResumoRevisado;
+  competicoes?: string[] | null;
+  liga: string;
+  rodadas: RodadaRevisada[];
+  ultimo_jogo: string;
+}
+export interface ResumoRevisado {
+  gols?: GolsRevisados | null;
+  jogos: number;
+  mercados: MercadoRevisado[];
+  surpresa_1x2?: SurpresaRevisada | null;
+}
+export interface GolsRevisados {
+  por_jogo_esperado: number;
+  por_jogo_saiu: number;
+  veredito: string;
+}
+export interface MercadoRevisado {
+  aconteceu: number;
+  jogos: number;
+  mercado: string;
+  previsto: number;
+  veredito: string;
+}
+export interface SurpresaRevisada {
+  esperada: number;
+  real: number;
+  veredito: string;
+}
+export interface RodadaRevisada {
+  ate: string;
+  de: string;
+  jogos: JogoRevisado[];
+  resumo: ResumoRevisado;
+}
+export interface JogoRevisado {
+  casa: string;
+  chance_do_resultado?: number | null;
+  data: string;
+  fora: string;
+  gols_casa: number;
+  gols_esperados?: number | null;
+  gols_fora: number;
+  rotulo?: string | null;
+}

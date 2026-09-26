@@ -15,8 +15,8 @@ const OPCOES_DE_ORDEM = [
 
 // A diferenca para a media da temporada. Menos de 0,2 gol nao merece cor:
 // e a oscilacao normal de dez jogos.
-function ContraAMedia({ diferenca }: { diferenca: number | null }) {
-  if (diferenca === null) return null;
+function ContraAMedia({ diferenca }: { diferenca?: number | null }) {
+  if (diferenca == null) return null;
   if (Math.abs(diferenca) < 0.2) return <span className="contra igual">na média da temporada</span>;
   const acima = diferenca > 0;
   return (

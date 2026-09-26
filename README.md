@@ -1440,10 +1440,21 @@ pipeline gravou em `dados/` (um JSON por aba: `meta`, `jogos`, `destaques`,
 `baixar_do_github.bat` troca os arquivos por baixo e a próxima visita já vê
 os novos. `/api/docs` lista tudo.
 
-A tela (`painel/`) é **React + TypeScript**, compilada pelo **Vite**. O
-formato de cada JSON que o pipeline grava está descrito em
-`src/api/tipos.ts`: se o Python mudar um campo, o build acusa antes de
-publicar. As consultas ao servidor passam pelo **TanStack Query**, que
+A tela (`painel/`) é **React + TypeScript**, compilada pelo **Vite**.
+
+O formato de cada JSON que o pipeline grava tem **uma descrição só**, o
+contrato em `saida/contrato.py` (pydantic). Dele saem três coisas: o
+pipeline confere cada arquivo contra o contrato antes de gravar (fora dele,
+a execução para com o nome do campo, e o painel fica com os dados da
+execução anterior); `ferramentas/contrato.py` grava o JSON Schema em
+`painel/src/api/`; e `npm run contrato` gera os tipos TypeScript
+(`src/api/contrato.ts`). O GitHub confere a cada envio se os dois lados
+estão em dia. Mudou um campo?
+
+```
+.venv\Scripts\python.exe ferramentas\contrato.py
+cd painel && npm run contrato && npm run build
+``` As consultas ao servidor passam pelo **TanStack Query**, que
 guarda as respostas, reaproveita entre as abas, pergunta de novo quando a
 pessoa volta para a aba do navegador e relê o ao vivo a cada 30 segundos.
 O visual é o do antigo `jogos.html` (`src/estilos/estilo.css`).

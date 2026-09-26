@@ -45,6 +45,13 @@ jobs:
 
       - run: npm ci
 
+      # Os tipos gerados (contrato.ts) batem com o contrato do Python? O
+      # schema em dia o pytest confere; aqui, o TypeScript gerado dele.
+      - name: Tipos em dia com o contrato
+        run: |
+          npm run contrato
+          git diff --exit-code -- src/api/contrato.ts
+
       - run: npm test
 
       - run: npm run build

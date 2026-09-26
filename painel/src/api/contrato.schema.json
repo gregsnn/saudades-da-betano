@@ -1,0 +1,1779 @@
+{
+  "$defs": {
+    "AcertoDosDestaques": {
+      "properties": {
+        "faixas": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/FaixaDeAcerto"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "AcertoDosDestaques",
+      "type": "object"
+    },
+    "AjusteDeCalibracao": {
+      "properties": {
+        "quando": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "AjusteDeCalibracao",
+      "type": "object"
+    },
+    "AjusteNovo": {
+      "properties": {
+        "mercados": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "mercados"
+      ],
+      "title": "AjusteNovo",
+      "type": "object"
+    },
+    "AoVivo": {
+      "properties": {
+        "atualizado_em": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "encerrado": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "erro": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "jogos": {
+          "items": {
+            "$ref": "#/$defs/JogoAoVivo"
+          },
+          "type": "array"
+        },
+        "mercados": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/MercadoDoCard"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "proxima_leitura": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "jogos"
+      ],
+      "title": "AoVivo",
+      "type": "object"
+    },
+    "Arbitro": {
+      "properties": {
+        "fator": {
+          "type": "number"
+        },
+        "jogos": {
+          "type": "integer"
+        },
+        "nome": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "nome",
+        "jogos",
+        "fator"
+      ],
+      "title": "Arbitro",
+      "type": "object"
+    },
+    "Campeonato": {
+      "properties": {
+        "liga": {
+          "type": "string"
+        },
+        "rodadas": {
+          "items": {
+            "$ref": "#/$defs/RodadaEncerrada"
+          },
+          "type": "array"
+        },
+        "temporada": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ResumoDaRodada"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "ultimo_jogo": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "liga",
+        "rodadas",
+        "ultimo_jogo"
+      ],
+      "title": "Campeonato",
+      "type": "object"
+    },
+    "Desempenho": {
+      "properties": {
+        "calibracao": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/FaixaDeCalibracao"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "mercados": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TodosOsMercados"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "metricas": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/Metrica"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "recalibracao": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Recalibracao"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "Desempenho",
+      "type": "object"
+    },
+    "Destaque": {
+      "properties": {
+        "base": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "chave": {
+          "type": "string"
+        },
+        "delta": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "market": {
+          "type": "string"
+        },
+        "prob": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "market",
+        "chave",
+        "prob"
+      ],
+      "title": "Destaque",
+      "type": "object"
+    },
+    "Destaques": {
+      "properties": {
+        "acerto": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AcertoDosDestaques"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "destaques": {
+          "items": {
+            "$ref": "#/$defs/ItemDestaque"
+          },
+          "type": "array"
+        },
+        "minimo": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "minimo",
+        "destaques"
+      ],
+      "title": "Destaques",
+      "type": "object"
+    },
+    "EventoAoVivo": {
+      "properties": {
+        "chances": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "type": "object"
+        },
+        "minuto": {
+          "type": "string"
+        },
+        "placar": {
+          "items": {
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "quando": {
+          "type": "string"
+        },
+        "texto": {
+          "type": "string"
+        },
+        "tipo": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "tipo",
+        "texto",
+        "minuto",
+        "placar",
+        "quando",
+        "chances"
+      ],
+      "title": "EventoAoVivo",
+      "type": "object"
+    },
+    "Extra": {
+      "properties": {
+        "arbitro": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Arbitro"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "casa": {
+          "type": "number"
+        },
+        "fora": {
+          "type": "number"
+        },
+        "linhas": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "type": "object"
+        },
+        "total": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "casa",
+        "fora",
+        "total",
+        "linhas"
+      ],
+      "title": "Extra",
+      "type": "object"
+    },
+    "Extras": {
+      "properties": {
+        "cartoes": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Extra"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "escanteios": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Extra"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "Extras",
+      "type": "object"
+    },
+    "FaixaDeAcerto": {
+      "properties": {
+        "bateu": {
+          "type": "number"
+        },
+        "entradas": {
+          "type": "integer"
+        },
+        "faixa": {
+          "type": "string"
+        },
+        "previsto": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "faixa",
+        "entradas",
+        "previsto",
+        "bateu"
+      ],
+      "title": "FaixaDeAcerto",
+      "type": "object"
+    },
+    "FaixaDeCalibracao": {
+      "properties": {
+        "faixa": {
+          "type": "string"
+        },
+        "jogos": {
+          "type": "integer"
+        },
+        "observado": {
+          "type": "number"
+        },
+        "previsto": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "faixa",
+        "jogos",
+        "previsto",
+        "observado"
+      ],
+      "title": "FaixaDeCalibracao",
+      "type": "object"
+    },
+    "GolsRevisados": {
+      "properties": {
+        "por_jogo_esperado": {
+          "type": "number"
+        },
+        "por_jogo_saiu": {
+          "type": "number"
+        },
+        "veredito": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "por_jogo_esperado",
+        "por_jogo_saiu",
+        "veredito"
+      ],
+      "title": "GolsRevisados",
+      "type": "object"
+    },
+    "Intervalo": {
+      "properties": {
+        "hi": {
+          "type": "number"
+        },
+        "largura": {
+          "type": "number"
+        },
+        "lo": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "lo",
+        "hi",
+        "largura"
+      ],
+      "title": "Intervalo",
+      "type": "object"
+    },
+    "ItemDestaque": {
+      "properties": {
+        "base": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "chave": {
+          "type": "string"
+        },
+        "delta": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "familia": {
+          "type": "string"
+        },
+        "fixture_id": {
+          "type": "integer"
+        },
+        "hi": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "lo": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "mercado": {
+          "type": "string"
+        },
+        "prob": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "fixture_id",
+        "chave",
+        "familia",
+        "mercado",
+        "prob"
+      ],
+      "title": "ItemDestaque",
+      "type": "object"
+    },
+    "Jogo": {
+      "properties": {
+        "away": {
+          "type": "string"
+        },
+        "away_clean_sheet": {
+          "type": "number"
+        },
+        "away_colocacao": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "away_crest": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "away_forma": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/JogoDaForma"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "away_games": {
+          "type": "integer"
+        },
+        "away_games_eff": {
+          "type": "number"
+        },
+        "away_saldo_recente": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "away_scores": {
+          "type": "number"
+        },
+        "away_sequencia": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Sequencia"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "away_short": {
+          "type": "string"
+        },
+        "away_win": {
+          "type": "number"
+        },
+        "btts": {
+          "type": "number"
+        },
+        "confidence": {
+          "enum": [
+            "alta",
+            "media",
+            "baixa"
+          ],
+          "type": "string"
+        },
+        "confidence_text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "deltas": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "draw": {
+          "type": "number"
+        },
+        "expected_total": {
+          "type": "number"
+        },
+        "extras": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Extras"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "fixture_id": {
+          "type": "integer"
+        },
+        "gol_nos_dois_tempos": {
+          "type": "number"
+        },
+        "highlight": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Destaque"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "home": {
+          "type": "string"
+        },
+        "home_clean_sheet": {
+          "type": "number"
+        },
+        "home_colocacao": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "home_crest": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "home_forma": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/JogoDaForma"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "home_games": {
+          "type": "integer"
+        },
+        "home_games_eff": {
+          "type": "number"
+        },
+        "home_saldo_recente": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "home_scores": {
+          "type": "number"
+        },
+        "home_sequencia": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Sequencia"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "home_short": {
+          "type": "string"
+        },
+        "home_win": {
+          "type": "number"
+        },
+        "ht_expected": {
+          "type": "number"
+        },
+        "ht_over_0_5": {
+          "type": "number"
+        },
+        "intervals": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "$ref": "#/$defs/Intervalo"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "lambda_away": {
+          "type": "number"
+        },
+        "lambda_home": {
+          "type": "number"
+        },
+        "league": {
+          "type": "string"
+        },
+        "league_code": {
+          "type": "string"
+        },
+        "league_curto": {
+          "type": "string"
+        },
+        "league_nome": {
+          "type": "string"
+        },
+        "over_0_5": {
+          "type": "number"
+        },
+        "over_1_5": {
+          "type": "number"
+        },
+        "over_2_5": {
+          "type": "number"
+        },
+        "over_3_5": {
+          "type": "number"
+        },
+        "over_4_5": {
+          "type": "number"
+        },
+        "sh_expected": {
+          "type": "number"
+        },
+        "tag": {
+          "type": "string"
+        },
+        "tag_label": {
+          "type": "string"
+        },
+        "under_2_5": {
+          "type": "number"
+        },
+        "utc_date": {
+          "type": "string"
+        },
+        "why": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "fixture_id",
+        "utc_date",
+        "league",
+        "league_code",
+        "league_curto",
+        "league_nome",
+        "home",
+        "away",
+        "home_short",
+        "away_short",
+        "lambda_home",
+        "lambda_away",
+        "expected_total",
+        "ht_expected",
+        "sh_expected",
+        "home_win",
+        "draw",
+        "away_win",
+        "over_0_5",
+        "over_1_5",
+        "over_2_5",
+        "over_3_5",
+        "over_4_5",
+        "under_2_5",
+        "btts",
+        "home_scores",
+        "away_scores",
+        "home_clean_sheet",
+        "away_clean_sheet",
+        "ht_over_0_5",
+        "gol_nos_dois_tempos",
+        "tag",
+        "tag_label",
+        "confidence",
+        "home_games",
+        "away_games",
+        "home_games_eff",
+        "away_games_eff"
+      ],
+      "title": "Jogo",
+      "type": "object"
+    },
+    "JogoAoVivo": {
+      "properties": {
+        "agora": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "type": "object"
+        },
+        "antes": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "type": "object"
+        },
+        "casa": {
+          "type": "string"
+        },
+        "eventos": {
+          "items": {
+            "$ref": "#/$defs/EventoAoVivo"
+          },
+          "type": "array"
+        },
+        "fase": {
+          "enum": [
+            "antes",
+            "1t",
+            "intervalo",
+            "2t",
+            "fim",
+            "adiado"
+          ],
+          "type": "string"
+        },
+        "fora": {
+          "type": "string"
+        },
+        "id": {
+          "type": "integer"
+        },
+        "inicio": {
+          "type": "string"
+        },
+        "liga": {
+          "type": "string"
+        },
+        "minuto": {
+          "type": "string"
+        },
+        "placar": {
+          "items": {
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "placar_1t": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "integer"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "id",
+        "liga",
+        "casa",
+        "fora",
+        "inicio",
+        "fase",
+        "minuto",
+        "placar",
+        "antes",
+        "agora",
+        "eventos"
+      ],
+      "title": "JogoAoVivo",
+      "type": "object"
+    },
+    "JogoDaForma": {
+      "properties": {
+        "adversario": {
+          "type": "string"
+        },
+        "colocacao_adversario": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "data": {
+          "type": "string"
+        },
+        "gols_adversario": {
+          "type": "integer"
+        },
+        "gols_time": {
+          "type": "integer"
+        },
+        "mando": {
+          "enum": [
+            "casa",
+            "fora"
+          ],
+          "type": "string"
+        },
+        "resultado": {
+          "enum": [
+            "V",
+            "E",
+            "D"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "resultado",
+        "adversario",
+        "mando",
+        "gols_time",
+        "gols_adversario",
+        "data"
+      ],
+      "title": "JogoDaForma",
+      "type": "object"
+    },
+    "JogoEncerrado": {
+      "properties": {
+        "casa": {
+          "type": "string"
+        },
+        "fixture_id": {
+          "type": "integer"
+        },
+        "fora": {
+          "type": "string"
+        },
+        "gols_casa": {
+          "type": "integer"
+        },
+        "gols_fora": {
+          "type": "integer"
+        },
+        "previmos": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Previsao"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "total": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "fixture_id",
+        "casa",
+        "fora",
+        "gols_casa",
+        "gols_fora",
+        "total"
+      ],
+      "title": "JogoEncerrado",
+      "type": "object"
+    },
+    "JogoRevisado": {
+      "properties": {
+        "casa": {
+          "type": "string"
+        },
+        "chance_do_resultado": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "data": {
+          "type": "string"
+        },
+        "fora": {
+          "type": "string"
+        },
+        "gols_casa": {
+          "type": "integer"
+        },
+        "gols_esperados": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "gols_fora": {
+          "type": "integer"
+        },
+        "rotulo": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "data",
+        "casa",
+        "fora",
+        "gols_casa",
+        "gols_fora"
+      ],
+      "title": "JogoRevisado",
+      "type": "object"
+    },
+    "LigaRevisada": {
+      "properties": {
+        "acumulado": {
+          "$ref": "#/$defs/ResumoRevisado"
+        },
+        "competicoes": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "liga": {
+          "type": "string"
+        },
+        "rodadas": {
+          "items": {
+            "$ref": "#/$defs/RodadaRevisada"
+          },
+          "type": "array"
+        },
+        "ultimo_jogo": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "liga",
+        "ultimo_jogo",
+        "acumulado",
+        "rodadas"
+      ],
+      "title": "LigaRevisada",
+      "type": "object"
+    },
+    "MedicaoDeCalibracao": {
+      "properties": {
+        "aconteceu": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "inclinacao": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "jogos": {
+          "type": "integer"
+        },
+        "mercado": {
+          "type": "string"
+        },
+        "previsto": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "veredito": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "mercado",
+        "jogos",
+        "veredito"
+      ],
+      "title": "MedicaoDeCalibracao",
+      "type": "object"
+    },
+    "MercadoConferido": {
+      "properties": {
+        "aconteceu": {
+          "type": "number"
+        },
+        "chave": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "faixa": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "jogos": {
+          "type": "integer"
+        },
+        "previsto": {
+          "type": "number"
+        },
+        "rotulo": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "veredito": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "jogos",
+        "previsto",
+        "aconteceu",
+        "veredito"
+      ],
+      "title": "MercadoConferido",
+      "type": "object"
+    },
+    "MercadoDoCard": {
+      "properties": {
+        "chave": {
+          "type": "string"
+        },
+        "rotulo": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "chave",
+        "rotulo"
+      ],
+      "title": "MercadoDoCard",
+      "type": "object"
+    },
+    "MercadoRevisado": {
+      "properties": {
+        "aconteceu": {
+          "type": "number"
+        },
+        "jogos": {
+          "type": "integer"
+        },
+        "mercado": {
+          "type": "string"
+        },
+        "previsto": {
+          "type": "number"
+        },
+        "veredito": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "mercado",
+        "jogos",
+        "previsto",
+        "aconteceu",
+        "veredito"
+      ],
+      "title": "MercadoRevisado",
+      "type": "object"
+    },
+    "Meta": {
+      "properties": {
+        "atualizado_em": {
+          "type": "string"
+        },
+        "formato": {
+          "type": "integer"
+        },
+        "ignorados": {
+          "type": "integer"
+        },
+        "jogos": {
+          "type": "integer"
+        },
+        "ligas": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "formato",
+        "atualizado_em",
+        "jogos",
+        "ligas",
+        "ignorados"
+      ],
+      "title": "Meta",
+      "type": "object"
+    },
+    "Metrica": {
+      "properties": {
+        "brier": {
+          "type": "number"
+        },
+        "ganho": {
+          "type": "number"
+        },
+        "jogos": {
+          "type": "integer"
+        },
+        "log_loss": {
+          "type": "number"
+        },
+        "mercado": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "mercado",
+        "jogos",
+        "brier",
+        "log_loss",
+        "ganho"
+      ],
+      "title": "Metrica",
+      "type": "object"
+    },
+    "Previsao": {
+      "properties": {
+        "gols_esperados": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "gols_esperados"
+      ],
+      "title": "Previsao",
+      "type": "object"
+    },
+    "Recalibracao": {
+      "properties": {
+        "ajuste": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AjusteDeCalibracao"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "medicao": {
+          "items": {
+            "$ref": "#/$defs/MedicaoDeCalibracao"
+          },
+          "type": "array"
+        },
+        "novo": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AjusteNovo"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "medicao"
+      ],
+      "title": "Recalibracao",
+      "type": "object"
+    },
+    "Resultados": {
+      "properties": {
+        "campeonatos": {
+          "items": {
+            "$ref": "#/$defs/Campeonato"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "campeonatos"
+      ],
+      "title": "Resultados",
+      "type": "object"
+    },
+    "ResumoDaRodada": {
+      "properties": {
+        "btts": {
+          "type": "number"
+        },
+        "casa_venceu": {
+          "type": "number"
+        },
+        "empates": {
+          "type": "number"
+        },
+        "gols": {
+          "type": "integer"
+        },
+        "gols_por_jogo": {
+          "type": "number"
+        },
+        "jogos": {
+          "type": "integer"
+        },
+        "over_2_5": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "jogos",
+        "gols",
+        "gols_por_jogo",
+        "over_2_5",
+        "btts",
+        "casa_venceu",
+        "empates"
+      ],
+      "title": "ResumoDaRodada",
+      "type": "object"
+    },
+    "ResumoRevisado": {
+      "properties": {
+        "gols": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GolsRevisados"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "jogos": {
+          "type": "integer"
+        },
+        "mercados": {
+          "items": {
+            "$ref": "#/$defs/MercadoRevisado"
+          },
+          "type": "array"
+        },
+        "surpresa_1x2": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SurpresaRevisada"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "jogos",
+        "mercados"
+      ],
+      "title": "ResumoRevisado",
+      "type": "object"
+    },
+    "Revisao": {
+      "properties": {
+        "jogos": {
+          "type": "integer"
+        },
+        "ligas": {
+          "items": {
+            "$ref": "#/$defs/LigaRevisada"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "ligas",
+        "jogos"
+      ],
+      "title": "Revisao",
+      "type": "object"
+    },
+    "RodadaEncerrada": {
+      "properties": {
+        "ate": {
+          "type": "string"
+        },
+        "de": {
+          "type": "string"
+        },
+        "diferenca_de_gols": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "jogos": {
+          "items": {
+            "$ref": "#/$defs/JogoEncerrado"
+          },
+          "type": "array"
+        },
+        "numero": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "numero_exato": {
+          "type": "boolean"
+        },
+        "resumo": {
+          "$ref": "#/$defs/ResumoDaRodada"
+        }
+      },
+      "required": [
+        "numero_exato",
+        "de",
+        "ate",
+        "resumo",
+        "jogos"
+      ],
+      "title": "RodadaEncerrada",
+      "type": "object"
+    },
+    "RodadaRevisada": {
+      "properties": {
+        "ate": {
+          "type": "string"
+        },
+        "de": {
+          "type": "string"
+        },
+        "jogos": {
+          "items": {
+            "$ref": "#/$defs/JogoRevisado"
+          },
+          "type": "array"
+        },
+        "resumo": {
+          "$ref": "#/$defs/ResumoRevisado"
+        }
+      },
+      "required": [
+        "de",
+        "ate",
+        "resumo",
+        "jogos"
+      ],
+      "title": "RodadaRevisada",
+      "type": "object"
+    },
+    "Sequencia": {
+      "properties": {
+        "contagem": {
+          "type": "integer"
+        },
+        "tipo": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "tipo",
+        "contagem"
+      ],
+      "title": "Sequencia",
+      "type": "object"
+    },
+    "SurpresaRevisada": {
+      "properties": {
+        "esperada": {
+          "type": "number"
+        },
+        "real": {
+          "type": "number"
+        },
+        "veredito": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "real",
+        "esperada",
+        "veredito"
+      ],
+      "title": "SurpresaRevisada",
+      "type": "object"
+    },
+    "TodosOsMercados": {
+      "properties": {
+        "conferidos": {
+          "type": "integer"
+        },
+        "faixas": {
+          "items": {
+            "$ref": "#/$defs/MercadoConferido"
+          },
+          "type": "array"
+        },
+        "mercados": {
+          "items": {
+            "$ref": "#/$defs/MercadoConferido"
+          },
+          "type": "array"
+        },
+        "pendentes": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "conferidos",
+        "pendentes",
+        "faixas",
+        "mercados"
+      ],
+      "title": "TodosOsMercados",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Gerado por ferramentas/contrato.py a partir de saida/contrato.py. Nao edite.",
+  "properties": {
+    "AoVivo": {
+      "$ref": "#/$defs/AoVivo"
+    },
+    "Desempenho": {
+      "$ref": "#/$defs/Desempenho"
+    },
+    "Destaques": {
+      "$ref": "#/$defs/Destaques"
+    },
+    "Jogo": {
+      "$ref": "#/$defs/Jogo"
+    },
+    "Meta": {
+      "$ref": "#/$defs/Meta"
+    },
+    "Resultados": {
+      "$ref": "#/$defs/Resultados"
+    },
+    "Revisao": {
+      "$ref": "#/$defs/Revisao"
+    }
+  },
+  "required": [
+    "Meta",
+    "Jogo",
+    "Destaques",
+    "Resultados",
+    "Revisao",
+    "Desempenho",
+    "AoVivo"
+  ],
+  "title": "Contrato",
+  "type": "object"
+}

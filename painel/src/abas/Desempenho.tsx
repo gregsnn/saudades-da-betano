@@ -6,7 +6,7 @@ import { Aviso, Carregando, Tabela } from "../componentes/basicos";
 import { pct } from "../util/numeros";
 
 const ganho = (v: number) => `${v > 0 ? "+" : ""}${(v * 100).toFixed(1).replace(".", ",")}%`;
-const talvez = (v: number | null, f: (x: number) => string) => (v === null ? "–" : f(v));
+const talvez = (v: number | null | undefined, f: (x: number) => string) => (v == null ? "–" : f(v));
 
 function Acerto({ metricas }: { metricas: Desempenho["metricas"] }) {
   if (!metricas?.length) {

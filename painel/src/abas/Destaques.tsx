@@ -85,11 +85,11 @@ function AcertoPorFaixa({ faixas }: { faixas: FaixaDeAcerto[] }) {
 function LinhaSecundaria({ e }: { e: ItemDestaque }) {
   const pontos = Math.round((e.delta ?? 0) * 100);
   const partes: ReactNode[] = [];
-  if (e.base !== null) partes.push(`normal do campeonato ${pct(e.base)}`);
+  if (e.base != null) partes.push(`normal do campeonato ${pct(e.base)}`);
   if (Math.abs(pontos) >= 3) {
     partes.push(<span className={pontos > 0 ? "up" : "down"}>{sinal(pontos)} pontos</span>);
   }
-  if (e.lo !== null && e.hi !== null) {
+  if (e.lo != null && e.hi != null) {
     partes.push(`faixa ${Math.round(e.lo * 100)}–${Math.round(e.hi * 100)}%`);
   }
   return (
