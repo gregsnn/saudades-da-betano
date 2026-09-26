@@ -47,6 +47,23 @@ from nucleo.forca_dos_times import HistoricoComPeso
 JOGOS_MINIMOS_DO_TIME = 10
 JOGOS_MINIMOS_DA_LIGA = 40
 
+# O arbitro, nos cartoes: o quanto os jogos dele sairam acima ou abaixo do
+# que os times previam, encolhido como se ele tivesse mais este tanto de
+# jogos exatamente na media. Medido em walk-forward nos 5.813 jogos das
+# planilhas com arbitro (ferramentas/backtest_arbitro.py), log loss das
+# linhas de 3.5 e 4.5 cartoes contra nao corrigir:
+#
+#     K=10  +0,27% [-0,21%, +0,70%]
+#     K=20  +0,49% [+0,14%, +0,81%]
+#     K=40  +0,50% [+0,26%, +0,72%]
+#     K=80  +0,39% [+0,24%, +0,52%]
+#
+# Pouco, mas o intervalo nao cruza o zero - diferente da primeira medicao
+# (README), que usava uma fracao fixa do desvio do juiz e achava peso
+# otimo zero. Encolher pela quantidade de jogos dele e o que faz a
+# diferenca: juiz com tres jogos quase nao mexe, juiz com cem mexe.
+PESO_DO_ARBITRO_EM_JOGOS = 40
+
 # As linhas que as casas costumam oferecer.
 LINHAS = {
     "escanteios": (8.5, 9.5, 10.5, 11.5),
@@ -74,10 +91,21 @@ def construir(linhas_do_mercado, estatistica):
         jogos_minimos_do_time=JOGOS_MINIMOS_DO_TIME,
         jogos_minimos_da_liga=JOGOS_MINIMOS_DA_LIGA,
     )
+    # Nos cartoes, a ficha de cada arbitro: [saiu, previsto, jogos], so dos
+    # jogos em que os times ja tinham historico para prever.
+    historico.arbitros = {}
     for linha in sorted(linhas_do_mercado, key=lambda x: x["data"]):
         if linha.get(coluna_casa) is None or linha.get(coluna_fora) is None:
             continue
         historico.avancar_ate(linha["data"])
+        juiz = linha.get("arbitro")
+        if estatistica == "cartoes" and juiz:
+            previsto = historico.prever(linha["liga"], linha["casa"], linha["fora"])
+            if previsto:
+                ficha = historico.arbitros.setdefault(juiz, [0.0, 0.0, 0])
+                ficha[0] += linha[coluna_casa] + linha[coluna_fora]
+                ficha[1] += sum(previsto)
+                ficha[2] += 1
         historico.registrar(
             linha["liga"], linha["casa"], linha["fora"],
             linha[coluna_casa], linha[coluna_fora],
@@ -85,7 +113,19 @@ def construir(linhas_do_mercado, estatistica):
     return historico
 
 
-def prever_jogo(historicos, liga, casa, fora):
+def fator_do_arbitro(ficha, peso=PESO_DO_ARBITRO_EM_JOGOS):
+    """
+    Quanto multiplicar os cartoes previstos pelo arbitro: o desvio dele,
+    encolhido como se tivesse mais `peso` jogos exatamente na media.
+    """
+    saiu, previsto, jogos = ficha
+    if not jogos or previsto <= 0:
+        return 1.0
+    por_jogo = previsto / jogos
+    return (saiu + peso * por_jogo) / (previsto + peso * por_jogo)
+
+
+def prever_jogo(historicos, liga, casa, fora, arbitro=None):
     """
     Escanteios e cartoes esperados num jogo, e as linhas que isso implica.
 
@@ -99,6 +139,12 @@ def prever_jogo(historicos, liga, casa, fora):
         if not previsto:
             continue
         media_casa, media_fora = previsto
+        juiz = None
+        ficha = (getattr(historico, "arbitros", None) or {}).get(arbitro)
+        if estatistica == "cartoes" and ficha:
+            fator = fator_do_arbitro(ficha)
+            media_casa, media_fora = media_casa * fator, media_fora * fator
+            juiz = {"nome": arbitro, "fator": fator, "jogos": ficha[2]}
         total = media_casa + media_fora
         saida[estatistica] = {
             "casa": media_casa,
@@ -109,4 +155,6 @@ def prever_jogo(historicos, liga, casa, fora):
                 for linha in LINHAS[estatistica]
             },
         }
+        if juiz:
+            saida[estatistica]["arbitro"] = juiz
     return saida

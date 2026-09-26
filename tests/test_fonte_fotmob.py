@@ -185,3 +185,43 @@ def test_pipeline_completa_o_intervalo_so_de_quem_precisa(monkeypatch):
     assert (linhas[0]["home_goals_ht"], linhas[0]["away_goals_ht"]) == (0, 1)
     assert linhas[0]["referee"] == "Sicrano"
     assert linhas[1]["home_goals_ht"] is None
+
+
+def test_detalhe_vira_linha_no_formato_das_planilhas():
+    resultado = {"league": "Brasileirão Série B", "date": "2026-09-20T14:00:00Z",
+                 "home": "Ponte Preta", "away": "CRB",
+                 "home_goals": 1, "away_goals": 0}
+    resumo = {"cartoes": {"casa": {"amarelos": 6, "vermelhos": 0},
+                          "fora": {"amarelos": 1, "vermelhos": 1}},
+              "escanteios": [3, 7], "chutes_no_gol": [3, 7], "arbitro": "Yuri"}
+    linha = fotmob.linha_de_mercado(resultado, resumo)
+    assert linha["liga"] == "Brasileirão Série B"
+    assert linha["data"] == date(2026, 9, 20)
+    assert (linha["amarelos_casa"], linha["amarelos_fora"]) == (6, 1)
+    assert (linha["vermelhos_casa"], linha["vermelhos_fora"]) == (0, 1)
+    assert (linha["escanteios_casa"], linha["escanteios_fora"]) == (3, 7)
+    assert linha["arbitro"] == "Yuri"
+
+
+def test_pipeline_busca_detalhe_so_do_que_falta_e_com_teto(monkeypatch):
+    import atualizar
+
+    monkeypatch.setattr(fotmob, "detalhes_em_cache",
+                        lambda id_: {"cartoes": {}} if id_ == 1 else None)
+    buscados = []
+
+    def detalhes(id_):
+        buscados.append(id_)
+        return {"cartoes": {}}
+
+    monkeypatch.setattr(fotmob, "detalhes", detalhes)
+    resultados = [
+        {"fixture_id": fotmob.BASE_ID + i, "league": "Série B",
+         "date": "2026-09-20T14:00:00Z", "home": "A", "away": "B",
+         "home_goals": 1, "away_goals": 0}
+        for i in (1, 2, 3, 4)
+    ] + [{"fixture_id": 555, "league": "PL", "date": "2026-09-20T14:00:00Z",
+          "home": "C", "away": "D", "home_goals": 0, "away_goals": 0}]
+    linhas = atualizar.linhas_de_mercado_do_fotmob(resultados, buscar_ate=2)
+    assert buscados == [2, 3]
+    assert len(linhas) == 3

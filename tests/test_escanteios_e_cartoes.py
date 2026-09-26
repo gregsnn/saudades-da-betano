@@ -144,3 +144,51 @@ def test_linhas_totalizam_o_que_a_media_sugere():
     assert dados["total"] == pytest.approx(dados["casa"] + dados["fora"])
     # Media ~10, entao a linha 9.5 tem que ficar acima de 50%.
     assert dados["linhas"][9.5] > 0.5
+
+
+# --------------------------------------------------------------------------
+# O arbitro nos cartoes
+# --------------------------------------------------------------------------
+
+
+def test_fator_do_arbitro_encolhe_pela_quantidade_de_jogos():
+    from modelo.escanteios_e_cartoes import PESO_DO_ARBITRO_EM_JOGOS, fator_do_arbitro
+
+    # Sem jogos, nada muda.
+    assert fator_do_arbitro([0.0, 0.0, 0]) == 1.0
+    # O mesmo desvio (+50%) mexe pouco com 4 jogos e muito com 200.
+    poucos = fator_do_arbitro([24.0, 16.0, 4])
+    muitos = fator_do_arbitro([1200.0, 800.0, 200])
+    assert 1.0 < poucos < muitos < 1.5
+    # Com peso K, um juiz de K jogos fica exatamente no meio do caminho.
+    k = PESO_DO_ARBITRO_EM_JOGOS
+    assert fator_do_arbitro([6.0 * k, 4.0 * k, k]) == pytest.approx(1.25)
+
+
+def test_arbitro_rigoroso_aumenta_os_cartoes_previstos():
+    from datetime import date, timedelta
+
+    from modelo import escanteios_e_cartoes as ec
+
+    linhas = []
+    times = [f"T{i}" for i in range(8)]
+    for rodada in range(40):
+        for i in range(0, 8, 2):
+            casa, fora = times[(i + rodada) % 8], times[(i + rodada + 1) % 8]
+            rigoroso = rodada % 2 == 0
+            linhas.append({
+                "liga": "L", "data": date(2025, 1, 1) + timedelta(days=rodada * 4),
+                "casa": casa, "fora": fora,
+                "amarelos_casa": 4 if rigoroso else 2,
+                "amarelos_fora": 4 if rigoroso else 2,
+                "arbitro": "Rigoroso" if rigoroso else "Calmo",
+            })
+    historico = ec.construir(linhas, "cartoes")
+    assert historico.arbitros["Rigoroso"][2] > 0
+    rigoroso = ec.prever_jogo({"cartoes": historico}, "L", "T0", "T1", "Rigoroso")
+    calmo = ec.prever_jogo({"cartoes": historico}, "L", "T0", "T1", "Calmo")
+    sem = ec.prever_jogo({"cartoes": historico}, "L", "T0", "T1")
+    totais = [x["cartoes"]["total"] for x in (rigoroso, sem, calmo)]
+    assert totais[0] > totais[1] > totais[2]
+    assert rigoroso["cartoes"]["arbitro"]["nome"] == "Rigoroso"
+    assert "arbitro" not in sem["cartoes"]

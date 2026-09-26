@@ -375,3 +375,53 @@ def detalhes(id_fotmob):
         arquivo.parent.mkdir(parents=True, exist_ok=True)
         arquivo.write_text(json.dumps(resumo, ensure_ascii=False), encoding="utf-8")
     return resumo
+
+
+def detalhes_em_cache(id_fotmob):
+    """O resumo do jogo se ja estiver no cache, sem ir a rede; senao None."""
+    arquivo = Path(opcoes.CACHE_DO_FOTMOB) / "detalhes" / f"{int(id_fotmob)}.json"
+    if not arquivo.exists():
+        return None
+    return json.loads(arquivo.read_text(encoding="utf-8"))
+
+
+def linha_de_mercado(resultado, resumo):
+    """
+    Um jogo encerrado com o detalhe dele, no formato das linhas da segunda
+    fonte (fonte_football_data_uk): e o que o modelo de escanteios e
+    cartoes consome. Assim a Serie B entra nele sem ele saber de onde veio.
+    """
+    cartoes = resumo.get("cartoes") or {}
+    escanteios = resumo.get("escanteios") or [None, None]
+    chutes = resumo.get("chutes_no_gol") or [None, None]
+    casa, fora = cartoes.get("casa") or {}, cartoes.get("fora") or {}
+    return {
+        "liga": resultado["league"],
+        "data": datetime.fromisoformat(
+            str(resultado["date"]).replace("Z", "+00:00")
+        ).date(),
+        "casa": resultado["home"],
+        "fora": resultado["away"],
+        "gols_casa": resultado["home_goals"],
+        "gols_fora": resultado["away_goals"],
+        "escanteios_casa": escanteios[0],
+        "escanteios_fora": escanteios[1],
+        "chutes_gol_casa": chutes[0],
+        "chutes_gol_fora": chutes[1],
+        "amarelos_casa": casa.get("amarelos"),
+        "amarelos_fora": fora.get("amarelos"),
+        "vermelhos_casa": casa.get("vermelhos"),
+        "vermelhos_fora": fora.get("vermelhos"),
+        "arbitro": resumo.get("arbitro"),
+    }
+
+
+def arbitro_escalado(id_fotmob):
+    """
+    Quem vai apitar um jogo que ainda nao comecou, ou None. O FotMob
+    publica a escala antes do jogo - a football-data.org, so depois. Sem
+    cache: a escala pode mudar ate a vespera.
+    """
+    dados = _buscar("/matchDetails", {"matchId": int(id_fotmob)})
+    info = ((dados.get("content") or {}).get("matchFacts") or {}).get("infoBox") or {}
+    return (info.get("Referee") or {}).get("text")

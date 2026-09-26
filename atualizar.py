@@ -219,6 +219,25 @@ def coletar_das_planilhas_publicas():
     return jogos_por_time, resultados, marcados
 
 
+def escalar_arbitros(partidas, dias=3, teto=30):
+    """
+    O arbitro dos jogos dos proximos dias, pela pagina de cada um no
+    FotMob - e o que o modelo de cartoes usa (escanteios_e_cartoes). Uma
+    requisicao por jogo, so para os proximos `dias` e no maximo `teto`.
+    """
+    consultados = 0
+    for partida in partidas:
+        if consultados >= teto or not api.esta_dentro_da_janela(partida, dias):
+            continue
+        try:
+            nome = fotmob.arbitro_escalado(partida["id"] - fotmob.BASE_ID)
+        except fotmob.ErroDoFotmob:
+            return
+        consultados += 1
+        if nome:
+            partida["referees"] = [{"type": "REFEREE", "name": nome}]
+
+
 def coletar_do_fotmob():
     """
     As ligas de ligas_fotmob.txt, que nenhuma das outras duas fontes cobre.
@@ -252,11 +271,13 @@ def coletar_do_fotmob():
             todas = fotmob.partidas(dados, codigo, nome)
             encerradas = [p for p in todas if p["status"] == "FINISHED"]
             if dados is atual:
-                marcados.extend(
+                a_jogar = [
                     p for p in todas
                     if p["status"] == "TIMED"
                     and api.esta_dentro_da_janela(p, opcoes.DIAS_A_FRENTE)
-                )
+                ]
+                escalar_arbitros(a_jogar)
+                marcados.extend(a_jogar)
             if not encerradas:
                 continue
             pais = (dados.get("details") or {}).get("country") or ""
@@ -370,6 +391,33 @@ def completar_com_detalhes_do_fotmob(resultados):
             linha["referee"] = resumo["arbitro"]
     if completados:
         print(f"  placar do intervalo de {completados} jogos do FotMob")
+
+
+def linhas_de_mercado_do_fotmob(resultados, buscar_ate=60):
+    """
+    Cartoes, escanteios e arbitro dos jogos de clube do FotMob, no formato
+    das planilhas - para o modelo de escanteios e cartoes cobrir a Serie B.
+
+    O historico vem do cache (ferramentas/baixar_detalhes_fotmob.py enche de
+    uma vez); os jogos novos sao buscados aqui, ate `buscar_ate` por
+    execucao - uma requisicao cada, e a rodada tem uns dez.
+    """
+    linhas, buscados = [], 0
+    for resultado in resultados:
+        if resultado["fixture_id"] < fotmob.BASE_ID:
+            continue
+        id_fotmob = resultado["fixture_id"] - fotmob.BASE_ID
+        resumo = fotmob.detalhes_em_cache(id_fotmob)
+        if resumo is None and buscados < buscar_ate:
+            try:
+                resumo = fotmob.detalhes(id_fotmob)
+                buscados += 1
+            except fotmob.ErroDoFotmob as erro:
+                print(f"  [AVISO] detalhes do FotMob fora desta vez: {erro}")
+                buscar_ate = 0
+        if resumo:
+            linhas.append(fotmob.linha_de_mercado(resultado, resumo))
+    return linhas
 
 
 def coletar_tudo():
@@ -599,8 +647,10 @@ def anexar_escanteios_e_cartoes(previsoes, historico_das_planilhas):
         casa, fora = mapa.get(jogo["home"]), mapa.get(jogo["away"])
         if not casa or not fora:
             continue
+        # O arbitro, quando a fonte ja publicou quem apita (planilhas e
+        # FotMob publicam antes do jogo; a football-data.org, so depois).
         achado = escanteios_e_cartoes.prever_jogo(
-            historicos, jogo["league"], casa, fora
+            historicos, jogo["league"], casa, fora, jogo.get("referee")
         )
         if achado:
             jogo["extras"] = achado
@@ -704,6 +754,14 @@ def prever_os_jogos(times, quadro, resultados, marcados, arbitros,
     except Exception as erro:
         print(f"  (sem chutes a gol nem escanteios/cartões desta vez: {erro})")
         historico_das_planilhas = []
+    # A Serie B (e o que mais vier do FotMob) entra no mesmo historico de
+    # escanteios e cartoes, no mesmo formato.
+    try:
+        historico_das_planilhas = (
+            list(historico_das_planilhas) + linhas_de_mercado_do_fotmob(resultados)
+        )
+    except Exception as erro:
+        print(f"  (sem escanteios/cartões do FotMob desta vez: {erro})")
 
     ajustes = construir_ajustes_de_estilo(
         times, historico_das_planilhas, partidas_da_understat

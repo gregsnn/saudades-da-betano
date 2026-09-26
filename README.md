@@ -549,6 +549,30 @@ Para virar algo útil faltam duas coisas: mais jogos por juiz, e a escalação
 das arbitragens antes da rodada — na Inglaterra a PGMOL publica na semana do
 jogo. Aí a conta pode ser refeita.
 
+#### Refeito, e agora entra
+
+A conta foi refeita com duas mudanças. A primeira é de método: em vez de
+usar uma fração fixa do desvio do juiz, o desvio é **encolhido pela
+quantidade de jogos dele**, como se ele tivesse mais K jogos exatamente na
+média. Juiz com três jogos quase não mexe; juiz com cem mexe. A segunda é
+de dado: as planilhas e o FotMob publicam o árbitro **antes** do jogo.
+
+Andando no tempo nos 5.813 jogos das planilhas com árbitro
+(`ferramentas/backtest_arbitro.py`), log loss das linhas de 3.5 e 4.5
+cartões contra não corrigir:
+
+| K (jogos de encolhimento) | ganho | IC 90% |
+|---|---|---|
+| 10 | +0,27% | [−0,21%, +0,70%] |
+| 20 | +0,49% | [+0,14%, +0,81%] |
+| **40** | **+0,50%** | **[+0,26%, +0,72%]** |
+| 80 | +0,39% | [+0,24%, +0,52%] |
+
+Pouco, mas o intervalo não cruza o zero. Com K = 40, os cartões esperados
+de cada jogo com árbitro conhecido são multiplicados pelo fator dele, e o
+card mostra quem apita e quanto isso mexeu. Para a Série B, o árbitro dos
+jogos dos próximos três dias vem da página de cada jogo no FotMob.
+
 ### As entradas destacadas batem?
 
 Medir o modelo e medir as entradas são coisas diferentes. O modelo é medido
@@ -842,9 +866,13 @@ faltas, cartões e chutes vêm de outra fonte, a **football-data.co.uk**, que
 publica planilhas estáticas e gratuitas com tudo isso — e também com as odds
 de fechamento das casas, o que abre a seção seguinte.
 
-São 15.427 partidas com essas estatísticas, em 22 campeonatos da Europa.
-Nem todos os do painel estão cobertos — Brasileirão, Libertadores e
-Champions ficam de fora. Na prática, pouco mais da metade dos jogos de cada
+São 15.427 partidas com essas estatísticas, em 22 campeonatos da Europa,
+mais as ligas do FotMob: a página de cada jogo encerrado traz cartões,
+escanteios e chutes no gol, no mesmo formato (`linha_de_mercado` em
+`fontes/fonte_fotmob.py`), e assim a **Série B** também recebe o bloco. O
+histórico é baixado uma vez por `ferramentas/baixar_detalhes_fotmob.py`; o
+pipeline busca só os jogos novos. Brasileirão, Libertadores e Champions
+ficam de fora. Na prática, pouco mais da metade dos jogos de cada
 rodada recebe o bloco; **o resto não recebe nada**, e essa é a resposta
 certa. Um número inventado seria pior que a ausência dele.
 
@@ -1412,8 +1440,6 @@ pela própria interface do Windows.
   modelo foi melhor e os únicos que seguem sem teste contra odd. A Betfair
   bloqueia contas brasileiras desde janeiro de 2025 (conferido nesta sessão);
   sobra o pacote pago da football-data (~€15, add-on de odds)
-- Refazer a análise de árbitro agora que há cartões no histórico: a hipótese
-  original ("com esse juiz sai mais cartão") enfim é testável
 
 ### Testado e descartado
 

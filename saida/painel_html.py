@@ -390,10 +390,15 @@ function blocoExtras(j) {
     const linhas = Object.entries(dados.linhas)
       .map(([n, p]) => `<span><i>+${n.replace(".", ",")}</i> ${pct(p)}</span>`)
       .join("");
+    // O arbitro, quando entrou na conta dos cartoes: quem e e quanto mexeu.
+    const juiz = dados.arbitro
+      ? `<i>com ${dados.arbitro.nome} (${dados.arbitro.jogos} jogos):
+           ${dados.arbitro.fator >= 1 ? "+" : ""}${Math.round((dados.arbitro.fator - 1) * 100)}%</i>`
+      : "";
     return `<div class="extra">
       <div class="extra-topo"><b>${dados.total.toFixed(1)}</b> ${titulo}
         <i>${dados.casa.toFixed(1)} do ${j.home_short} ·
-           ${dados.fora.toFixed(1)} do ${j.away_short}</i></div>
+           ${dados.fora.toFixed(1)} do ${j.away_short}</i> ${juiz}</div>
       <div class="extra-linhas">${linhas}</div>
     </div>`;
   };
@@ -645,17 +650,17 @@ NOTA = """
   </p>
   <h2>E o árbitro?</h2>
   <p>
-    Ele não aparece aqui de propósito. Esta fonte só informa quem apitou
-    <b>depois</b> do jogo &mdash; nenhum dos jogos futuros traz o nome, nem os
-    de hoje &mdash; então a seção viveria com uma frase de desculpa no lugar
-    do dado. Além disso, testamos: descontada a liga, a variação de gols entre
-    árbitros é <b>menor</b> que a de um sorteio aleatório. O efeito conhecido
-    do árbitro é sobre cartões e faltas, que esta fonte não fornece.
+    Nos <b>gols</b>, ele não entra: descontada a liga, a variação de gols
+    entre árbitros é <b>menor</b> que a de um sorteio aleatório.
   </p>
   <p>
-    O histórico continua sendo montado a cada execução, na aba Arbitros da
-    planilha: 127 árbitros comparados com a média do próprio campeonato. No
-    dia em que houver uma fonte de cartões, a base já estará pronta.
+    Nos <b>cartões</b>, entra. Quando a fonte já publicou quem apita (as
+    planilhas e o FotMob publicam antes do jogo), os cartões esperados são
+    corrigidos pelo histórico do árbitro: o quanto os jogos dele saíram acima
+    ou abaixo do que os times previam, encolhido como se ele tivesse mais 40
+    jogos na média. Medido em 5.813 jogos: melhora pequena (+0,5% nas linhas
+    de cartões), mas acima do que o sorteio explica. O card mostra o árbitro
+    e quanto ele mexeu.
   </p>
   <p>
     Tudo aqui descreve o que já aconteceu em campo. Não entra escalação,
