@@ -1,7 +1,8 @@
-# Futebol Gols — football-data.org + Python + Excel
+# Futebol Gols — football-data.org + FotMob + Python
 
-Coleta os jogos encerrados das ligas escolhidas, calcula indicadores de gols
-por time e gera uma planilha Excel com abas de ranking.
+Coleta os jogos encerrados das ligas escolhidas, calcula a força de cada
+time e gera um painel com a chance de cada mercado nos próximos jogos,
+conferindo depois o que o modelo acertou.
 
 ## Instalação
 
@@ -97,7 +98,6 @@ Gera dois arquivos:
 
 - `jogos.html` — o painel, com duas abas: **Jogos** (um card por partida) e
   **Entradas** (todos os mercados em uma tabela)
-- `futebol_gols.xlsx` — a planilha com o histórico de cada time
 
 O painel é um arquivo único e autossuficiente: as duas abas vivem dentro dele
 e trocam em JavaScript. Não há link para arquivo vizinho, então ele funciona
@@ -193,7 +193,7 @@ vez da lista de quem tem o número mais alto.
 
 ### De onde saem as probabilidades
 
-O modelo é Poisson alimentado pelas forças que a planilha já calculava:
+O modelo é Poisson alimentado pelas forças da tabela de times:
 
 ```
 gols esperados do mandante = força de ataque em casa (A)
@@ -203,7 +203,7 @@ gols esperados do mandante = força de ataque em casa (A)
 
 Com os dois números, a distribuição de placares dá o resto — over, BTTS,
 cada time marcar, não sofrer, 1X2 e o placar exato. As colunas `*_strength`
-da planilha são exatamente o insumo dessa conta.
+da tabela de times são exatamente o insumo dessa conta.
 
 Times com poucos jogos têm a força puxada para a média da liga (*shrinkage*,
 `SHRINK_K` no `.env`, padrão 8). Com 4 rodadas, a diferença entre dois times
@@ -225,7 +225,7 @@ de um ano atrás vale 0.5, um de dois anos vale 0.25.
 
 Isso muda o patamar. Em setembro, um time europeu tem 2 jogos em casa nesta
 temporada — com as duas anteriores, passa a ter 36 jogos que pesam como 18.
-A planilha mostra os dois números: `games` é a contagem real e `games_eff` é
+A tabela de times guarda os dois números: `games` é a contagem real e `games_eff` é
 quanto ela pesa de fato. A confiança do painel usa o segundo.
 
 Meia-vida curta anula o ganho: com 60 dias, um jogo da temporada passada pesa
@@ -461,7 +461,7 @@ tempos. Não custa requisição nenhuma — o dado já estava sendo baixado e
 descartado.
 
 A divisão não é meio a meio. A Premier League de 2025 teve 43% dos gols antes
-do intervalo e 57% depois, e times têm perfis distintos: a planilha traz
+do intervalo e 57% depois, e times têm perfis distintos: a tabela de times traz
 `gf_share_ht` e `ga_share_ht`, a fatia dos gols que o time marca e sofre no
 primeiro tempo. O modelo usa a média entre o ritmo de quem ataca e o de quem
 defende, cada uma puxada para o padrão da liga conforme a amostra de gols.
@@ -1042,7 +1042,7 @@ Cada liga nossa tem o id dela no FotMob, e cada time nosso, o par dele lá
 (`fontes/pares_fotmob.py`): o casamento de nomes dentro da liga, das
 mesmas três temporadas que o projeto usa, mais apelidos escritos à mão
 para o que ele não acha ("CA Mineiro" = "Atlético-MG", "FC Internazionale
-Milano" = "Inter"). Medido na planilha de times: 708 de 725 casam, e todos
+Milano" = "Inter"). Medido na tabela de times: 708 de 725 casam, e todos
 os 216 times com jogo marcado. Nenhum par errado entre os de nome bem
 diferente, conferidos um a um; o que sobra fica sem par em vez de casar
 com o time errado (o "CA Peñarol" uruguaio tem como vizinho mais perto o
@@ -1182,56 +1182,14 @@ O que mudou na prática:
 Se essa tabela aparecer bem positiva depois de algumas centenas de entradas,
 o primeiro passo é desconfiar do dado — não comemorar.
 
-## Abas da planilha
+## A planilha Excel (removida)
 
-| Aba | Conteúdo |
-|---|---|
-| README | Metadados da execução e legenda dos indicadores |
-| Painel_Time | Um time aberto em casa × fora, contra a média da liga |
-| Mando | Todos os times, casa e fora lado a lado, com escala de cor |
-| Graficos | Dispersões casa × fora de gols feitos e sofridos, e ataque × defesa |
-| Confronto | Dois times lado a lado, barra proporcional entre eles |
-| Times | Todos os times com todas as métricas |
-| Top_Ataques | Ordenado por `attack_score` |
-| Mais_Sofrem | Ordenado por `vulnerability_score` |
-| Ranking_Gols | Ordenado por `goal_environment_score` |
-| Casa_Fora | Recorte por mando de campo |
-| Ligas | Média de gols e percentuais de over por liga |
-| Arbitros | Cada árbitro comparado com a média do campeonato dele |
-| Resultados | Todos os jogos coletados |
-
-## Painéis
-
-O eixo dos painéis é o mando de campo. Painel_Time e Confronto vivem de
-fórmula: troque o time no dropdown e tudo se refaz na hora, sem rodar o script.
-
-**Painel_Time** abre um time em casa × fora, indicador por indicador. Cada
-linha traz o valor em casa, o valor fora, a média da liga naquele mesmo mando
-e uma barra de **diferença** — ela cresce para o lado do mando maior, na
-proporção da distância entre os dois. O valor fica verde quando está melhor
-que a média da liga e vermelho quando está pior; nas linhas de defesa a
-leitura inverte sozinha (sofrer menos é melhor).
-
-A barra de diferença existe porque a barra proporcional não informa: 1.71
-contra 1.21 vira 5 blocos contra 4 e some no meio. A de diferença mostra os
-mesmos dados como "meio gol a mais em casa", que é a leitura que interessa.
-
-**Mando** é a mesma ideia para a liga inteira, em tabela: todos os times, o
-bloco de casa à esquerda, o de fora à direita, e duas colunas de casa − fora
-no fim. A escala de cor vai de vermelho a verde, com o filtro do cabeçalho
-ligado — dá para ordenar por "quem mais cai fora de casa" em um clique.
-
-**Graficos** tem três dispersões, uma cor por liga: gols marcados casa × fora,
-gols sofridos casa × fora, e ataque × defesa geral. Quem fica embaixo e à
-direita na primeira é o time que depende do mando.
-
-**Confronto** é o formato SofaScore, dois times lado a lado. Ficou por último
-de propósito: a barra dele divide o espaço entre os dois times, então dois
-números parecidos aparecem como empate visual. Serve para bater dois times de
-relance, não para entender um time.
-
-Os painéis usam `MAXIFS` e `MINIFS`, que pedem Excel 2019 ou 365 (ou
-LibreOffice 5.2+). Em versões mais antigas essas células mostram `#NOME?`.
+Até 26/09/2026 o pipeline também gerava `futebol_gols.xlsx`, com abas de
+ranking e painéis visuais. Ninguém consultava mais - tudo passou pelo
+painel - e ela custava 45 a 60 segundos por execução (reabrir o arquivo
+para formatar célula por célula). Foi removida junto com o `openpyxl`. O
+que ela mostrava continua calculado: a tabela de times é a mesma, e o
+histórico fica no `historico.db` e em `exportacoes/`.
 
 ## Como ler os indicadores
 
@@ -1419,8 +1377,6 @@ saida/                  o que a pessoa vê
   painel_resultados.py  a página, aba das rodadas encerradas
   painel_ao_vivo.py     a página, aba Ao vivo (lê o ao_vivo.js)
   painel_revisao.py     a página, aba Revisão
-  planilha.py           as abas de dados do Excel
-  paineis_do_excel.py   as abas visuais do Excel
 
 ferramentas/
   backtest.py           mede o modelo contra o passado, sem olhar o futuro

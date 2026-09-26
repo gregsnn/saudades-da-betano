@@ -9,7 +9,6 @@ __pycache__/
 .ruff_cache/
 
 # Gerados a cada execução
-futebol_gols.xlsx
 jogos.html
 ao_vivo.js
 ao_vivo.tmp

@@ -107,7 +107,6 @@ JOGOS_MINIMOS_POR_MANDO = _inteiro("MIN_SPLIT_GAMES", 4)
 ARQUIVO_DE_LIGAS = _caminho("LEAGUES_FILE", "leagues.txt")
 # As ligas da terceira fonte (FotMob), que as outras duas nao cobrem.
 ARQUIVO_LIGAS_FOTMOB = _caminho("FOTMOB_LEAGUES_FILE", "ligas_fotmob.txt")
-PLANILHA = _caminho("OUTPUT_XLSX", "futebol_gols.xlsx")
 PAGINA = _caminho("OUTPUT_HTML", "jogos.html")
 BANCO = _caminho("HISTORICO_DB", "historico.db")
 # CSV de previsoes e entradas, sobrescrito a cada execucao. Existe para

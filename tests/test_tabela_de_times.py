@@ -14,7 +14,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from fontes import fonte_football_data_org as api  # noqa: E402
 from modelo import tabela_de_times  # noqa: E402
 from nucleo import opcoes  # noqa: E402
-from saida import planilha  # noqa: E402
 
 
 def make_fixture(fid, hg, ag, home="A", away="B", date="2026-08-01T00:00:00Z"):
@@ -132,24 +131,6 @@ def test_strength_gira_em_torno_de_um():
     assert out["defense_strength"].tolist() == [0.5, 1.5]
     # Media da liga = 1 gol por time, logo 2 gols por partida.
     assert out["league_goals_per_game"].tolist() == [2.0, 2.0]
-
-
-def test_ordered_esconde_colunas_tecnicas():
-    df = pd.DataFrame({
-        "league_id": ["PL"],
-        "team_id": [1],
-        "team": ["A"],
-        "league": ["Premier League"],
-        "country": ["England"],
-        "season": [2026],
-        "games": [10],
-        "gf_per_game": [1.5],
-    })
-    cols = planilha._com_identificacao_na_frente(df).columns.tolist()
-
-    assert "league_id" not in cols
-    assert "team_id" not in cols
-    assert cols[:5] == ["league", "country", "season", "team", "games"]
 
 
 def test_read_leagues_le_codigo_e_temporada(tmp_path, monkeypatch):

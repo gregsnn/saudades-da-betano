@@ -8,15 +8,13 @@ Este arquivo nao calcula nada. Ele chama, na ordem, as pecas que calculam:
     coletar_tudo()        junta as duas fontes de jogos num formato so
     montar_os_times()     transforma placar em estatistica por time
     prever_os_jogos()     transforma estatistica em probabilidade
-    planilha.escrever()   a planilha
     painel_html.render()  a pagina
 
 Cada fase entrega o que a proxima precisa e nada mais. Se uma delas ficar
 grande de novo, e sinal de que virou duas.
 
-Produz dois arquivos:
+Produz:
 
-    futebol_gols.xlsx   estatistica por time, varias abas, para olhar devagar
     jogos.html          os proximos jogos com a probabilidade de cada coisa
 
 E guarda cada previsao em `historico.db`, que e o que permite, algumas
@@ -47,7 +45,7 @@ from modelo import (
 from modelo import modelo_de_gols as previsao
 from nucleo import nomes_de_times as nomes
 from nucleo import opcoes
-from saida import painel_html, planilha
+from saida import painel_html
 
 # Sem isto o console do Windows (cp1252) imprime "S?rie" e pode quebrar.
 if hasattr(sys.stdout, "reconfigure"):
@@ -725,7 +723,7 @@ def montar_os_times(jogos_por_time, resultados):
 
 def _avisar_sobre_times_de_fora(todos, mantidos):
     """
-    Sem este aviso, uma liga inteira some da planilha em silencio.
+    Sem este aviso, uma liga inteira some do painel em silencio.
 
     Acontece no comeco da temporada, quando ninguem jogou o bastante ainda -
     e a pessoa procura um bug que nao existe.
@@ -1126,15 +1124,8 @@ def main():
         jogos_por_time, resultados
     )
 
-    # Ficha de cada arbitro, sempre contra a media do campeonato dele. Sai
-    # aqui porque a planilha e a previsao usam a mesma.
+    # Ficha de cada arbitro, sempre contra a media do campeonato dele.
     arbitros = previsao.referee_stats(resultados)
-
-    planilha.escrever(
-        times, resultados, arbitros,
-        quantas_ligas=times["league"].nunique(),
-        requisicoes=api.ritmo.total,
-    )
 
     resultado = prever_os_jogos(
         times, quadro, resultados, marcados, arbitros, partidas_da_understat,

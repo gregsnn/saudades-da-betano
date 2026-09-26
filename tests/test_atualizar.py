@@ -132,7 +132,6 @@ def sem_rede(monkeypatch, tmp_path):
     monkeypatch.setattr(opcoes, "JOGOS_MINIMOS", 5)
     monkeypatch.setattr(opcoes, "JOGOS_MINIMOS_POR_MANDO", 3)
 
-    monkeypatch.setattr(opcoes, "PLANILHA", tmp_path / "futebol.xlsx")
     monkeypatch.setattr(opcoes, "PAGINA", tmp_path / "jogos.html")
     monkeypatch.setattr(opcoes, "BANCO", tmp_path / "historico.db")
     monkeypatch.setattr(
@@ -152,11 +151,10 @@ def sem_rede(monkeypatch, tmp_path):
 def test_pipeline_inteiro_nao_quebra(sem_rede):
     """
     De ponta a ponta, com dado sintetico: se a fiacao estiver certa, saem
-    planilha, pagina e banco - sem gastar uma requisicao sequer.
+    pagina e banco - sem gastar uma requisicao sequer.
     """
     atualizar.main()
 
-    assert (sem_rede / "futebol.xlsx").exists()
     assert (sem_rede / "jogos.html").exists()
     assert (sem_rede / "historico.db").exists()
     assert (sem_rede / "exportacoes" / "historico_previsoes.csv").exists()
