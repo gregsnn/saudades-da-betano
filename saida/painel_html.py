@@ -9,7 +9,12 @@ import json
 from datetime import datetime
 from pathlib import Path
 
-from saida import painel_ao_vivo, painel_entradas, painel_resultados
+from saida import (
+    painel_ao_vivo,
+    painel_entradas,
+    painel_resultados,
+    painel_revisao,
+)
 from saida.estilo import ESTILO
 
 # Quantas casas decimais os numeros levam para o HTML. Probabilidade nao tem
@@ -57,6 +62,7 @@ __ESTILO__
     <button data-tela="entradas">Entradas <span id="e-contagem" class="conta"></span></button>
     <button data-tela="ao-vivo">Ao vivo</button>
     <button data-tela="resultados">Já aconteceram</button>
+    <button data-tela="revisao">Revisão</button>
     <button data-tela="desempenho">Desempenho</button>
   </div>
 </header>
@@ -92,6 +98,10 @@ __SECAO_AO_VIVO__
 
 <section id="tela-resultados" hidden>
 __SECAO_RESULTADOS__
+</section>
+
+<section id="tela-revisao" hidden>
+__SECAO_REVISAO__
 </section>
 
 <section id="tela-desempenho" hidden>
@@ -596,12 +606,15 @@ __SCRIPT_RESULTADOS__
 
 __SCRIPT_AO_VIVO__
 
+__SCRIPT_REVISAO__
+
 // Troca de aba: as duas ja estao na pagina, so uma fica visivel. Nada de
 // link para outro arquivo, que quebraria se alguem abrisse so este.
 document.querySelectorAll(".nav button").forEach(botao => {
   botao.addEventListener("click", () => {
     const alvo = botao.dataset.tela;
-    ["jogos", "entradas", "ao-vivo", "resultados", "desempenho"].forEach(tela => {
+    ["jogos", "entradas", "ao-vivo", "resultados", "revisao", "desempenho"]
+      .forEach(tela => {
       document.getElementById("tela-" + tela).hidden = tela !== alvo;
     });
     document.querySelectorAll(".nav button")
@@ -828,13 +841,14 @@ def _tabela_calibracao(calibracao):
 def render(
     path, previsoes, entradas=(), calibracao=None, ignorados=None,
     metricas=None, minimo=0.70, acerto_entradas=None, lucro_entradas=None,
-    resultados=None,
+    resultados=None, revisao=None,
 ):
     """Escreve o painel inteiro - as duas abas - em um arquivo so."""
     agora = datetime.now().astimezone().strftime("%d/%m/%Y %H:%M")
     ligas = len({p["league"] for p in previsoes})
     entradas_css = (
         painel_entradas.CSS + painel_resultados.CSS + painel_ao_vivo.CSS
+        + painel_revisao.CSS
     )
     plural = "jogo" if len(previsoes) == 1 else "jogos"
     subtitulo = (
@@ -877,6 +891,17 @@ def render(
         .replace("__SECAO_RESULTADOS__", painel_resultados.SECAO)
         .replace("__SECAO_AO_VIVO__", painel_ao_vivo.SECAO)
         .replace("__SCRIPT_AO_VIVO__", painel_ao_vivo.SCRIPT)
+        .replace("__SECAO_REVISAO__", painel_revisao.SECAO)
+        .replace(
+            "__SCRIPT_REVISAO__",
+            painel_revisao.SCRIPT.replace(
+                "__REVISAO__",
+                json.dumps(
+                    compacto(revisao or {"ligas": [], "jogos": 0}),
+                    ensure_ascii=False,
+                ),
+            ),
+        )
         .replace(
             "__SCRIPT_RESULTADOS__",
             painel_resultados.SCRIPT.replace(
@@ -898,7 +923,8 @@ def render(
             + NOTA
             + painel_entradas.NOTA
             + painel_resultados.NOTA
-            + painel_ao_vivo.NOTA,
+            + painel_ao_vivo.NOTA
+            + painel_revisao.NOTA,
         )
         .replace("__DADOS__", json.dumps(compacto(jogos), ensure_ascii=False))
     )

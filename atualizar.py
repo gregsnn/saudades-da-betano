@@ -36,6 +36,7 @@ from modelo import (
     classificacao,
     escanteios_e_cartoes,
     resultados_recentes,
+    revisao,
     tabela_de_times,
 )
 from modelo import modelo_de_gols as previsao
@@ -580,6 +581,9 @@ def prever_os_jogos(times, quadro, resultados, marcados, arbitros,
         # As duas ultimas rodadas de cada campeonato: o contexto de quanto
         # tem saido de gol, que a aba dos proximos jogos nao mostra.
         "rodadas": resultados_recentes.montar(resultados, opcoes.BANCO),
+        # O modelo errou ou deu azar: cada previsao conferida contra o que
+        # ela mesma esperava, contando a variacao natural.
+        "revisao": revisao.montar(banco.previsoes_conferidas(opcoes.BANCO)),
     }
 
 
@@ -668,6 +672,7 @@ def main():
         resultado["acerto_das_entradas"],
         resultado["lucro_das_entradas"],
         resultado["rodadas"],
+        resultado["revisao"],
     )
     contar_o_que_aconteceu(resultado)
 

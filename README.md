@@ -650,6 +650,37 @@ não viram tendência.** Eles mostram o que aconteceu, e é só isso que a aba
 promete. Se uma rodada saiu muito acima da média, o mais provável é que a
 seguinte volte para perto dela.
 
+## A aba "Revisão"
+
+Depois de cada rodada, a pergunta que importa: **o modelo errou, ou só deu
+azar?** Chance não é certeza: 60% de vitória quer dizer que em 4 de cada 10
+jogos assim o favorito não vence. Olhar um placar e dizer "errou" não
+informa nada.
+
+Por isso cada número da revisão é comparado com o que o próprio modelo
+esperava, **contando a variação natural**:
+
+- **Gols:** o modelo previa X gols na rodada. Se o que saiu fica a menos de
+  dois desvios (Poisson: o desvio é a raiz dos gols esperados), a rodada
+  foi normal, para mais ou para menos.
+- **Cada mercado** (mais de 1.5, 2.5 e 3.5, ambas marcam, 1X2): a soma das
+  chances é quantas vezes o modelo esperava que acontecesse, com a variação
+  de uma soma de moedas viciadas.
+- **Quem venceu:** a surpresa de cada resultado (log loss) contra a
+  surpresa que o modelo esperava ter. Um 40/30/30 espera se surpreender bem
+  mais que um 80/15/5.
+
+Três vereditos: **dentro do esperado**, **fora do esperado** (passou de
+dois desvios: vale olhar, mas uma rodada assim em cada vinte é acaso) e
+**erro sistemático** (o desvio se repete em 30 jogos ou mais da mesma
+liga). Com menos de 5 jogos, nenhum veredito. Cada rodada lista os jogos do
+mais surpreendente ao mais esperado, com a chance que o resultado tinha.
+
+Testado com placares sorteados das próprias chances do modelo (um modelo
+honesto tem que sair "dentro do esperado") e com um modelo que subestima
+gols de propósito (tem que virar "erro sistemático"). Código em
+`modelo/revisao.py`; a aba em `saida/painel_revisao.py`.
+
 ## A aba de entradas
 
 A segunda aba responde a outra pergunta: não "como é o jogo X", mas **o que
@@ -1149,12 +1180,14 @@ modelo/                 de estatística para probabilidade
   banco.py              guarda o previsto e confere com o que aconteceu
   ao_vivo.py            o resto do jogo, a partir do minuto e do placar
   acompanhamento.py     de leitura em leitura da API, os eventos do jogo
+  revisao.py            depois da rodada: azar ou erro do modelo
 
 saida/                  o que a pessoa vê
   painel_html.py        a página, aba de jogos
   painel_entradas.py    a página, aba de entradas
   painel_resultados.py  a página, aba das rodadas encerradas
   painel_ao_vivo.py     a página, aba Ao vivo (lê o ao_vivo.js)
+  painel_revisao.py     a página, aba Revisão
   planilha.py           as abas de dados do Excel
   paineis_do_excel.py   as abas visuais do Excel
 
@@ -1251,10 +1284,6 @@ pela própria interface do Windows.
 
 **Combinados, para fazer:**
 
-- **Aba "Revisão da rodada".** Depois de cada rodada: onde o modelo mais
-  errou e mais acertou, por liga e por mercado, separando o que foi azar
-  (dentro do esperado) do que parece erro sistemático. É a base da
-  revisão jogo a jogo.
 - **Recalibrar sozinho.** Os k da calibração foram medidos uma vez. Com o
   banco crescendo, remedir de tempos em tempos e avisar quando algum
   mercado começar a errar sempre para o mesmo lado.

@@ -605,3 +605,22 @@ def media_de_gols_da_liga(db_path, liga):
     finally:
         conexao.close()
     return media if jogos >= PREVISOES_MINIMAS_PARA_MEDIA else None
+
+
+def previsoes_conferidas(db_path):
+    """
+    Toda previsao que ja tem placar, com o que foi dito antes do jogo. E o
+    material da aba de revisao (modelo.revisao).
+    """
+    conexao = _abrir(db_path)
+    try:
+        cursor = conexao.execute(
+            "SELECT fixture_id, data_jogo, liga, casa, fora, lambda_casa, "
+            "lambda_fora, p_casa, p_empate, p_fora, p_over_1_5, p_over_2_5, "
+            "p_over_3_5, p_btts, gols_casa, gols_fora, versao FROM previsoes "
+            "WHERE gols_casa IS NOT NULL AND gols_fora IS NOT NULL"
+        )
+        colunas = [descricao[0] for descricao in cursor.description]
+        return [dict(zip(colunas, linha, strict=True)) for linha in cursor]
+    finally:
+        conexao.close()
