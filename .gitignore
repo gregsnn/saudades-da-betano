@@ -10,6 +10,7 @@ __pycache__/
 
 # Gerados a cada execução
 jogos.html
+dados/
 ao_vivo.js
 ao_vivo.tmp
 historico.db

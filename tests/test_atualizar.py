@@ -133,6 +133,7 @@ def sem_rede(monkeypatch, tmp_path):
     monkeypatch.setattr(opcoes, "JOGOS_MINIMOS_POR_MANDO", 3)
 
     monkeypatch.setattr(opcoes, "PAGINA", tmp_path / "jogos.html")
+    monkeypatch.setattr(opcoes, "PASTA_DADOS", tmp_path / "dados")
     monkeypatch.setattr(opcoes, "BANCO", tmp_path / "historico.db")
     monkeypatch.setattr(
         opcoes, "ARQUIVO_CALIBRACAO", tmp_path / "calibracao_ajustada.json"
@@ -163,6 +164,16 @@ def test_pipeline_inteiro_nao_quebra(sem_rede):
     html = (sem_rede / "jogos.html").read_text(encoding="utf-8")
     assert "const JOGOS = [" in html
     assert "Time A" in html or "Time B" in html
+
+    # Os JSON do servidor saem do mesmo resultado que a pagina.
+    import json
+
+    dados = sem_rede / "dados"
+    meta = json.loads((dados / "meta.json").read_text(encoding="utf-8"))
+    jogos = json.loads((dados / "jogos.json").read_text(encoding="utf-8"))
+    assert meta["jogos"] == len(jogos) > 0
+    for nome in ("destaques", "resultados", "revisao", "desempenho"):
+        assert json.loads((dados / f"{nome}.json").read_text(encoding="utf-8"))
 
 
 def test_pipeline_roda_duas_vezes_sem_quebrar(sem_rede):

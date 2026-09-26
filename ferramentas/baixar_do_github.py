@@ -6,6 +6,7 @@ no ramo `dados` do repositório. Este programa copia de lá para a pasta do
 projeto:
 
     jogos.html         o painel
+    dados/*.json       os dados do painel, um arquivo por aba (o servidor)
     historico.db       o banco (o monitor ao vivo lê as previsões dele)
     log_atualizar.txt  o log da execução, com o balanço da rodada -
                        acrescentado no fim, uma vez por execução, porque o
@@ -63,6 +64,17 @@ def main():
             conteudo = _git("show", f"{RAMO}:{nome}")
             (RAIZ / nome).write_bytes(conteudo)
             print(f"  {nome}: {len(conteudo) / 1e6:.1f} MB")
+
+    # Os JSON do servidor (dados/ no ramo), um arquivo por aba.
+    json_do_painel = sorted(
+        _git("ls-tree", "-r", "--name-only", RAMO, "dados/").decode().split()
+    )
+    for nome in json_do_painel:
+        destino = RAIZ / nome
+        destino.parent.mkdir(exist_ok=True)
+        destino.write_bytes(_git("show", f"{RAMO}:{nome}"))
+    if json_do_painel:
+        print(f"  dados/: {len(json_do_painel)} arquivos")
 
     cabecalho = f"=== GitHub Actions: {quando} ==="
     ja_tem = LOG.exists() and cabecalho in LOG.read_text(

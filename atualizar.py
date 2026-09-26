@@ -16,6 +16,7 @@ grande de novo, e sinal de que virou duas.
 Produz:
 
     jogos.html          os proximos jogos com a probabilidade de cada coisa
+    dados/*.json        o mesmo, um arquivo por aba, para o servidor
 
 E guarda cada previsao em `historico.db`, que e o que permite, algumas
 rodadas depois, responder se o modelo acerta - em vez de so afirmar que sim.
@@ -54,7 +55,7 @@ from modelo import (
 from modelo import modelo_de_gols as previsao
 from nucleo import nomes_de_times as nomes
 from nucleo import opcoes
-from saida import painel_html
+from saida import dados_json, painel_html
 
 # Sem isto o console do Windows (cp1252) imprime "S?rie" e pode quebrar.
 if hasattr(sys.stdout, "reconfigure"):
@@ -645,6 +646,9 @@ def main():
         resultado["revisao"],
         resultado["recalibracao"],
         resultado["acerto_dos_mercados"],
+    )
+    dados_json.escrever(
+        opcoes.PASTA_DADOS, resultado, opcoes.CHANCE_MINIMA_DA_ENTRADA
     )
     contar_o_que_aconteceu(resultado)
 

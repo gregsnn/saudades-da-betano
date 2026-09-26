@@ -104,6 +104,7 @@ jobs:
           mkdir -p /tmp/dados
           cp historico.db jogos.html log_atualizar.txt /tmp/dados/
           cp calibracao_ajustada.json /tmp/dados/ 2>/dev/null || true
+          cp -r dados /tmp/dados/dados
           if [ -d cache_fotmob/detalhes ]; then
             tar -czf /tmp/dados/detalhes_fotmob.tar.gz -C cache_fotmob detalhes
           fi

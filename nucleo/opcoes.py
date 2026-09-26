@@ -132,6 +132,10 @@ CACHE_DO_ELO = _caminho("CACHE_ELO", "cache_elo")
 # pelo nome, sem caminho.
 ARQUIVO_AO_VIVO = PAGINA.with_name("ao_vivo.js")
 
+# Os dados do painel em JSON, um arquivo por aba (saida/dados_json.py): e o
+# que o servidor entrega.
+PASTA_DADOS = PAGINA.with_name("dados")
+
 # Os fatores que a recalibracao automatica aplicou sobre os k do backtest.
 # Ao lado do banco porque saem dele: sao as previsoes conferidas que pedem.
 ARQUIVO_CALIBRACAO = BANCO.with_name("calibracao_ajustada.json")
