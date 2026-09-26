@@ -1008,6 +1008,28 @@ seleções) já vêm com o escudo pelo id do time, e os das divisões das
 planilhas, que não trazem escudo nenhum, ganham o do par. Com isso, os 417
 jogos do painel têm os dois escudos.
 
+### O FotMob como reserva da football-data.org
+
+Se a football-data.org falhar num dia (fora do ar, cota, erro numa
+competição), a mesma temporada vem do FotMob, e o pipeline segue. Os dados
+são os mesmos: comparados jogo a jogo, a Premier League 2025/26 bateu 380
+de 380 placares, e o Brasileirão 2025, 342 de 342.
+
+O cuidado é o nome dos times: se a reserva entregasse "Atlético-MG" onde as
+temporadas anteriores têm "CA Mineiro", o time viraria outro para o modelo
+e a força dele recomeçaria do zero. Por isso a temporada da reserva vem com
+os nomes da football-data.org, pelo par de cada time, e a cada execução
+boa os nomes da temporada atual ficam guardados (sem isso, os recém-
+promovidos ficavam de fora: 3 dos 20 no Brasileirão 2026). Testado com o
+Brasileirão 2026 de verdade: os mesmos 277 jogos encerrados e 20 de 20
+nomes iguais aos da football-data.org.
+
+O que não dá para esconder: o id de cada jogo é o do FotMob. Se a
+football-data.org voltar no dia seguinte, o mesmo jogo pode ganhar uma
+segunda previsão, com o id de lá, e contar duas vezes na medição. O log
+avisa com `[RESERVA]` quando isso acontece. Código em
+`fontes/reserva_fotmob.py`.
+
 ## Gols esperados (xG)
 
 O gol é a chance criada mais a sorte de convertê-la. O **xG** é a chance sem
@@ -1328,6 +1350,8 @@ fontes/                 tudo que fala com o mundo lá fora
   fonte_football_data_uk.py    planilhas: odds, escanteios, 14 divisões
   fonte_understat.py           xG, deep completions
   fonte_fotmob.py              Série B, outras ligas e seleções (não oficial)
+  pares_fotmob.py              quem é quem no FotMob: ligas, times, escudos
+  reserva_fotmob.py            o FotMob no lugar da football-data.org, se ela cair
   fonte_eloratings.py          Elo das seleções
 
 modelo/                 de estatística para probabilidade

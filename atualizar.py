@@ -32,7 +32,7 @@ from fontes import fonte_eloratings as eloratings
 from fontes import fonte_football_data_org as api
 from fontes import fonte_football_data_uk as planilhas_publicas
 from fontes import fonte_fotmob as fotmob
-from fontes import fonte_understat, pares_fotmob
+from fontes import fonte_understat, pares_fotmob, reserva_fotmob
 from modelo import (
     ajustes_de_estilo,
     banco,
@@ -81,6 +81,33 @@ def _linha_de_resultado(partida, liga, pais, temporada):
     }
 
 
+def _temporada_com_reserva(codigo, temporada, pode_ficar_em_cache):
+    """
+    A temporada pela football-data.org; se ela falhar, pelo FotMob, com os
+    nomes de time de la (fontes/reserva_fotmob.py). So se a reserva tambem
+    falhar o erro original segue - e ai vale o tratamento de sempre.
+    """
+    try:
+        resposta, do_disco = api.buscar_temporada(
+            codigo, temporada, pode_ficar_em_cache
+        )
+    except Exception as erro:
+        if codigo not in reserva_fotmob.CODIGOS:
+            raise
+        try:
+            resposta = reserva_fotmob.temporada(codigo, temporada)
+        except fotmob.ErroDoFotmob:
+            raise erro from None
+        print(
+            f"  [RESERVA] football-data.org falhou em {codigo} {temporada} "
+            f"({erro}); temporada veio do FotMob"
+        )
+        return resposta, False
+    if not pode_ficar_em_cache:
+        reserva_fotmob.lembrar_nomes(codigo, resposta)
+    return resposta, do_disco
+
+
 def coletar_da_api():
     """
     As treze competicoes da football-data.org.
@@ -102,7 +129,7 @@ def coletar_da_api():
             pode_ficar_em_cache = passado > 0
 
             try:
-                resposta, do_disco = api.buscar_temporada(
+                resposta, do_disco = _temporada_com_reserva(
                     codigo, temporada, pode_ficar_em_cache
                 )
                 todas = resposta.get("matches", [])
