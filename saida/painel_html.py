@@ -838,6 +838,62 @@ def _tabela_calibracao(calibracao):
 """
 
 
+def _rotulo_do_mercado(chave):
+    """O nome do mercado na tela, com mandante/visitante no lugar dos times."""
+    from modelo.modelo_de_gols import ENTRADAS
+
+    frase = next((f for _, f, c in ENTRADAS if c == chave), chave)
+    return frase.format(casa="Mandante", fora="Visitante")
+
+
+def _tabela_todos_os_mercados(acerto):
+    """
+    Todos os mercados de todas as previsoes conferidas - nao so as entradas
+    de 70%. Por faixa de chance (a pergunta "quando dizemos 40%, acontece
+    40%?") e por mercado.
+    """
+    if not acerto:
+        return ""
+    if not acerto["conferidos"]:
+        return f"""
+  <h2>Todos os mercados, em todas as faixas</h2>
+  <p>
+    Cada mercado de cada previsão fica guardado, com qualquer chance, e é
+    conferido depois do jogo. {acerto['pendentes']} esperando o apito final.
+  </p>
+"""
+
+    def linha(rotulo, m):
+        return (
+            f"<tr><td>{rotulo}</td><td>{m['jogos']}</td>"
+            f"<td>{m['previsto']:.0%}</td><td>{m['aconteceu']:.0%}</td>"
+            f"<td>{m['veredito']}</td></tr>"
+        )
+
+    faixas = "".join(linha(f["faixa"], f) for f in acerto["faixas"])
+    mercados = "".join(
+        linha(_rotulo_do_mercado(m["chave"]), m) for m in acerto["mercados"]
+    )
+    cabecalho = (
+        "<tr><th></th><th>conferidos</th><th>previsto</th>"
+        "<th>aconteceu</th><th></th></tr>"
+    )
+    return f"""
+  <h2>Todos os mercados, em todas as faixas</h2>
+  <p>
+    Não só as entradas de 70%: cada mercado de cada previsão, com qualquer
+    chance, conferido depois do jogo. {acerto['conferidos']} conferidos,
+    {acerto['pendentes']} esperando. "Dentro do esperado" é a diferença que o
+    sorteio explica (menos de dois desvios); com menos de 30 conferidos, nenhum
+    veredito.
+  </p>
+  <h3>Por faixa de chance</h3>
+  <div class="tabela-rolavel"><table>{cabecalho}{faixas}</table></div>
+  <h3>Por mercado</h3>
+  <div class="tabela-rolavel"><table>{cabecalho}{mercados}</table></div>
+"""
+
+
 def _tabela_recalibracao(recalibracao):
     """
     A calibracao remedida nas previsoes conferidas (modelo.recalibracao):
@@ -897,7 +953,7 @@ def _tabela_recalibracao(recalibracao):
 def render(
     path, previsoes, entradas=(), calibracao=None, ignorados=None,
     metricas=None, minimo=0.70, acerto_entradas=None, lucro_entradas=None,
-    resultados=None, revisao=None, recalibracao=None,
+    resultados=None, revisao=None, recalibracao=None, acerto_dos_mercados=None,
 ):
     """Escreve o painel inteiro - as duas abas - em um arquivo so."""
     agora = datetime.now().astimezone().strftime("%d/%m/%Y %H:%M")
@@ -976,6 +1032,7 @@ def render(
             + _tabela_lucro(lucro_entradas)
             + _tabela_acerto(metricas)
             + _tabela_calibracao(calibracao)
+            + _tabela_todos_os_mercados(acerto_dos_mercados)
             + _tabela_recalibracao(recalibracao)
             + NOTA
             + painel_entradas.NOTA

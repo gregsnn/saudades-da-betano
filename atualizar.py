@@ -689,12 +689,14 @@ def prever_os_jogos(times, quadro, resultados, marcados, arbitros,
         lambdas_externos=gols_esperados_das_selecoes(proximos),
     )
     banco.guardar_previsoes(opcoes.BANCO, previsoes)
+    # Todos os mercados, com qualquer chance - nao so o que vira entrada.
+    banco.guardar_mercados(opcoes.BANCO, previsoes)
 
     # Jogos que ja terminaram e tinham previsao: e o que permite medir depois
     # se o modelo acerta, em vez de so afirmar que acerta.
-    conferidos = banco.conferir_previsoes(
-        opcoes.BANCO, list(resultados) + list(resultados_de_selecoes)
-    )
+    todos_os_resultados = list(resultados) + list(resultados_de_selecoes)
+    conferidos = banco.conferir_previsoes(opcoes.BANCO, todos_os_resultados)
+    banco.conferir_mercados(opcoes.BANCO, todos_os_resultados)
 
     # Com as conferencias em dia, a calibracao da versao atual e remedida.
     # Se algum mercado pedir, o ajuste novo vale a partir da proxima
@@ -738,9 +740,12 @@ def prever_os_jogos(times, quadro, resultados, marcados, arbitros,
         "entradas": entradas,
         "ignorados": ignorados,
         "conferidos": conferidos,
+        # Seleções também: fora das médias de liga, mas dentro da conferência.
         "entradas_conferidas": banco.conferir_entradas(
-            opcoes.BANCO, resultados
+            opcoes.BANCO, todos_os_resultados
         ),
+        # Todos os mercados de todas as previsoes, em todas as faixas.
+        "acerto_dos_mercados": banco.acerto_dos_mercados(opcoes.BANCO),
         "calibracao": banco.calibracao_medida(opcoes.BANCO),
         "metricas": banco.acerto_do_modelo(opcoes.BANCO),
         "acerto_das_entradas": banco.acerto_das_entradas(opcoes.BANCO),
@@ -853,6 +858,7 @@ def main():
         resultado["rodadas"],
         resultado["revisao"],
         resultado["recalibracao"],
+        resultado["acerto_dos_mercados"],
     )
     contar_o_que_aconteceu(resultado)
 

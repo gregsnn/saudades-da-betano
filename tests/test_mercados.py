@@ -1,0 +1,111 @@
+"""
+Todos os mercados, em todas as faixas de chance - não só as entradas de 70%.
+
+O que mais importa testar aqui:
+
+  * mercado de chance baixa também é guardado e conferido
+  * depois do placar, o mercado congela (a previsão não se reescreve)
+  * mercado de 1º/2º tempo sem placar do intervalo fica esperando, e não
+    é conferido como errado
+  * o acerto por faixa de chance separa "dentro do esperado" de desvio
+"""
+import sqlite3
+
+import pytest
+
+from modelo import banco
+
+
+def _previsao(fixture_id=1, **probs):
+    base = {
+        "fixture_id": fixture_id, "league": "Liga X",
+        "utc_date": "2026-10-03T19:00:00Z", "versao": "teste",
+        "home_win": 0.35, "draw": 0.30, "away_win": 0.35,
+        "over_2_5": 0.45, "ht_over_0_5": 0.66,
+        "combinadas": {"Mais de 2.5 gols e ambas equipes marcam": 0.28},
+        "league_curto": "texto nao e mercado",
+    }
+    base.update(probs)
+    return base
+
+
+def _resultado(fixture_id, casa, fora, meio=(None, None)):
+    return {"fixture_id": fixture_id, "home_goals": casa, "away_goals": fora,
+            "home_goals_ht": meio[0], "away_goals_ht": meio[1]}
+
+
+def _linhas(db):
+    conn = sqlite3.connect(db)
+    try:
+        return dict(conn.execute("SELECT chave, bateu FROM mercados").fetchall())
+    finally:
+        conn.close()
+
+
+def test_guarda_todo_mercado_com_qualquer_chance(tmp_path):
+    db = tmp_path / "h.db"
+    banco.guardar_mercados(db, [_previsao()])
+    linhas = _linhas(db)
+    assert {"home_win", "draw", "away_win", "over_2_5", "ht_over_0_5",
+            "Mais de 2.5 gols e ambas equipes marcam"} <= set(linhas)
+    assert "league_curto" not in linhas
+
+
+def test_confere_inclusive_o_que_nao_era_entrada(tmp_path):
+    db = tmp_path / "h.db"
+    banco.guardar_mercados(db, [_previsao()])
+    banco.conferir_mercados(db, [_resultado(1, 2, 1, meio=(1, 0))])
+    linhas = _linhas(db)
+    assert linhas["home_win"] == 1       # 35% e bateu
+    assert linhas["draw"] == 0
+    assert linhas["over_2_5"] == 1       # 45% e bateu
+    assert linhas["ht_over_0_5"] == 1
+    assert linhas["Mais de 2.5 gols e ambas equipes marcam"] == 1
+
+
+def test_sem_placar_do_intervalo_o_mercado_do_tempo_espera(tmp_path):
+    db = tmp_path / "h.db"
+    banco.guardar_mercados(db, [_previsao()])
+    banco.conferir_mercados(db, [_resultado(1, 0, 0)])
+    linhas = _linhas(db)
+    assert linhas["draw"] == 1
+    assert linhas["ht_over_0_5"] is None
+    assert banco.acerto_dos_mercados(db)["pendentes"] == 1
+
+
+def test_mercado_conferido_congela(tmp_path):
+    db = tmp_path / "h.db"
+    banco.guardar_mercados(db, [_previsao()])
+    banco.conferir_mercados(db, [_resultado(1, 2, 1, meio=(1, 0))])
+    banco.guardar_mercados(db, [_previsao(home_win=0.99)])
+    conn = sqlite3.connect(db)
+    prob = conn.execute(
+        "SELECT prob FROM mercados WHERE chave = 'home_win'"
+    ).fetchone()[0]
+    conn.close()
+    assert prob == pytest.approx(0.35)
+
+
+def test_acerto_por_faixa_e_por_mercado(tmp_path):
+    db = tmp_path / "h.db"
+    # 100 jogos em que o mandante tinha 35% e venceu exatamente 35 vezes.
+    previsoes = [_previsao(i) for i in range(100)]
+    banco.guardar_mercados(db, previsoes)
+    banco.conferir_mercados(db, [
+        _resultado(i, 1, 0, meio=(0, 0)) if i < 35 else _resultado(i, 0, 1, meio=(0, 0))
+        for i in range(100)
+    ])
+    acerto = banco.acerto_dos_mercados(db)
+    mandante = next(m for m in acerto["mercados"] if m["chave"] == "home_win")
+    assert mandante["jogos"] == 100
+    assert mandante["aconteceu"] == pytest.approx(0.35)
+    assert mandante["veredito"] == "dentro do esperado"
+    # Empate: o modelo dizia 30% e nunca aconteceu - abaixo do previsto.
+    empate = next(m for m in acerto["mercados"] if m["chave"] == "draw")
+    assert empate["veredito"] == "abaixo do previsto"
+    assert any(f["faixa"] == "30% a 40%" for f in acerto["faixas"])
+
+
+def test_banco_vazio(tmp_path):
+    acerto = banco.acerto_dos_mercados(tmp_path / "h.db")
+    assert acerto == {"conferidos": 0, "pendentes": 0, "mercados": [], "faixas": []}

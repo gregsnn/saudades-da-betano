@@ -648,3 +648,172 @@ def dias_com_jogo_a_conferir(db_path, id_minimo, agora, horas=30):
         if inicio <= quando <= fim:
             dias.add(quando.date())
     return sorted(dias)
+
+
+# --------------------------------------------------------------------------
+# Todos os mercados, em todas as faixas de chance
+# --------------------------------------------------------------------------
+#
+# A tabela de entradas so guarda o que passou de 70% - e o que o painel
+# destaca. Mas um modelo que acerta os 80% e erra os 40% continua errado, e
+# so conferindo tudo da para ver. Aqui vai cada mercado de cada previsao,
+# com qualquer chance, e cada um e conferido depois do jogo.
+
+ESTRUTURA_DOS_MERCADOS = """
+CREATE TABLE IF NOT EXISTS mercados (
+    fixture_id INTEGER NOT NULL,
+    chave      TEXT NOT NULL,
+    liga       TEXT,
+    data_jogo  TEXT,
+    prob       REAL,
+    versao     TEXT,
+    criado_em  TEXT NOT NULL,
+    bateu      INTEGER,
+    PRIMARY KEY (fixture_id, chave)
+);
+"""
+
+# As faixas de chance da conferencia: de 10 em 10 pontos.
+FAIXAS_DE_CHANCE = [i / 10 for i in range(11)]
+
+
+def _mercados_da_previsao(p):
+    """(chave, chance) de cada mercado da previsao que sabe se conferir."""
+    saida = []
+    for chave, valor in p.items():
+        if chave in VERIFICADORES and isinstance(valor, float):
+            saida.append((chave, valor))
+    for rotulo, valor in (p.get("combinadas") or {}).items():
+        if rotulo in VERIFICADORES and isinstance(valor, float):
+            saida.append((rotulo, valor))
+    return saida
+
+
+def guardar_mercados(db_path, previsoes):
+    """
+    Cada mercado de cada previsao, qualquer que seja a chance. Como a
+    previsao, congela depois que o jogo ganha placar.
+    """
+    agora = datetime.now(UTC).isoformat(timespec="seconds")
+    conn = _abrir(db_path)
+    conn.executescript(ESTRUTURA_DOS_MERCADOS)
+    with conn:
+        for p in previsoes:
+            for chave, prob in _mercados_da_previsao(p):
+                conn.execute(
+                    """
+                    INSERT INTO mercados (fixture_id, chave, liga, data_jogo,
+                                          prob, versao, criado_em)
+                    VALUES (?,?,?,?,?,?,?)
+                    ON CONFLICT(fixture_id, chave) DO UPDATE SET
+                        prob = excluded.prob,
+                        versao = excluded.versao,
+                        criado_em = excluded.criado_em
+                    WHERE mercados.bateu IS NULL
+                    """,
+                    (p["fixture_id"], chave, p.get("league"), p.get("utc_date"),
+                     prob, p.get("versao", MODEL_VERSION), agora),
+                )
+    conn.close()
+
+
+def conferir_mercados(db_path, fixture_rows):
+    """
+    Confere cada mercado guardado contra o placar. Os de primeiro e segundo
+    tempo precisam do placar do intervalo; sem ele, ficam esperando.
+    """
+    placares = {
+        f["fixture_id"]: (
+            f["home_goals"], f["away_goals"],
+            f.get("home_goals_ht"), f.get("away_goals_ht"),
+        )
+        for f in fixture_rows
+        if f.get("home_goals") is not None and f.get("away_goals") is not None
+    }
+    conn = _abrir(db_path)
+    conn.executescript(ESTRUTURA_DOS_MERCADOS)
+    conferidos = 0
+    with conn:
+        pendentes = conn.execute(
+            "SELECT fixture_id, chave FROM mercados WHERE bateu IS NULL"
+        ).fetchall()
+        for fixture_id, chave in pendentes:
+            placar = placares.get(fixture_id)
+            verificar = VERIFICADORES.get(chave)
+            if not placar or not verificar:
+                continue
+            bateu = verificar(*placar)
+            if bateu is None:
+                continue
+            conn.execute(
+                "UPDATE mercados SET bateu = ? WHERE fixture_id = ? AND chave = ?",
+                (1 if bateu else 0, fixture_id, chave),
+            )
+            conferidos += 1
+    conn.close()
+    return conferidos
+
+
+def _desvio(saiu, esperado, variancia):
+    return (saiu - esperado) / math.sqrt(variancia) if variancia > 0 else None
+
+
+def acerto_dos_mercados(db_path, minimo_para_veredito=30):
+    """
+    O acerto de todos os mercados conferidos: por mercado e por faixa de
+    chance. Em cada linha, o previsto medio, o que aconteceu e o desvio em
+    unidades de variacao natural (soma de moedas viciadas) - o mesmo
+    criterio da aba de revisao.
+    """
+    conn = _abrir(db_path)
+    conn.executescript(ESTRUTURA_DOS_MERCADOS)
+    linhas = conn.execute(
+        "SELECT chave, prob, bateu FROM mercados WHERE bateu IS NOT NULL"
+    ).fetchall()
+    pendentes = conn.execute(
+        "SELECT COUNT(*) FROM mercados WHERE bateu IS NULL"
+    ).fetchone()[0]
+    conn.close()
+
+    def resumo(pares):
+        n = len(pares)
+        esperado = sum(p for p, _ in pares)
+        saiu = sum(y for _, y in pares)
+        z = _desvio(saiu, esperado, sum(p * (1 - p) for p, _ in pares))
+        if n < minimo_para_veredito or z is None:
+            veredito = "poucos jogos"
+        elif abs(z) < 2:
+            veredito = "dentro do esperado"
+        else:
+            veredito = "acima do previsto" if z > 0 else "abaixo do previsto"
+        return {
+            "jogos": n,
+            "previsto": esperado / n,
+            "aconteceu": saiu / n,
+            "brier": sum((p - y) ** 2 for p, y in pares) / n,
+            "z": z,
+            "veredito": veredito,
+        }
+
+    por_chave = {}
+    for chave, prob, bateu in linhas:
+        por_chave.setdefault(chave, []).append((prob, float(bateu)))
+
+    faixas = []
+    for baixo, alto in zip(FAIXAS_DE_CHANCE, FAIXAS_DE_CHANCE[1:], strict=False):
+        pares = [
+            (prob, float(bateu)) for _, prob, bateu in linhas
+            if baixo <= prob < alto or (alto == 1.0 and prob == 1.0)
+        ]
+        if pares:
+            faixas.append({"faixa": f"{baixo:.0%} a {alto:.0%}", **resumo(pares)})
+
+    return {
+        "conferidos": len(linhas),
+        "pendentes": pendentes,
+        "mercados": sorted(
+            ({"chave": chave, **resumo(pares)} for chave, pares in por_chave.items()),
+            key=lambda m: -m["jogos"],
+        ),
+        "faixas": faixas,
+    }
