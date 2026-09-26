@@ -1,2 +1,5 @@
+-r requirements-servidor.txt
 pytest>=8.0
 ruff>=0.6
+# O TestClient do FastAPI (tests/test_servidor.py).
+httpx2>=2.13

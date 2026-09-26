@@ -1,0 +1,4 @@
+# Só o servidor do painel (servidor/app.py), que roda no PC. O pipeline no
+# GitHub não precisa disto, e por isso fica fora do requirements.txt.
+fastapi>=0.115
+uvicorn>=0.30

@@ -1424,6 +1424,29 @@ diferenças.
 football-data.org em `fonte_football_data_uk.py`. Daí para baixo, nada no
 projeto sabe que existem duas fontes.
 
+## Servidor e tela nova
+
+`servidor.bat` abre o painel num servidor no PC: **http://localhost:8000**,
+e no celular, no mesmo wifi, pelo IP do PC na porta 8000. Na primeira vez o
+Windows pergunta se libera a porta; "Redes privadas" basta.
+
+O servidor (`servidor/app.py`, FastAPI) não calcula nada: entrega o que o
+pipeline gravou em `dados/` (um JSON por aba: `meta`, `jogos`, `destaques`,
+`resultados`, `revisao`, `desempenho`), o que o monitor ao vivo escreveu
+(`/api/ao-vivo`) e a tela. Pode ficar aberto o dia todo: o
+`baixar_do_github.bat` troca os arquivos por baixo e a próxima visita já vê
+os novos. `/api/docs` lista tudo.
+
+A tela (`web/`) é **Preact + htm**, sem Node e sem etapa de build: arquivos
+`.js` comuns, com as duas bibliotecas guardadas em `web/vendor/` em versões
+fixas (Preact 10.29.8, htm 3.1.1). O visual é o mesmo do `jogos.html`: o
+servidor monta o `/estilo.css` de `saida/estilo.py`. As abas passam para a
+tela nova uma de cada vez; as que ainda não passaram apontam para o painel
+de sempre, em `/legado`.
+
+Dependências só do servidor: `requirements-servidor.txt` (o pipeline no
+GitHub não precisa delas).
+
 ## Automatizar
 
 O projeto roda sozinho, **duas vezes por dia, às 10h e às 22h**, no

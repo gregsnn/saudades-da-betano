@@ -166,7 +166,14 @@ ESTILO = r"""<style>
     background: var(--sup-1);
     border: 1px solid var(--linha);
     border-radius: 999px;
+    /* No celular as seis abas nao cabem: a barra rola dentro dela mesma,
+       em vez de alargar a pagina inteira. */
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow-x: auto;
+    scrollbar-width: none;
   }
+  .nav button { flex-shrink: 0; white-space: nowrap; }
   .nav button {
     appearance: none;
     border: 0;
@@ -871,7 +878,9 @@ ESTILO = r"""<style>
     .lado.visita { flex-direction: row; text-align: left; }
     .mega-bloco { text-align: left; padding: var(--esp-2) 0; }
     .card-topo .direita { margin-left: 0; width: 100%; }
-    .nav { width: 100%; justify-content: center; }
+    /* "safe": centra quando cabe; quando nao cabe, encosta no comeco - senao
+       a primeira aba fica para fora, onde a rolagem nao alcanca. */
+    .nav { width: 100%; justify-content: safe center; }
   }
 
   /* Quem prefere menos movimento nao recebe nenhum. */
