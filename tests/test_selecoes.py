@@ -199,3 +199,46 @@ def test_sem_pais_do_estadio_vale_a_regra_de_antes():
     partida = {"competition": {"code": "FMS114"},
                "homeTeam": {"name": "Mexico"}, "awayTeam": {"name": "Colombia"}}
     assert selecoes.local_do_jogo(partida, {"Mexico": "MX"}) == "casa"
+
+
+def test_cache_do_elo_que_nao_e_tabela_e_baixado_de_novo(tmp_path, monkeypatch):
+    # O que aconteceu no GitHub: um arquivo que nao e tabela ficou no cache.
+    from fontes import fonte_eloratings as elo
+    from nucleo import opcoes
+
+    monkeypatch.setattr(opcoes, "CACHE_DO_ELO", tmp_path)
+    monkeypatch.setattr(elo, "PAUSA", 0)
+    (tmp_path / "2019_results.tsv").write_text("<html>calma</html>", encoding="utf-8")
+
+    class Resposta:
+        status_code = 200
+        text = "2019\t6\t1\tBR\tAR\t1\t0"
+        content = text.encode()
+        headers = {}
+        encoding = None
+
+    monkeypatch.setattr(elo.sessao, "get", lambda *_a, **_k: Resposta())
+    assert "\t" in elo._baixar("2019_results.tsv", pode_ficar_velho=True)
+    assert "\t" in (tmp_path / "2019_results.tsv").read_text(encoding="utf-8")
+
+
+def test_resposta_do_elo_que_nao_e_tabela_nao_vai_para_o_cache(tmp_path, monkeypatch):
+    import pytest
+
+    from fontes import fonte_eloratings as elo
+    from nucleo import opcoes
+
+    monkeypatch.setattr(opcoes, "CACHE_DO_ELO", tmp_path)
+    monkeypatch.setattr(elo, "PAUSA", 0)
+
+    class Resposta:
+        status_code = 200
+        text = "<html>muitos pedidos</html>"
+        content = text.encode()
+        headers = {"Content-Type": "text/html"}
+        encoding = None
+
+    monkeypatch.setattr(elo.sessao, "get", lambda *_a, **_k: Resposta())
+    with pytest.raises(elo.ErroDoEloratings):
+        elo._baixar("World.tsv", pode_ficar_velho=False)
+    assert not (tmp_path / "World.tsv").exists()

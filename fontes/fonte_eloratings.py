@@ -16,6 +16,7 @@ Arquivos estáticos, sem chave. Os anos encerrados ficam em cache para
 sempre; o ano corrente vale 20 horas.
 """
 
+import time
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
@@ -26,6 +27,10 @@ from nucleo import opcoes
 ENDERECO = "https://www.eloratings.net"
 IDADE_MAXIMA_ANO_ATUAL = timedelta(hours=20)
 
+# Pausa entre dois downloads: sao ~17 arquivos numa execucao sem cache.
+PAUSA = 0.5
+_ultima = 0.0
+
 sessao = requests.Session()
 sessao.headers["User-Agent"] = "Mozilla/5.0 futebol-gols/1.0"
 
@@ -34,20 +39,45 @@ class ErroDoEloratings(RuntimeError):
     """Qualquer falha desta fonte. Quem chama transforma em aviso."""
 
 
+def _e_tabela(texto):
+    """Os arquivos do eloratings sao tabelas separadas por tabulacao."""
+    return "	" in texto
+
+
 def _baixar(nome, pode_ficar_velho):
-    """Um arquivo do eloratings, pelo cache quando der."""
+    """
+    Um arquivo do eloratings, pelo cache quando der.
+
+    So vai para o cache o que for tabela de verdade. No GitHub Actions o
+    eloratings respondeu 200 com outra coisa no lugar dos dados; guardado,
+    isso zerava o modelo das selecoes para sempre, porque os anos passados
+    nunca sao baixados de novo. Um cache assim e descartado.
+    """
+    global _ultima
     arquivo = Path(opcoes.CACHE_DO_ELO) / nome
     if arquivo.exists():
         idade = datetime.now() - datetime.fromtimestamp(arquivo.stat().st_mtime)
-        if pode_ficar_velho or idade < IDADE_MAXIMA_ANO_ATUAL:
-            return arquivo.read_text(encoding="utf-8")
+        texto = arquivo.read_text(encoding="utf-8")
+        if (pode_ficar_velho or idade < IDADE_MAXIMA_ANO_ATUAL) and _e_tabela(texto):
+            return texto
+    espera = PAUSA - (time.monotonic() - _ultima)
+    if espera > 0:
+        time.sleep(espera)
     try:
         resposta = sessao.get(f"{ENDERECO}/{nome}", timeout=30)
     except requests.RequestException as erro:
         raise ErroDoEloratings(f"sem resposta do eloratings: {erro}") from erro
+    finally:
+        _ultima = time.monotonic()
     if resposta.status_code != 200:
         raise ErroDoEloratings(f"eloratings respondeu {resposta.status_code} em {nome}")
     resposta.encoding = "utf-8"
+    if not _e_tabela(resposta.text):
+        raise ErroDoEloratings(
+            f"eloratings devolveu algo que não é tabela em {nome} "
+            f"({resposta.headers.get('Content-Type', '?')}, "
+            f"{len(resposta.content)} bytes): {resposta.text[:80]!r}"
+        )
     arquivo.parent.mkdir(parents=True, exist_ok=True)
     arquivo.write_text(resposta.text, encoding="utf-8")
     return resposta.text
