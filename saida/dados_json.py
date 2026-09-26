@@ -20,7 +20,12 @@ import json
 from datetime import datetime
 from pathlib import Path
 
-from saida.painel_html import CAMPOS_DO_JOGO, CAMPOS_INTERNOS, compacto
+from saida.painel_html import (
+    CAMPOS_DO_JOGO,
+    CAMPOS_INTERNOS,
+    _rotulo_do_mercado,
+    compacto,
+)
 
 # Muda quando o formato de algum arquivo mudar de um jeito que a tela
 # precise saber (campo renomeado ou removido; campo novo nao conta).
@@ -63,10 +68,18 @@ def escrever(pasta, resultado, minimo):
     })
     _escrever(pasta, "resultados.json", resultado["rodadas"] or {"campeonatos": []})
     _escrever(pasta, "revisao.json", resultado["revisao"] or {"ligas": [], "jogos": 0})
+    # Cada mercado vai com o nome de tela ("Mandante marca"), para a tela
+    # nao precisar da tabela de nomes que mora no modelo.
+    mercados = resultado["acerto_dos_mercados"]
+    if mercados:
+        mercados = {**mercados, "mercados": [
+            {**m, "rotulo": _rotulo_do_mercado(m["chave"])}
+            for m in mercados.get("mercados") or []
+        ]}
     _escrever(pasta, "desempenho.json", {
         "metricas": resultado["metricas"],
         "calibracao": resultado["calibracao"],
-        "mercados": resultado["acerto_dos_mercados"],
+        "mercados": mercados,
         "recalibracao": resultado["recalibracao"],
     })
     return pasta

@@ -11,6 +11,7 @@ import { TelaJogos } from "./jogos.js";
 import { TelaDestaques } from "./destaques.js";
 import { TelaRevisao } from "./revisao.js";
 import { TelaResultados } from "./resultados.js";
+import { TelaDesempenho } from "./desempenho.js";
 
 const ABAS = [
   { id: "jogos", nome: "Jogos", tela: TelaJogos },
@@ -18,7 +19,7 @@ const ABAS = [
   { id: "ao-vivo", nome: "Ao vivo" },
   { id: "resultados", nome: "Já aconteceram", tela: TelaResultados },
   { id: "revisao", nome: "Revisão", tela: TelaRevisao },
-  { id: "desempenho", nome: "Desempenho" },
+  { id: "desempenho", nome: "Desempenho", tela: TelaDesempenho },
 ];
 
 // A aba aberta fica no endereco (#revisao): recarregar a pagina ou mandar
