@@ -1366,9 +1366,20 @@ projeto sabe que existem duas fontes.
 
 ## Automatizar
 
-O projeto roda sozinho, uma vez por dia, via Agendador de Tarefas do
-Windows. Mais de uma execução por dia estoura a cota do plano Free
-rapidamente - por isso é uma vez, nem mais.
+O projeto roda sozinho, **duas vezes por dia, às 10h e às 22h**, via
+Agendador de Tarefas do Windows - horários em que o computador está
+ligado. De manhã, as previsões da rodada saem e os jogos da noite anterior
+são conferidos; à noite, os jogos do dia são conferidos e as previsões de
+amanhã, atualizadas. A cota não pesa: o plano Free limita 10 requisições
+**por minuto**, não por dia, e cada execução usa 13, espaçadas pelo
+controle de ritmo.
+
+A cada execução, sem pedir nada: a previsão de todo jogo marcado é guardada
+(todos os mercados, com qualquer chance) e congela no apito inicial; todo
+jogo encerrado é conferido; e o fim do log traz o **balanço da rodada** -
+por liga, gols previstos contra os que saíram, quem venceu, os mercados que
+fugiram do esperado e o acerto de todos os mercados por faixa de chance.
+Jogo que ainda não terminou fica esperando a próxima execução.
 
 ### Como está configurado
 
@@ -1385,10 +1396,11 @@ agendada não tem de graça:
    execução na frente - para dar para conferir depois se rodou, e o que
    aconteceu.
 
-A tarefa em si foi criada assim:
+As duas tarefas foram criadas assim:
 
 ```
-schtasks /create /tn "FutebolGols_AtualizarDiario" /tr "CAMINHOtualizar.bat" /sc daily /st 07:00 /f
+schtasks /create /tn "FutebolGols_AtualizarDiario" /tr "CAMINHOtualizar.bat" /sc daily /st 10:00 /it /f
+schtasks /create /tn "FutebolGols_AtualizarNoite" /tr "CAMINHOtualizar.bat" /sc daily /st 22:00 /it /f
 ```
 
 Para ver o estado dela, mudar o horário ou remover:
@@ -1413,7 +1425,7 @@ A tarefa foi criada no modo **"Interativo apenas"** - ela só dispara se a
 conta estiver logada no Windows no horário marcado. Não existe modo "rodar
 mesmo deslogado" sem informar a senha da conta ao Agendador, e isso não é
 algo para ser digitado por fora nem guardado em lugar nenhum deste
-projeto. Se o computador ficar desligado ou deslogado às 07h, aquele dia
+projeto. Se o computador ficar desligado ou deslogado no horário, aquela execução
 simplesmente não roda - o log não ganha uma entrada nova, e dá para notar
 pela data da última linha.
 

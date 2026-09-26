@@ -231,3 +231,75 @@ def montar(previsoes_conferidas, rodadas=RODADAS):
         "jogos": len(jogos),
         "geral": resumir(jogos, sistematico=True),
     }
+
+
+# --------------------------------------------------------------------------
+# O balanço em texto: o que o atualizar.py imprime (e vai para o log)
+# --------------------------------------------------------------------------
+
+
+def _numero_z(z):
+    return f"{z:+.1f} desvios" if z is not None else "sem desvio"
+
+
+def balanco(revisao, acerto_dos_mercados, hoje, dias=3):
+    """
+    As linhas do balanço da rodada, para o terminal e o log do .bat: por
+    liga com jogo conferido nos últimos `dias`, a última rodada (gols, quem
+    venceu, e só os mercados que fugiram do esperado); depois, todos os
+    mercados por faixa de chance.
+    """
+    linhas = []
+    recentes = [
+        liga for liga in revisao.get("ligas") or []
+        if liga["rodadas"]
+        and (hoje - date.fromisoformat(liga["rodadas"][0]["ate"])).days <= dias
+    ]
+    for liga in recentes:
+        rodada = liga["rodadas"][0]
+        resumo = rodada["resumo"]
+        plural = "jogo" if resumo["jogos"] == 1 else "jogos"
+        linhas.append(
+            f"  {liga['liga']} - {resumo['jogos']} {plural} "
+            f"({rodada['de']} a {rodada['ate']})"
+        )
+        gols = resumo.get("gols")
+        if gols:
+            linhas.append(
+                f"    gols por jogo: previsto {gols['por_jogo_esperado']:.2f}, "
+                f"saiu {gols['por_jogo_saiu']:.2f} -> {gols['veredito']}"
+            )
+        surpresa = resumo.get("surpresa_1x2")
+        if surpresa:
+            linhas.append(f"    quem venceu: {surpresa['veredito']}")
+        fugiram = [
+            m for m in resumo.get("mercados") or []
+            if m["veredito"] in ("fora do esperado", "erro sistemático")
+        ]
+        for m in fugiram:
+            linhas.append(
+                f"    {m['mercado']}: previsto {m['previsto']:.0%}, "
+                f"aconteceu {m['aconteceu']:.0%} ({_numero_z(m['z'])}) "
+                f"-> {m['veredito']}"
+            )
+        sistematicos = [
+            m["mercado"] for m in liga["acumulado"].get("mercados") or []
+            if m["veredito"] == "erro sistemático"
+        ]
+        if sistematicos:
+            linhas.append(
+                "    ATENÇÃO, erro sistemático no acumulado da liga: "
+                + ", ".join(sistematicos)
+            )
+    if acerto_dos_mercados and acerto_dos_mercados.get("conferidos"):
+        linhas.append(
+            f"  Todos os mercados: {acerto_dos_mercados['conferidos']} conferidos, "
+            f"{acerto_dos_mercados['pendentes']} esperando"
+        )
+        for faixa in acerto_dos_mercados.get("faixas") or []:
+            linhas.append(
+                f"    {faixa['faixa']:<11} {faixa['jogos']:>6}: previsto "
+                f"{faixa['previsto']:.0%}, aconteceu {faixa['aconteceu']:.0%} "
+                f"-> {faixa['veredito']}"
+            )
+    return linhas

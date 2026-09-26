@@ -116,3 +116,26 @@ def test_painel_tem_a_aba_revisao(tmp_path):
     assert 'id="tela-revisao"' in html
     assert "const REVISAO = {" in html
     assert "__REVISAO__" not in html
+
+
+def test_balanco_mostra_a_rodada_recente_e_so_o_que_fugiu():
+    rng = random.Random(3)
+    jogos = [
+        # Modelo diz 1.0 x 0.8; saem bem mais gols - a rodada foge.
+        _jogo(i, 1.0, 0.8, _sorteio(rng, 2.4), _sorteio(rng, 2.0),
+              dia=date(2026, 10, 3))
+        for i in range(12)
+    ] + [_jogo(99, 1.4, 1.1, 1, 1, liga="Antiga", dia=date(2026, 8, 1))]
+    r = revisao.montar(jogos)
+    linhas = revisao.balanco(r, None, hoje=date(2026, 10, 4))
+    texto = "\n".join(linhas)
+    assert "Liga X - 12 jogos" in texto
+    assert "gols por jogo: previsto 1.80" in texto
+    assert "fora do esperado" in texto
+    # Liga sem jogo nos ultimos dias fica de fora do balanco.
+    assert "Antiga" not in texto
+
+
+def test_balanco_vazio_sem_nada_conferido():
+    vazio = revisao.balanco({"ligas": []}, {"conferidos": 0}, hoje=date(2026, 10, 4))
+    assert vazio == []

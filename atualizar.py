@@ -24,6 +24,7 @@ rodadas depois, responder se o modelo acerta - em vez de so afirmar que sim.
 """
 
 import sys
+from datetime import date
 
 import pandas as pd
 
@@ -786,7 +787,7 @@ def prever_os_jogos(times, quadro, resultados, marcados, arbitros,
     todos_os_resultados = list(resultados) + list(resultados_de_selecoes)
     completar_com_detalhes_do_fotmob(todos_os_resultados)
     conferidos = banco.conferir_previsoes(opcoes.BANCO, todos_os_resultados)
-    banco.conferir_mercados(opcoes.BANCO, todos_os_resultados)
+    mercados_conferidos = banco.conferir_mercados(opcoes.BANCO, todos_os_resultados)
 
     # Com as conferencias em dia, a calibracao da versao atual e remedida.
     # Se algum mercado pedir, o ajuste novo vale a partir da proxima
@@ -830,6 +831,7 @@ def prever_os_jogos(times, quadro, resultados, marcados, arbitros,
         "entradas": entradas,
         "ignorados": ignorados,
         "conferidos": conferidos,
+        "mercados_conferidos": mercados_conferidos,
         # Seleções também: fora das médias de liga, mas dentro da conferência.
         "entradas_conferidas": banco.conferir_entradas(
             opcoes.BANCO, todos_os_resultados
@@ -885,6 +887,24 @@ def contar_o_que_aconteceu(resultado):
             f"  {resultado['conferidos']} previsões antigas foram conferidas "
             "com o resultado real."
         )
+    # O balanco da rodada: o que foi conferido e se ficou dentro do que o
+    # modelo esperava. Vai para o log do .bat - da para ler sem abrir o
+    # painel.
+    if resultado["conferidos"] or resultado["mercados_conferidos"]:
+        print(
+            f"  Conferidos agora: {resultado['conferidos']} jogos, "
+            f"{resultado['mercados_conferidos']} mercados."
+        )
+    linhas = revisao.balanco(
+        resultado["revisao"], resultado["acerto_dos_mercados"], date.today()
+    )
+    if linhas:
+        print()
+        print("Balanço da rodada (a aba Revisão tem o detalhe)")
+        for linha in linhas:
+            print(linha)
+        print()
+
     novo = resultado["recalibracao"]["novo"]
     if novo:
         print(
