@@ -477,6 +477,12 @@ def completar_com_detalhes_do_fotmob(resultados):
         print(f"  placar do intervalo de {completados} jogos do FotMob")
 
 
+# Ligas da football-data.org cujos cartoes, escanteios e arbitro vem do
+# FotMob, pelo par de cada jogo: as europeias ja tem isso nas planilhas; o
+# Brasileirao nao tem em lugar nenhum de graca.
+LIGAS_COM_DETALHES_DO_FOTMOB = ("Campeonato Brasileiro Série A",)
+
+
 def linhas_de_mercado_do_fotmob(resultados, buscar_ate=60):
     """
     Cartoes, escanteios e arbitro dos jogos de clube do FotMob, no formato
@@ -486,11 +492,24 @@ def linhas_de_mercado_do_fotmob(resultados, buscar_ate=60):
     uma vez); os jogos novos sao buscados aqui, ate `buscar_ate` por
     execucao - uma requisicao cada, e a rodada tem uns dez.
     """
+    # Jogo da football-data.org de liga com detalhe no FotMob: o id dele la.
+    id_la = {}
+    for liga in LIGAS_COM_DETALHES_DO_FOTMOB:
+        try:
+            id_la.update(pares_fotmob.ids_dos_jogos(
+                [r for r in resultados if r["league"] == liga], liga
+            ))
+        except fotmob.ErroDoFotmob as erro:
+            print(f"  [AVISO] sem par no FotMob para {liga} desta vez: {erro}")
+
     linhas, buscados = [], 0
     for resultado in resultados:
-        if resultado["fixture_id"] < fotmob.BASE_ID:
+        if resultado["fixture_id"] >= fotmob.BASE_ID:
+            id_fotmob = resultado["fixture_id"] - fotmob.BASE_ID
+        elif resultado["fixture_id"] in id_la:
+            id_fotmob = id_la[resultado["fixture_id"]]
+        else:
             continue
-        id_fotmob = resultado["fixture_id"] - fotmob.BASE_ID
         resumo = fotmob.detalhes_em_cache(id_fotmob)
         if resumo is None and buscados < buscar_ate:
             try:
@@ -540,6 +559,35 @@ def completar_escudos(previsoes):
         print(f"  escudos completados pelo FotMob: {completados}")
 
 
+def escalar_arbitros_da_football_data(marcados, dias=3, teto=30):
+    """
+    O arbitro dos proximos jogos das ligas da football-data.org com detalhe
+    no FotMob (a football-data.org so informa o arbitro depois do jogo).
+    Uma requisicao por jogo dos proximos `dias`.
+    """
+    for liga in LIGAS_COM_DETALHES_DO_FOTMOB:
+        proximos = [
+            p for p in marcados
+            if (p.get("competition") or {}).get("name") == liga
+            and api.esta_dentro_da_janela(p, dias)
+        ][:teto]
+        if not proximos:
+            continue
+        try:
+            id_la = pares_fotmob.ids_dos_jogos([
+                {"fixture_id": p["id"], "date": p["utcDate"],
+                 "home": p["homeTeam"]["name"], "away": p["awayTeam"]["name"]}
+                for p in proximos
+            ], liga)
+            for partida in proximos:
+                if partida["id"] in id_la:
+                    nome = fotmob.arbitro_escalado(id_la[partida["id"]])
+                    if nome:
+                        partida["referees"] = [{"type": "REFEREE", "name": nome}]
+        except fotmob.ErroDoFotmob as erro:
+            print(f"  [AVISO] sem árbitro de {liga} desta vez: {erro}")
+
+
 def coletar_tudo():
     """As tres fontes juntas, prontas para virar tabela."""
     jogos, resultados, marcados = coletar_da_api()
@@ -570,6 +618,11 @@ def coletar_tudo():
     except Exception as erro:
         print()
         print(f"  [AVISO] ligas do FotMob fora desta execução: {erro}")
+
+    try:
+        escalar_arbitros_da_football_data(marcados)
+    except Exception as erro:
+        print(f"  [AVISO] árbitros da football-data.org fora desta vez: {erro}")
 
     # Selecoes: marcados entram na previsao; encerrados, so na conferencia -
     # fora das medias de liga, que calibram os clubes.

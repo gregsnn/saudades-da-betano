@@ -909,8 +909,16 @@ mais as ligas do FotMob: a página de cada jogo encerrado traz cartões,
 escanteios e chutes no gol, no mesmo formato (`linha_de_mercado` em
 `fontes/fonte_fotmob.py`), e assim a **Série B** também recebe o bloco. O
 histórico é baixado uma vez por `ferramentas/baixar_detalhes_fotmob.py`; o
-pipeline busca só os jogos novos. Brasileirão, Libertadores e Champions
-ficam de fora. Na prática, pouco mais da metade dos jogos de cada
+pipeline busca só os jogos novos.
+
+O **Brasileirão Série A** também: ele vem da football-data.org, que não dá
+cartões nem árbitro antes do jogo, e a planilha dele só tem placar. Cada
+jogo dele é ligado ao mesmo jogo no FotMob pela data (com um dia de folga,
+pelo fuso) e pelo par dos dois times (`ids_dos_jogos` em
+`fontes/pares_fotmob.py`): 760 de 760 jogos das temporadas passadas
+ligados. Dali saem os cartões e escanteios do histórico e o árbitro dos
+jogos dos próximos três dias (`LIGAS_COM_DETALHES_DO_FOTMOB` em
+`atualizar.py`). Libertadores e Champions ficam de fora. Na prática, pouco mais da metade dos jogos de cada
 rodada recebe o bloco; **o resto não recebe nada**, e essa é a resposta
 certa. Um número inventado seria pior que a ausência dele.
 

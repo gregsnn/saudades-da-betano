@@ -140,3 +140,46 @@ def casar_times(nossos, times_do_fotmob):
         else:
             sobraram.append(nome)
     return pares, sobraram
+
+
+def ids_dos_jogos(jogos, liga):
+    """
+    {nosso fixture_id: id do jogo no FotMob} para jogos de uma liga nossa.
+    Casa pela data (com um dia de folga, pelo fuso) e pelo par dos dois
+    times. E o que liga um jogo da football-data.org a pagina dele no
+    FotMob - cartoes, escanteios, arbitro.
+
+    `jogos`: dicts com `fixture_id`, `date` (ISO), `home` e `away`.
+    """
+    id_da_liga = LIGAS.get(liga)
+    if not id_da_liga or not jogos:
+        return {}
+    atual = fotmob.temporada(id_da_liga)
+    anteriores = fotmob.temporadas_disponiveis(atual)[1:]
+    temporadas = [atual] + [
+        fotmob.temporada(id_da_liga, qual, encerrada=True)
+        for qual in anteriores[:opcoes.TEMPORADAS_ANTERIORES]
+    ]
+    por_chave = {}
+    for dados in temporadas:
+        for bruta in ((dados.get("fixtures") or {}).get("allMatches")) or []:
+            quando = ((bruta.get("status") or {}).get("utcTime") or "")[:10]
+            casa = (bruta.get("home") or {}).get("name")
+            fora = (bruta.get("away") or {}).get("name")
+            if quando and casa and fora and bruta.get("id"):
+                por_chave[(quando, casa, fora)] = int(bruta["id"])
+
+    nossos = {j["home"] for j in jogos} | {j["away"] for j in jogos}
+    pares, _ = casar_times(nossos, times_da_liga(id_da_liga))
+    saida = {}
+    for jogo in jogos:
+        casa, fora = pares.get(jogo["home"]), pares.get(jogo["away"])
+        if not casa or not fora:
+            continue
+        dia = datetime.fromisoformat(str(jogo["date"]).replace("Z", "+00:00")).date()
+        for folga in (0, -1, 1):
+            chave = ((dia + timedelta(days=folga)).isoformat(), casa[0], fora[0])
+            if chave in por_chave:
+                saida[jogo["fixture_id"]] = por_chave[chave]
+                break
+    return saida
