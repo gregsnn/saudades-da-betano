@@ -165,9 +165,10 @@ function ResumoDestaque({ j }: { j: Jogo }) {
   const pontos = Math.round(h.delta * 100);
   if (Math.abs(pontos) < 3) return <span>nada foge do normal</span>;
   return (
-    <span><b>{h.market}</b> {pct(h.prob)}{" "}
-      <i className={`delta ${pontos > 0 ? "up" : "down"}`}
-        style={{ display: "inline", fontStyle: "normal" }}>{sinal(pontos)}</i>
+    <span><b>{h.market}</b>{" "}
+      <span className="junto">{pct(h.prob)}{" "}
+        <i className={`delta ${pontos > 0 ? "up" : "down"}`}
+          style={{ display: "inline", fontStyle: "normal" }}>{sinal(pontos)}</i></span>
     </span>
   );
 }
@@ -203,6 +204,9 @@ function Extras({ j }: { j: Jogo }) {
     </>
   );
 }
+
+// O valor no JSON vem sem acento ("media"); na tela, com.
+const NOME_DA_CONFIANCA = { alta: "alta", media: "média", baixa: "baixa" } as const;
 
 const CLASSE_DA_FORMA = { V: "bom", E: "alerta", D: "ruim" } as const;
 const NOME_DA_FORMA = { V: "Vitória", E: "Empate", D: "Derrota" } as const;
@@ -314,7 +318,7 @@ function Card({ j }: { j: Jogo }) {
           <span className="liga">{j.league_nome}</span>
           <span className="direita">
             <span className={`selo ${j.tag}`}>{j.tag_label}</span>
-            <span className={`selo ${j.confidence}`}>Confiança {j.confidence}</span>
+            <span className={`selo ${j.confidence}`}>Confiança {NOME_DA_CONFIANCA[j.confidence]}</span>
           </span>
         </div>
         <div className="confronto">

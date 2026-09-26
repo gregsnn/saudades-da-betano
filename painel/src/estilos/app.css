@@ -54,3 +54,36 @@
 }
 .calibracao-dica b { color: var(--ink); }
 .calibracao-legenda { color: var(--ink-3); font-size: var(--t-pp); margin-top: var(--esp-1); }
+
+/* ------------------------------------------------------------------
+   Quebras de texto (medidas em 375, 768 e 1366 px, 26/09/2026)
+   ------------------------------------------------------------------ */
+
+/* Paragrafo sem palavra sozinha na ultima linha; titulo equilibrado. */
+p, li, .aviso, .leitura, .amostra, .calibracao-legenda, figcaption { text-wrap: pretty; }
+h1, h2, h3, .painel-titulo { text-wrap: balance; }
+
+/* Etiqueta, numero e seu desvio nunca se separam. */
+.selo, .pill, .junto { white-space: nowrap; }
+
+/* Revisao: no celular, o jogo em cima e "o resultado tinha X%" embaixo,
+   em vez de duas colunas espremidas (o placar ia a quatro linhas). */
+@media (max-width: 620px) {
+  .rv-jogo { grid-template-columns: 1fr; gap: 2px; }
+}
+.rv-tabela td:first-child { min-width: 8.5em; }
+
+/* Tabelas do Desempenho: a faixa ("0% a 10%") e o nome do mercado nao
+   partem no meio; a tabela rola dentro do cartao se faltar espaco. */
+.painel-desempenho td:first-child { white-space: nowrap; }
+
+/* Ao vivo: evento e numeros quebram como bloco, nao espremidos. */
+.av-eventos li { flex-wrap: wrap; }
+.av-eventos li > span:nth-child(2) { flex: 1 1 12em; min-width: 0; }
+.av-eventos .numeros { white-space: nowrap; }
+.painel-desempenho td:last-child { white-space: nowrap; }
+/* Destaques: no celular o resumo do jogo vai para a linha de baixo, inteiro,
+   em vez de dividir a linha com o nome do jogo e ficar em 165 px. */
+@media (max-width: 620px) {
+  .bloco-resumo { flex-basis: 100%; margin-left: 0; }
+}
