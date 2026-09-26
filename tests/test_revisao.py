@@ -139,3 +139,27 @@ def test_balanco_mostra_a_rodada_recente_e_so_o_que_fugiu():
 def test_balanco_vazio_sem_nada_conferido():
     vazio = revisao.balanco({"ligas": []}, {"conferidos": 0}, hoje=date(2026, 10, 4))
     assert vazio == []
+
+
+def test_grupo_junta_competicoes_do_mesmo_modelo_e_vem_primeiro():
+    jogos = [
+        _jogo(1, 1.2, 1.0, 1, 0, liga="Amistosos", dia=date(2026, 9, 25)),
+        _jogo(2, 1.2, 1.0, 2, 2, liga="Liga das Nações A", dia=date(2026, 9, 26)),
+        _jogo(3, 1.4, 1.1, 0, 0, liga="Premier League", dia=date(2026, 9, 27)),
+    ]
+    r = revisao.montar(jogos, grupos={
+        "Seleções (todas as competições)": {"Amistosos", "Liga das Nações A"},
+    })
+    primeiro = r["ligas"][0]
+    assert primeiro["liga"] == "Seleções (todas as competições)"
+    assert primeiro["acumulado"]["jogos"] == 2
+    assert primeiro["competicoes"] == ["Amistosos", "Liga das Nações A"]
+    # As competicoes seguem com o bloco delas.
+    assert {"Amistosos", "Liga das Nações A", "Premier League"} <= {
+        liga["liga"] for liga in r["ligas"]
+    }
+
+
+def test_grupo_sem_jogo_conferido_nao_aparece():
+    r = revisao.montar([_jogo(1, 1.4, 1.1, 1, 0)], grupos={"Seleções": {"Amistosos"}})
+    assert all(liga["liga"] != "Seleções" for liga in r["ligas"])

@@ -186,11 +186,38 @@ def _linha_do_jogo(jogo):
     }
 
 
-def montar(previsoes_conferidas, rodadas=RODADAS):
+def _bloco(nome, jogos, rodadas):
+    """Um bloco da revisao: o acumulado e as ultimas rodadas de um conjunto de jogos."""
+    por_data = sorted(jogos, key=lambda j: j["data"], reverse=True)
+    grupos = [grupo for _, grupo, _ in _agrupar_por_data(por_data)][:rodadas]
+    return {
+        "liga": nome,
+        "ultimo_jogo": por_data[0]["data"].isoformat(),
+        "acumulado": resumir(jogos, sistematico=True),
+        "rodadas": [
+            {
+                "de": min(j["data"] for j in grupo).isoformat(),
+                "ate": max(j["data"] for j in grupo).isoformat(),
+                "resumo": resumir(grupo),
+                "jogos": sorted(
+                    (_linha_do_jogo(j) for j in grupo),
+                    key=lambda linha: linha["chance_do_resultado"] or 1,
+                ),
+            }
+            for grupo in grupos
+        ],
+    }
+
+
+def montar(previsoes_conferidas, rodadas=RODADAS, grupos=None):
     """
     A revisao inteira: por liga, as ultimas rodadas e o acumulado.
 
     `previsoes_conferidas`: dicts como banco.previsoes_conferidas devolve.
+    `grupos`: {nome: competicoes} que usam o mesmo modelo e sao revisadas
+    tambem juntas - as selecoes: seis competicoes pequenas, cada uma com
+    poucos jogos, mas um modelo so (o Elo). Separadas, nenhuma chegaria aos
+    30 jogos que o veredito de erro sistematico pede; juntas, chegam.
     """
     jogos = []
     for linha in previsoes_conferidas:
@@ -204,28 +231,18 @@ def montar(previsoes_conferidas, rodadas=RODADAS):
     for jogo in jogos:
         por_liga[jogo["liga"]].append(jogo)
 
-    ligas = []
-    for liga, da_liga in por_liga.items():
-        por_data = sorted(da_liga, key=lambda j: j["data"], reverse=True)
-        grupos = [grupo for _, grupo, _ in _agrupar_por_data(por_data)][:rodadas]
-        ligas.append({
-            "liga": liga,
-            "ultimo_jogo": por_data[0]["data"].isoformat(),
-            "acumulado": resumir(da_liga, sistematico=True),
-            "rodadas": [
-                {
-                    "de": min(j["data"] for j in grupo).isoformat(),
-                    "ate": max(j["data"] for j in grupo).isoformat(),
-                    "resumo": resumir(grupo),
-                    "jogos": sorted(
-                        (_linha_do_jogo(j) for j in grupo),
-                        key=lambda linha: linha["chance_do_resultado"] or 1,
-                    ),
-                }
-                for grupo in grupos
-            ],
-        })
+    ligas = [_bloco(liga, da_liga, rodadas) for liga, da_liga in por_liga.items()]
     ligas.sort(key=lambda liga: liga["ultimo_jogo"], reverse=True)
+
+    # Os grupos vem antes das competicoes que os formam.
+    juntos = []
+    for nome, competicoes in (grupos or {}).items():
+        do_grupo = [j for j in jogos if j["liga"] in competicoes]
+        if do_grupo:
+            bloco = _bloco(nome, do_grupo, rodadas)
+            bloco["competicoes"] = sorted({j["liga"] for j in do_grupo})
+            juntos.append(bloco)
+    ligas = juntos + ligas
     return {
         "ligas": ligas,
         "jogos": len(jogos),

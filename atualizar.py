@@ -1036,7 +1036,11 @@ def prever_os_jogos(times, quadro, resultados, marcados, arbitros,
         "rodadas": resultados_recentes.montar(resultados, opcoes.BANCO),
         # O modelo errou ou deu azar: cada previsao conferida contra o que
         # ela mesma esperava, contando a variacao natural.
-        "revisao": revisao.montar(conferidas),
+        "revisao": revisao.montar(conferidas, grupos={
+            "Seleções (todas as competições)": {
+                nome for _, nome in fotmob.ler_competicoes_de_selecoes()
+            } | {"European Championship", "FIFA World Cup"},
+        }),
         "recalibracao": {
             "medicao": medicao,
             "ajuste": ajuste_de_calibracao,

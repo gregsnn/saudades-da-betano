@@ -210,8 +210,12 @@ function rvLiga(l) {
   const resumo = alerta
     ? rvVeredito("erro sistemático")
     : `<span class="rv-sub">${a.jogos} jogos conferidos</span>`;
+  const soma = l.competicoes
+    ? `<span class="rv-sub">soma de ${l.competicoes.length}
+         ${l.competicoes.length === 1 ? "competição" : "competições"}</span>`
+    : "";
   return `<details class="rv-liga" ${alerta ? "open" : ""}>
-    <summary><span class="rv-nome">${l.liga}</span>${resumo}</summary>
+    <summary><span class="rv-nome">${l.liga}</span>${soma}${resumo}</summary>
     <div class="rv-corpo">
       <div class="rv-titulo">
         Tudo que já foi conferido nesta liga &middot; ${a.jogos} jogos</div>
