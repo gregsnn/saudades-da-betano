@@ -13,8 +13,13 @@ Rodar (as ligas de ligas_fotmob.txt; ou os ids do FotMob na linha de
 comando - 268 é o Brasileirão Série A):
     .venv\Scripts\python.exe ferramentas\baixar_detalhes_fotmob.py
     .venv\Scripts\python.exe ferramentas\baixar_detalhes_fotmob.py 268
+
+Com --xg, baixa de novo também os jogos cujo resumo é de antes do xG
+entrar nele (não tem a chave "xg"):
+    .venv\Scripts\python.exe ferramentas\baixar_detalhes_fotmob.py --xg 268 8814
 """
 
+import json
 import sys
 from pathlib import Path
 
@@ -41,19 +46,25 @@ def jogos_encerrados(ligas):
 
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
+    com_xg = "--xg" in argv
     ligas = (
         [(int(id_), f"FotMob {id_}") for id_ in argv if id_.isdigit()]
         or fotmob.ler_ligas_escolhidas()
     )
     pasta = Path(opcoes.CACHE_DO_FOTMOB) / "detalhes"
-    faltando = [
-        (id_, nome) for id_, nome in jogos_encerrados(ligas)
-        if not (pasta / f"{id_}.json").exists()
-    ]
+
+    def falta(id_):
+        arquivo = pasta / f"{id_}.json"
+        if not arquivo.exists():
+            return True
+        resumo = json.loads(arquivo.read_text(encoding="utf-8"))
+        return com_xg and "xg" not in resumo
+
+    faltando = [(id_, nome) for id_, nome in jogos_encerrados(ligas) if falta(id_)]
     print(f"{len(faltando)} jogos sem detalhe em cache")
     for i, (id_, nome) in enumerate(faltando, 1):
         try:
-            fotmob.detalhes(id_)
+            fotmob.detalhes(id_, refazer=com_xg)
         except fotmob.ErroDoFotmob as erro:
             print(f"  parou em {i}: {erro} (rode de novo depois)")
             return

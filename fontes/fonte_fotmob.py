@@ -360,6 +360,16 @@ def _por_time(pares):
     return None
 
 
+def _por_time_decimal(pares):
+    """[casa, fora] de uma estatistica decimal (xG: "1.34"), ou None."""
+    if isinstance(pares, list) and len(pares) == 2:
+        try:
+            return [round(float(pares[0]), 2), round(float(pares[1]), 2)]
+        except (TypeError, ValueError):
+            return None
+    return None
+
+
 def resumir_detalhes(dados):
     """O que interessa da pagina de um jogo, num dict pequeno."""
     fatos = (dados.get("content") or {}).get("matchFacts") or {}
@@ -405,15 +415,22 @@ def resumir_detalhes(dados):
                                    or estatisticas.get("Shots on target")),
         "defesas": _por_time(estatisticas.get("keeper_saves")
                              or estatisticas.get("Keeper saves")),
+        # Gols esperados: o FotMob tem no Brasileirao A e B, Argentino,
+        # Colombiano, copas europeias e ligas europeias - onde o Understat
+        # nao chega. None onde a liga nao tem.
+        "xg": _por_time_decimal(estatisticas.get("expected_goals")),
         "arbitro": arbitro,
         "estadio": {"nome": estadio.get("name"), "pais": estadio.get("country")},
     }
 
 
-def detalhes(id_fotmob):
-    """O resumo de um jogo encerrado, do cache ou da rede."""
+def detalhes(id_fotmob, refazer=False):
+    """
+    O resumo de um jogo encerrado, do cache ou da rede. `refazer` ignora o
+    cache: para resumos antigos, de antes de um campo novo (o xG).
+    """
     arquivo = Path(opcoes.CACHE_DO_FOTMOB) / "detalhes" / f"{int(id_fotmob)}.json"
-    if arquivo.exists():
+    if arquivo.exists() and not refazer:
         return json.loads(arquivo.read_text(encoding="utf-8"))
     dados = _buscar("/matchDetails", {"matchId": int(id_fotmob)})
     resumo = resumir_detalhes(dados)

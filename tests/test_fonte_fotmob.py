@@ -225,3 +225,17 @@ def test_pipeline_busca_detalhe_so_do_que_falta_e_com_teto(monkeypatch):
     linhas = do_fotmob.linhas_de_mercado_do_fotmob(resultados, buscar_ate=2)
     assert buscados == [2, 3]
     assert len(linhas) == 3
+
+
+def test_resumo_traz_o_xg_quando_a_liga_tem():
+    def pagina(xg):
+        stats = [{"key": "ShotsOnTarget", "stats": [5, 2]}]
+        if xg:
+            stats.append({"key": "expected_goals", "stats": xg})
+        periodos = {"All": {"stats": [{"stats": stats}]}}
+        return {"content": {"stats": {"Periods": periodos}}}
+
+    assert fotmob.resumir_detalhes(pagina(["1.34", "0.72"]))["xg"] == [1.34, 0.72]
+    # Liga sem xG no FotMob (Copa do Brasil, Uruguaio...): a chave existe,
+    # vazia - e e isso que diz ao backfill que o jogo ja foi olhado.
+    assert fotmob.resumir_detalhes(pagina(None))["xg"] is None
