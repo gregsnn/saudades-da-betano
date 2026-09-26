@@ -58,6 +58,10 @@ JOGOS_MINIMOS_DA_LIGA = 40
 #     K=40  +0,50% [+0,26%, +0,72%]
 #     K=80  +0,39% [+0,24%, +0,52%]
 #
+# Na Serie B (559 jogos com arbitro, do FotMob), mesma direcao: K=40 da
+# +0,38% [-0,04%, +0,79%] - com menos jogos o intervalo encosta no zero,
+# mas confirma o sinal das planilhas.
+#
 # Pouco, mas o intervalo nao cruza o zero - diferente da primeira medicao
 # (README), que usava uma fracao fixa do desvio do juiz e achava peso
 # otimo zero. Encolher pela quantidade de jogos dele e o que faz a

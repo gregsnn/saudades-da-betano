@@ -568,6 +568,10 @@ cartões contra não corrigir:
 | **40** | **+0,50%** | **[+0,26%, +0,72%]** |
 | 80 | +0,39% | [+0,24%, +0,52%] |
 
+Na **Série B** (559 jogos com árbitro, do FotMob), mesma direção: K = 40
+dá +0,38% [−0,04%, +0,79%]. Com menos jogos o intervalo encosta no zero,
+mas confirma o sinal das planilhas.
+
 Pouco, mas o intervalo não cruza o zero. Com K = 40, os cartões esperados
 de cada jogo com árbitro conhecido são multiplicados pelo fator dele, e o
 card mostra quem apita e quanto isso mexeu. Para a Série B, o árbitro dos
