@@ -205,3 +205,13 @@ def test_nuvem_baixa_o_ramo_quando_o_commit_muda(tmp_path, monkeypatch):
     commit["sha"] = "b" * 40
     nuvem.sincronizar(agora=1800.0)   # commit novo: baixa
     assert sum("tarball" in u for u in pedidos) == 2
+
+
+def test_sem_tela_compilada_a_api_segue_de_pe(cliente, monkeypatch):
+    # Como nos testes do Python no GitHub, que nao rodam o build do Node: o
+    # que nao e /api responde 404 em vez de derrubar o pedido.
+    http, tmp_path = cliente
+    (tela,) = [r for r in app.routes if getattr(r, "name", "") == "tela"]
+    monkeypatch.setattr(tela.app, "directory", str(tmp_path / "sem_build"))
+    assert http.get("/qualquer-coisa").status_code == 404
+    assert http.get("/api/meta").json() == {"jogos": 3}

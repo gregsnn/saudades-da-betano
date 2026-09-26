@@ -127,6 +127,15 @@ class Tela(StaticFiles):
     seguiria abrindo a versao velha depois de uma publicacao.
     """
 
+    async def __call__(self, scope, receive, send):
+        # Sem a tela compilada (nos testes do Python no GitHub, que nao rodam
+        # o build do Node), o Starlette levantaria erro no primeiro pedido.
+        # A API segue de pe; o resto responde "nao encontrado".
+        if not Path(self.directory).is_dir():
+            await Response("Tela não compilada", status_code=404)(scope, receive, send)
+            return
+        await super().__call__(scope, receive, send)
+
     def file_response(self, caminho_completo, *argumentos, **nomeados):
         resposta = super().file_response(caminho_completo, *argumentos, **nomeados)
         if Path(caminho_completo).parent.name == "assets":
