@@ -125,6 +125,19 @@ def test_minuto_do_relogio_e_da_api():
     assert minuto("intervalo", INICIO, None, INICIO)[0] == "Intervalo"
 
 
+def test_relogio_sem_aviso_da_fonte_para_no_intervalo():
+    # A fonte nao mandou minuto nem avisou do intervalo: passou de 45+6 no
+    # relogio, a tela diz Intervalo (e o modelo conta 45+2), e nao 45+12.
+    aos = lambda minutos: INICIO + timedelta(minutes=minutos)  # noqa: E731
+    assert minuto("1t", INICIO, None, aos(50)) == ("45+5'", "45+5")
+    assert minuto("1t", INICIO, None, aos(57)) == ("Intervalo", "45+2")
+    # Com o minuto da propria fonte, vale o dela.
+    assert minuto("1t", INICIO, None, INICIO + timedelta(minutes=57),
+                  minuto_da_api=45, acrescimo=9) == ("45+9'", "45+9")
+    # No segundo tempo, o relogio para em 90+10.
+    assert minuto("2t", INICIO, aos(62), aos(62 + 60)) == ("90+10'", "90+10")
+
+
 def test_estado_vai_e_volta_de_json():
     a = Acompanhamento()
     _ler(a, _partida("IN_PLAY", 1, 0), 30)

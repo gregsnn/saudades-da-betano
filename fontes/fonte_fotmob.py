@@ -239,7 +239,11 @@ def _status(bruta):
     if status.get("finished") or status.get("awarded"):
         return "FINISHED"
     if status.get("started"):
-        return "PAUSED" if motivo == "HT" else "IN_PLAY"
+        # O intervalo vem no relogio ao vivo (liveTime.short = "HT",
+        # "Half-Time"); o `reason` fica como segunda via. Sem ler o liveTime,
+        # o intervalo passava por primeiro tempo e o relogio seguia ate 45+15.
+        relogio = ((status.get("liveTime") or {}).get("short") or "").upper()
+        return "PAUSED" if "HT" in (relogio, motivo) else "IN_PLAY"
     return "TIMED"
 
 

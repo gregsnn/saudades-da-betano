@@ -43,6 +43,14 @@ FORA_DE_JOGO = frozenset({"POSTPONED", "SUSPENDED", "CANCELLED"})
 # monitor nao viu a troca acontecer.
 MINUTOS_DE_INTERVALO = 15
 
+# Quando o minuto sai do relogio (a fonte nao manda minuto nem avisa do
+# intervalo), o relogio nao sabe que o jogo parou. Passou disto de
+# acrescimo no primeiro tempo, o mais provavel e que ja seja intervalo: a
+# tela mostra "Intervalo" ate a hora estimada do segundo tempo, em vez de
+# "45+12'". No segundo tempo, o relogio para em 90+10.
+ACRESCIMO_MAXIMO_1T = 6
+ACRESCIMO_MAXIMO_2T = 10
+
 # Os mercados que cada card mostra, na ordem da tela.
 MERCADOS_DO_CARD = [
     ("home_win", "{casa} vence"),
@@ -108,6 +116,10 @@ def minuto(fase, inicio, inicio_2t, agora, minuto_da_api=None, acrescimo=None):
         limite, base = 90, 45
 
     jogados = max(jogados, base)
+    if fase == "1t" and jogados > limite + ACRESCIMO_MAXIMO_1T:
+        return "Intervalo", "45+2"
+    if fase == "2t":
+        jogados = min(jogados, limite + ACRESCIMO_MAXIMO_2T)
     if jogados > limite:
         texto = f"{limite}+{int(jogados - limite)}"
     else:

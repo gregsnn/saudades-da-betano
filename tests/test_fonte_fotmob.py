@@ -54,6 +54,10 @@ def test_ids_do_fotmob_nao_colidem_com_as_outras_fontes():
     ({"started": False}, "TIMED"),
     ({"started": True, "liveTime": {"short": "34'"}}, "IN_PLAY"),
     ({"started": True, "reason": {"short": "HT"}}, "PAUSED"),
+    # Como o FotMob manda de verdade (26/09/2026): o HT vem no relogio.
+    ({"started": True, "ongoing": True,
+      "liveTime": {"short": "HT", "long": "Half-Time"}}, "PAUSED"),
+    ({"started": True, "ongoing": True, "liveTime": {"short": "67’"}}, "IN_PLAY"),
     ({"cancelled": True, "reason": {"short": "PP"}}, "POSTPONED"),
     ({"cancelled": True}, "CANCELLED"),
 ])
