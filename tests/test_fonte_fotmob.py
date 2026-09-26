@@ -17,6 +17,7 @@ import pytest
 import acompanhar
 from fontes import fonte_fotmob as fotmob
 from modelo.acompanhamento import Acompanhamento
+from nucleo import opcoes
 
 
 def _bruta(status, **extra):
@@ -243,3 +244,44 @@ def test_resumo_traz_o_xg_quando_a_liga_tem():
     # Liga sem xG no FotMob (Copa do Brasil, Uruguaio...): a chave existe,
     # vazia - e e isso que diz ao backfill que o jogo ja foi olhado.
     assert fotmob.resumir_detalhes(pagina(None))["xg"] is None
+
+
+def test_temporada_atual_do_fotmob_so_e_pedida_de_novo_se_algo_mudou():
+    from datetime import UTC, datetime, timedelta
+
+    agora = datetime(2026, 9, 26, 22, 0, tzinfo=UTC)
+
+    def temporada(*partidas):
+        return {"fixtures": {"allMatches": list(partidas)}}
+
+    def jogo(horas, **status):
+        quando = (agora + timedelta(hours=horas)).isoformat().replace("+00:00", "Z")
+        return {"status": {"utcTime": quando, **status}}
+
+    vale = fotmob.temporada_atual_ainda_vale
+    tres_horas = agora - timedelta(hours=3)
+    # So jogo encerrado e jogo futuro: nada mudou.
+    assert vale(temporada(jogo(-30, finished=True), jogo(20)), tres_horas, agora)
+    # Jogo que ja devia ter comecado, ou rolando: pede de novo.
+    assert not vale(temporada(jogo(-1)), tres_horas, agora)
+    assert not vale(temporada(jogo(-0.5, started=True)), tres_horas, agora)
+    # Adiado nao conta; copia de mais de 24 horas, sempre pede.
+    assert vale(temporada(jogo(-5, cancelled=True)), tres_horas, agora)
+    assert not vale(temporada(), agora - timedelta(hours=25), agora)
+
+
+def test_temporada_atual_do_fotmob_reaproveita_do_disco(tmp_path, monkeypatch):
+    monkeypatch.setattr(opcoes, "CACHE_DO_FOTMOB", tmp_path)
+    monkeypatch.setattr(fotmob, "_nesta_execucao", {})
+    pedidos = []
+
+    def buscar(*_a, **_k):
+        pedidos.append(1)
+        return {"details": {"selectedSeason": "2026"},
+                "fixtures": {"allMatches": []}}
+
+    monkeypatch.setattr(fotmob, "_buscar", buscar)
+    fotmob.temporada(268)
+    monkeypatch.setattr(fotmob, "_nesta_execucao", {})   # outra execucao
+    fotmob.temporada(268)
+    assert len(pedidos) == 1

@@ -77,11 +77,27 @@ jobs:
           restore-keys: downloads-
 
       - uses: actions/setup-python@v7
+        id: python
         with:
           python-version: "3.13"
-          cache: pip
 
-      - run: pip install -r requirements.txt
+      # O ambiente com as bibliotecas (pandas, scipy...) fica guardado entre
+      # as execuções: instalar tudo de novo custava uns 30 segundos, oito
+      # vezes por dia. Muda o requirements.txt ou a versão do Python, a
+      # chave muda e ele é refeito.
+      - uses: actions/cache@v6
+        id: ambiente
+        with:
+          path: .venv-ci
+          key: ambiente-${{ steps.python.outputs.python-version }}-${{ hashFiles('requirements.txt') }}
+
+      - name: Bibliotecas
+        run: |
+          if [ "${{ steps.ambiente.outputs.cache-hit }}" != "true" ]; then
+            python -m venv .venv-ci
+            .venv-ci/bin/pip install -q -r requirements.txt
+          fi
+          echo "$PWD/.venv-ci/bin" >> "$GITHUB_PATH"
 
       - name: Rodar o pipeline
         run: |

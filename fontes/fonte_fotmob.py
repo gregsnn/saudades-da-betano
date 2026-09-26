@@ -173,15 +173,51 @@ def _enxugar(dados):
     return {chave: dados[chave] for chave in PARTES_USADAS if chave in dados}
 
 
+# A temporada atual guardada vale no maximo isto, mesmo sem jogo: pega
+# jogo remarcado e fase nova de copa.
+REVALIDAR_A_TEMPORADA_ATUAL = timedelta(hours=24)
+
+
+def temporada_atual_ainda_vale(dados, guardada_em, agora):
+    """
+    A copia da temporada atual serve, sem pedir de novo? Serve se tem menos
+    de 24 horas e nenhum jogo dela comecou (ou deveria ter comecado) desde
+    entao: nenhum jogo nao encerrado, nao cancelado, com horario ja passado.
+    E a mesma regra da football-data.org (fonte_football_data_org): com o
+    pipeline de 3 em 3 horas, poupa a maioria das ~30 paginas de liga por
+    execucao.
+    """
+    if agora - guardada_em > REVALIDAR_A_TEMPORADA_ATUAL:
+        return False
+    for partida in ((dados.get("fixtures") or {}).get("allMatches")) or []:
+        status = partida.get("status") or {}
+        if any(status.get(chave) for chave in ("finished", "cancelled", "awarded")):
+            continue
+        quando = status.get("utcTime")
+        if not quando:
+            continue
+        if datetime.fromisoformat(str(quando).replace("Z", "+00:00")) <= agora:
+            return False
+    return True
+
+
 def temporada(liga, qual=None, encerrada=False):
     """
     O JSON de uma temporada da liga (a atual, se `qual` for None), so com as
     partes que o projeto usa. As encerradas ficam em cache para sempre; a
-    atual vale um pouco menos que o intervalo entre execucoes, e dentro de
-    uma execucao e buscada uma vez so.
+    atual e reaproveitada enquanto nenhum jogo dela pode ter mudado
+    (temporada_atual_ainda_vale), e dentro de uma execucao e buscada uma vez
+    so.
     """
     if (liga, qual) in _nesta_execucao:
         return _nesta_execucao[(liga, qual)]
+    atual = Path(opcoes.CACHE_DO_FOTMOB) / f"{int(liga)}_atual.json"
+    if qual is None and atual.exists():
+        dados = json.loads(atual.read_text(encoding="utf-8"))
+        guardada_em = datetime.fromtimestamp(atual.stat().st_mtime, UTC)
+        if temporada_atual_ainda_vale(dados, guardada_em, datetime.now(UTC)):
+            _nesta_execucao[(liga, qual)] = dados
+            return dados
     if qual is not None:
         arquivo = _arquivo_de_cache(liga, qual)
         if arquivo.exists():
@@ -194,10 +230,14 @@ def temporada(liga, qual=None, encerrada=False):
         filtros["season"] = qual
     dados = _enxugar(_buscar("/leagues", filtros))
     escolhida = (dados.get("details") or {}).get("selectedSeason") or qual
+    texto = json.dumps(dados, ensure_ascii=False)
     if escolhida:
         arquivo = _arquivo_de_cache(liga, escolhida)
         arquivo.parent.mkdir(parents=True, exist_ok=True)
-        arquivo.write_text(json.dumps(dados, ensure_ascii=False), encoding="utf-8")
+        arquivo.write_text(texto, encoding="utf-8")
+    if qual is None:
+        atual.parent.mkdir(parents=True, exist_ok=True)
+        atual.write_text(texto, encoding="utf-8")
     _nesta_execucao[(liga, qual)] = dados
     return dados
 

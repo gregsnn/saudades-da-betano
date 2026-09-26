@@ -4,6 +4,7 @@
 # Ambientes virtuais e caches de ferramenta
 .venv/
 .venv-1/
+.venv-ci/
 __pycache__/
 .pytest_cache/
 .ruff_cache/
