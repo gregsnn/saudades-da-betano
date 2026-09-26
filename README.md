@@ -343,7 +343,18 @@ Entra só nas competições que juntam times de ligas diferentes
 League, Conference League, Libertadores, Sul-Americana e Copa do Brasil) e
 só quando as duas ligas têm fator. As quatro últimas vêm do FotMob (C em
 `ligas_fotmob.txt`), com o nome de cada time trocado pelo das nossas ligas,
-pelo id do time no FotMob, para ele levar a força da liga nacional dele. O pipeline estima
+pelo id do time no FotMob, para ele levar a força da liga nacional dele.
+
+Para a Libertadores e a Sul-Americana, vêm também do FotMob as ligas dos
+adversários dos brasileiros: Argentina, Uruguai, Colômbia, Chile, Paraguai
+e Equador. O nome dos times delas é traduzido **só pelos nomes das
+competições continentais** (o Boca da liga argentina vira o "CA Boca
+Juniors" da Libertadores), e não pelos do Brasileirão: um time que caiu
+teria o mesmo nome na Série A e na Série B, e a força de Série A poderia
+entrar num jogo de Série B. Com isso, Estudiantes x Flamengo pega a liga
+argentina de um lado e o Brasileirão do outro, com o fator entre as duas
+(hoje, Brasil 1,28 e Argentina 1,20). E as seis ligas entram no painel
+também, com os jogos delas. O pipeline estima
 o fator com a força de hoje de cada time, e por isso a medição honesta fica
 em `ferramentas/backtest_entre_ligas.py`, que anda no tempo. Código em
 `nucleo/forca_entre_ligas.py`.

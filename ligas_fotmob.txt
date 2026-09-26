@@ -14,6 +14,15 @@
 
 8814    Brasileirão Série B
 
+# Ligas dos adversarios dos brasileiros na Libertadores e na Sul-Americana:
+# com elas, esses jogos tem a forca dos dois times e o fator entre ligas.
+112     Campeonato Argentino
+161     Campeonato Uruguaio
+274     Campeonato Colombiano
+273     Campeonato Chileno
+199     Campeonato Paraguaio
+246     Campeonato Equatoriano
+
 # Copas de clube: C na frente do ID. Juntam times de ligas diferentes; os
 # nomes dos times viram os das nossas ligas, para cada um levar a força da
 # liga nacional dele, e os jogos alimentam o fator entre ligas. O nome

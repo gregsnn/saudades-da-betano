@@ -292,13 +292,27 @@ def coletar_do_fotmob(nomes_por_liga=None):
     ligas = fotmob.ler_ligas_escolhidas()
     if not ligas:
         return jogos_por_time, resultados, marcados
+    # Dois tradutores de nome (pelo id do time no FotMob):
+    #   * copas: pelos nomes de todas as nossas ligas - cada time da Europa
+    #     League precisa achar a linha da liga nacional dele;
+    #   * ligas: so pelos nomes das competicoes continentais - e o que faz o
+    #     Boca da liga argentina ser o mesmo "CA Boca Juniors" da
+    #     Libertadores. Pelos nomes do Brasileirao, nao: um time que caiu
+    #     teria o mesmo nome na Serie A e na B, e a forca de Serie A poderia
+    #     entrar num jogo de Serie B.
     copas = fotmob.ids_de_copas()
-    nosso_por_id = {}
-    if copas and nomes_por_liga:
+    para_copas, para_ligas = {}, {}
+    if nomes_por_liga:
+        continentais = {
+            liga: nomes for liga, nomes in nomes_por_liga.items()
+            if liga in previsao.COMPETICOES_CONTINENTAIS
+        }
         try:
-            nosso_por_id = pares_fotmob.nossos_por_id(nomes_por_liga)
+            if copas:
+                para_copas = pares_fotmob.nossos_por_id(nomes_por_liga)
+            para_ligas = pares_fotmob.nossos_por_id(continentais)
         except fotmob.ErroDoFotmob as erro:
-            print(f"  [AVISO] sem tradução de nomes para as copas: {erro}")
+            print(f"  [AVISO] sem tradução de nomes do FotMob: {erro}")
 
     print()
     print("Ligas da terceira fonte (FotMob)")
@@ -318,8 +332,7 @@ def coletar_do_fotmob(nomes_por_liga=None):
 
         for dados, qual in temporadas:
             todas = fotmob.partidas(dados, codigo, nome)
-            if liga in copas:
-                _traduzir_times(todas, nosso_por_id)
+            _traduzir_times(todas, para_copas if liga in copas else para_ligas)
             encerradas = [p for p in todas if p["status"] == "FINISHED"]
             if dados is atual:
                 a_jogar = [
