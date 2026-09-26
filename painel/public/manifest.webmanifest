@@ -1,0 +1,15 @@
+{
+  "name": "Futebol Gols",
+  "short_name": "Futebol Gols",
+  "description": "Chance de gol nos próximos jogos, ao vivo e a revisão do modelo.",
+  "lang": "pt-BR",
+  "start_url": "/#jogos",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0b0d12",
+  "theme_color": "#0b0d12",
+  "icons": [
+    { "src": "/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

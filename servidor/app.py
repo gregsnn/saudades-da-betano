@@ -24,6 +24,7 @@ Rodar (servidor.bat faz isto):
 
 import base64
 import hmac
+import mimetypes
 import os
 from pathlib import Path
 
@@ -34,6 +35,9 @@ from fastapi.staticfiles import StaticFiles
 from nucleo import opcoes
 from servidor import nuvem
 from servidor.ao_vivo import AoVivoSobDemanda, monitor_do_pc_rodando
+
+# Sem isto o manifesto sairia como texto, e o navegador nao o reconhece.
+mimetypes.add_type("application/manifest+json", ".webmanifest")
 
 RAIZ = Path(__file__).resolve().parent.parent
 # A tela compilada (cd painel && npm run build). No Render, o build faz isso.
@@ -50,9 +54,13 @@ SEM_GUARDAR = {"Cache-Control": "no-cache"}
 app = FastAPI(title="Futebol Gols", docs_url="/api/docs", redoc_url=None)
 ao_vivo_sob_demanda = AoVivoSobDemanda()
 
-# Sem senha nenhuma: e o que o servico de hospedagem confere para saber se
-# o servidor esta de pe.
-LIVRES = {"/saude"}
+# Sem senha nenhuma: a saude (o Render confere se o servidor esta de pe) e
+# o que o navegador busca sozinho para instalar o painel no celular - ele
+# nao manda a senha nesses pedidos. Nenhum deles tem dado.
+LIVRES = {
+    "/saude", "/manifest.webmanifest", "/sw.js",
+    "/icone-192.png", "/icone-512.png", "/apple-touch-icon.png",
+}
 
 
 def _senha_confere(cabecalho, senha):

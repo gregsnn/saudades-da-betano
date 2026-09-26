@@ -3,6 +3,7 @@
 import { useDesempenho } from "../api/consultas";
 import type { Desempenho, MercadoConferido } from "../api/tipos";
 import { Aviso, Carregando, Tabela } from "../componentes/basicos";
+import { GraficoDeCalibracao } from "../componentes/GraficoDeCalibracao";
 import { pct } from "../util/numeros";
 
 const ganho = (v: number) => `${v > 0 ? "+" : ""}${(v * 100).toFixed(1).replace(".", ",")}%`;
@@ -79,6 +80,11 @@ function TodosOsMercados({ acerto }: { acerto: Desempenho["mercados"] }) {
         "Dentro do esperado" é a diferença que o sorteio explica (menos de dois
         desvios); com menos de 30 conferidos, nenhum veredito.</p>
       <h3>Por faixa de chance</h3>
+      <GraficoDeCalibracao titulo="Todos os mercados: o que o modelo disse contra o que aconteceu"
+        pontos={acerto.faixas.map(f => ({
+          rotulo: f.faixa ?? "", previsto: f.previsto, aconteceu: f.aconteceu,
+          jogos: f.jogos, veredito: f.veredito,
+        }))} />
       <Tabela cabecalho={cabecalho} linhas={acerto.faixas.map(f => linha(f.faixa ?? "", f))} />
       <h3>Por mercado</h3>
       <Tabela cabecalho={cabecalho}

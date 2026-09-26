@@ -215,3 +215,13 @@ def test_sem_tela_compilada_a_api_segue_de_pe(cliente, monkeypatch):
     monkeypatch.setattr(tela.app, "directory", str(tmp_path / "sem_build"))
     assert http.get("/qualquer-coisa").status_code == 404
     assert http.get("/api/meta").json() == {"jogos": 3}
+
+
+def test_instalar_no_celular_nao_pede_senha(cliente, monkeypatch):
+    # O navegador busca manifesto, icones e service worker sozinho, sem a
+    # senha: esses (e so esses) ficam livres. Nenhum tem dado.
+    http, _ = cliente
+    monkeypatch.setenv("SENHA_DO_PAINEL", "gol-de-placa")
+    for livre in ("/manifest.webmanifest", "/sw.js", "/icone-192.png"):
+        assert http.get(livre).status_code != 401, livre
+    assert http.get("/api/jogos").status_code == 401

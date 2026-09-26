@@ -1,0 +1,96 @@
+// "Quando o modelo diz 70%, acontece 70%?" em uma figura: cada faixa de
+// chance e um ponto - o que o modelo disse (horizontal) contra o que
+// aconteceu (vertical). Na diagonal, calibrado; acima dela, o modelo foi
+// timido (aconteceu mais do que disse); abaixo, confiante demais.
+//
+// Uma serie so: sem legenda, o titulo diz o que e. Faixa com menos de 30
+// conferidos vai vazada - o ponto existe, mas ainda e sorteio - e isso esta
+// escrito embaixo, nao so na forma. A tabela logo abaixo tem os mesmos
+// numeros para quem prefere ler.
+
+import { useState } from "react";
+import { pct } from "../util/numeros";
+
+export interface PontoDeCalibracao {
+  rotulo: string;
+  previsto: number;
+  aconteceu: number;
+  jogos: number;
+  veredito?: string;
+}
+
+const LADO = 320;
+const MARGEM = { esquerda: 40, direita: 12, topo: 12, baixo: 36 };
+const AREA = LADO - MARGEM.esquerda - MARGEM.direita;
+const ALTURA = LADO - MARGEM.topo - MARGEM.baixo + 24;
+const MARCAS = [0, 0.25, 0.5, 0.75, 1];
+const POUCOS = 30;
+
+const x = (v: number) => MARGEM.esquerda + v * AREA;
+const y = (v: number) => MARGEM.topo + (1 - v) * ALTURA;
+
+export function GraficoDeCalibracao({ pontos, titulo }: { pontos: PontoDeCalibracao[]; titulo: string }) {
+  const [ativo, setAtivo] = useState<number | null>(null);
+  if (!pontos.length) return null;
+  const maiorN = Math.max(...pontos.map(p => p.jogos));
+  // Area do ponto proporcional aos conferidos, entre 4 e 9 px de raio.
+  const raio = (n: number) => 4 + 5 * Math.sqrt(n / maiorN);
+  const destaque = ativo === null ? null : pontos[ativo];
+  const temPoucos = pontos.some(p => p.jogos < POUCOS);
+
+  return (
+    <figure className="calibracao">
+      <figcaption className="calibracao-titulo">{titulo}</figcaption>
+      <div className="calibracao-area">
+        <svg viewBox={`0 0 ${LADO} ${MARGEM.topo + ALTURA + MARGEM.baixo}`} role="img"
+          aria-label={`${titulo}. A tabela abaixo tem os mesmos números.`}
+          onMouseLeave={() => setAtivo(null)}>
+          {MARCAS.map(m => (
+            <g key={m} className="calibracao-grade">
+              <line x1={x(0)} x2={x(1)} y1={y(m)} y2={y(m)} />
+              <line x1={x(m)} x2={x(m)} y1={y(0)} y2={y(1)} />
+              <text x={MARGEM.esquerda - 6} y={y(m)} dy="0.32em" textAnchor="end">{pct(m)}</text>
+              <text x={x(m)} y={y(0) + 16} textAnchor="middle">{pct(m)}</text>
+            </g>
+          ))}
+          <text className="calibracao-eixo" x={x(0.5)} y={y(0) + 32} textAnchor="middle">
+            o que o modelo disse
+          </text>
+          <text className="calibracao-eixo" transform={`translate(10 ${y(0.5)}) rotate(-90)`}
+            textAnchor="middle">o que aconteceu</text>
+
+          <line className="calibracao-diagonal" x1={x(0)} y1={y(0)} x2={x(1)} y2={y(1)} />
+          <text className="calibracao-nota" x={x(0.97)} y={y(0.97) - 6} textAnchor="end">
+            calibrado
+          </text>
+
+          {pontos.map((p, i) => (
+            <g key={p.rotulo} tabIndex={0} className="calibracao-ponto"
+              onMouseEnter={() => setAtivo(i)} onFocus={() => setAtivo(i)} onBlur={() => setAtivo(null)}>
+              {/* Alvo maior que o ponto: ninguem precisa acertar 8 px. */}
+              <circle cx={x(p.previsto)} cy={y(p.aconteceu)} r={14} className="calibracao-alvo" />
+              <circle cx={x(p.previsto)} cy={y(p.aconteceu)} r={raio(p.jogos)}
+                className={p.jogos < POUCOS ? "poucos" : ""} />
+            </g>
+          ))}
+        </svg>
+        {destaque && (
+          <div className="calibracao-dica"
+            style={{
+              left: `${(x(destaque.previsto) / LADO) * 100}%`,
+              top: `${(y(destaque.aconteceu) / (MARGEM.topo + ALTURA + MARGEM.baixo)) * 100}%`,
+            }}>
+            <b>{destaque.rotulo}</b>
+            <span>{destaque.jogos} conferidos</span>
+            <span>disse {pct(destaque.previsto)} · aconteceu {pct(destaque.aconteceu)}</span>
+            {destaque.veredito && <span>{destaque.veredito}</span>}
+          </div>
+        )}
+      </div>
+      {temPoucos && (
+        <p className="calibracao-legenda">Ponto vazado: menos de {POUCOS} conferidos naquela
+          faixa, ainda mais sorte que sinal. O tamanho do ponto acompanha quantos foram conferidos.</p>
+      )}
+    </figure>
+  );
+}

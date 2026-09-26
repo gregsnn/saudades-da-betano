@@ -20,3 +20,13 @@ createRoot(document.getElementById("app")!).render(
     </QueryClientProvider>
   </StrictMode>,
 );
+
+// O service worker so no build (o do `npm run dev` recarrega a tela sozinho
+// e nao combina com copia guardada).
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js").catch(() => {
+      // Sem service worker o painel funciona igual; so nao abre sem internet.
+    });
+  });
+}
