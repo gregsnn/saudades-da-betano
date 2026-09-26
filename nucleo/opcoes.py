@@ -122,6 +122,10 @@ CACHE_DO_XG = _caminho("CACHE_XG", "cache_xg")
 # pelo nome, sem caminho.
 ARQUIVO_AO_VIVO = PAGINA.with_name("ao_vivo.js")
 
+# Os fatores que a recalibracao automatica aplicou sobre os k do backtest.
+# Ao lado do banco porque saem dele: sao as previsoes conferidas que pedem.
+ARQUIVO_CALIBRACAO = BANCO.with_name("calibracao_ajustada.json")
+
 # O que o acompanhar.py sabe de cada jogo do dia, para poder ser reiniciado
 # no meio de um jogo sem perder a linha do tempo.
 ESTADO_AO_VIVO = CACHE_DA_API / "ao_vivo_estado.json"

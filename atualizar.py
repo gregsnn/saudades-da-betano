@@ -35,6 +35,7 @@ from modelo import (
     banco,
     classificacao,
     escanteios_e_cartoes,
+    recalibracao,
     resultados_recentes,
     revisao,
     tabela_de_times,
@@ -533,15 +534,34 @@ def prever_os_jogos(times, quadro, resultados, marcados, arbitros,
         times, historico_das_planilhas, partidas_da_understat
     )
 
+    # A calibracao que esta valendo: a do backtest, mais o que a
+    # recalibracao automatica ja ajustou (modelo.recalibracao).
+    ajuste_de_calibracao = recalibracao.ler_ajuste(opcoes.ARQUIVO_CALIBRACAO)
+
     previsoes, ignorados = previsao.build_predictions(
         times, proximos, medias, arbitros,
         ajustes_de_estilo=ajustes, games=quadro,
+        ajuste_de_calibracao=ajuste_de_calibracao,
     )
     banco.guardar_previsoes(opcoes.BANCO, previsoes)
 
     # Jogos que ja terminaram e tinham previsao: e o que permite medir depois
     # se o modelo acerta, em vez de so afirmar que acerta.
     conferidos = banco.conferir_previsoes(opcoes.BANCO, resultados)
+
+    # Com as conferencias em dia, a calibracao da versao atual e remedida.
+    # Se algum mercado pedir, o ajuste novo vale a partir da proxima
+    # execucao - as previsoes desta ja sairam com o ajuste antigo.
+    conferidas = banco.previsoes_conferidas(opcoes.BANCO)
+    medicao = recalibracao.medir(
+        conferidas,
+        recalibracao.versao(previsao.MODEL_VERSION, ajuste_de_calibracao),
+    )
+    novo_ajuste = recalibracao.aplicar_medicao(
+        medicao, ajuste_de_calibracao, previsao.CALIBRACAO
+    )
+    if novo_ajuste:
+        recalibracao.gravar_ajuste(opcoes.ARQUIVO_CALIBRACAO, novo_ajuste)
 
     entradas = previsao.entries(previsoes)
 
@@ -583,7 +603,12 @@ def prever_os_jogos(times, quadro, resultados, marcados, arbitros,
         "rodadas": resultados_recentes.montar(resultados, opcoes.BANCO),
         # O modelo errou ou deu azar: cada previsao conferida contra o que
         # ela mesma esperava, contando a variacao natural.
-        "revisao": revisao.montar(banco.previsoes_conferidas(opcoes.BANCO)),
+        "revisao": revisao.montar(conferidas),
+        "recalibracao": {
+            "medicao": medicao,
+            "ajuste": ajuste_de_calibracao,
+            "novo": novo_ajuste,
+        },
     }
 
 
@@ -617,6 +642,12 @@ def contar_o_que_aconteceu(resultado):
         print(
             f"  {resultado['conferidos']} previsões antigas foram conferidas "
             "com o resultado real."
+        )
+    novo = resultado["recalibracao"]["novo"]
+    if novo:
+        print(
+            "  Recalibrado (vale a partir da próxima execução): "
+            + ", ".join(novo["mercados"])
         )
     for metrica in resultado["metricas"]:
         print(
@@ -673,6 +704,7 @@ def main():
         resultado["lucro_das_entradas"],
         resultado["rodadas"],
         resultado["revisao"],
+        resultado["recalibracao"],
     )
     contar_o_que_aconteceu(resultado)
 

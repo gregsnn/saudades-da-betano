@@ -14,6 +14,7 @@ jogos.html
 ao_vivo.js
 ao_vivo.tmp
 historico.db
+calibracao_ajustada.json
 
 # Baixados uma vez e reaproveitados
 cache/

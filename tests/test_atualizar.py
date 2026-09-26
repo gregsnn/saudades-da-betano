@@ -135,6 +135,9 @@ def sem_rede(monkeypatch, tmp_path):
     monkeypatch.setattr(opcoes, "PLANILHA", tmp_path / "futebol.xlsx")
     monkeypatch.setattr(opcoes, "PAGINA", tmp_path / "jogos.html")
     monkeypatch.setattr(opcoes, "BANCO", tmp_path / "historico.db")
+    monkeypatch.setattr(
+        opcoes, "ARQUIVO_CALIBRACAO", tmp_path / "calibracao_ajustada.json"
+    )
     monkeypatch.setattr(opcoes, "PASTA_EXPORTACOES", tmp_path / "exportacoes")
     monkeypatch.setattr(opcoes, "CACHE_DA_API", tmp_path / "cache")
 

@@ -115,7 +115,7 @@ def guardar_previsoes(db_path, previsoes):
                     p.get("away_games_eff", p["away_games"]), p["home_win"],
                     p["draw"], p["away_win"], p["over_1_5"], p["over_2_5"],
                     p["over_3_5"], p["btts"], p["home_scores"],
-                    p["away_scores"], MODEL_VERSION,
+                    p["away_scores"], p.get("versao", MODEL_VERSION),
                 ),
             )
     conn.close()

@@ -550,12 +550,20 @@ def ajustar_forca_entre_ligas(games, por_nome, bases, forcas_mle):
 
 def build_predictions(teams, fixtures, baselines=None, arbitros=None,
                        ajustes_de_estilo=None, games=None,
-                       forca_entre_ligas=None):
+                       forca_entre_ligas=None, ajuste_de_calibracao=None):
     """Uma previsao por jogo agendado cujos dois times estao na base."""
     bases = league_bases(teams)
     baselines = baselines or {}
     arbitros = arbitros or {}
     ajustes_de_estilo = ajustes_de_estilo or []
+    # O ajuste da recalibracao automatica, se houver: fatores sobre os k do
+    # backtest, e a versao que marca cada previsao feita com eles.
+    ajuste_de_calibracao = ajuste_de_calibracao or {}
+    fatores_de_calibracao = ajuste_de_calibracao.get("fatores") or {}
+    versao = (
+        f"{MODEL_VERSION}+recal-{ajuste_de_calibracao['quando']}"
+        if ajuste_de_calibracao.get("quando") else MODEL_VERSION
+    )
     # games=None (por exemplo, em teste que nao monta um quadro completo)
     # deixa forcas_mle vazio, e todo mundo segue na razao simples.
     forcas_mle = ajustar_forcas_mle(games, bases) if games is not None else {}
@@ -645,7 +653,9 @@ def build_predictions(teams, fixtures, baselines=None, arbitros=None,
         # nao se sustenta. Feito aqui, vale para o card, para as entradas e
         # para o que vai ao banco.
         probs = aplicar_calibracao(
-            probs, baselines.get(competicao, baselines.get(home["league"], {}))
+            probs,
+            baselines.get(competicao, baselines.get(home["league"], {})),
+            fatores_de_calibracao,
         )
 
         # Os dois tempos, as combinadas e a faixa de incerteza saem todos do
@@ -709,6 +719,7 @@ def build_predictions(teams, fixtures, baselines=None, arbitros=None,
             "away_games": int(_num(away.get("away_games"), 0) or 0),
             "home_games_eff": round(sample_size(home, "home"), 1),
             "away_games_eff": round(sample_size(away, "away"), 1),
+            "versao": versao,
             "referee": arbitro,
             "referee_stats": arbitros.get(arbitro) if arbitro else None,
             **probs,
@@ -1276,21 +1287,26 @@ CALIBRACAO = {
 }
 
 
-def calibrar(chave, prob, base):
-    """Encolhe a conviccao do modelo na direcao da media da liga."""
+def calibrar(chave, prob, base, fator=1.0):
+    """
+    Encolhe a conviccao do modelo na direcao da media da liga. `fator`
+    multiplica o k medido no backtest - e o que a recalibracao automatica
+    (modelo.recalibracao) muda quando as previsoes conferidas pedem.
+    """
     k = CALIBRACAO.get(chave)
     if k is None or base is None or prob is None:
         return prob
-    return min(max(base + k * (prob - base), 0.0), 1.0)
+    return min(max(base + k * fator * (prob - base), 0.0), 1.0)
 
 
-def aplicar_calibracao(probs, base):
+def aplicar_calibracao(probs, base, fatores=None):
     """Versao calibrada de cada mercado que tenha referencia da liga."""
     if not base:
         return probs
+    fatores = fatores or {}
     return {
         chave: (
-            calibrar(chave, valor, base.get(chave))
+            calibrar(chave, valor, base.get(chave), fatores.get(chave, 1.0))
             if chave in CALIBRACAO and isinstance(valor, float)
             else valor
         )

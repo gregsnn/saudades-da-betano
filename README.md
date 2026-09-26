@@ -586,6 +586,31 @@ As 2.555 entradas que sumiram eram as que não se sustentavam: *"os dois times
 marcam"* prometia 72,9% e batia 60,9%; *"saem no máximo 2 gols"* prometia
 73,8% e batia 56,0%. Os mercados que funcionavam ficaram intactos.
 
+### Recalibrada sozinha
+
+Os k acima foram medidos uma vez, no backtest. Com o tempo, o futebol muda,
+e um mercado pode passar a errar sempre para o mesmo lado. A cada
+execução, o `atualizar.py` remede a calibração nas previsões já conferidas
+da versão atual, mercado a mercado: **quando o modelo diz 70%, acontece
+70%?**
+
+A medida é a inclinação de uma regressão logística do que aconteceu sobre a
+chance prevista: 1,00 é calibrado, abaixo o modelo está confiante demais,
+acima, tímido demais. O k é ajustado sozinho só com as três condições
+juntas: **500 previsões conferidas ou mais** da versão atual, o intervalo de
+95% da inclinação excluindo 1, e um afastamento de pelo menos 0,10. O k novo
+é o antigo vezes a inclinação, preso entre 0,20 e 1,20, e o mercado
+contrário anda junto (mais de 2.5 com menos de 2.5, ambas marcam com "pelo
+menos um não marca").
+
+O ajuste fica em `calibracao_ajustada.json`, ao lado do banco, e vale a
+partir da execução seguinte. Cada previsão feita com ele grava a versão com
+a data (`poisson-calibrado-v7+recal-2026-11-02`), e a medição seguinte só
+conta previsões da calibração nova. O **1X2 nunca é ajustado sozinho**, só
+avisado: os três resultados precisam somar 100%, e calibrar um separado já
+quebrou isso uma vez. A tabela fica na aba Desempenho. Código em
+`modelo/recalibracao.py`.
+
 ### Se o modelo presta
 
 Cada execução guarda as previsões em `historico.db` (SQLite) e, quando o jogo
@@ -1181,6 +1206,7 @@ modelo/                 de estatística para probabilidade
   ao_vivo.py            o resto do jogo, a partir do minuto e do placar
   acompanhamento.py     de leitura em leitura da API, os eventos do jogo
   revisao.py            depois da rodada: azar ou erro do modelo
+  recalibracao.py       a calibração remedida nas previsões conferidas
 
 saida/                  o que a pessoa vê
   painel_html.py        a página, aba de jogos
@@ -1284,9 +1310,6 @@ pela própria interface do Windows.
 
 **Combinados, para fazer:**
 
-- **Recalibrar sozinho.** Os k da calibração foram medidos uma vez. Com o
-  banco crescendo, remedir de tempos em tempos e avisar quando algum
-  mercado começar a errar sempre para o mesmo lado.
 - **Campanha na competição só para o total de gols?** A força nacional
   ganhou no 1X2 (ver *Liga nacional, não a campanha na competição*), mas a
   campanha deu sinal fraco no mais de 2.5. Remedir quando houver mais

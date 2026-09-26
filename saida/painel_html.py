@@ -838,10 +838,66 @@ def _tabela_calibracao(calibracao):
 """
 
 
+def _tabela_recalibracao(recalibracao):
+    """
+    A calibracao remedida nas previsoes conferidas (modelo.recalibracao):
+    mercado a mercado, se o modelo esta confiante demais, timido demais ou
+    calibrado - e se ja houve ajuste automatico.
+    """
+    if not recalibracao or not recalibracao.get("medicao"):
+        return ""
+    ajuste = recalibracao.get("ajuste") or {}
+    novo = recalibracao.get("novo")
+    if novo:
+        estado = (
+            f"<p><b>Ajuste novo hoje</b> em {', '.join(novo['mercados'])}: "
+            "vale a partir da próxima atualização.</p>"
+        )
+    elif ajuste.get("quando"):
+        estado = f"<p>Último ajuste automático em {ajuste['quando']}.</p>"
+    else:
+        estado = (
+            "<p>Nenhum ajuste automático até agora: os k são os do "
+            "backtest.</p>"
+        )
+
+    def numero(valor, formato):
+        return format(valor, formato) if valor is not None else "&ndash;"
+
+    linhas = "".join(
+        "<tr>"
+        f"<td>{m['mercado']}</td>"
+        f"<td>{m['jogos']}</td>"
+        f"<td>{numero(m['previsto'], '.0%')}</td>"
+        f"<td>{numero(m['aconteceu'], '.0%')}</td>"
+        f"<td>{numero(m['inclinacao'], '.2f')}</td>"
+        f"<td>{m['veredito']}</td>"
+        "</tr>"
+        for m in recalibracao["medicao"]
+    )
+    return f"""
+  <h2>Calibração, remedida sozinha</h2>
+  <p>
+    Quando o modelo diz 70%, acontece 70%? A inclinação responde: 1,00 é
+    calibrado, abaixo disso o modelo está confiante demais, acima, tímido
+    demais. Com 500 previsões conferidas ou mais e evidência forte, o k do
+    mercado é ajustado sozinho (o 1X2 só é avisado, nunca ajustado).
+  </p>
+  {estado}
+  <div class="tabela-rolavel">
+    <table>
+      <tr><th>mercado</th><th>jogos</th><th>previsto</th><th>aconteceu</th>
+          <th>inclinação</th><th></th></tr>
+      {linhas}
+    </table>
+  </div>
+"""
+
+
 def render(
     path, previsoes, entradas=(), calibracao=None, ignorados=None,
     metricas=None, minimo=0.70, acerto_entradas=None, lucro_entradas=None,
-    resultados=None, revisao=None,
+    resultados=None, revisao=None, recalibracao=None,
 ):
     """Escreve o painel inteiro - as duas abas - em um arquivo so."""
     agora = datetime.now().astimezone().strftime("%d/%m/%Y %H:%M")
@@ -920,6 +976,7 @@ def render(
             + _tabela_lucro(lucro_entradas)
             + _tabela_acerto(metricas)
             + _tabela_calibracao(calibracao)
+            + _tabela_recalibracao(recalibracao)
             + NOTA
             + painel_entradas.NOTA
             + painel_resultados.NOTA
