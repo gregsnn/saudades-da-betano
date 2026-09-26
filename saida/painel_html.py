@@ -412,6 +412,9 @@ function blocoExtras(j) {
 
 function escudo(url, alt) {
   if (!url) return `<div class="escudo"></div>`;
+  // A copia publicada no claude.ai nao pode buscar imagem de fora: la os
+  // escudos vem embutidos em window.ESCUDOS (ferramentas/preparar_artifact.py).
+  url = (window.ESCUDOS && window.ESCUDOS[url]) || url;
   return `<img class="escudo" src="${url}" alt="" loading="lazy"
     onerror="this.style.visibility='hidden'">`;
 }

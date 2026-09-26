@@ -1191,6 +1191,20 @@ para formatar célula por célula). Foi removida junto com o `openpyxl`. O
 que ela mostrava continua calculado: a tabela de times é a mesma, e o
 histórico fica no `historico.db` e em `exportacoes/`.
 
+## O painel publicado no claude.ai
+
+O painel pode ser publicado como página privada no claude.ai, para abrir
+de qualquer lugar. A página publicada roda num quadro fechado, que não
+carrega imagem de nenhum outro site, então a publicação usa uma cópia
+preparada por `ferramentas/preparar_artifact.py`: cada escudo embutido uma
+vez só (a versão pequena do FotMob), a aba Ao vivo escondida (ela lê um
+arquivo do computador) e o título curto. A cópia sai em
+`painel_artifact.html`, com uns 9 MB (o limite é 16 MB).
+
+É uma foto do momento: não se atualiza sozinha com o pipeline. Para
+atualizar, rode `atualizar.py`, depois `preparar_artifact.py`, e publique
+de novo no mesmo endereço.
+
 ## Como ler os indicadores
 
 **Scores (0 a 100)** são normalizados **dentro de cada liga**. Comparar o
