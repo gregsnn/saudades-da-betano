@@ -27,6 +27,7 @@ import sys
 
 import pandas as pd
 
+from fontes import fonte_eloratings as eloratings
 from fontes import fonte_football_data_org as api
 from fontes import fonte_football_data_uk as planilhas_publicas
 from fontes import fonte_fotmob as fotmob
@@ -39,6 +40,7 @@ from modelo import (
     recalibracao,
     resultados_recentes,
     revisao,
+    selecoes,
     tabela_de_times,
 )
 from modelo import modelo_de_gols as previsao
@@ -275,6 +277,70 @@ def coletar_do_fotmob():
     return jogos_por_time, resultados, marcados
 
 
+def coletar_selecoes_do_fotmob():
+    """
+    Os jogos de selecao das competicoes com S em ligas_fotmob.txt: os
+    marcados (para prever) e os encerrados da temporada (so para conferir).
+
+    Nao viram tabela de time: a forca de uma selecao vem do Elo
+    (modelo.selecoes), nao de gols contra adversarios de confederacoes que
+    quase nunca se cruzam.
+    """
+    marcados, encerrados = [], []
+    competicoes = fotmob.ler_competicoes_de_selecoes()
+    if not competicoes:
+        return marcados, encerrados
+    print()
+    print("Jogos de seleção (FotMob; gols esperados pelo Elo)")
+    for liga, nome in competicoes:
+        try:
+            dados = fotmob.temporada(liga)
+        except fotmob.ErroDoFotmob as erro:
+            print(f"  [AVISO] {nome}: {erro}")
+            continue
+        todas = fotmob.partidas(dados, fotmob.codigo(liga, de_selecoes=True), nome)
+        a_jogar = [
+            p for p in todas
+            if p["status"] == "TIMED"
+            and api.esta_dentro_da_janela(p, opcoes.DIAS_A_FRENTE)
+        ]
+        marcados.extend(a_jogar)
+        encerrados.extend(
+            _linha_de_resultado(p, nome, "", opcoes.TEMPORADA_ATUAL)
+            for p in todas if p["status"] == "FINISHED"
+        )
+        print(f"  {nome}: {len(a_jogar)} jogos marcados")
+    return marcados, encerrados
+
+
+def gols_esperados_das_selecoes(marcados):
+    """
+    Os gols esperados dos jogos de selecao marcados, pelo Elo. Vazio se nao
+    houver jogo de selecao, ou se o eloratings estiver fora do ar - ai esses
+    jogos so ficam de fora do painel desta vez.
+    """
+    jogos = [
+        p for p in marcados
+        if (p.get("competition") or {}).get("code", "").startswith("FMS")
+    ]
+    if not jogos:
+        return {}
+    try:
+        historico = eloratings.resultados(desde=2010)
+        elo = eloratings.elo_atual()
+        nomes = eloratings.nomes_das_selecoes()
+    except eloratings.ErroDoEloratings as erro:
+        print(f"  [AVISO] sem Elo das seleções desta vez: {erro}")
+        return {}
+    modelo = selecoes.ModeloDeSelecoes()
+    if not modelo.ajustar(historico):
+        return {}
+    amistosos = {fotmob.codigo(fotmob.AMISTOSOS_DE_SELECOES, de_selecoes=True)}
+    return selecoes.gols_esperados_dos_jogos(
+        jogos, modelo, elo, selecoes.codigos_por_nome(nomes, elo), amistosos
+    )
+
+
 def coletar_tudo():
     """As tres fontes juntas, prontas para virar tabela."""
     jogos, resultados, marcados = coletar_da_api()
@@ -299,12 +365,22 @@ def coletar_tudo():
         print()
         print(f"  [AVISO] ligas do FotMob fora desta execução: {erro}")
 
+    # Selecoes: marcados entram na previsao; encerrados, so na conferencia -
+    # fora das medias de liga, que calibram os clubes.
+    resultados_de_selecoes = []
+    try:
+        marcados_de_selecoes, resultados_de_selecoes = coletar_selecoes_do_fotmob()
+        marcados += marcados_de_selecoes
+    except Exception as erro:
+        print()
+        print(f"  [AVISO] jogos de seleção fora desta execução: {erro}")
+
     if not jogos:
         raise SystemExit(
             "Nenhum dado coletado. Verifique os códigos das competições e a "
             "temporada em leagues.txt."
         )
-    return jogos, resultados, marcados
+    return jogos, resultados, marcados, resultados_de_selecoes
 
 
 # --------------------------------------------------------------------------
@@ -573,7 +649,7 @@ def construir_ajustes_de_estilo(times, historico_das_planilhas, partidas_da_unde
 
 
 def prever_os_jogos(times, quadro, resultados, marcados, arbitros,
-                     partidas_da_understat):
+                     partidas_da_understat, resultados_de_selecoes=()):
     """
     De estatistica para probabilidade, e da probabilidade para a tela.
 
@@ -610,12 +686,15 @@ def prever_os_jogos(times, quadro, resultados, marcados, arbitros,
         times, proximos, medias, arbitros,
         ajustes_de_estilo=ajustes, games=quadro,
         ajuste_de_calibracao=ajuste_de_calibracao,
+        lambdas_externos=gols_esperados_das_selecoes(proximos),
     )
     banco.guardar_previsoes(opcoes.BANCO, previsoes)
 
     # Jogos que ja terminaram e tinham previsao: e o que permite medir depois
     # se o modelo acerta, em vez de so afirmar que acerta.
-    conferidos = banco.conferir_previsoes(opcoes.BANCO, resultados)
+    conferidos = banco.conferir_previsoes(
+        opcoes.BANCO, list(resultados) + list(resultados_de_selecoes)
+    )
 
     # Com as conferencias em dia, a calibracao da versao atual e remedida.
     # Se algum mercado pedir, o ajuste novo vale a partir da proxima
@@ -736,7 +815,7 @@ def contar_o_que_aconteceu(resultado):
 def main():
     api.exigir_chave()
 
-    jogos_por_time, resultados, marcados = coletar_tudo()
+    jogos_por_time, resultados, marcados, resultados_de_selecoes = coletar_tudo()
     times, quadro, partidas_da_understat = montar_os_times(
         jogos_por_time, resultados
     )
@@ -752,7 +831,8 @@ def main():
     )
 
     resultado = prever_os_jogos(
-        times, quadro, resultados, marcados, arbitros, partidas_da_understat
+        times, quadro, resultados, marcados, arbitros, partidas_da_understat,
+        resultados_de_selecoes,
     )
 
     # CSV de fora do SQLite, sobrescrito a cada execucao. Sem isto a

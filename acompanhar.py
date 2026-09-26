@@ -135,7 +135,8 @@ def _do_fotmob(acompanhamento, agora):
     acabaram - a API nao e nossa, e cada leitura e uma requisicao a mais.
     """
     ligas = fotmob.ler_ligas_escolhidas()
-    if not ligas:
+    de_selecoes = fotmob.ler_competicoes_de_selecoes()
+    if not ligas and not de_selecoes:
         return []
     dias = banco.dias_com_jogo_a_conferir(opcoes.BANCO, fotmob.BASE_ID, agora)
     vistos = [
@@ -147,7 +148,7 @@ def _do_fotmob(acompanhamento, agora):
     partidas = []
     for dia in dias:
         try:
-            partidas.extend(fotmob.jogos_do_dia(dia, ligas))
+            partidas.extend(fotmob.jogos_do_dia(dia, ligas, de_selecoes))
         except fotmob.ErroDoFotmob as erro:
             print(f"  (FotMob fora nesta leitura: {erro})")
     return partidas

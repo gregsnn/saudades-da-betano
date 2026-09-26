@@ -87,11 +87,7 @@ def _buscar(caminho, filtros=None):
 # --------------------------------------------------------------------------
 
 
-def ler_ligas_escolhidas(caminho=None):
-    """
-    [(id, nome)] do arquivo de ligas. Formato: `ID  Nome da liga`, uma por
-    linha; # comenta. Sem arquivo, nenhuma liga - a fonte fica desligada.
-    """
+def _ler_arquivo(caminho, de_selecoes):
     caminho = Path(caminho or opcoes.ARQUIVO_LIGAS_FOTMOB)
     if not caminho.exists():
         return []
@@ -101,9 +97,29 @@ def ler_ligas_escolhidas(caminho=None):
         if not linha:
             continue
         codigo, _, nome = linha.partition(" ")
-        if codigo.isdigit():
-            ligas.append((int(codigo), nome.strip() or f"FotMob {codigo}"))
+        selecao = codigo[:1].upper() == "S"
+        numero = codigo[1:] if selecao else codigo
+        if numero.isdigit() and selecao == de_selecoes:
+            ligas.append((int(numero), nome.strip() or f"FotMob {numero}"))
     return ligas
+
+
+def ler_ligas_escolhidas(caminho=None):
+    """
+    [(id, nome)] das ligas de clube do arquivo. Formato: `ID  Nome da liga`,
+    uma por linha; # comenta. Sem arquivo, nenhuma liga - a fonte fica
+    desligada.
+    """
+    return _ler_arquivo(caminho, de_selecoes=False)
+
+
+def ler_competicoes_de_selecoes(caminho=None):
+    """
+    [(id, nome)] das competicoes de selecao do mesmo arquivo: as linhas com
+    S na frente do id (`S114  Amistosos`). Os gols esperados delas vem do
+    Elo (modelo.selecoes), nao da forca de clube.
+    """
+    return _ler_arquivo(caminho, de_selecoes=True)
 
 
 # --------------------------------------------------------------------------
@@ -238,9 +254,12 @@ def partidas(dados, codigo, nome):
     return [p for p in (como_partida(b, codigo, nome, pais) for b in brutas) if p]
 
 
-def codigo(liga):
+def codigo(liga, de_selecoes=False):
     """O codigo da liga dentro do projeto, no lugar do PL/BSA das outras."""
-    return f"FM{liga}"
+    return f"FMS{liga}" if de_selecoes else f"FM{liga}"
+
+# O amistoso de selecoes no FotMob: tem termo proprio no modelo de Elo.
+AMISTOSOS_DE_SELECOES = 114
 
 
 # --------------------------------------------------------------------------
@@ -248,7 +267,7 @@ def codigo(liga):
 # --------------------------------------------------------------------------
 
 
-def jogos_do_dia(dia, ligas):
+def jogos_do_dia(dia, ligas, selecoes=()):
     """
     As partidas de um dia (data UTC) das ligas escolhidas, traduzidas - com
     minuto e status ao vivo. E o que o acompanhar.py le para as ligas desta
@@ -256,15 +275,18 @@ def jogos_do_dia(dia, ligas):
     """
     dados = _buscar("/matches", {"date": dia.strftime("%Y%m%d")})
     nomes = dict(ligas)
+    de_selecoes = dict(selecoes)
     saida = []
     for bloco in dados.get("leagues") or []:
         liga = bloco.get("primaryId")
-        if liga not in nomes:
+        if liga in nomes:
+            nome, cod = nomes[liga], codigo(liga)
+        elif liga in de_selecoes:
+            nome, cod = de_selecoes[liga], codigo(liga, de_selecoes=True)
+        else:
             continue
         for bruta in bloco.get("matches") or []:
-            partida = como_partida(
-                bruta, codigo(liga), nomes[liga], bloco.get("ccode") or ""
-            )
+            partida = como_partida(bruta, cod, nome, bloco.get("ccode") or "")
             if partida:
                 saida.append(partida)
     return saida

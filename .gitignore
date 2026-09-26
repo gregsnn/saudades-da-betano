@@ -21,6 +21,7 @@ cache/
 cache_mercado/
 cache_xg/
 cache_fotmob/
+cache_elo/
 
 # Exportações do banco, feitas sob demanda
 exportacoes/

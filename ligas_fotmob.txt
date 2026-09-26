@@ -14,6 +14,17 @@
 
 8814    Brasileirão Série B
 
+# Seleções: S na frente do ID. Os gols esperados delas vêm do Elo
+# (eloratings.net), não da força de clube. O FotMob não diz quando o jogo é
+# em campo neutro, então todo jogo conta como na casa do mandante - por
+# isso Copa e Eurocopa (quase tudo neutro) não vêm ligadas.
+S114    Amistosos de seleções
+S9806   Liga das Nações UEFA A
+S9807   Liga das Nações UEFA B
+S9808   Liga das Nações UEFA C
+S9821   Liga das Nações CONCACAF
+S10608  Eliminatórias da Copa Africana
+
 # Outras que o FotMob tem (tire o # para ligar):
 # 8971    Brasileirão Série C
 # 130     MLS

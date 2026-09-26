@@ -1,0 +1,181 @@
+"""
+Gols esperados de jogo de seleção, a partir do Elo.
+
+Clube joga 40 vezes por ano contra os mesmos adversários; seleção joga dez,
+contra quem a confederação sortear. A força em gols, medida como nos
+clubes, não tem régua comum entre Ásia e América do Sul - e foi assim que o
+modelo de clubes deu 37% ao Brasil contra a Austrália. Aqui a régua é o
+Elo, que é uma escala só para o mundo inteiro.
+
+Para cada seleção, num jogo:
+
+    log(gols esperados) = a + b * (Elo dela - Elo do adversário) / 400
+                          + h * mando + f * (amistoso)
+
+com mando +1 jogando em casa, -1 fora e 0 em campo neutro. Quatro números,
+ajustados por máxima verossimilhança (Poisson) em todos os jogos de seleção
+do eloratings - dezenas de milhares. Amistoso tem termo próprio porque é
+outro jogo: time misto, ritmo baixo, muita substituição.
+
+Medido em walk-forward (ferramentas/backtest_selecoes.py): cada ano previsto
+com os parâmetros ajustados só nos anos anteriores.
+"""
+
+import math
+
+import numpy as np
+from scipy.optimize import minimize
+
+# Amistosos no eloratings.
+AMISTOSO = "F"
+
+# Anos de histórico no ajuste. Seleção muda pouco a regra do jogo; o que
+# muda é o Elo, e ele já entra jogo a jogo.
+MEIA_VIDA_EM_ANOS = 8.0
+
+
+class ModeloDeSelecoes:
+    """Os quatro parâmetros, ajustados num conjunto de jogos."""
+
+    def __init__(self):
+        self.parametros = None
+
+    @property
+    def ajustado(self):
+        return self.parametros is not None
+
+    @staticmethod
+    def _colunas(jogos):
+        diferenca = np.array(
+            [(j["elo_casa"] - j["elo_fora"]) / 400 for j in jogos], dtype=float
+        )
+        mando = np.array(
+            [{"casa": 1.0, "fora": -1.0}.get(j["local"], 0.0) for j in jogos]
+        )
+        amistoso = np.array([float(j["torneio"] == AMISTOSO) for j in jogos])
+        return diferenca, mando, amistoso
+
+    def ajustar(self, jogos, hoje=None):
+        """
+        `jogos`: dicts como fonte_eloratings.resultados devolve. Os mais
+        antigos pesam menos (meia-vida de oito anos). False se não houver
+        jogo suficiente.
+        """
+        if len(jogos) < 200:
+            return False
+        hoje = hoje or max(j["data"] for j in jogos)
+        diferenca, mando, amistoso = self._colunas(jogos)
+        gc = np.array([j["gols_casa"] for j in jogos], dtype=float)
+        gf = np.array([j["gols_fora"] for j in jogos], dtype=float)
+        anos = np.array([(hoje - j["data"]).days / 365.25 for j in jogos])
+        pesos = 0.5 ** (np.clip(anos, 0, None) / MEIA_VIDA_EM_ANOS)
+
+        def perda(p):
+            a, b, h, f = p
+            base = a + f * amistoso
+            lc = np.exp(base + b * diferenca + h * mando)
+            lf = np.exp(base - b * diferenca - h * mando)
+            return -np.sum(pesos * (gc * np.log(lc) - lc + gf * np.log(lf) - lf))
+
+        resultado = minimize(perda, np.array([0.2, 0.5, 0.2, 0.0]), method="L-BFGS-B")
+        if not np.all(np.isfinite(resultado.x)):
+            return False
+        self.parametros = tuple(float(x) for x in resultado.x)
+        return True
+
+    def lambdas(self, elo_casa, elo_fora, local="casa", amistoso=False):
+        """Os gols esperados de cada lado, dado o Elo de antes do jogo."""
+        a, b, h, f = self.parametros
+        diferenca = (elo_casa - elo_fora) / 400
+        mando = {"casa": 1.0, "fora": -1.0}.get(local, 0.0)
+        base = a + (f if amistoso else 0.0)
+        return (
+            math.exp(base + b * diferenca + h * mando),
+            math.exp(base - b * diferenca - h * mando),
+        )
+
+    def descrever(self):
+        """Os parâmetros em palavras, para o log e o README."""
+        a, b, h, f = self.parametros
+        return (
+            f"base {math.exp(a):.2f} gols; 400 pontos de Elo multiplicam os "
+            f"gols por {math.exp(b):.2f}; jogar em casa por {math.exp(h):.2f}; "
+            f"amistoso por {math.exp(f):.2f}"
+        )
+
+
+# --------------------------------------------------------------------------
+# Do jogo marcado (nome do FotMob) para os gols esperados
+# --------------------------------------------------------------------------
+
+# Nomes que o casamento automatico erra ou nao acha. "Korea Republic" cairia
+# em "Korea" - a Coreia de antes da divisao, que nao joga desde 1948.
+APELIDOS = {
+    "USA": "United States",
+    "United States of America": "United States",
+    "Korea Republic": "South Korea",
+    "Korea DPR": "North Korea",
+    "Côte d'Ivoire": "Ivory Coast",
+    "Cote d'Ivoire": "Ivory Coast",
+    "Timor-Leste": "East Timor",
+    "IR Iran": "Iran",
+    "China PR": "China",
+    "Türkiye": "Turkey",
+    "Turkiye": "Turkey",
+}
+
+
+def codigos_por_nome(nomes, elo_atual):
+    """
+    Nome em ingles -> codigo do eloratings, so das selecoes que existem
+    hoje (as que tem Elo no ranking atual). Sem esse filtro, nome parecido
+    casaria com selecao extinta: Checoslovaquia, Iugoslavia, Coreia.
+    """
+    return {
+        nome: codigo
+        for codigo, nome in nomes.items()
+        if codigo in elo_atual and nome
+    }
+
+
+def codigo_da_selecao(nome, por_nome):
+    """O codigo do eloratings para um nome do FotMob, ou None."""
+    from nucleo.nomes_de_times import casar, montar_indice
+
+    nome = APELIDOS.get(nome, nome)
+    if nome in por_nome:
+        return por_nome[nome]
+    achado = casar(nome, montar_indice(por_nome))
+    return por_nome.get(achado) if achado else None
+
+
+def gols_esperados_dos_jogos(partidas, modelo, elo_atual, por_nome, amistosos):
+    """
+    fixture_id -> o que build_predictions espera em `lambdas_externos`,
+    para cada jogo de selecao cujas duas selecoes tem Elo. Os outros ficam
+    de fora (e caem em "ignorados" do jeito de sempre).
+
+    Todo jogo e tratado como na casa do mandante: o FotMob nao diz quando e
+    campo neutro. Em amistoso isso acerta quase sempre; em fase final de
+    Copa, nao - e por isso Copa e Eurocopa nao vem ligadas.
+    """
+    saida = {}
+    for partida in partidas:
+        casa = codigo_da_selecao(partida["homeTeam"]["name"], por_nome)
+        fora = codigo_da_selecao(partida["awayTeam"]["name"], por_nome)
+        if not casa or not fora:
+            continue
+        amistoso = (partida.get("competition") or {}).get("code") in amistosos
+        lambdas = modelo.lambdas(elo_atual[casa], elo_atual[fora], "casa", amistoso)
+        saida[partida["id"]] = {
+            "lambdas": lambdas,
+            # O "normal" de um jogo destes: duas selecoes de mesmo Elo.
+            "base": modelo.lambdas(1500, 1500, "casa", amistoso),
+            # A incerteza do Elo nao foi medida; faixa fixa de 20%.
+            "erro": (0.20, 0.20),
+            "texto": (
+                f"gols esperados pelo Elo das seleções "
+                f"({elo_atual[casa]} x {elo_atual[fora]}, eloratings.net)"
+            ),
+        }
+    return saida

@@ -350,6 +350,53 @@ pior o 1X2. Fica uma pista para quando houver mais temporadas: nos gols, a
 mistura melhorou o mais de 2.5 entre 0,3% e 0,9%, mas o intervalo cruzou o
 zero em todos os K. Com 175 jogos, não é prova.
 
+### Seleções: gols esperados pelo Elo
+
+Seleção joga dez vezes por ano, contra adversários de confederações que
+quase nunca se cruzam. A força medida em gols, como nos clubes, fica sem
+régua comum entre Ásia e América do Sul, e foi assim que o modelo de
+clubes deu 37% ao Brasil contra a Austrália. Para seleções, a régua é o
+**Elo do eloratings.net**, uma escala só para o mundo inteiro:
+
+    log(gols esperados) = a + b × (Elo dela − Elo do adversário) / 400
+                          + h × mando + f × amistoso
+
+Quatro números, ajustados por máxima verossimilhança nos jogos de seleção
+desde 2010 (16 mil), com o Elo de **antes** de cada jogo e peso menor para
+os antigos. Hoje: 400 pontos de Elo multiplicam os gols por 2,03; jogar em
+casa, por 1,20; amistoso, por 0,96.
+
+Medido ano a ano (`ferramentas/backtest_selecoes.py`), cada ano previsto
+com os parâmetros ajustados só nos anteriores, contra o mesmo modelo sem o
+Elo (só mando e amistoso):
+
+| ano | jogos | 1X2 com Elo | sem Elo | ganho |
+|---|---|---|---|---|
+| 2021 | 1.133 | 0,800 | 1,038 | +22,9% |
+| 2022 | 988 | 0,911 | 1,043 | +12,6% |
+| 2023 | 1.059 | 0,853 | 1,051 | +18,8% |
+| 2024 | 1.292 | 0,900 | 1,063 | +15,3% |
+| 2025 | 1.035 | 0,820 | 1,049 | +21,8% |
+| 2026 | 551 | 0,858 | 1,050 | +18,3% |
+
+O mais de 2.5 e o ambas marcam também melhoram em todos os anos. Para
+Austrália x Brasil, o modelo teria dito Brasil 46%, empate 28%, Austrália
+26% (o de clubes dizia 37% para o Brasil). Terminou 1x1.
+
+Os jogos vêm do FotMob: as linhas com **S** em `ligas_fotmob.txt` (`S114
+Amistosos de seleções`, Liga das Nações...). Os marcados viram previsão
+pelo Elo; os encerrados entram só na conferência, fora das médias de liga
+que calibram os clubes. O nome do FotMob casa com a seleção do eloratings
+só entre as que têm Elo hoje (sem isso, "Korea Republic" cairia na Coreia
+de antes de 1948), com apelidos para os casos conhecidos.
+
+Dois limites: o FotMob não diz quando o jogo é em **campo neutro**, então
+todo jogo conta como na casa do mandante, o que acerta quase sempre em
+amistoso e eliminatória, mas não em fase final de Copa. Por isso Copa e
+Eurocopa não vêm ligadas pelo FotMob. E a incerteza do Elo não foi medida:
+a faixa do card é fixa em ±20%. Código em `modelo/selecoes.py` e
+`fontes/fonte_eloratings.py`.
+
 ### O que ele não faz
 
 Não considera escalação, lesão, suspensão, peso do jogo nem troca de técnico.
@@ -1147,8 +1194,8 @@ Como ele se comporta:
   monitor viu o jogo voltar do intervalo.
 - **Só acompanha jogo que o painel previu.** Sem os gols esperados de antes
   do jogo, não há chance para recalcular. As 13 competições da API e as
-  ligas do FotMob entram; as divisões das planilhas (sem placar ao vivo) e
-  as seleções, não.
+  ligas e seleções do FotMob entram; as divisões das planilhas (sem placar
+  ao vivo), não.
 
 O placar chega com até um minuto de atraso, e o plano gratuito da API pode
 atrasar mais. A aba avisa quando a próxima leitura passou da hora (monitor
@@ -1222,7 +1269,8 @@ fontes/                 tudo que fala com o mundo lá fora
   fonte_football_data_org.py   a API: 13 competições, cota, cache
   fonte_football_data_uk.py    planilhas: odds, escanteios, 14 divisões
   fonte_understat.py           xG, deep completions
-  fonte_fotmob.py              Série B e outras ligas (não oficial)
+  fonte_fotmob.py              Série B, outras ligas e seleções (não oficial)
+  fonte_eloratings.py          Elo das seleções
 
 modelo/                 de estatística para probabilidade
   tabela_de_times.py    de jogos para uma linha por time
@@ -1236,6 +1284,7 @@ modelo/                 de estatística para probabilidade
   acompanhamento.py     de leitura em leitura da API, os eventos do jogo
   revisao.py            depois da rodada: azar ou erro do modelo
   recalibracao.py       a calibração remedida nas previsões conferidas
+  selecoes.py           gols esperados de seleções pelo Elo
 
 saida/                  o que a pessoa vê
   painel_html.py        a página, aba de jogos
@@ -1249,6 +1298,7 @@ saida/                  o que a pessoa vê
 ferramentas/
   backtest.py           mede o modelo contra o passado, sem olhar o futuro
   backtest_entre_ligas.py  o fator de liga nos jogos cruzados da Champions
+  backtest_selecoes.py  o modelo de Elo, ano a ano
   ao_vivo.py            um jogo avulso ao vivo, na mão
 
 tests/                  um arquivo por módulo, sem rede
