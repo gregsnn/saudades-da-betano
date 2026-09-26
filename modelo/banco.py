@@ -227,15 +227,40 @@ MERCADOS_AVALIADOS = [
 EPS = 1e-6
 
 
-def acerto_do_modelo(db_path, versao=None):
+def taxas_de_referencia(resultados):
+    """
+    A taxa historica de cada mercado avaliado, nos jogos encerrados.
+
+    E o chute preguicoso honesto: o que se sabia antes da rodada. `resultados`
+    no formato da football-data (home_goals/away_goals).
+    """
+    placares = [
+        (r["home_goals"], r["away_goals"]) for r in resultados
+        if r.get("home_goals") is not None and r.get("away_goals") is not None
+    ]
+    if not placares:
+        return {}
+    return {
+        coluna: sum(1 for gc, gf in placares if aconteceu(gc, gf)) / len(placares)
+        for coluna, _, aconteceu in MERCADOS_AVALIADOS
+    }
+
+
+def acerto_do_modelo(db_path, versao=None, referencia=None):
     """
     Quanto o modelo acerta, e se ele bate o chute preguicoso.
 
     Brier  - erro quadratico medio da probabilidade. Menor e melhor.
     Log loss - pune com forca quem crava alto e erra. Menor e melhor.
-    Ganho  - quanto o modelo melhora sobre prever sempre a taxa media do
-             periodo. Zero significa que ele nao esta agregando nada, e
-             negativo significa que atrapalha.
+    Ganho  - quanto o modelo melhora sobre prever sempre a taxa historica
+             do mercado (`referencia`, de taxas_de_referencia). Zero
+             significa que ele nao esta agregando nada, e negativo
+             significa que atrapalha.
+
+    Sem `referencia`, o chute e a taxa dos proprios jogos conferidos - que
+    so se conhece depois deles. Com poucos jogos essa regua e injusta: na
+    rodada de 20/09/2026 o ambas marcam saiu em 11 de 13, e o modelo, que
+    dizia ~50% (a taxa de sempre), aparecia 92% pior que um chute de 85%.
     """
     conn = _abrir(db_path)
     filtro = " AND versao = ?" if versao else ""
@@ -269,9 +294,9 @@ def acerto_do_modelo(db_path, versao=None):
             for p, y in pares
         ) / n
 
-        # A referencia preguicosa: prever sempre a taxa observada no periodo.
         taxa = sum(y for _, y in pares) / n
-        brier_base = sum((taxa - y) ** 2 for _, y in pares) / n
+        chute = (referencia or {}).get(MERCADOS_AVALIADOS[indice][0], taxa)
+        brier_base = sum((chute - y) ** 2 for _, y in pares) / n
         ganho = 1 - brier / brier_base if brier_base else 0.0
 
         saida.append({
@@ -282,6 +307,7 @@ def acerto_do_modelo(db_path, versao=None):
             "brier_base": brier_base,
             "ganho": ganho,
             "taxa_real": taxa,
+            "chute": chute,
         })
 
     return saida

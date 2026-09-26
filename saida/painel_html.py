@@ -801,7 +801,8 @@ def _tabela_acerto(metricas):
     As duas primeiras colunas medem o tamanho do erro &mdash; quanto menor,
     melhor &mdash; e a segunda castiga com força quem crava um número alto e
     erra. A coluna que importa é a última: ela compara estas contas com o
-    chute preguiçoso de sempre responder a média do campeonato.
+    chute preguiçoso de sempre responder a taxa histórica do mercado
+    (a de todos os jogos encerrados que o painel conhece).
     <b>0% quer dizer que não estou acrescentando nada</b>; negativo quer
     dizer que estou atrapalhando.
   </p>

@@ -1309,3 +1309,24 @@ def test_faixa_em_lote_e_igual_a_laco_por_laco(lc, lf, ec, ef):
     for chave, faixa in laco.items():
         assert em_lote[chave]["lo"] == pytest.approx(faixa["lo"], abs=1e-9)
         assert em_lote[chave]["hi"] == pytest.approx(faixa["hi"], abs=1e-9)
+
+
+def test_regua_honesta_usa_a_taxa_historica_e_nao_a_da_rodada(tmp_path):
+    # Rodada atipica: over em 3 de 4. O modelo disse a taxa de sempre (50%).
+    db = banco_com_resultados(tmp_path, [
+        (0.5, 3, 0), (0.5, 2, 1), (0.5, 2, 2), (0.5, 1, 0),
+    ])
+    injusta = over(banco.acerto_do_modelo(db))
+    referencia = banco.taxas_de_referencia(
+        [{"home_goals": 2, "away_goals": 1}, {"home_goals": 1, "away_goals": 0}]
+    )
+    honesta = over(banco.acerto_do_modelo(db, referencia=referencia))
+
+    assert referencia["p_over_2_5"] == pytest.approx(0.5)
+    assert injusta["ganho"] < 0          # o chute que ja sabia os 75%
+    assert honesta["ganho"] == pytest.approx(0.0, abs=1e-9)
+    assert honesta["chute"] == pytest.approx(0.5)
+
+
+def test_taxas_de_referencia_ignora_jogo_sem_placar():
+    assert banco.taxas_de_referencia([{"home_goals": None, "away_goals": None}]) == {}

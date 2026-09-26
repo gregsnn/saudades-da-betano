@@ -1028,7 +1028,9 @@ def prever_os_jogos(times, quadro, resultados, marcados, arbitros,
         # Todos os mercados de todas as previsoes, em todas as faixas.
         "acerto_dos_mercados": banco.acerto_dos_mercados(opcoes.BANCO),
         "calibracao": banco.calibracao_medida(opcoes.BANCO),
-        "metricas": banco.acerto_do_modelo(opcoes.BANCO),
+        "metricas": banco.acerto_do_modelo(
+            opcoes.BANCO, referencia=banco.taxas_de_referencia(resultados)
+        ),
         "acerto_das_entradas": banco.acerto_das_entradas(opcoes.BANCO),
         "lucro_das_entradas": banco.lucro_das_entradas(opcoes.BANCO),
         # As duas ultimas rodadas de cada campeonato: o contexto de quanto
@@ -1104,16 +1106,15 @@ def contar_o_que_aconteceu(resultado):
             "  Recalibrado (vale a partir da próxima execução): "
             + ", ".join(novo["mercados"])
         )
+    if resultado["metricas"]:
+        print("  Acerto acumulado (ganho: sobre chutar a taxa histórica)")
     for metrica in resultado["metricas"]:
         print(
             f"  {metrica['mercado']:<16} Brier {metrica['brier']:.3f} | "
             f"log loss {metrica['log_loss']:.3f} | "
             f"ganho {metrica['ganho']:+.1%} ({metrica['jogos']} jogos)"
         )
-    print(
-        f"  {len(resultado['entradas'])} opções de aposta com "
-        f"{opcoes.CHANCE_MINIMA_DA_ENTRADA:.0%} de chance ou mais."
-    )
+    print(f"  {len(resultado['previsoes'])} jogos previstos nesta execução.")
     print()
     print(f"Painel pronto: {opcoes.PAGINA.resolve()}")
     print(f"Banco exportado em: {opcoes.PASTA_EXPORTACOES.resolve()}")
