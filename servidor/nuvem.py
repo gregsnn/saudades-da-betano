@@ -53,7 +53,17 @@ def _pedir(caminho, **extra):
         timeout=60,
         **extra,
     )
-    resposta.raise_for_status()
+    if resposta.status_code >= 400:
+        # O motivo que o GitHub da ("Resource not accessible by personal
+        # access token"...) diz o que falta no token; o codigo sozinho nao.
+        try:
+            motivo = resposta.json().get("message", "")
+        except ValueError:
+            motivo = ""
+        raise requests.HTTPError(
+            f"GitHub respondeu {resposta.status_code} em {caminho}: {motivo}",
+            response=resposta,
+        )
     return resposta
 
 

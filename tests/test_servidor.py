@@ -191,6 +191,8 @@ def test_nuvem_baixa_o_ramo_quando_o_commit_muda(tmp_path, monkeypatch):
     pedidos = []
 
     class Resposta:
+        status_code = 200
+
         def __init__(self, corpo):
             self.corpo = corpo
             self.content = corpo if isinstance(corpo, bytes) else b""
