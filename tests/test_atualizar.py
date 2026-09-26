@@ -132,7 +132,6 @@ def sem_rede(monkeypatch, tmp_path):
     monkeypatch.setattr(opcoes, "JOGOS_MINIMOS", 5)
     monkeypatch.setattr(opcoes, "JOGOS_MINIMOS_POR_MANDO", 3)
 
-    monkeypatch.setattr(opcoes, "PAGINA", tmp_path / "jogos.html")
     monkeypatch.setattr(opcoes, "PASTA_DADOS", tmp_path / "dados")
     monkeypatch.setattr(opcoes, "BANCO", tmp_path / "historico.db")
     monkeypatch.setattr(
@@ -152,20 +151,15 @@ def sem_rede(monkeypatch, tmp_path):
 def test_pipeline_inteiro_nao_quebra(sem_rede):
     """
     De ponta a ponta, com dado sintetico: se a fiacao estiver certa, saem
-    pagina e banco - sem gastar uma requisicao sequer.
+    os dados do painel e o banco - sem gastar uma requisicao sequer.
     """
     atualizar.main()
 
-    assert (sem_rede / "jogos.html").exists()
     assert (sem_rede / "historico.db").exists()
-    assert (sem_rede / "exportacoes" / "historico_previsoes.csv").exists()
-    assert (sem_rede / "exportacoes" / "historico_entradas.csv").exists()
+    # Nem pagina HTML nem CSV: desde 26/09/2026 so os JSON do painel.
+    assert not (sem_rede / "jogos.html").exists()
+    assert not (sem_rede / "exportacoes").exists()
 
-    html = (sem_rede / "jogos.html").read_text(encoding="utf-8")
-    assert "const JOGOS = [" in html
-    assert "Time A" in html or "Time B" in html
-
-    # Os JSON do servidor saem do mesmo resultado que a pagina.
     import json
 
     dados = sem_rede / "dados"
@@ -185,4 +179,4 @@ def test_pipeline_roda_duas_vezes_sem_quebrar(sem_rede):
     atualizar.main()
     atualizar.main()
 
-    assert (sem_rede / "jogos.html").exists()
+    assert (sem_rede / "dados" / "jogos.json").exists()

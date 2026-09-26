@@ -1,11 +1,9 @@
-/* O que so a tela nova precisa. O resto do visual vem de /estilo.css, que
-   o servidor monta de saida/estilo.py - o mesmo do jogos.html. */
-
-/* Link dentro de aviso (aba ainda nao passada para a tela nova). */
-.aviso a { color: var(--casa); font-weight: 700; }
+/* Ajustes da tela em Preact sobre o estilo.css (o sistema de design, que
+   veio do painel antigo). */
 
 /* O estilo.css poe largura e margem direto nos filhos do body (header e as
-   telas). Aqui eles moram dentro de #app: a mesma regra, um nivel abaixo. */
+   telas), como era no painel antigo. Aqui eles moram dentro de #app: a
+   mesma regra, um nivel abaixo. */
 #app > header,
 #app > section,
 #app > .aviso {
@@ -15,12 +13,3 @@
 }
 #app > section { padding-bottom: var(--esp-6); }
 #app > .aviso { box-sizing: border-box; }
-
-.rodape-novo {
-  width: var(--larg);
-  margin: 0 auto var(--esp-6);
-  padding-inline: clamp(14px, 2.4vw, 32px);
-  color: var(--ink-3);
-  font-size: var(--t-pp);
-}
-.rodape-novo a { color: var(--ink-2); }

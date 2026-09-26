@@ -5,7 +5,6 @@ Com o pipeline rodando lá (.github/workflows/atualizar.yml), o estado mora
 no ramo `dados` do repositório. Este programa copia de lá para a pasta do
 projeto:
 
-    jogos.html         o painel
     dados/*.json       os dados do painel, um arquivo por aba (o servidor)
     historico.db       o banco (o monitor ao vivo lê as previsões dele)
     log_atualizar.txt  o log da execução, com o balanço da rodada -
@@ -30,7 +29,7 @@ from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
 RAMO = "origin/dados"
-ARQUIVOS = ("jogos.html", "historico.db")
+ARQUIVOS = ("historico.db",)
 
 # O GitHub roda de 3 em 3 horas; passou disto, duas execuções seguidas
 # falharam (ou o horário foi desligado) e o painel no PC está parado. O

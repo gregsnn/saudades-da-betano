@@ -1,30 +1,20 @@
-"""
-O sistema de design do painel.
+/* O sistema de design do painel: cor, medida e tipografia.
 
-Um arquivo so para tudo que e medida, cor e tipografia. Antes isto morava
-numa string de quinhentas linhas dentro do gerador de HTML, e mexer numa cor
-significava rolar por dentro de outro arquivo.
+   Veio de saida/estilo.py e do CSS de cada aba (saida/painel_*.py), quando
+   o painel era um jogos.html montado pelo Python. Tres decisoes sustentam
+   o resto:
 
-Tres decisoes sustentam o resto:
+   Cor carrega identidade, nao enfeite. Mandante e azul, visitante e
+   laranja, em toda a pagina. Sao os slots 1 e 2 de uma paleta validada
+   para daltonismo. Verde, ambar e vermelho ficam reservados para estado -
+   acima do normal, atencao, abaixo.
 
-**Cor carrega identidade, nao enfeite.** Mandante e azul, visitante e laranja,
-em toda a pagina - na barra de quem ganha, no numero de gols esperados, na
-matriz de placares. Sao os slots 1 e 2 de uma paleta validada para daltonismo
-(separacao CVD de 9,4 no verde-vermelho, contra um piso de 8). Verde, ambar e
-vermelho ficam reservados para estado - acima do normal, atencao, abaixo - e
-nunca viram "mais uma serie".
+   O empate e o meio, nao uma terceira cor. Quem ganha e uma escala
+   divergente: azul de um lado, laranja do outro, cinza neutro no meio.
 
-**O empate e o meio, nao uma terceira cor.** Quem ganha e uma escala
-divergente: azul de um lado, laranja do outro, cinza neutro no meio. Dar ao
-empate uma cor propria faria ele competir por atencao com os dois lados.
-
-**Numero e tipografia, nao decoracao.** Os gols esperados sao o unico numero
-grande do card; todo o resto se organiza em volta dele. Tudo que e numero usa
-algarismo tabular, para as colunas nao dancarem quando o valor muda.
-"""
-
-ESTILO = r"""<style>
-  /* ==================================================================
+   Numero e tipografia, nao decoracao. Os gols esperados sao o unico numero
+   grande do card; tudo que e numero usa algarismo tabular. */
+/* ==================================================================
      TOKENS
      ================================================================== */
   :root {
@@ -868,7 +858,465 @@ ESTILO = r"""<style>
   tr:last-child td { border-bottom: 0; }
   td:first-child { color: var(--ink); font-weight: 600; }
 
-  __CSS_ENTRADAS__
+  
+  /* ==================================================================
+     ABA DE ENTRADAS
+     ==================================================================
+     Um bloco por jogo, com as entradas dele numa tabela. A tabela vira
+     lista empilhada nas telas estreitas - os rotulos vem do data-rotulo
+     de cada celula, entao nao ha marcacao duplicada.
+     ================================================================== */
+  .bloco {
+    background: var(--sup-1);
+    border: 1px solid var(--linha);
+    border-radius: var(--r-g);
+    overflow: hidden;
+    margin-bottom: var(--esp-3);
+    transition: border-color var(--transicao);
+  }
+  .bloco:hover { border-color: var(--linha-forte); }
+  .bloco > summary {
+    list-style: none;
+    cursor: pointer;
+    padding: var(--esp-3) clamp(14px, 2vw, 20px);
+    background: linear-gradient(180deg, var(--sup-2), var(--sup-1));
+    border-bottom: 1px solid var(--linha);
+  }
+  .bloco > summary::-webkit-details-marker { display: none; }
+
+  .bloco-topo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--esp-2) var(--esp-3);
+    font-size: var(--t-pp);
+    color: var(--ink-3);
+  }
+  .bloco-quando { color: var(--ink); font-weight: 700; }
+  .bloco-liga { color: var(--ink-3); }
+  .bloco-jogo {
+    font-size: var(--t-m);
+    font-weight: 800;
+    color: var(--ink);
+    letter-spacing: -.01em;
+  }
+  .bloco-xg { color: var(--ink-2); font-weight: 700; }
+  .bloco-resumo { margin-left: auto; color: var(--ink-2); }
+  .bloco-resumo b { color: var(--ink); }
+
+  .pill {
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: var(--t-pp);
+    font-weight: 800;
+    background: rgba(52,211,153,.12);
+    color: var(--bom);
+    border: 1px solid rgba(52,211,153,.24);
+    white-space: nowrap;
+  }
+
+  /* --- mercados, agrupados por familia -----------------------------
+     Uma caixa por familia ("Total de Gols", "Chance Dupla"...),
+     dentro dela uma linha por opcao: o texto do mercado a esquerda, a
+     nossa chance grande a direita - o mesmo par "rotulo / numero
+     grande" de uma casa de apostas, so que o numero grande aqui e
+     probabilidade, nao odd. Foi decisao do projeto desde o comeco nao
+     mostrar odd como numero principal.
+     ------------------------------------------------------------------ */
+  .mercados {
+    display: flex;
+    flex-direction: column;
+    gap: var(--esp-3);
+    padding: clamp(14px, 2vw, 20px);
+  }
+  .familia-grupo {
+    background: var(--fundo-2);
+    border: 1px solid var(--linha);
+    border-radius: var(--r-m);
+    overflow: hidden;
+  }
+  .familia-titulo {
+    padding: 9px clamp(12px, 1.6vw, 16px);
+    background: var(--sup-2);
+    border-bottom: 1px solid var(--linha);
+    font-size: var(--t-pp);
+    font-weight: 800;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+  }
+
+  .linha-mercado {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--esp-3);
+    padding: 10px clamp(12px, 1.6vw, 16px);
+    border-bottom: 1px solid var(--linha);
+    transition: background var(--transicao);
+  }
+  .linha-mercado:last-child { border-bottom: 0; }
+  .linha-mercado:hover { background: var(--sup-2); }
+
+  .linha-texto { min-width: 0; }
+  .linha-nome {
+    display: block;
+    color: var(--ink);
+    font-weight: 700;
+    font-size: var(--t-p);
+  }
+  /* Normal do campeonato, desvio, faixa e odd - tudo numa linha so,
+     pequena, embaixo do nome do mercado. Era quatro colunas de tabela;
+     em forma de frase cabe em qualquer largura de tela sem virar lista. */
+  .linha-secundaria {
+    display: block;
+    margin-top: 2px;
+    color: var(--ink-3);
+    font-size: var(--t-pp);
+  }
+  .linha-secundaria .up { color: var(--bom); font-weight: 700; }
+  .linha-secundaria .down { color: var(--ruim); font-weight: 700; }
+  .linha-secundaria .odd-min { color: var(--alerta); font-weight: 700; }
+  .linha-secundaria .paga-bom { color: var(--bom); font-weight: 700; }
+  .linha-secundaria .paga-ruim { color: var(--ruim); font-weight: 700; }
+
+  .linha-chance {
+    flex-shrink: 0;
+    font-weight: 800;
+    font-size: var(--t-g);
+    letter-spacing: -.02em;
+    font-variant-numeric: tabular-nums;
+  }
+  .linha-chance.p-alta { color: var(--bom); }
+  .linha-chance.p-media { color: var(--ink); }
+
+  .sem-entrada {
+    padding: var(--esp-4);
+    color: var(--ink-3);
+    font-size: var(--t-p);
+  }
+
+  @media (max-width: 480px) {
+    .linha-mercado { flex-direction: column; align-items: flex-start; gap: 4px; }
+    .linha-chance { font-size: var(--t-m); }
+  }
+
+  /* ==================================================================
+     ABA DAS RODADAS ENCERRADAS
+     ================================================================== */
+  .campeonato {
+    background: var(--sup-1);
+    border: 1px solid var(--linha);
+    border-radius: var(--r-g);
+    padding: clamp(14px, 2vw, 22px);
+    margin-bottom: var(--esp-3);
+  }
+  .campeonato > summary {
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px var(--esp-3);
+  }
+  .campeonato > summary::-webkit-details-marker { display: none; }
+  .campeonato-nome {
+    font-size: var(--t-m);
+    font-weight: 800;
+    letter-spacing: -.01em;
+  }
+  .campeonato-media { color: var(--ink-3); font-size: var(--t-pp); }
+  .campeonato-media b { color: var(--ink-2); }
+
+  .rodada { margin-top: var(--esp-4); }
+  .rodada-topo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px var(--esp-3);
+    padding-bottom: var(--esp-2);
+    border-bottom: 1px solid var(--linha);
+  }
+  .rodada-nome {
+    font-size: var(--t-pp);
+    font-weight: 800;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+  }
+  .rodada-datas { color: var(--ink-3); font-size: var(--t-pp); }
+
+  .numeros {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+    gap: var(--esp-2);
+    margin: var(--esp-3) 0;
+  }
+  .numero {
+    background: var(--fundo-2);
+    border: 1px solid var(--linha);
+    border-radius: var(--r-p);
+    padding: 10px 12px;
+  }
+  .numero b {
+    display: block;
+    font-size: var(--t-g);
+    font-weight: 800;
+    letter-spacing: -.025em;
+    line-height: 1.1;
+  }
+  .numero span { color: var(--ink-3); font-size: var(--t-pp); }
+  .numero .contra {
+    display: block;
+    font-weight: 800;
+    font-size: var(--t-pp);
+    margin-top: 3px;
+  }
+  .acima { color: var(--bom); }
+  .abaixo { color: var(--ruim); }
+  .igual { color: var(--ink-3); }
+
+  .placares {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+    gap: 0 var(--esp-4);
+  }
+  .placar {
+    display: flex;
+    align-items: baseline;
+    gap: var(--esp-2);
+    padding: 6px 0;
+    font-size: var(--t-p);
+    border-bottom: 1px solid var(--linha);
+  }
+  .placar-times { flex: 1; min-width: 0; color: var(--ink-2); }
+  .placar-gols { font-weight: 800; color: var(--ink); }
+  .placar-previmos {
+    color: var(--ink-3);
+    font-size: var(--t-pp);
+    white-space: nowrap;
+  }
+  .muitos-gols { color: var(--alerta); }
+
+  /* ==================================================================
+     ABA AO VIVO
+     ================================================================== */
+  .nav .vivo-ponto {
+    display: inline-block;
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--ruim);
+    margin-left: 6px;
+    vertical-align: middle;
+    animation: pulsar 1.6s ease-in-out infinite;
+  }
+  @keyframes pulsar { 50% { opacity: .25; } }
+
+  .av-status {
+    font-size: var(--t-p);
+    color: var(--ink-2);
+    margin: 0 0 var(--esp-4);
+  }
+  .av-status.alerta { color: var(--alerta); }
+  .av-grupo {
+    font-size: var(--t-p);
+    font-weight: 800;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    margin: var(--esp-5) 0 var(--esp-3);
+  }
+  .av-grade {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
+    gap: var(--esp-4);
+  }
+  .av-card {
+    background: var(--sup-1);
+    border: 1px solid var(--linha);
+    border-radius: var(--r-g);
+    padding: var(--esp-4);
+  }
+  .av-card.rolando { border-color: var(--linha-forte); }
+  .av-topo {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--esp-2);
+    font-size: var(--t-pp);
+    color: var(--ink-3);
+  }
+  .av-minuto { font-weight: 800; color: var(--ink-2); white-space: nowrap; }
+  .av-card.rolando .av-minuto { color: var(--ruim); }
+  .av-placar {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: var(--esp-3);
+    margin: var(--esp-3) 0 var(--esp-2);
+  }
+  .av-time { font-weight: 800; font-size: var(--t-m); color: var(--ink); }
+  .av-time.fora { text-align: right; }
+  .av-gols {
+    font-size: var(--t-g);
+    font-weight: 900;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+  .av-resumo {
+    font-size: var(--t-p);
+    color: var(--ink-2);
+    margin-bottom: var(--esp-3);
+  }
+  .av-resumo b { color: var(--ink); }
+
+  /* O painel da a toda tabela uma largura minima (a das tabelas de
+     desempenho). Num card estreito ela vazaria para fora. */
+  .av-mercados {
+    width: 100%;
+    min-width: 0;
+    border-collapse: collapse;
+    font-size: var(--t-p);
+  }
+  .av-mercados th {
+    text-align: right;
+    font-weight: 700;
+    color: var(--ink-3);
+    font-size: var(--t-pp);
+    padding: 0 0 var(--esp-1);
+  }
+  .av-mercados th:first-child, .av-mercados td:first-child { text-align: left; }
+  .av-mercados td {
+    text-align: right;
+    padding: 5px 0;
+    border-top: 1px solid var(--linha);
+    color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+  .av-mercados td.agora { color: var(--ink); font-weight: 800; white-space: nowrap; }
+  .av-mercados td.agora span {
+    font-weight: 700;
+    font-size: var(--t-pp);
+    margin-left: 4px;
+  }
+  .av-sobe { color: var(--bom); }
+  .av-desce { color: var(--ruim); }
+  .av-igual { color: var(--ink-3); }
+
+  .av-eventos {
+    margin: var(--esp-3) 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--t-pp);
+    color: var(--ink-2);
+  }
+  .av-eventos li {
+    display: flex;
+    gap: var(--esp-2);
+    padding: 4px 0;
+    border-top: 1px dashed var(--linha);
+  }
+  .av-eventos .quando { min-width: 64px; color: var(--ink-3); font-weight: 700; }
+  .av-eventos .gol { color: var(--ink); font-weight: 800; }
+  .av-eventos .numeros { margin-left: auto; color: var(--ink-3); white-space: nowrap; }
+
+  /* ==================================================================
+     ABA REVISAO
+     ================================================================== */
+  .rv-veredito {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: var(--t-pp);
+    font-weight: 800;
+    white-space: nowrap;
+    border: 1px solid var(--linha);
+    color: var(--ink-3);
+  }
+  .rv-veredito.dentro { color: var(--bom); border-color: rgba(52,211,153,.3); }
+  .rv-veredito.fora { color: var(--alerta); border-color: rgba(251,191,36,.35); }
+  .rv-veredito.sistematico { color: var(--ruim); border-color: rgba(251,113,133,.4); }
+
+  .rv-liga {
+    background: var(--sup-1);
+    border: 1px solid var(--linha);
+    border-radius: var(--r-g);
+    margin-bottom: var(--esp-4);
+    overflow: hidden;
+  }
+  .rv-liga > summary {
+    list-style: none;
+    cursor: pointer;
+    padding: var(--esp-3) var(--esp-4);
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--esp-2) var(--esp-4);
+    align-items: center;
+    background: linear-gradient(180deg, var(--sup-2), var(--sup-1));
+  }
+  .rv-liga > summary::-webkit-details-marker { display: none; }
+  .rv-nome { font-weight: 800; font-size: var(--t-m); color: var(--ink); }
+  .rv-sub { font-size: var(--t-p); color: var(--ink-2); }
+  .rv-corpo { padding: var(--esp-3) var(--esp-4) var(--esp-4); }
+  .rv-titulo {
+    font-size: var(--t-pp);
+    font-weight: 800;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    margin: var(--esp-4) 0 var(--esp-2);
+  }
+  .rv-linha {
+    font-size: var(--t-p);
+    color: var(--ink-2);
+    margin: var(--esp-1) 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--esp-2);
+    align-items: center;
+  }
+  .rv-linha b { color: var(--ink); }
+  .rv-tabela {
+    width: 100%;
+    min-width: 0;
+    border-collapse: collapse;
+    font-size: var(--t-p);
+    margin-top: var(--esp-2);
+  }
+  .rv-tabela th {
+    text-align: right;
+    color: var(--ink-3);
+    font-size: var(--t-pp);
+    font-weight: 700;
+    padding-bottom: var(--esp-1);
+  }
+  .rv-tabela td {
+    text-align: right;
+    padding: 5px 0 5px var(--esp-2);
+    border-top: 1px solid var(--linha);
+    color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+  .rv-tabela th:first-child, .rv-tabela td:first-child {
+    text-align: left;
+    padding-left: 0;
+  }
+  .rv-jogo {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: var(--esp-2);
+    padding: 6px 0;
+    border-top: 1px dashed var(--linha);
+    font-size: var(--t-p);
+    color: var(--ink-2);
+  }
+  .rv-jogo b { color: var(--ink); }
+  .rv-jogo .rv-rotulo {
+    font-size: var(--t-pp);
+    font-weight: 800;
+    color: var(--alerta);
+  }
+  .rv-jogo .rv-rotulo.favorito { color: var(--ink-3); }
+
 
   /* ==================================================================
      TELAS ESTREITAS
@@ -890,5 +1338,3 @@ ESTILO = r"""<style>
       animation-duration: .01ms !important;
     }
   }
-</style>
-"""

@@ -1,11 +1,9 @@
 """
 O servidor do painel: entrega os dados e a tela nova.
 
-    /                 a tela nova (web/), aba por aba
+    /                 a tela (web/), aba por aba
     /api/<aba>        os dados de cada aba, como o pipeline gravou em dados/
     /api/ao-vivo      os jogos de hoje com a chance de agora (servidor/ao_vivo.py)
-    /estilo.css       o sistema de design do painel (saida/estilo.py)
-    /legado           o jogos.html de sempre
     /saude            se o servidor esta de pe e de onde le os dados
 
 Roda no PC ou na nuvem, o mesmo codigo:
@@ -25,9 +23,7 @@ Rodar (servidor.bat faz isto):
 
 import base64
 import hmac
-import json
 import os
-from functools import lru_cache
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
@@ -35,13 +31,6 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from nucleo import opcoes
-from saida import (
-    estilo,
-    painel_ao_vivo,
-    painel_entradas,
-    painel_resultados,
-    painel_revisao,
-)
 from servidor import nuvem
 from servidor.ao_vivo import AoVivoSobDemanda, monitor_do_pc_rodando
 
@@ -107,29 +96,9 @@ def ao_vivo():
     """
     if not monitor_do_pc_rodando():
         return JSONResponse(ao_vivo_sob_demanda.retrato(), headers=SEM_GUARDAR)
-    arquivo = Path(opcoes.ARQUIVO_AO_VIVO)
-    texto = arquivo.read_text(encoding="utf-8").strip()
-    # O arquivo e JavaScript para o jogos.html (window.AO_VIVO = {...};):
-    # o JSON e o que vem depois do sinal de igual.
-    corpo = texto.split("=", 1)[1].strip().rstrip(";") if "=" in texto else "{}"
-    try:
-        return JSONResponse(json.loads(corpo), headers=SEM_GUARDAR)
-    except ValueError:
-        # Pego no meio de uma escrita: da proxima vez vem inteiro.
-        raise HTTPException(503, "ao vivo sendo reescrito, tente de novo") from None
-
-
-@app.get("/ao_vivo.js")
-def ao_vivo_do_legado():
-    """
-    O jogos.html (em /legado) busca o ao_vivo.js ao lado dele a cada 30
-    segundos. Sem monitor rodando o arquivo nao existe, e o painel antigo
-    ja trata a falta como "nenhum jogo agora".
-    """
-    arquivo = Path(opcoes.ARQUIVO_AO_VIVO)
-    if not arquivo.exists():
-        raise HTTPException(404, "o monitor ao vivo não está rodando")
-    return FileResponse(arquivo, media_type="text/javascript", headers=SEM_GUARDAR)
+    return FileResponse(
+        opcoes.ARQUIVO_AO_VIVO, media_type="application/json", headers=SEM_GUARDAR
+    )
 
 
 @app.get("/api/{aba}")
@@ -140,36 +109,10 @@ def dados_da_aba(aba: str):
     if not arquivo.exists():
         raise HTTPException(
             404,
-            f"{arquivo.name} ainda não existe: rode o baixar_do_github.bat "
-            "(ou o atualizar.py)",
+            f"{arquivo.name} ainda não existe: o pipeline ainda não rodou "
+            "(ou rode o baixar_do_github.bat, no PC)",
         )
     return FileResponse(arquivo, media_type="application/json", headers=SEM_GUARDAR)
-
-
-@lru_cache(maxsize=1)
-def _css():
-    # O mesmo CSS do jogos.html, de uma fonte so: saida/estilo.py e o CSS
-    # de cada aba. Sai das tags <style> porque aqui e arquivo .css.
-    por_aba = (
-        painel_entradas.CSS + painel_resultados.CSS + painel_ao_vivo.CSS
-        + painel_revisao.CSS
-    )
-    texto = estilo.ESTILO.replace("__CSS_ENTRADAS__", por_aba)
-    return texto.replace("<style>", "").replace("</style>", "")
-
-
-@app.get("/estilo.css")
-def css():
-    return Response(_css(), media_type="text/css; charset=utf-8")
-
-
-@app.get("/legado")
-def legado():
-    pagina = Path(opcoes.PAGINA)
-    if not pagina.exists():
-        raise HTTPException(404, "jogos.html ainda não existe")
-    return FileResponse(pagina, media_type="text/html; charset=utf-8",
-                        headers=SEM_GUARDAR)
 
 
 class TelaSempreConferida(StaticFiles):
@@ -186,5 +129,6 @@ class TelaSempreConferida(StaticFiles):
         return resposta
 
 
-# Por ultimo: o que nao for /api, /estilo.css ou /legado e arquivo da tela.
+# Por ultimo: o que nao for /api nem /saude e arquivo da tela (web/, com o
+# estilo.css junto).
 app.mount("/", TelaSempreConferida(directory=WEB, html=True), name="web")

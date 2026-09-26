@@ -1,6 +1,5 @@
-// Aba Jogos: os proximos jogos, um card por jogo. Mesma leitura do
-// jogos.html (saida/painel_html.py), agora como componentes: o card, os
-// filtros e a lista se desenham de novo sozinhos quando um filtro muda.
+// Aba Jogos: os proximos jogos, um card por jogo. O card, os filtros e a
+// lista se desenham de novo sozinhos quando um filtro muda.
 
 import { useMemo, useState } from "preact/hooks";
 import {

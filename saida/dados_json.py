@@ -1,8 +1,6 @@
 """
-Os dados do painel em arquivos JSON, um por aba - o que o servidor entrega.
-
-O jogos.html embute tudo numa pagina so (3,8 MB, carregada inteira). Estes
-arquivos tem o mesmo conteudo, separado, para cada tela pedir so o dela:
+Os dados do painel em arquivos JSON, um por aba - o que o servidor entrega
+e a tela (web/) desenha. Cada tela pede so o arquivo dela:
 
     meta.json        quando rodou, quantos jogos, quantas ligas
     jogos.json       os proximos jogos, com todos os mercados
@@ -12,20 +10,48 @@ arquivos tem o mesmo conteudo, separado, para cada tela pedir so o dela:
     revisao.json     previsto x aconteceu, por liga e rodada
     desempenho.json  acerto, calibracao e recalibracao do modelo
 
-Enquanto a tela nova nao cobre tudo, os dois saem juntos: jogos.html e
-estes arquivos, do mesmo resultado.
+Ate 26/09/2026 o pipeline tambem montava o jogos.html, com tudo embutido
+numa pagina so (3,8 MB). Saiu quando a tela nova passou a cobrir as seis
+abas.
 """
 
 import json
 from datetime import datetime
 from pathlib import Path
 
-from saida.painel_html import (
-    CAMPOS_DO_JOGO,
-    CAMPOS_INTERNOS,
-    _rotulo_do_mercado,
-    compacto,
-)
+from modelo.modelo_de_gols import ENTRADAS
+
+# Quantas casas decimais os numeros levam. Probabilidade nao tem
+# significado nenhum na decima quinta casa, e guardar todas elas triplicava
+# o tamanho dos arquivos.
+CASAS = 4
+
+# O que cada destaque repetiria do jogo: a tela consulta pelo id.
+CAMPOS_DO_JOGO = {
+    "utc_date", "league", "league_code", "league_curto", "league_nome",
+    "jogo", "confidence", "confidence_text", "expected_total",
+}
+
+# Estes a tela nao usa: servem so para montar os destaques, no Python.
+CAMPOS_INTERNOS = {"base_completa", "combinadas", "referee_stats"}
+
+
+def compacto(valor):
+    """Arredonda os numeros antes de virarem JSON, recursivamente."""
+    if isinstance(valor, float):
+        return round(valor, CASAS)
+    if isinstance(valor, dict):
+        return {k: compacto(v) for k, v in valor.items()}
+    if isinstance(valor, list):
+        return [compacto(v) for v in valor]
+    return valor
+
+
+def rotulo_do_mercado(chave):
+    """O nome do mercado na tela, com mandante/visitante no lugar dos times."""
+    frase = next((f for _, f, c in ENTRADAS if c == chave), chave)
+    return frase.format(casa="Mandante", fora="Visitante")
+
 
 # Muda quando o formato de algum arquivo mudar de um jeito que a tela
 # precise saber (campo renomeado ou removido; campo novo nao conta).
@@ -73,7 +99,7 @@ def escrever(pasta, resultado, minimo):
     mercados = resultado["acerto_dos_mercados"]
     if mercados:
         mercados = {**mercados, "mercados": [
-            {**m, "rotulo": _rotulo_do_mercado(m["chave"])}
+            {**m, "rotulo": rotulo_do_mercado(m["chave"])}
             for m in mercados.get("mercados") or []
         ]}
     _escrever(pasta, "desempenho.json", {

@@ -1,6 +1,6 @@
 // Aba Destaques: o que cada jogo tem de mais provavel, agrupado por jogo.
 //
-// Era a aba Entradas (saida/painel_entradas.py), da epoca das apostas.
+// Era a aba Entradas do painel antigo, da epoca das apostas.
 // Sai tudo que era preco - odd minima, "casa paga", lucro -, porque apostar
 // nao e o uso do projeto desde 25/09/2026. Fica o que e leitura de jogo: a
 // chance, o normal do campeonato, quanto este jogo foge dele, e a faixa de

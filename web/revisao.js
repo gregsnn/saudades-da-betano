@@ -1,6 +1,5 @@
 // Aba Revisao: previsto x aconteceu, por liga e rodada, com a variacao
-// natural na conta (modelo/revisao.py). Mesma leitura do jogos.html
-// (saida/painel_revisao.py).
+// natural na conta (modelo/revisao.py).
 
 import { html, pct, Carregando, useDados } from "./util.js";
 

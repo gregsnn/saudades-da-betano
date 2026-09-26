@@ -1,10 +1,10 @@
 # O pipeline inteiro (atualizar.py) nos servidores do GitHub.
 #
 # Cada execução começa numa máquina zerada, então o estado mora fora dela:
-#   * ramo `dados`: o banco (historico.db), a calibração ajustada, o painel
-#     e o log da última execução. Um commit só, substituído a cada vez - o
-#     banco já guarda o histórico dentro dele, e versões antigas do painel
-#     ficam 30 dias nos artefatos da execução;
+#   * ramo `dados`: o banco (historico.db), a calibração ajustada, os dados
+#     do painel (dados/*.json, que o servidor lê) e o log da última
+#     execução. Um commit só, substituído a cada vez - o banco já guarda o
+#     histórico dentro dele;
 #   * também no ramo dados, compactado: o detalhe de cada jogo do FotMob
 #     (cartões, escanteios, árbitro). São milhares de arquivos baixados um a
 #     um, que não mudam depois do jogo - rebaixar custaria horas;
@@ -107,7 +107,7 @@ jobs:
           TOKEN: ${{ github.token }}
         run: |
           mkdir -p /tmp/dados
-          cp historico.db jogos.html log_atualizar.txt /tmp/dados/
+          cp historico.db log_atualizar.txt /tmp/dados/
           cp calibracao_ajustada.json /tmp/dados/ 2>/dev/null || true
           cp -r dados /tmp/dados/dados
           if [ -d cache_fotmob/detalhes ]; then
@@ -121,11 +121,3 @@ jobs:
               commit -q -m "Execução de $(date '+%d/%m/%Y %H:%M')"
           git push -q -f \
             "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" dados
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: painel-${{ github.run_number }}
-          path: |
-            jogos.html
-            log_atualizar.txt
-          retention-days: 30

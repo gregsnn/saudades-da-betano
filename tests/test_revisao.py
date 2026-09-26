@@ -15,7 +15,6 @@ from datetime import date, timedelta
 
 from modelo import revisao
 from nucleo import poisson
-from saida import painel_html
 
 
 def _jogo(i, lc, lf, gc, gf, liga="Liga X", dia=None):
@@ -105,17 +104,6 @@ def test_ligas_separadas_e_rodadas_da_mais_recente():
 
 def test_sem_jogo_conferido_devolve_vazio():
     assert revisao.montar([]) == {"ligas": [], "jogos": 0}
-
-
-def test_painel_tem_a_aba_revisao(tmp_path):
-    r = revisao.montar([_jogo(1, 1.5, 1.0, 1, 0)])
-    html = painel_html.render(tmp_path / "jogos.html", [], revisao=r).read_text(
-        encoding="utf-8"
-    )
-    assert 'data-tela="revisao"' in html
-    assert 'id="tela-revisao"' in html
-    assert "const REVISAO = {" in html
-    assert "__REVISAO__" not in html
 
 
 def test_balanco_mostra_a_rodada_recente_e_so_o_que_fugiu():

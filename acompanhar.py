@@ -7,8 +7,12 @@ Uma consulta a API por minuto enquanto houver jogo rolando. A cada leitura,
 compara com a anterior (modelo.acompanhamento): saiu gol, apitou o
 intervalo, comecou o segundo tempo, acabou. A cada evento, recalcula a
 chance de cada mercado a partir daquele minuto e daquele placar, e reescreve
-`ao_vivo.js` - que a aba Ao vivo do jogos.html rele sozinha a cada 30
-segundos. Ninguem precisa digitar minuto nem placar.
+`ao_vivo.json` - que o servidor repassa para a aba Ao vivo. Ninguem precisa
+digitar minuto nem placar.
+
+Opcional desde 26/09/2026: o servidor calcula o ao vivo sozinho quando
+alguem abre a aba (servidor/ao_vivo.py). Rodando, este monitor tem a
+vantagem de nao perder evento com a aba fechada.
 
 Fora do horario de jogo, dorme ate perto do proximo inicio (sem gastar
 requisicao). Depois do ultimo jogo do dia, grava o retrato final e sai.
@@ -72,15 +76,12 @@ def gravar_estado(caminho, acompanhamento, hoje):
 
 def gravar_retrato(caminho, retrato):
     """
-    Reescreve o ao_vivo.js de uma vez so: grava ao lado e troca. Sem isso a
-    pagina poderia ler o arquivo pela metade, no meio da escrita.
+    Reescreve o ao_vivo.json de uma vez so: grava ao lado e troca. Sem isso
+    o servidor poderia ler o arquivo pela metade, no meio da escrita.
     """
     caminho = Path(caminho)
     temporario = caminho.with_suffix(".tmp")
-    temporario.write_text(
-        "window.AO_VIVO = " + json.dumps(retrato, ensure_ascii=False) + ";\n",
-        encoding="utf-8",
-    )
+    temporario.write_text(json.dumps(retrato, ensure_ascii=False), encoding="utf-8")
     temporario.replace(caminho)
 
 

@@ -5,18 +5,18 @@ O ponto de entrada: roda tudo, na ordem certa, e conta o que aconteceu.
 
 Este arquivo nao calcula nada. Ele chama, na ordem, as pecas que calculam:
 
-    coletar_tudo()        junta as duas fontes de jogos num formato so
-    montar_os_times()     transforma placar em estatistica por time
-    prever_os_jogos()     transforma estatistica em probabilidade
-    painel_html.render()  a pagina
+    coletar_tudo()          junta as fontes de jogos num formato so
+    montar_os_times()       transforma placar em estatistica por time
+    prever_os_jogos()       transforma estatistica em probabilidade
+    dados_json.escrever()   os dados de cada aba do painel
 
 Cada fase entrega o que a proxima precisa e nada mais. Se uma delas ficar
 grande de novo, e sinal de que virou duas.
 
 Produz:
 
-    jogos.html          os proximos jogos com a probabilidade de cada coisa
-    dados/*.json        o mesmo, um arquivo por aba, para o servidor
+    dados/*.json        os dados do painel, um arquivo por aba: o servidor
+                        (servidor/app.py) entrega, a tela (web/) desenha
 
 E guarda cada previsao em `historico.db`, que e o que permite, algumas
 rodadas depois, responder se o modelo acerta - em vez de so afirmar que sim.
@@ -55,7 +55,7 @@ from modelo import (
 from modelo import modelo_de_gols as previsao
 from nucleo import nomes_de_times as nomes
 from nucleo import opcoes
-from saida import dados_json, painel_html
+from saida import dados_json
 
 # Sem isto o console do Windows (cp1252) imprime "S?rie" e pode quebrar.
 if hasattr(sys.stdout, "reconfigure"):
@@ -505,7 +505,6 @@ def prever_os_jogos(times, quadro, resultados, marcados, arbitros,
             opcoes.BANCO, referencia=banco.taxas_de_referencia(resultados)
         ),
         "acerto_das_entradas": banco.acerto_das_entradas(opcoes.BANCO),
-        "lucro_das_entradas": banco.lucro_das_entradas(opcoes.BANCO),
         # As duas ultimas rodadas de cada campeonato: o contexto de quanto
         # tem saido de gol, que a aba dos proximos jogos nao mostra.
         "rodadas": resultados_recentes.montar(resultados, opcoes.BANCO),
@@ -589,8 +588,7 @@ def contar_o_que_aconteceu(resultado):
         )
     print(f"  {len(resultado['previsoes'])} jogos previstos nesta execução.")
     print()
-    print(f"Painel pronto: {opcoes.PAGINA.resolve()}")
-    print(f"Banco exportado em: {opcoes.PASTA_EXPORTACOES.resolve()}")
+    print(f"Dados do painel em: {opcoes.PASTA_DADOS.resolve()}")
     print(f"Requisições usadas nesta execução: {api.ritmo.total}")
 
 
@@ -604,8 +602,7 @@ def _avisar_se_o_principal_e_o_github():
         return
     print(
         "[AVISO] Rodando no PC. O pipeline principal roda no GitHub, e o "
-        "banco e o painel daqui serão substituídos na próxima busca "
-        "(baixar_do_github.bat)."
+        "banco e os dados daqui não vão para o painel na nuvem."
     )
     print()
 
@@ -627,26 +624,6 @@ def main():
         resultados_de_selecoes,
     )
 
-    # CSV de fora do SQLite, sobrescrito a cada execucao. Sem isto a
-    # exportacao vira um pedido manual que ninguem lembra de repetir - e
-    # ja aconteceu aqui: o ultimo CSV ficou um dia inteiro atrasado do banco.
-    banco.exportar_csv(opcoes.BANCO, opcoes.PASTA_EXPORTACOES)
-
-    painel_html.render(
-        opcoes.PAGINA,
-        resultado["previsoes"],
-        resultado["entradas"],
-        resultado["calibracao"],
-        resultado["ignorados"],
-        resultado["metricas"],
-        opcoes.CHANCE_MINIMA_DA_ENTRADA,
-        resultado["acerto_das_entradas"],
-        resultado["lucro_das_entradas"],
-        resultado["rodadas"],
-        resultado["revisao"],
-        resultado["recalibracao"],
-        resultado["acerto_dos_mercados"],
-    )
     dados_json.escrever(
         opcoes.PASTA_DADOS, resultado, opcoes.CHANCE_MINIMA_DA_ENTRADA
     )

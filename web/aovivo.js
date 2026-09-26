@@ -1,7 +1,6 @@
 // Aba Ao vivo: a chance andando junto com o placar, do que o monitor
 // (acompanhar.py) escreve. O servidor entrega em /api/ao-vivo; a tela
-// pergunta a cada 30 segundos. Mesma leitura do jogos.html
-// (saida/painel_ao_vivo.py).
+// pergunta a cada 30 segundos.
 
 import { useEffect, useState } from "preact/hooks";
 import { html, pct } from "./util.js";

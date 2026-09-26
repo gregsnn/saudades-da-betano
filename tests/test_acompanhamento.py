@@ -19,7 +19,6 @@ import pytest
 import acompanhar
 from modelo.acompanhamento import Acompanhamento, minuto
 from nucleo import opcoes
-from saida import painel_html
 
 INICIO = datetime(2026, 10, 3, 19, 0, tzinfo=UTC)
 PREVISOES = {
@@ -180,12 +179,10 @@ def test_retrato_vira_o_arquivo_que_a_aba_le(tmp_path):
     a = Acompanhamento()
     _ler(a, _partida("IN_PLAY", 1, 0), 30)
     agora = INICIO + timedelta(minutes=30)
-    destino = tmp_path / "ao_vivo.js"
+    destino = tmp_path / "ao_vivo.json"
     acompanhar.gravar_retrato(destino, a.retrato(agora, agora + timedelta(minutes=1)))
 
-    texto = destino.read_text(encoding="utf-8")
-    assert texto.startswith("window.AO_VIVO = ")
-    dados = json.loads(texto[len("window.AO_VIVO = "):].rstrip(";\n"))
+    dados = json.loads(destino.read_text(encoding="utf-8"))
     jogo = dados["jogos"][0]
     assert jogo["placar"] == [1, 0]
     assert jogo["fase"] == "1t"
@@ -199,16 +196,6 @@ def test_estado_de_outro_dia_e_descartado(tmp_path):
     acompanhar.gravar_estado(caminho, a, "2026-10-03")
     assert acompanhar.ler_estado(caminho, "2026-10-03").jogos
     assert acompanhar.ler_estado(caminho, "2026-10-04").jogos == {}
-
-
-def test_painel_tem_a_aba_ao_vivo(tmp_path):
-    destino = painel_html.render(tmp_path / "jogos.html", [])
-    html = destino.read_text(encoding="utf-8")
-    assert 'data-tela="ao-vivo"' in html
-    assert 'id="tela-ao-vivo"' in html
-    assert "ao_vivo.js?t=" in html
-    assert "__SECAO_AO_VIVO__" not in html
-    assert "__SCRIPT_AO_VIVO__" not in html
 
 
 @pytest.mark.parametrize("status", ["POSTPONED", "CANCELLED"])

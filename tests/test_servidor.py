@@ -22,8 +22,7 @@ def cliente(tmp_path, monkeypatch):
     (dados / "meta.json").write_text(json.dumps({"jogos": 3}), encoding="utf-8")
     (dados / "jogos.json").write_text("[]", encoding="utf-8")
     monkeypatch.setattr(opcoes, "PASTA_DADOS", dados)
-    monkeypatch.setattr(opcoes, "ARQUIVO_AO_VIVO", tmp_path / "ao_vivo.js")
-    monkeypatch.setattr(opcoes, "PAGINA", tmp_path / "jogos.html")
+    monkeypatch.setattr(opcoes, "ARQUIVO_AO_VIVO", tmp_path / "ao_vivo.json")
     monkeypatch.setattr(opcoes, "ESTADO_AO_VIVO", tmp_path / "estado.json")
     monkeypatch.delenv("SENHA_DO_PAINEL", raising=False)
     monkeypatch.delenv("GITHUB_TOKEN", raising=False)
@@ -66,23 +65,12 @@ def test_ao_vivo_vira_json(cliente):
     http, tmp_path = cliente
     # Sem o acompanhar.bat rodando, o proprio servidor le.
     assert http.get("/api/ao-vivo").json() == {"jogos": [], "lido": True}
-    (tmp_path / "ao_vivo.js").write_text(
-        'window.AO_VIVO = {"jogos": [{"id": 1}]};\n', encoding="utf-8"
-    )
-    assert http.get("/api/ao-vivo").json() == {"jogos": [{"id": 1}]}
-
-
-def test_ao_vivo_no_meio_da_escrita_pede_para_tentar_de_novo(cliente):
-    http, tmp_path = cliente
-    pela_metade = 'window.AO_VIVO = {"jogos": ['
-    (tmp_path / "ao_vivo.js").write_text(pela_metade, encoding="utf-8")
-    assert http.get("/api/ao-vivo").status_code == 503
 
 
 def test_estilo_e_a_tela(cliente):
     http, _ = cliente
     css = http.get("/estilo.css")
-    assert css.status_code == 200 and ":root" in css.text and "<style>" not in css.text
+    assert css.status_code == 200 and ":root" in css.text
     tela = http.get("/")
     assert tela.status_code == 200 and "importmap" in tela.text
     # Os .js da tela sao sempre conferidos: senao, depois de uma mudanca,
@@ -90,18 +78,9 @@ def test_estilo_e_a_tela(cliente):
     assert http.get("/app.js").headers["cache-control"] == "no-cache"
 
 
-def test_legado_so_quando_existe(cliente):
-    http, tmp_path = cliente
+def test_painel_antigo_nao_existe_mais(cliente):
+    http, _ = cliente
     assert http.get("/legado").status_code == 404
-    (tmp_path / "jogos.html").write_text("<html>velho</html>", encoding="utf-8")
-    assert "velho" in http.get("/legado").text
-
-
-def test_legado_acha_o_ao_vivo_ao_lado_dele(cliente):
-    http, tmp_path = cliente
-    assert http.get("/ao_vivo.js").status_code == 404
-    (tmp_path / "ao_vivo.js").write_text("window.AO_VIVO = {};", encoding="utf-8")
-    assert http.get("/ao_vivo.js").text == "window.AO_VIVO = {};"
 
 
 def test_senha_protege_tudo_menos_a_saude(cliente, monkeypatch):
@@ -161,9 +140,7 @@ def test_ao_vivo_sob_demanda_sem_chave_nao_le(tmp_path, monkeypatch):
 
 def test_monitor_do_pc_rodando_tem_prioridade(cliente):
     http, tmp_path = cliente
-    (tmp_path / "ao_vivo.js").write_text(
-        'window.AO_VIVO = {"jogos": [{"id": 7}]};', encoding="utf-8"
-    )
+    (tmp_path / "ao_vivo.json").write_text('{"jogos": [{"id": 7}]}', encoding="utf-8")
     # Arquivo recem-escrito: e o acompanhar.bat no PC, e ele vale.
     assert http.get("/api/ao-vivo").json() == {"jogos": [{"id": 7}]}
 
@@ -176,7 +153,7 @@ def test_nuvem_baixa_o_ramo_quando_o_commit_muda(tmp_path, monkeypatch):
     monkeypatch.setattr(nuvem.tempfile, "gettempdir", lambda: str(tmp_path))
     monkeypatch.setattr(nuvem, "_estado", {"commit": None, "conferido": 0.0,
                                            "pasta": None, "erro": None})
-    for nome in ("PASTA_DADOS", "BANCO", "PAGINA"):
+    for nome in ("PASTA_DADOS", "BANCO"):
         monkeypatch.setattr(opcoes, nome, getattr(opcoes, nome))
 
     def pacote(conteudo):

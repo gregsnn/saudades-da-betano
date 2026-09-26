@@ -71,7 +71,6 @@ def _apontar_para(pasta):
     """As opcoes que o servidor le passam a ser as desta pasta."""
     opcoes.PASTA_DADOS = pasta / "dados"
     opcoes.BANCO = pasta / "historico.db"
-    opcoes.PAGINA = pasta / "jogos.html"
 
 
 def _baixar(commit):

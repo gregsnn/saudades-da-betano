@@ -1,6 +1,5 @@
 // Aba Ja aconteceram: as duas ultimas rodadas de cada campeonato, quanto
-// saiu de gol, contra a media da propria temporada. Mesma leitura do
-// jogos.html (saida/painel_resultados.py).
+// saiu de gol, contra a media da propria temporada.
 
 import { useMemo, useState } from "preact/hooks";
 import { html, pct, Carregando, useDados } from "./util.js";

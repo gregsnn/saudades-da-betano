@@ -1,8 +1,7 @@
 // A casca da tela nova: o cabecalho, as abas e qual aba esta aberta.
 //
 // Cada aba e um modulo proprio (jogos.js...) que busca so os dados dela em
-// /api/<aba>. O painel de sempre continua em /legado enquanto os dois
-// convivem.
+// /api/<aba>.
 
 import { render } from "preact";
 import { useEffect, useState } from "preact/hooks";
@@ -70,10 +69,7 @@ function App() {
             ? html`<span class="vivo-ponto"></span>` : null}</button>`)}
       </nav>
     </header>
-    <${Tela} aoVivo=${aoVivo} />
-    <footer class="rodape-novo">
-      Tela nova do painel. O painel de antes continua em <a href="/legado">/legado</a>.
-    </footer>`;
+    <${Tela} aoVivo=${aoVivo} />`;
 }
 
 render(html`<${App} />`, document.getElementById("app"));

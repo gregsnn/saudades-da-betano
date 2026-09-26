@@ -13,8 +13,8 @@ quando alguem abre de novo (o placar e a chance de agora estao sempre
 certos; o historico de eventos comeca de quando alguem olhou). E o mesmo
 que abrir o acompanhar.bat no meio do jogo.
 
-Se o acompanhar.bat estiver rodando no PC (ao_vivo.js escrito ha pouco), o
-servidor so repassa o que ele escreveu: e o mesmo calculo, e ele nao perde
+Se o acompanhar.bat estiver rodando no PC (ao_vivo.json escrito ha pouco),
+o servidor so repassa o que ele escreveu: e o mesmo calculo, e ele nao perde
 evento nenhum.
 """
 
@@ -26,7 +26,7 @@ import acompanhar
 from fontes import fonte_football_data_org as api
 from nucleo import opcoes
 
-# O ao_vivo.js conta como "monitor rodando" se foi escrito ha menos disto:
+# O ao_vivo.json conta como "monitor rodando" se foi escrito ha menos disto:
 # o monitor reescreve a cada leitura, no maximo a cada 30 minutos.
 MONITOR_RODANDO = timedelta(minutes=35)
 
@@ -80,7 +80,7 @@ class AoVivoSobDemanda:
 
 
 def monitor_do_pc_rodando(agora=None):
-    """O acompanhar.bat esta escrevendo o ao_vivo.js agora?"""
+    """O acompanhar.bat esta escrevendo o ao_vivo.json agora?"""
     arquivo = Path(opcoes.ARQUIVO_AO_VIVO)
     if not arquivo.exists():
         return False

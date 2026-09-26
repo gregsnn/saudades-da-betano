@@ -123,11 +123,9 @@ JOGOS_MINIMOS_POR_MANDO = _inteiro("MIN_SPLIT_GAMES", 1)
 ARQUIVO_DE_LIGAS = _caminho("LEAGUES_FILE", "leagues.txt")
 # As ligas da terceira fonte (FotMob), que as outras duas nao cobrem.
 ARQUIVO_LIGAS_FOTMOB = _caminho("FOTMOB_LEAGUES_FILE", "ligas_fotmob.txt")
-PAGINA = _caminho("OUTPUT_HTML", "jogos.html")
 BANCO = _caminho("HISTORICO_DB", "historico.db")
-# CSV de previsoes e entradas, sobrescrito a cada execucao. Existe para
-# quem quiser olhar o historico sem abrir o SQLite - e para nao depender
-# de alguem lembrar de exportar na mao, que e o que acontecia antes.
+# CSV de previsoes e entradas, para olhar o historico sem abrir o SQLite:
+# ferramentas/exportar_banco.py grava aqui, quando alguem pede.
 PASTA_EXPORTACOES = _caminho("EXPORT_DIR", "exportacoes")
 
 CACHE_DA_API = _caminho("CACHE_DIR", "cache")
@@ -136,14 +134,14 @@ CACHE_DO_XG = _caminho("CACHE_XG", "cache_xg")
 CACHE_DO_FOTMOB = _caminho("CACHE_FOTMOB", "cache_fotmob")
 CACHE_DO_ELO = _caminho("CACHE_ELO", "cache_elo")
 
-# A aba Ao vivo le este arquivo, que o acompanhar.py reescreve a cada
-# leitura. Precisa ficar na mesma pasta do jogos.html: a pagina o carrega
-# pelo nome, sem caminho.
-ARQUIVO_AO_VIVO = PAGINA.with_name("ao_vivo.js")
+# O que o acompanhar.py escreve a cada leitura, quando esta rodando no PC.
+# O servidor repassa este arquivo se ele for recente; senao, calcula o ao
+# vivo sozinho (servidor/ao_vivo.py).
+ARQUIVO_AO_VIVO = _caminho("ARQUIVO_AO_VIVO", "ao_vivo.json")
 
 # Os dados do painel em JSON, um arquivo por aba (saida/dados_json.py): e o
 # que o servidor entrega.
-PASTA_DADOS = PAGINA.with_name("dados")
+PASTA_DADOS = _caminho("PASTA_DADOS", "dados")
 
 # Os fatores que a recalibracao automatica aplicou sobre os k do backtest.
 # Ao lado do banco porque saem dele: sao as previsoes conferidas que pedem.

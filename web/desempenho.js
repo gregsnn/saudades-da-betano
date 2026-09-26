@@ -1,5 +1,5 @@
 // Aba Desempenho: quanto o modelo acerta, medido contra o que aconteceu.
-// Mesmas tabelas do jogos.html (saida/painel_html.py, _tabela_*), menos as
+// As mesmas tabelas do painel antigo (o jogos.html, ate 26/09/2026), menos as
 // de lucro das entradas - apostar nao e o uso do projeto. O acerto dos
 // destaques esta na aba Destaques.
 
@@ -89,7 +89,7 @@ function Recalibracao({ r }) {
         numero(m.aconteceu, pct), numero(m.inclinacao, v => v.toFixed(2)), m.veredito])} />`;
 }
 
-// Como a conta e feita: o texto do rodape do jogos.html (NOTA).
+// Como a conta e feita.
 function DeOndeVem() {
   return html`
     <h2>De onde vêm esses números</h2>
