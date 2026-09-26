@@ -341,6 +341,33 @@ def gols_esperados_das_selecoes(marcados):
     )
 
 
+def completar_com_detalhes_do_fotmob(resultados):
+    """
+    O placar do intervalo (e o arbitro) dos jogos do FotMob que ainda tem
+    mercado esperando conferencia. A lista da temporada so traz o placar
+    final; sem o intervalo, os mercados de 1o e 2o tempo nao se conferem.
+    Uma requisicao por jogo, e so para os que precisam.
+    """
+    pendentes = banco.fixtures_com_mercados_pendentes(opcoes.BANCO, fotmob.BASE_ID)
+    completados = 0
+    for linha in resultados:
+        if (linha["fixture_id"] not in pendentes
+                or linha.get("home_goals_ht") is not None):
+            continue
+        try:
+            resumo = fotmob.detalhes(linha["fixture_id"] - fotmob.BASE_ID)
+        except fotmob.ErroDoFotmob as erro:
+            print(f"  [AVISO] detalhes do FotMob fora desta vez: {erro}")
+            break
+        if resumo.get("intervalo"):
+            linha["home_goals_ht"], linha["away_goals_ht"] = resumo["intervalo"]
+            completados += 1
+        if resumo.get("arbitro") and not linha.get("referee"):
+            linha["referee"] = resumo["arbitro"]
+    if completados:
+        print(f"  placar do intervalo de {completados} jogos do FotMob")
+
+
 def coletar_tudo():
     """As tres fontes juntas, prontas para virar tabela."""
     jogos, resultados, marcados = coletar_da_api()
@@ -695,6 +722,7 @@ def prever_os_jogos(times, quadro, resultados, marcados, arbitros,
     # Jogos que ja terminaram e tinham previsao: e o que permite medir depois
     # se o modelo acerta, em vez de so afirmar que acerta.
     todos_os_resultados = list(resultados) + list(resultados_de_selecoes)
+    completar_com_detalhes_do_fotmob(todos_os_resultados)
     conferidos = banco.conferir_previsoes(opcoes.BANCO, todos_os_resultados)
     banco.conferir_mercados(opcoes.BANCO, todos_os_resultados)
 

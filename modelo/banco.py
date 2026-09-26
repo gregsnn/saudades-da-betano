@@ -817,3 +817,18 @@ def acerto_dos_mercados(db_path, minimo_para_veredito=30):
         ),
         "faixas": faixas,
     }
+
+
+def fixtures_com_mercados_pendentes(db_path, id_minimo=0):
+    """Os jogos com algum mercado ainda sem conferencia (a partir do id)."""
+    conn = _abrir(db_path)
+    conn.executescript(ESTRUTURA_DOS_MERCADOS)
+    try:
+        return {
+            linha[0] for linha in conn.execute(
+                "SELECT DISTINCT fixture_id FROM mercados "
+                "WHERE bateu IS NULL AND fixture_id >= ?", (int(id_minimo),),
+            )
+        }
+    finally:
+        conn.close()

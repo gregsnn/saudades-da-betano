@@ -290,3 +290,88 @@ def jogos_do_dia(dia, ligas, selecoes=()):
             if partida:
                 saida.append(partida)
     return saida
+
+
+# --------------------------------------------------------------------------
+# O detalhe de um jogo encerrado: intervalo, cartoes, escanteios, arbitro
+# --------------------------------------------------------------------------
+#
+# A lista da temporada so traz o placar final. A pagina de cada jogo traz o
+# resto - e dela sai o placar do intervalo (sem ele, os mercados de 1o e 2o
+# tempo nao se conferem) e os cartoes de cada time por tempo. Uma requisicao
+# por jogo, entao so e buscada para jogo encerrado, e fica em cache para
+# sempre: e so um resumo pequeno, nao a pagina inteira.
+
+
+def _por_time(pares):
+    """[casa, fora] de uma estatistica do FotMob, ou None."""
+    if isinstance(pares, list) and len(pares) == 2:
+        try:
+            return [int(pares[0]), int(pares[1])]
+        except (TypeError, ValueError):
+            return None
+    return None
+
+
+def resumir_detalhes(dados):
+    """O que interessa da pagina de um jogo, num dict pequeno."""
+    fatos = (dados.get("content") or {}).get("matchFacts") or {}
+    eventos = (fatos.get("events") or {}).get("events") or []
+
+    intervalo = None
+    cartoes = {lado: {"amarelos": 0, "vermelhos": 0, "amarelos_1t": 0,
+                      "vermelhos_1t": 0} for lado in ("casa", "fora")}
+    for evento in eventos:
+        tipo = evento.get("type")
+        if tipo == "Half" and evento.get("halfStrShort") == "HT":
+            intervalo = [evento.get("homeScore"), evento.get("awayScore")]
+        elif tipo == "Card" and evento.get("isHome") is not None:
+            lado = cartoes["casa" if evento["isHome"] else "fora"]
+            cor = (evento.get("card") or "").lower()
+            # Segundo amarelo conta como vermelho, como nas casas e nas
+            # planilhas da segunda fonte.
+            chave = "vermelhos" if "red" in cor else "amarelos"
+            lado[chave] += 1
+            # Acrescimo do 1o tempo vem como minuto 45 (mais overloadTime).
+            if (evento.get("time") or 0) <= 45:
+                lado[f"{chave}_1t"] += 1
+    if intervalo and any(g is None for g in intervalo):
+        intervalo = None
+
+    estatisticas = {}
+    periodos = (((dados.get("content") or {}).get("stats") or {}).get("Periods")
+                or {}).get("All") or {}
+    for grupo in periodos.get("stats") or []:
+        for item in grupo.get("stats") or []:
+            estatisticas.setdefault(item.get("key") or item.get("title"),
+                                    item.get("stats"))
+
+    info = fatos.get("infoBox") or {}
+    arbitro = (info.get("Referee") or {}).get("text")
+    estadio = info.get("Stadium") or {}
+    return {
+        "intervalo": intervalo,
+        "cartoes": cartoes,
+        "escanteios": _por_time(estatisticas.get("corners")
+                                or estatisticas.get("Corners")),
+        "chutes_no_gol": _por_time(estatisticas.get("ShotsOnTarget")
+                                   or estatisticas.get("Shots on target")),
+        "defesas": _por_time(estatisticas.get("keeper_saves")
+                             or estatisticas.get("Keeper saves")),
+        "arbitro": arbitro,
+        "estadio": {"nome": estadio.get("name"), "pais": estadio.get("country")},
+    }
+
+
+def detalhes(id_fotmob):
+    """O resumo de um jogo encerrado, do cache ou da rede."""
+    arquivo = Path(opcoes.CACHE_DO_FOTMOB) / "detalhes" / f"{int(id_fotmob)}.json"
+    if arquivo.exists():
+        return json.loads(arquivo.read_text(encoding="utf-8"))
+    dados = _buscar("/matchDetails", {"matchId": int(id_fotmob)})
+    resumo = resumir_detalhes(dados)
+    status = ((dados.get("header") or {}).get("status") or {})
+    if status.get("finished"):
+        arquivo.parent.mkdir(parents=True, exist_ok=True)
+        arquivo.write_text(json.dumps(resumo, ensure_ascii=False), encoding="utf-8")
+    return resumo

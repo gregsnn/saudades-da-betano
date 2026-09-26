@@ -117,3 +117,71 @@ def test_monitor_para_de_perguntar_quando_os_jogos_do_fotmob_acabaram(monkeypatc
     monkeypatch.setattr(fotmob, "jogos_do_dia", lambda *_a: pytest.fail("rede"))
     a = Acompanhamento({str(fotmob.BASE_ID + 1): {"fase": "fim"}})
     assert acompanhar._do_fotmob(a, None) == []
+
+
+# --------------------------------------------------------------------------
+# Detalhe do jogo: intervalo e cartoes
+# --------------------------------------------------------------------------
+
+
+def _pagina(eventos, stats=None, arbitro="Fulano"):
+    return {"content": {
+        "matchFacts": {"events": {"events": eventos},
+                       "infoBox": {"Referee": {"text": arbitro},
+                                   "Stadium": {"name": "Aflitos",
+                                               "country": "Brazil"}}},
+        "stats": {"Periods": {"All": {"stats": [{"stats": stats or []}]}}},
+    }}
+
+
+def test_detalhe_traz_intervalo_e_cartoes_por_tempo():
+    eventos = [
+        {"type": "Card", "time": 29, "isHome": True, "card": "Yellow"},
+        {"type": "Goal", "time": 40, "isHome": True},
+        {"type": "Card", "time": 45, "overloadTime": 2, "isHome": False,
+         "card": "Yellow"},
+        {"type": "Half", "time": 45, "halfStrShort": "HT",
+         "homeScore": 1, "awayScore": 0},
+        {"type": "Card", "time": 70, "isHome": False, "card": "YellowRed"},
+        {"type": "Card", "time": 88, "isHome": True, "card": "Red"},
+        {"type": "Half", "time": 90, "halfStrShort": "FT",
+         "homeScore": 1, "awayScore": 0},
+    ]
+    stats = [{"key": "corners", "stats": [3, 7]}]
+    r = fotmob.resumir_detalhes(_pagina(eventos, stats))
+    assert r["intervalo"] == [1, 0]
+    assert r["cartoes"]["casa"] == {"amarelos": 1, "vermelhos": 1,
+                                    "amarelos_1t": 1, "vermelhos_1t": 0}
+    # O amarelo dos 45+2 e do 1o tempo; o segundo amarelo conta como vermelho.
+    assert r["cartoes"]["fora"] == {"amarelos": 1, "vermelhos": 1,
+                                    "amarelos_1t": 1, "vermelhos_1t": 0}
+    assert r["escanteios"] == [3, 7]
+    assert r["arbitro"] == "Fulano"
+    assert r["estadio"]["nome"] == "Aflitos"
+
+
+def test_sem_evento_de_intervalo_nao_inventa_placar():
+    assert fotmob.resumir_detalhes(_pagina([]))["intervalo"] is None
+
+
+def test_pipeline_completa_o_intervalo_so_de_quem_precisa(monkeypatch):
+    import atualizar
+
+    pedido = []
+    monkeypatch.setattr(atualizar.banco, "fixtures_com_mercados_pendentes",
+                        lambda *_a, **_k: {fotmob.BASE_ID + 7})
+
+    def detalhes(id_fotmob):
+        pedido.append(id_fotmob)
+        return {"intervalo": [0, 1], "arbitro": "Sicrano"}
+
+    monkeypatch.setattr(fotmob, "detalhes", detalhes)
+    linhas = [
+        {"fixture_id": fotmob.BASE_ID + 7, "home_goals_ht": None},
+        {"fixture_id": fotmob.BASE_ID + 8, "home_goals_ht": None},
+    ]
+    atualizar.completar_com_detalhes_do_fotmob(linhas)
+    assert pedido == [7]
+    assert (linhas[0]["home_goals_ht"], linhas[0]["away_goals_ht"]) == (0, 1)
+    assert linhas[0]["referee"] == "Sicrano"
+    assert linhas[1]["home_goals_ht"] is None
