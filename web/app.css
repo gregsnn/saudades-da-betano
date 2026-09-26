@@ -15,3 +15,12 @@
 }
 #app > section { padding-bottom: var(--esp-6); }
 #app > .aviso { box-sizing: border-box; }
+
+.rodape-novo {
+  width: var(--larg);
+  margin: 0 auto var(--esp-6);
+  padding-inline: clamp(14px, 2.4vw, 32px);
+  color: var(--ink-3);
+  font-size: var(--t-pp);
+}
+.rodape-novo a { color: var(--ink-2); }

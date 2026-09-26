@@ -1,8 +1,8 @@
 // A casca da tela nova: o cabecalho, as abas e qual aba esta aberta.
 //
 // Cada aba e um modulo proprio (jogos.js...) que busca so os dados dela em
-// /api/<aba>. As abas ainda nao passadas para ca apontam para o painel de
-// sempre, em /legado, que o servidor continua entregando.
+// /api/<aba>. O painel de sempre continua em /legado enquanto os dois
+// convivem.
 
 import { render } from "preact";
 import { useEffect, useState } from "preact/hooks";
@@ -12,11 +12,12 @@ import { TelaDestaques } from "./destaques.js";
 import { TelaRevisao } from "./revisao.js";
 import { TelaResultados } from "./resultados.js";
 import { TelaDesempenho } from "./desempenho.js";
+import { TelaAoVivo, useAoVivo, temJogoRolando } from "./aovivo.js";
 
 const ABAS = [
   { id: "jogos", nome: "Jogos", tela: TelaJogos },
   { id: "destaques", nome: "Destaques", tela: TelaDestaques },
-  { id: "ao-vivo", nome: "Ao vivo" },
+  { id: "ao-vivo", nome: "Ao vivo", tela: TelaAoVivo },
   { id: "resultados", nome: "Já aconteceram", tela: TelaResultados },
   { id: "revisao", nome: "Revisão", tela: TelaRevisao },
   { id: "desempenho", nome: "Desempenho", tela: TelaDesempenho },
@@ -27,13 +28,6 @@ const ABAS = [
 function abaDoEndereco() {
   const id = location.hash.slice(1);
   return ABAS.some(a => a.id === id) ? id : "jogos";
-}
-
-function AindaNaoPassou({ aba }) {
-  return html`<div class="aviso">
-    A aba <b>${aba.nome}</b> ainda está sendo passada para a tela nova.
-    Enquanto isso, ela continua no <a href="/legado">painel de sempre</a>.
-  </div>`;
 }
 
 function Subtitulo() {
@@ -61,6 +55,10 @@ function App() {
   }, []);
   const aba = ABAS.find(a => a.id === atual);
   const Tela = aba.tela;
+  // O ao vivo e lido aqui, e nao na aba: o ponto vermelho na aba avisa que
+  // tem jogo rolando mesmo com outra aba aberta.
+  const aoVivo = useAoVivo();
+  const rolando = temJogoRolando(aoVivo);
 
   return html`
     <header>
@@ -68,10 +66,14 @@ function App() {
       <${Subtitulo} />
       <nav class="nav">
         ${ABAS.map(a => html`<button class=${a.id === atual ? "atual" : ""}
-          onClick=${() => { location.hash = a.id; }}>${a.nome}</button>`)}
+          onClick=${() => { location.hash = a.id; }}>${a.nome}${a.id === "ao-vivo" && rolando
+            ? html`<span class="vivo-ponto"></span>` : null}</button>`)}
       </nav>
     </header>
-    ${Tela ? html`<${Tela} />` : html`<${AindaNaoPassou} aba=${aba} />`}`;
+    <${Tela} aoVivo=${aoVivo} />
+    <footer class="rodape-novo">
+      Tela nova do painel. O painel de antes continua em <a href="/legado">/legado</a>.
+    </footer>`;
 }
 
 render(html`<${App} />`, document.getElementById("app"));
