@@ -3,25 +3,34 @@ O servidor do painel: entrega os dados e a tela nova.
 
     /                 a tela nova (web/), aba por aba
     /api/<aba>        os dados de cada aba, como o pipeline gravou em dados/
-    /api/ao-vivo      o que o monitor ao vivo escreveu (ao_vivo.js), em JSON
+    /api/ao-vivo      os jogos de hoje com a chance de agora (servidor/ao_vivo.py)
     /estilo.css       o sistema de design do painel (saida/estilo.py)
-    /legado           o jogos.html de sempre, enquanto a tela nova nao cobre
-                      todas as abas
+    /legado           o jogos.html de sempre
+    /saude            se o servidor esta de pe e de onde le os dados
 
-Nao calcula nada e nao escreve nada: le o que o pipeline (no GitHub) e o
-monitor ao vivo (no PC) deixaram na pasta do projeto. Por isso pode ficar
-rodando o dia todo - baixar_do_github.bat troca os arquivos por baixo e a
-proxima requisicao ja ve os novos.
+Roda no PC ou na nuvem, o mesmo codigo:
+
+  * no PC, le a pasta do projeto, que o baixar_do_github.bat atualiza por
+    baixo - a proxima requisicao ja ve os arquivos novos;
+  * na nuvem (GITHUB_TOKEN definido), le o ramo dados direto do GitHub
+    (servidor/nuvem.py).
+
+O ao vivo e calculado aqui mesmo, quando alguem abre a aba - sem
+acompanhar.bat. Com SENHA_DO_PAINEL definida, tudo (menos /saude) pede
+senha: e o que protege o painel publicado na internet.
 
 Rodar (servidor.bat faz isto):
     .venv\\Scripts\\python.exe -m uvicorn servidor.app:app --host 0.0.0.0 --port 8000
 """
 
+import base64
+import hmac
 import json
+import os
 from functools import lru_cache
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
@@ -33,6 +42,8 @@ from saida import (
     painel_resultados,
     painel_revisao,
 )
+from servidor import nuvem
+from servidor.ao_vivo import AoVivoSobDemanda, monitor_do_pc_rodando
 
 RAIZ = Path(__file__).resolve().parent.parent
 WEB = RAIZ / "web"
@@ -46,6 +57,42 @@ ABAS = ("meta", "jogos", "destaques", "resultados", "revisao", "desempenho")
 SEM_GUARDAR = {"Cache-Control": "no-cache"}
 
 app = FastAPI(title="Futebol Gols", docs_url="/api/docs", redoc_url=None)
+ao_vivo_sob_demanda = AoVivoSobDemanda()
+
+# Sem senha nenhuma: e o que o servico de hospedagem confere para saber se
+# o servidor esta de pe.
+LIVRES = {"/saude"}
+
+
+def _senha_confere(cabecalho, senha):
+    """Basic auth: qualquer usuario, a senha de SENHA_DO_PAINEL."""
+    if not cabecalho.startswith("Basic "):
+        return False
+    try:
+        _, _, dada = base64.b64decode(cabecalho[6:]).decode("utf-8").partition(":")
+    except (ValueError, UnicodeDecodeError):
+        return False
+    return hmac.compare_digest(dada.encode(), senha.encode())
+
+
+@app.middleware("http")
+async def porteiro(request: Request, seguir):
+    senha = os.getenv("SENHA_DO_PAINEL")
+    if senha and request.url.path not in LIVRES and not _senha_confere(
+        request.headers.get("authorization", ""), senha
+    ):
+        return Response(
+            "Senha do painel", status_code=401,
+            headers={"WWW-Authenticate": 'Basic realm="Futebol Gols", charset="UTF-8"'},
+        )
+    # Na nuvem, confere se o GitHub tem dados novos (no maximo a cada 5 min).
+    nuvem.sincronizar()
+    return await seguir(request)
+
+
+@app.get("/saude")
+def saude():
+    return {"ok": True, **nuvem.situacao()}
 
 
 def _pasta_dados():
@@ -54,10 +101,13 @@ def _pasta_dados():
 
 @app.get("/api/ao-vivo")
 def ao_vivo():
-    """O estado dos jogos em andamento, do arquivo que o monitor reescreve."""
+    """
+    Os jogos de hoje com a chance de agora. Se o acompanhar.bat estiver
+    rodando no PC, repassa o que ele escreveu; senao, le o placar aqui.
+    """
+    if not monitor_do_pc_rodando():
+        return JSONResponse(ao_vivo_sob_demanda.retrato(), headers=SEM_GUARDAR)
     arquivo = Path(opcoes.ARQUIVO_AO_VIVO)
-    if not arquivo.exists():
-        return JSONResponse({"jogos": []}, headers=SEM_GUARDAR)
     texto = arquivo.read_text(encoding="utf-8").strip()
     # O arquivo e JavaScript para o jogos.html (window.AO_VIVO = {...};):
     # o JSON e o que vem depois do sinal de igual.

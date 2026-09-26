@@ -1444,6 +1444,25 @@ servidor monta o `/estilo.css` de `saida/estilo.py`. As abas passam para a
 tela nova uma de cada vez; as que ainda não passaram apontam para o painel
 de sempre, em `/legado`.
 
+O **ao vivo** é calculado pelo próprio servidor quando alguém abre a aba
+(`servidor/ao_vivo.py`): a cada pedido, ele vê se já passou a hora da
+próxima leitura (a cada minuto com jogo rolando) e, se passou, lê o placar.
+Ninguém olhando, nenhuma requisição. O `acompanhar.bat` deixou de ser
+necessário; se estiver rodando, o servidor repassa o que ele escreve (ele
+não perde evento nenhum, e o servidor só vê os eventos de quando alguém
+estava olhando).
+
+### Na nuvem (Render)
+
+O mesmo servidor roda no Render, plano gratuito (`render.yaml`), sem o PC:
+os dados vêm direto do ramo `dados` do GitHub (`servidor/nuvem.py`,
+conferido a cada 5 minutos) e o ao vivo é calculado lá. Três variáveis
+ficam só no painel do Render, nunca no código: `FOOTBALL_DATA_API_KEY`,
+`GITHUB_TOKEN` (token fine-grained, só leitura do conteúdo deste
+repositório) e `SENHA_DO_PAINEL` (com ela, tudo menos `/saude` pede
+senha). O serviço dorme depois de 15 minutos sem visita e leva cerca de um
+minuto para acordar.
+
 Dependências só do servidor: `requirements-servidor.txt` (o pipeline no
 GitHub não precisa delas).
 

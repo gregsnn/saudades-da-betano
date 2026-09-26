@@ -1,0 +1,38 @@
+# O servidor do painel na nuvem (render.com), plano gratuito.
+#
+# O Render le este arquivo ("Blueprint") e cria o servico sozinho a partir
+# do repositorio; cada envio para o master publica de novo. O servidor le os
+# dados do ramo dados do GitHub (servidor/nuvem.py) e calcula o ao vivo
+# quando alguem abre a aba (servidor/ao_vivo.py) - o PC nao precisa estar
+# ligado.
+#
+# No plano gratuito o servico dorme depois de ~15 minutos sem visita; a
+# primeira abertura depois disso demora uns 30-60 segundos.
+#
+# As tres variaveis sem valor aqui (sync: false) o Render pede na criacao,
+# e elas ficam so la - nunca no codigo:
+#   FOOTBALL_DATA_API_KEY  a chave da football-data.org (a mesma do .env)
+#   GITHUB_TOKEN           token so de leitura do conteudo deste repositorio
+#   SENHA_DO_PAINEL        a senha que o painel pede a quem abrir
+services:
+  - type: web
+    name: futebol-gols
+    runtime: python
+    plan: free
+    region: virginia
+    branch: master
+    buildCommand: pip install -r requirements.txt -r requirements-servidor.txt
+    startCommand: uvicorn servidor.app:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /saude
+    # A versao do Python vem do .python-version (3.13, ultimo patch).
+    envVars:
+      - key: TZ
+        value: America/Sao_Paulo
+      - key: GITHUB_REPO
+        value: gregsnn/saudades-da-betano
+      - key: FOOTBALL_DATA_API_KEY
+        sync: false
+      - key: GITHUB_TOKEN
+        sync: false
+      - key: SENHA_DO_PAINEL
+        sync: false
