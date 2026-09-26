@@ -9,8 +9,10 @@ temporadas de Série B, a uma por segundo.
 
 Pode ser interrompido e rodado de novo: o que já está em cache é pulado.
 
-Rodar:
+Rodar (as ligas de ligas_fotmob.txt; ou os ids do FotMob na linha de
+comando - 268 é o Brasileirão Série A):
     .venv\Scripts\python.exe ferramentas\baixar_detalhes_fotmob.py
+    .venv\Scripts\python.exe ferramentas\baixar_detalhes_fotmob.py 268
 """
 
 import sys
@@ -22,9 +24,9 @@ from fontes import fonte_fotmob as fotmob
 from nucleo import opcoes
 
 
-def jogos_encerrados():
-    """(id do FotMob, liga) de cada jogo encerrado em cache das ligas escolhidas."""
-    for liga, nome in fotmob.ler_ligas_escolhidas():
+def jogos_encerrados(ligas):
+    """(id do FotMob, liga) de cada jogo encerrado das ligas pedidas."""
+    for liga, nome in ligas:
         atual = fotmob.temporada(liga)
         temporadas = [atual] + [
             fotmob.temporada(liga, qual, encerrada=True)
@@ -37,10 +39,15 @@ def jogos_encerrados():
                     yield partida["id"] - fotmob.BASE_ID, nome
 
 
-def main():
+def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    ligas = (
+        [(int(id_), f"FotMob {id_}") for id_ in argv if id_.isdigit()]
+        or fotmob.ler_ligas_escolhidas()
+    )
     pasta = Path(opcoes.CACHE_DO_FOTMOB) / "detalhes"
     faltando = [
-        (id_, nome) for id_, nome in jogos_encerrados()
+        (id_, nome) for id_, nome in jogos_encerrados(ligas)
         if not (pasta / f"{id_}.json").exists()
     ]
     print(f"{len(faltando)} jogos sem detalhe em cache")

@@ -32,7 +32,7 @@ from fontes import fonte_eloratings as eloratings
 from fontes import fonte_football_data_org as api
 from fontes import fonte_football_data_uk as planilhas_publicas
 from fontes import fonte_fotmob as fotmob
-from fontes import fonte_understat
+from fontes import fonte_understat, pares_fotmob
 from modelo import (
     ajustes_de_estilo,
     banco,
@@ -421,6 +421,42 @@ def linhas_de_mercado_do_fotmob(resultados, buscar_ate=60):
     return linhas
 
 
+def completar_escudos(previsoes):
+    """
+    O escudo de quem ainda nao tem: os times das divisoes das planilhas (que
+    nao trazem escudo nenhum) e qualquer outro que tenha vindo sem. Sai do
+    FotMob, pelo par de cada time (fontes.pares_fotmob) - uma requisicao por
+    liga por semana, e so das ligas com escudo faltando.
+    """
+    faltando = {}
+    for p in previsoes:
+        for lado in ("home", "away"):
+            if not p.get(f"{lado}_crest"):
+                faltando.setdefault(p["league"], set()).add(p[lado])
+    completados = 0
+    for liga, sem_escudo in faltando.items():
+        id_da_liga = pares_fotmob.LIGAS.get(liga)
+        if not id_da_liga:
+            continue
+        try:
+            pares, _ = pares_fotmob.casar_times(
+                sem_escudo, pares_fotmob.times_da_liga(id_da_liga)
+            )
+        except fotmob.ErroDoFotmob as erro:
+            print(f"  [AVISO] escudos de {liga} fora desta vez: {erro}")
+            continue
+        for p in previsoes:
+            if p["league"] != liga:
+                continue
+            for lado in ("home", "away"):
+                par = pares.get(p[lado])
+                if par and not p.get(f"{lado}_crest"):
+                    p[f"{lado}_crest"] = fotmob.escudo(par[1])
+                    completados += 1
+    if completados:
+        print(f"  escudos completados pelo FotMob: {completados}")
+
+
 def coletar_tudo():
     """As tres fontes juntas, prontas para virar tabela."""
     jogos, resultados, marcados = coletar_da_api()
@@ -779,6 +815,10 @@ def prever_os_jogos(times, quadro, resultados, marcados, arbitros,
         lambdas_externos=gols_esperados_das_selecoes(proximos),
     )
     banco.guardar_previsoes(opcoes.BANCO, previsoes)
+    try:
+        completar_escudos(previsoes)
+    except Exception as erro:
+        print(f"  (sem escudos extras desta vez: {erro})")
     # Todos os mercados, com qualquer chance - nao so o que vira entrada.
     banco.guardar_mercados(opcoes.BANCO, previsoes)
 

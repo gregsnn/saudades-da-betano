@@ -991,6 +991,23 @@ banco não sabem que o FotMob existe. O monitor ao vivo também lê as ligas
 dele (pelo relógio ao vivo do próprio FotMob), só nos dias com jogo
 previsto dessas ligas. Código em `fontes/fonte_fotmob.py`.
 
+### Quem é quem no FotMob, e os escudos
+
+Cada liga nossa tem o id dela no FotMob, e cada time nosso, o par dele lá
+(`fontes/pares_fotmob.py`): o casamento de nomes dentro da liga, das
+mesmas três temporadas que o projeto usa, mais apelidos escritos à mão
+para o que ele não acha ("CA Mineiro" = "Atlético-MG", "FC Internazionale
+Milano" = "Inter"). Medido na planilha de times: 708 de 725 casam, e todos
+os 216 times com jogo marcado. Nenhum par errado entre os de nome bem
+diferente, conferidos um a um; o que sobra fica sem par em vez de casar
+com o time errado (o "CA Peñarol" uruguaio tem como vizinho mais perto o
+"Atletico Penarol" argentino, e fica de fora de propósito).
+
+Dele saem os **escudos** que faltavam: os jogos do FotMob (Série B,
+seleções) já vêm com o escudo pelo id do time, e os das divisões das
+planilhas, que não trazem escudo nenhum, ganham o do par. Com isso, os 417
+jogos do painel têm os dois escudos.
+
 ## Gols esperados (xG)
 
 O gol é a chance criada mais a sorte de convertê-la. O **xG** é a chance sem

@@ -53,6 +53,14 @@ class ErroDoFotmob(RuntimeError):
     """Qualquer falha desta fonte. Quem chama transforma em aviso."""
 
 
+URL_DO_ESCUDO = "https://images.fotmob.com/image_resources/logo/teamlogo/{}.png"
+
+
+def escudo(id_do_time_no_fotmob):
+    """O escudo de um time ou selecao do FotMob, pelo id dele la."""
+    return URL_DO_ESCUDO.format(int(id_do_time_no_fotmob))
+
+
 def id_do_projeto(id_fotmob):
     return BASE_ID + int(id_fotmob)
 
@@ -229,9 +237,11 @@ def como_partida(bruta, codigo, nome, pais):
         "competition": {"name": nome, "code": codigo},
         "area": {"name": pais},
         "homeTeam": {"id": id_do_projeto(casa.get("id") or 0), "name": casa["name"],
-                     "shortName": casa.get("shortName") or casa["name"]},
+                     "shortName": casa.get("shortName") or casa["name"],
+                     "crest": escudo(casa["id"]) if casa.get("id") else ""},
         "awayTeam": {"id": id_do_projeto(fora.get("id") or 0), "name": fora["name"],
-                     "shortName": fora.get("shortName") or fora["name"]},
+                     "shortName": fora.get("shortName") or fora["name"],
+                     "crest": escudo(fora["id"]) if fora.get("id") else ""},
         "score": {
             "fullTime": {"home": gols_casa, "away": gols_fora},
             # A lista da temporada nao traz o placar do intervalo; as
