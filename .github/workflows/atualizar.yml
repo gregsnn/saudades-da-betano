@@ -5,8 +5,11 @@
 #     e o log da última execução. Um commit só, substituído a cada vez - o
 #     banco já guarda o histórico dentro dele, e versões antigas do painel
 #     ficam 30 dias nos artefatos da execução;
-#   * cache do Actions: os downloads (cache*/). Se sumir, o pipeline baixa de
-#     novo - demora mais, não quebra.
+#   * também no ramo dados, compactado: o detalhe de cada jogo do FotMob
+#     (cartões, escanteios, árbitro). São milhares de arquivos baixados um a
+#     um, que não mudam depois do jogo - rebaixar custaria horas;
+#   * cache do Actions: os outros downloads (cache*/). Se sumir, o pipeline
+#     baixa de novo - demora mais, não quebra.
 #
 # Por enquanto só roda a mão (aba Actions -> Run workflow). O horário (10h e
 # 22h de Brasília) entra depois de uma execução manual conferida.
@@ -41,6 +44,11 @@ jobs:
           if git fetch --depth 1 origin dados; then
             git archive FETCH_HEAD | tar -x
             ls -la historico.db
+            if [ -f detalhes_fotmob.tar.gz ]; then
+              mkdir -p cache_fotmob
+              tar -xzf detalhes_fotmob.tar.gz -C cache_fotmob
+              echo "detalhes do FotMob: $(ls cache_fotmob/detalhes | wc -l) jogos"
+            fi
           else
             echo "Sem ramo dados ainda: o banco começa vazio."
           fi
@@ -89,6 +97,9 @@ jobs:
           mkdir -p /tmp/dados
           cp historico.db jogos.html log_atualizar.txt /tmp/dados/
           cp calibracao_ajustada.json /tmp/dados/ 2>/dev/null || true
+          if [ -d cache_fotmob/detalhes ]; then
+            tar -czf /tmp/dados/detalhes_fotmob.tar.gz -C cache_fotmob detalhes
+          fi
           cd /tmp/dados
           git init -q -b dados
           git add .

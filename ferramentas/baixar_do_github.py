@@ -1,0 +1,66 @@
+r"""
+Traz para o PC o resultado da última execução no GitHub Actions.
+
+Com o pipeline rodando lá (.github/workflows/atualizar.yml), o estado mora
+no ramo `dados` do repositório. Este programa copia de lá para a pasta do
+projeto:
+
+    jogos.html         o painel
+    historico.db       o banco (o monitor ao vivo lê as previsões dele)
+    log_atualizar.txt  o log da execução, com o balanço da rodada
+
+e os detalhes de jogo do FotMob, para uma execução local (ou o backfill)
+não baixar de novo o que o GitHub já tem.
+
+Não roda o pipeline e não envia nada: só lê do GitHub.
+
+Rodar:
+    .venv\Scripts\python.exe ferramentas\baixar_do_github.py
+"""
+
+import io
+import subprocess
+import sys
+import tarfile
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parent.parent
+RAMO = "origin/dados"
+ARQUIVOS = ("jogos.html", "historico.db", "log_atualizar.txt")
+
+
+def _git(*argumentos):
+    return subprocess.run(
+        ["git", *argumentos], cwd=RAIZ, capture_output=True, check=True
+    ).stdout
+
+
+def main():
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    _git("fetch", "-q", "origin", "dados")
+    quando = _git("log", "-1", "--format=%s", RAMO).decode("utf-8").strip()
+    print(f"Ramo dados: {quando}")
+
+    presentes = set(_git("ls-tree", "--name-only", RAMO).decode().split())
+    for nome in ARQUIVOS:
+        if nome in presentes:
+            conteudo = _git("show", f"{RAMO}:{nome}")
+            (RAIZ / nome).write_bytes(conteudo)
+            print(f"  {nome}: {len(conteudo) / 1e6:.1f} MB")
+
+    if "detalhes_fotmob.tar.gz" in presentes:
+        destino = RAIZ / "cache_fotmob"
+        compactado = io.BytesIO(_git("show", f"{RAMO}:detalhes_fotmob.tar.gz"))
+        with tarfile.open(fileobj=compactado) as pacote:
+            novos = [
+                membro for membro in pacote.getmembers()
+                if membro.isfile() and not (destino / membro.name).exists()
+            ]
+            pacote.extractall(destino, members=novos, filter="data")
+        print(f"  detalhes do FotMob: {len(novos)} jogos novos")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
