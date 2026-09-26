@@ -161,13 +161,35 @@ ANFITRIOES = {
 }
 
 
-def local_do_jogo(partida):
+def local_pelo_estadio(partida, por_nome):
     """
-    "casa" ou "neutro". Fora de Copa e Eurocopa, o mandante joga em casa
-    (o FotMob nao informa campo neutro). Nelas, todo mundo joga em campo
-    neutro, menos o anfitriao, que joga em casa mesmo sendo o visitante na
-    tabela - e ai quem joga "fora" e o mandante.
+    "casa", "fora" ou "neutro" pelo pais do estadio (quando a coleta o
+    trouxe, em `pais_do_estadio`), ou None se nao der para saber.
     """
+    pais = partida.get("pais_do_estadio")
+    if not pais:
+        return None
+    onde = codigo_da_selecao(pais, por_nome)
+    if not onde:
+        return None
+    casa = codigo_da_selecao(partida["homeTeam"]["name"], por_nome)
+    fora = codigo_da_selecao(partida["awayTeam"]["name"], por_nome)
+    if onde == casa:
+        return "casa"
+    if onde == fora:
+        return "fora"
+    return "neutro"
+
+
+def local_do_jogo(partida, por_nome=None):
+    """
+    "casa", "fora" ou "neutro". O pais do estadio decide, quando se sabe
+    (local_pelo_estadio). Sem ele: Copa e Eurocopa em campo neutro, menos o
+    anfitriao; o resto, na casa do mandante.
+    """
+    pelo_estadio = local_pelo_estadio(partida, por_nome or {})
+    if pelo_estadio:
+        return pelo_estadio
     codigo = (partida.get("competition") or {}).get("code")
     if codigo not in TORNEIOS_EM_CAMPO_NEUTRO:
         return "casa"
@@ -186,8 +208,9 @@ def gols_esperados_dos_jogos(partidas, modelo, elo_atual, por_nome, amistosos):
     para cada jogo de selecao cujas duas selecoes tem Elo. Os outros ficam
     de fora (e caem em "ignorados" do jeito de sempre).
 
-    Onde foi jogado vem de local_do_jogo: na casa do mandante, menos Copa e
-    Eurocopa (campo neutro, com os anfitrioes em casa).
+    Onde foi jogado vem de local_do_jogo: pelo pais do estadio quando se
+    sabe; senao, na casa do mandante, menos Copa e Eurocopa (campo neutro,
+    com os anfitrioes em casa).
     """
     saida = {}
     for partida in partidas:
@@ -196,7 +219,7 @@ def gols_esperados_dos_jogos(partidas, modelo, elo_atual, por_nome, amistosos):
         if not casa or not fora:
             continue
         amistoso = (partida.get("competition") or {}).get("code") in amistosos
-        local = local_do_jogo(partida)
+        local = local_do_jogo(partida, por_nome)
         lambdas = modelo.lambdas(elo_atual[casa], elo_atual[fora], local, amistoso)
         saida[partida["id"]] = {
             "lambdas": lambdas,
@@ -207,6 +230,8 @@ def gols_esperados_dos_jogos(partidas, modelo, elo_atual, por_nome, amistosos):
             "texto": (
                 f"gols esperados pelo Elo das seleções "
                 f"({elo_atual[casa]} x {elo_atual[fora]}, eloratings.net)"
+                + {"neutro": ", em campo neutro",
+                   "fora": ", com o visitante jogando em casa"}.get(local, "")
             ),
         }
     return saida

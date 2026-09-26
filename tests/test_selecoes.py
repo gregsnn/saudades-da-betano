@@ -183,3 +183,19 @@ def test_copa_da_football_data_vai_pelo_elo(monkeypatch):
     clube = {"id": 100, "competition": {"code": "PL"},
              "homeTeam": {"name": "Arsenal"}, "awayTeam": {"name": "Chelsea"}}
     assert set(atualizar.gols_esperados_das_selecoes([copa, clube])) == {99}
+
+
+@pytest.mark.parametrize("pais, esperado", [
+    ("United States", "neutro"), ("Mexico", "casa"), ("Colombia", "fora"),
+])
+def test_pais_do_estadio_decide_o_mando(pais, esperado):
+    por_nome = {"Mexico": "MX", "Colombia": "CO", "United States": "US"}
+    partida = {"competition": {"code": "FMS114"}, "pais_do_estadio": pais,
+               "homeTeam": {"name": "Mexico"}, "awayTeam": {"name": "Colombia"}}
+    assert selecoes.local_do_jogo(partida, por_nome) == esperado
+
+
+def test_sem_pais_do_estadio_vale_a_regra_de_antes():
+    partida = {"competition": {"code": "FMS114"},
+               "homeTeam": {"name": "Mexico"}, "awayTeam": {"name": "Colombia"}}
+    assert selecoes.local_do_jogo(partida, {"Mexico": "MX"}) == "casa"

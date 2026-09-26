@@ -454,3 +454,13 @@ def arbitro_escalado(id_fotmob):
     dados = _buscar("/matchDetails", {"matchId": int(id_fotmob)})
     info = ((dados.get("content") or {}).get("matchFacts") or {}).get("infoBox") or {}
     return (info.get("Referee") or {}).get("text")
+
+
+def pais_do_estadio(id_fotmob):
+    """
+    O pais onde o jogo vai ser (ou foi) jogado, ou None. E como se sabe
+    que Mexico x Colombia e em campo neutro - em Baltimore.
+    """
+    dados = _buscar("/matchDetails", {"matchId": int(id_fotmob)})
+    info = ((dados.get("content") or {}).get("matchFacts") or {}).get("infoBox") or {}
+    return (info.get("Stadium") or {}).get("country")

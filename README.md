@@ -429,11 +429,14 @@ que calibram os clubes. O nome do FotMob casa com a seleção do eloratings
 só entre as que têm Elo hoje (sem isso, "Korea Republic" cairia na Coreia
 de antes de 1948), com apelidos para os casos conhecidos.
 
-**Copa e Eurocopa** (as da football-data.org, em `leagues.txt`) também vão
-pelo Elo, em **campo neutro**, menos para os anfitriões de cada edição,
-que jogam em casa (`ANFITRIOES` em `modelo/selecoes.py`). Fora delas, o
-FotMob não diz quando o jogo é em campo neutro, então todo jogo conta como
-na casa do mandante, o que acerta quase sempre em amistoso e eliminatória.
+**Onde o jogo é jogado** sai do país do estádio, que a página de cada jogo
+no FotMob traz antes da partida: estádio no país do mandante, em casa; no
+do visitante, fora; em outro país, **campo neutro** (México x Colômbia em
+Baltimore, Vanuatu x Nova Caledônia em Fiji). É uma requisição por jogo,
+só para os dos próximos três dias, e o card diz quando é campo neutro. Sem
+o estádio, vale a regra de antes: **Copa e Eurocopa** (as da
+football-data.org) em campo neutro, menos os anfitriões de cada edição
+(`ANFITRIOES` em `modelo/selecoes.py`); o resto, na casa do mandante.
 A incerteza do Elo não foi medida: a faixa do card é fixa em ±20%. Código em `modelo/selecoes.py` e
 `fontes/fonte_eloratings.py`.
 

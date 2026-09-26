@@ -362,6 +362,25 @@ def coletar_do_fotmob(nomes_por_liga=None):
     return jogos_por_time, resultados, marcados
 
 
+def _onde_vai_ser(partidas, dias=3, teto=60):
+    """
+    O pais do estadio dos jogos de selecao dos proximos dias, pela pagina
+    de cada um no FotMob: e o que diz se o jogo e em campo neutro (Mexico x
+    Colombia em Baltimore). Uma requisicao por jogo, so nos proximos `dias`.
+    """
+    consultados = 0
+    for partida in partidas:
+        if consultados >= teto or not api.esta_dentro_da_janela(partida, dias):
+            continue
+        try:
+            partida["pais_do_estadio"] = fotmob.pais_do_estadio(
+                partida["id"] - fotmob.BASE_ID
+            )
+        except fotmob.ErroDoFotmob:
+            return
+        consultados += 1
+
+
 def coletar_selecoes_do_fotmob():
     """
     Os jogos de selecao das competicoes com S em ligas_fotmob.txt: os
@@ -389,6 +408,7 @@ def coletar_selecoes_do_fotmob():
             if p["status"] == "TIMED"
             and api.esta_dentro_da_janela(p, opcoes.DIAS_A_FRENTE)
         ]
+        _onde_vai_ser(a_jogar)
         marcados.extend(a_jogar)
         encerrados.extend(
             _linha_de_resultado(p, nome, "", opcoes.TEMPORADA_ATUAL)
