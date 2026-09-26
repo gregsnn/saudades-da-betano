@@ -32,10 +32,11 @@ RAIZ = Path(__file__).resolve().parent.parent
 RAMO = "origin/dados"
 ARQUIVOS = ("jogos.html", "historico.db")
 
-# O GitHub roda de 12 em 12 horas; passou disto, alguma execução falhou (ou
-# o horário foi desligado) e o painel no PC está parado. O GitHub manda
-# e-mail quando falha, mas e-mail se perde - aqui fica no log do PC também.
-HORAS_ATE_FICAR_VELHO = 14
+# O GitHub roda de 3 em 3 horas; passou disto, duas execuções seguidas
+# falharam (ou o horário foi desligado) e o painel no PC está parado. O
+# GitHub manda e-mail quando falha, mas e-mail se perde - aqui fica no log
+# do PC também.
+HORAS_ATE_FICAR_VELHO = 7
 LOG = RAIZ / "log_atualizar.txt"
 
 

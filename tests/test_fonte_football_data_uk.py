@@ -282,7 +282,9 @@ def test_revalidar_com_cache_velho_busca_de_novo(tmp_path, monkeypatch):
     monkeypatch.setattr(mercado, "CACHE", tmp_path)
     destino = tmp_path / "arquivo.csv"
     destino.write_text("dado antigo", encoding="latin-1")
-    _tornar_velho(destino, horas=21)  # passou das 20h de IDADE_MAXIMA
+    # Uma hora alem da validade (que vem do intervalo entre execucoes).
+    validade = mercado.IDADE_MAXIMA_TEMPORADA_ATUAL.total_seconds() / 3600
+    _tornar_velho(destino, horas=validade + 1)
 
     class RespostaFalsa:
         content = b"dado novo"
@@ -298,12 +300,13 @@ def test_revalidar_com_cache_velho_busca_de_novo(tmp_path, monkeypatch):
     assert destino.read_text(encoding="latin-1") == "dado novo"
 
 
-def test_revalidar_com_cache_a_19h_ainda_nao_busca(tmp_path, monkeypatch):
-    """Abaixo da idade maxima - a folga existe para nao virar uma requisicao
-    por execucao se o pipeline rodar mais de uma vez no mesmo dia."""
+def test_revalidar_com_cache_dentro_da_validade_ainda_nao_busca(tmp_path, monkeypatch):
+    """Abaixo da idade maxima - quem roda o pipeline a mao logo depois de
+    uma execucao nao baixa tudo de novo."""
     destino = tmp_path / "arquivo.csv"
     destino.write_text("dado ainda valido", encoding="latin-1")
-    _tornar_velho(destino, horas=19)
+    validade = mercado.IDADE_MAXIMA_TEMPORADA_ATUAL.total_seconds() / 3600
+    _tornar_velho(destino, horas=validade - 0.5)
 
     monkeypatch.setattr(
         mercado.requests, "get",

@@ -41,10 +41,10 @@ from nucleo import opcoes
 CACHE = Path(os.getenv("CACHE_MERCADO", "cache_mercado"))
 TEMPO_LIMITE = 30
 
-# Frequencia minima para a temporada em andamento revalidar o cache. 20h
-# cobre uma execucao diaria do schtasks sem virar uma requisicao por vez que
-# alguem rodar o pipeline a mao no mesmo dia.
-IDADE_MAXIMA_TEMPORADA_ATUAL = timedelta(hours=20)
+# Quanto a temporada em andamento vale em cache: um pouco menos que o
+# intervalo entre execucoes (opcoes.VALIDADE_DO_CACHE), para cada execucao
+# ver os jogos novos.
+IDADE_MAXIMA_TEMPORADA_ATUAL = opcoes.VALIDADE_DO_CACHE
 
 # Nome da competicao na nossa base -> arquivo la. As principais tem um CSV
 # por temporada; as extras vem num arquivo unico com todas.

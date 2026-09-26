@@ -13,11 +13,11 @@ O Elo de ANTES - o único que se pode usar para prever sem ver o futuro -
 sai por subtração.
 
 Arquivos estáticos, sem chave. Os anos encerrados ficam em cache para
-sempre; o ano corrente vale 20 horas.
+sempre; o ano corrente vale um pouco menos que o intervalo entre execucoes.
 """
 
 import time
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 from pathlib import Path
 
 import requests
@@ -25,7 +25,7 @@ import requests
 from nucleo import opcoes
 
 ENDERECO = "https://www.eloratings.net"
-IDADE_MAXIMA_ANO_ATUAL = timedelta(hours=20)
+IDADE_MAXIMA_ANO_ATUAL = opcoes.VALIDADE_DO_CACHE
 
 # Pausa entre dois downloads: sao ~17 arquivos numa execucao sem cache.
 PAUSA = 0.5

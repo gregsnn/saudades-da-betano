@@ -27,7 +27,7 @@ mais atualizar, mesmo rodando todo dia.
 import json
 import os
 import time
-from datetime import datetime, timedelta
+from datetime import datetime
 from pathlib import Path
 
 import requests
@@ -48,9 +48,9 @@ URL = "https://understat.com/getLeagueData/{liga}/{ano}"
 CACHE = Path(os.getenv("CACHE_XG", "cache_xg"))
 PAUSA = 1.5
 
-# Mesma folga da football-data.co.uk: cobre uma execucao diaria do schtasks
-# sem virar uma requisicao por vez que alguem rodar o pipeline a mao.
-IDADE_MAXIMA_TEMPORADA_ATUAL = timedelta(hours=20)
+# Mesma validade das outras fontes: um pouco menos que o intervalo entre
+# execucoes (opcoes.VALIDADE_DO_CACHE).
+IDADE_MAXIMA_TEMPORADA_ATUAL = opcoes.VALIDADE_DO_CACHE
 
 CABECALHO = {
     "User-Agent": (

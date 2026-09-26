@@ -14,7 +14,7 @@ porque guarda a chave da API.
 """
 
 import os
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -48,6 +48,15 @@ def _caminho(nome, padrao):
 CHAVE_DA_API = (
     _texto("FOOTBALL_DATA_API_KEY") or _texto("API_FOOTBALL_KEY") or ""
 ).strip().strip("\"'") or None
+
+# De quanto em quanto tempo o pipeline roda (.github/workflows/atualizar.yml).
+# E dele que sai a validade do cache do que muda durante a temporada: a
+# temporada em andamento do FotMob, das planilhas e do Understat, e o
+# ranking Elo. Com 80% do intervalo, cada execucao encontra o cache da
+# anterior ja vencido e baixa de novo - senao rodar de 3 em 3 horas
+# reaproveitaria o dado de 20 horas atras e nao adiantaria nada.
+HORAS_ENTRE_EXECUCOES = float(os.getenv("HORAS_ENTRE_EXECUCOES", 3))
+VALIDADE_DO_CACHE = timedelta(hours=0.8 * HORAS_ENTRE_EXECUCOES)
 
 # Temporada em que a coleta comeca. Temporada de futebol e identificada pelo
 # ano de inicio, entao em janeiro ainda estamos na temporada do ano passado.

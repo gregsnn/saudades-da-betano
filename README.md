@@ -1449,13 +1449,19 @@ GitHub não precisa delas).
 
 ## Automatizar
 
-O projeto roda sozinho, **duas vezes por dia, às 10h e às 22h**, no
-**GitHub Actions** (`.github/workflows/atualizar.yml`) - com o PC ligado ou
-não. De manhã, as previsões da rodada saem e os jogos da noite anterior são
-conferidos; à noite, os jogos do dia são conferidos e as previsões de
-amanhã, atualizadas. A cota não pesa: o plano Free limita 10 requisições
-**por minuto**, não por dia, e cada execução usa umas 13, espaçadas pelo
-controle de ritmo.
+O projeto roda sozinho, **de 3 em 3 horas** (1h, 4h, 7h, 10h, 13h, 16h,
+19h e 22h), no **GitHub Actions** (`.github/workflows/atualizar.yml`) - com
+o PC ligado ou não. Cada execução confere os jogos que terminaram e refaz
+as previsões com o que mudou (resultado, árbitro, local, Elo). A cota não
+pesa: o plano Free limita 10 requisições **por minuto**, não por dia, e
+cada execução usa umas 13, espaçadas pelo controle de ritmo.
+
+Por que não de hora em hora: repositório privado tem 2.000 minutos de
+Actions por mês de graça, e cada execução leva uns 4 - oito por dia cabem,
+24 não. O cache das fontes que mudam (temporada em andamento do FotMob,
+planilhas, Understat, ranking Elo) vale 80% do intervalo
+(`HORAS_ENTRE_EXECUCOES` em `nucleo/opcoes.py`), para cada execução baixar
+o que é novo.
 
 A cada execução, sem pedir nada: a previsão de todo jogo marcado é guardada
 (todos os mercados, com qualquer chance) e congela no apito inicial; todo
@@ -1496,11 +1502,10 @@ acesso às fontes") confere se cada fonte responde a partir de lá.
 projeto: painel, banco (o monitor ao vivo lê as previsões dele), o log -
 acrescentado ao `log_atualizar.txt`, que guarda o histórico de todas - e os
 detalhes do FotMob. O Agendador de Tarefas chama o `.bat` 45 minutos depois
-de cada horário:
+de cada horário, de 3 em 3 horas:
 
 ```
-schtasks /create /tn "FutebolGols_BaixarDoGithubManha" /tr "CAMINHO\baixar_do_github.bat" /sc daily /st 10:45 /it /f
-schtasks /create /tn "FutebolGols_BaixarDoGithubNoite" /tr "CAMINHO\baixar_do_github.bat" /sc daily /st 22:45 /it /f
+schtasks /create /tn "FutebolGols_BaixarDoGithub" /tr "CAMINHO\baixar_do_github.bat" /sc daily /st 01:45 /ri 180 /du 24:00 /it /f
 ```
 
 Se o PC estiver desligado nesse horário, nada se perde: a próxima vez que

@@ -40,7 +40,7 @@ BASE_ID = 3_000_000_000
 PAUSA = 1.0
 
 # A temporada corrente e baixada de novo depois disto; as encerradas, nunca.
-IDADE_MAXIMA_TEMPORADA_ATUAL = timedelta(hours=20)
+IDADE_MAXIMA_TEMPORADA_ATUAL = opcoes.VALIDADE_DO_CACHE
 
 sessao = requests.Session()
 sessao.headers["User-Agent"] = (
@@ -177,7 +177,8 @@ def temporada(liga, qual=None, encerrada=False):
     """
     O JSON de uma temporada da liga (a atual, se `qual` for None), so com as
     partes que o projeto usa. As encerradas ficam em cache para sempre; a
-    atual vale 20 horas, e dentro de uma execucao e buscada uma vez so.
+    atual vale um pouco menos que o intervalo entre execucoes, e dentro de
+    uma execucao e buscada uma vez so.
     """
     if (liga, qual) in _nesta_execucao:
         return _nesta_execucao[(liga, qual)]
@@ -484,10 +485,11 @@ def linha_de_mercado(resultado, resumo):
 # O que se sabe de um jogo que ainda vai acontecer: arbitro e estadio
 # --------------------------------------------------------------------------
 
-# O arbitro pode mudar ate a vespera; o estadio, nao. Doze horas cobrem a
-# distancia entre as duas execucoes do dia (10h e 22h) sem buscar de novo o
-# que a primeira ja trouxe.
-VALIDADE_DO_PROXIMO = timedelta(hours=12)
+# O arbitro pode mudar ate a vespera; o estadio, nao. Seis horas: com o
+# pipeline de 3 em 3 horas, cada jogo e conferido de novo a cada duas
+# execucoes - o bastante para pegar troca de arbitro sem repetir a mesma
+# pagina oito vezes por dia.
+VALIDADE_DO_PROXIMO = timedelta(hours=6)
 
 
 def proximo_jogo(id_fotmob):
