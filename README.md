@@ -1426,12 +1426,12 @@ projeto sabe que existem duas fontes.
 
 ## Automatizar
 
-O projeto roda sozinho, **duas vezes por dia, às 10h e às 22h**, via
-Agendador de Tarefas do Windows - horários em que o computador está
-ligado. De manhã, as previsões da rodada saem e os jogos da noite anterior
-são conferidos; à noite, os jogos do dia são conferidos e as previsões de
+O projeto roda sozinho, **duas vezes por dia, às 10h e às 22h**, no
+**GitHub Actions** (`.github/workflows/atualizar.yml`) - com o PC ligado ou
+não. De manhã, as previsões da rodada saem e os jogos da noite anterior são
+conferidos; à noite, os jogos do dia são conferidos e as previsões de
 amanhã, atualizadas. A cota não pesa: o plano Free limita 10 requisições
-**por minuto**, não por dia, e cada execução usa 13, espaçadas pelo
+**por minuto**, não por dia, e cada execução usa umas 13, espaçadas pelo
 controle de ritmo.
 
 A cada execução, sem pedir nada: a previsão de todo jogo marcado é guardada
@@ -1443,56 +1443,73 @@ Jogo que ainda não terminou fica esperando a próxima execução.
 
 ### Como está configurado
 
-`atualizar.bat`, na raiz do projeto, faz duas coisas que uma tarefa
-agendada não tem de graça:
+Cada execução no GitHub começa numa máquina zerada, então o estado mora
+fora dela:
 
-1. **Entra na pasta certa.** `load_dotenv()` lê o `.env` a partir da pasta
-   atual, e o Agendador pode iniciar de qualquer lugar - sem isso, a chave
-   da API não é encontrada e a execução para antes de começar. O `.bat`
-   usa `%~dp0`, que é sempre a pasta do próprio arquivo, mesmo que o
-   projeto seja movido.
-2. **Guarda um log.** Sem terminal, os `print()` do pipeline não vão a
-   lugar nenhum. Tudo vai para `log_atualizar.txt`, com a data de cada
-   execução na frente - para dar para conferir depois se rodou, e o que
-   aconteceu.
+- **ramo `dados`** do repositório: o banco (`historico.db`), a calibração
+  ajustada, o painel, o log e os detalhes de jogo do FotMob compactados.
+  Um commit só, substituído a cada execução - o histórico está dentro do
+  banco. As versões antigas do painel ficam 30 dias nos artefatos de cada
+  execução, na aba Actions;
+- **cache do Actions**: os outros downloads (`cache*/`). Se sumir, a
+  execução seguinte baixa de novo - demora mais, não quebra.
 
-As duas tarefas foram criadas assim:
+A chave da football-data.org fica nos *secrets* do repositório
+(`FOOTBALL_DATA_API_KEY`), nunca no código. O fuso é o de Brasília
+(`TZ: America/Sao_Paulo`): às 22h daqui já é amanhã em UTC.
+
+Para rodar fora de hora: aba **Actions -> Atualizar -> Run workflow**. O
+"Re-run" de uma execução antiga repete o código daquela execução, não o
+mais novo - a primeira linha do log diz qual versão rodou.
+
+Antes de mudar para lá (26/09/2026), o GitHub foi conferido contra o PC:
+568 x 568 jogos previstos; as diferenças que sobraram eram dado mais novo
+do lado do GitHub. `ferramentas/teste_de_acesso.py` (workflow "Teste de
+acesso às fontes") confere se cada fonte responde a partir de lá.
+
+### No PC
+
+`baixar_do_github.bat` traz o resultado da última execução para a pasta do
+projeto: painel, banco (o monitor ao vivo lê as previsões dele), o log -
+acrescentado ao `log_atualizar.txt`, que guarda o histórico de todas - e os
+detalhes do FotMob. O Agendador de Tarefas chama o `.bat` 45 minutos depois
+de cada horário:
 
 ```
-schtasks /create /tn "FutebolGols_AtualizarDiario" /tr "CAMINHOtualizar.bat" /sc daily /st 10:00 /it /f
-schtasks /create /tn "FutebolGols_AtualizarNoite" /tr "CAMINHOtualizar.bat" /sc daily /st 22:00 /it /f
+schtasks /create /tn "FutebolGols_BaixarDoGithubManha" /tr "CAMINHO\baixar_do_github.bat" /sc daily /st 10:45 /it /f
+schtasks /create /tn "FutebolGols_BaixarDoGithubNoite" /tr "CAMINHO\baixar_do_github.bat" /sc daily /st 22:45 /it /f
 ```
 
-Para ver o estado dela, mudar o horário ou remover:
+Se o PC estiver desligado nesse horário, nada se perde: a próxima vez que
+o `.bat` rodar (ou for chamado a mão) traz a execução mais recente.
+
+As tarefas antigas, que rodavam o pipeline no próprio PC
+(`FutebolGols_AtualizarDiario` e `FutebolGols_AtualizarNoite`, chamando o
+`atualizar.bat`), estão **desabilitadas**, não apagadas. Rodar os dois ao
+mesmo tempo dividiria o banco em dois. Para voltar ao PC: desabilitar o
+horário no workflow, rodar `baixar_do_github.bat` uma última vez e
+reabilitar as duas:
 
 ```
-schtasks /query /tn "FutebolGols_AtualizarDiario" /v /fo list
-schtasks /change /tn "FutebolGols_AtualizarDiario" /st 08:30
-schtasks /delete /tn "FutebolGols_AtualizarDiario" /f
+schtasks /change /tn "FutebolGols_AtualizarDiario" /enable
+schtasks /change /tn "FutebolGols_AtualizarNoite" /enable
 ```
 
-O monitor da aba Ao vivo pode ser agendado do mesmo jeito, para depois do
-`atualizar.bat`. Ele dorme até perto do primeiro jogo e sai sozinho depois
-do último, então o horário da tarefa não precisa acompanhar os jogos:
+`atualizar.bat` continua servindo para rodar no PC a mão: entra na pasta
+certa (o `.env` com a chave é lido da pasta atual) e guarda tudo em
+`log_atualizar.txt`.
+
+O monitor da aba Ao vivo roda no PC, porque o painel lê o `ao_vivo.js` do
+disco. Ele dorme até perto do primeiro jogo e sai sozinho depois do último:
 
 ```
 schtasks /create /tn "FutebolGols_AoVivo" /tr "CAMINHO\acompanhar.bat" /sc daily /st 07:30 /f
 ```
 
-### A ressalva que importa
-
-A tarefa foi criada no modo **"Interativo apenas"** - ela só dispara se a
-conta estiver logada no Windows no horário marcado. Não existe modo "rodar
-mesmo deslogado" sem informar a senha da conta ao Agendador, e isso não é
-algo para ser digitado por fora nem guardado em lugar nenhum deste
-projeto. Se o computador ficar desligado ou deslogado no horário, aquela execução
-simplesmente não roda - o log não ganha uma entrada nova, e dá para notar
-pela data da última linha.
-
-Quem quiser o modo "roda mesmo deslogado" configura direto pela interface
-do Agendador de Tarefas (`taskschd.msc`), na aba Geral da tarefa, marcando
-"Executar quer o usuário esteja conectado ou não" - a senha é pedida ali,
-pela própria interface do Windows.
+As tarefas estão no modo **"Interativo apenas"**: só disparam com a conta
+logada no Windows. O modo "roda mesmo deslogado" pede a senha da conta, e
+isso se configura pela interface do Agendador (`taskschd.msc`, aba Geral),
+nunca por fora nem guardado neste projeto.
 
 ## Próximos passos possíveis
 
