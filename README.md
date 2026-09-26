@@ -326,10 +326,27 @@ o fator com a força de hoje de cada time, e por isso a medição honesta fica
 em `ferramentas/backtest_entre_ligas.py`, que anda no tempo. Código em
 `nucleo/forca_entre_ligas.py`.
 
-Um achado de passagem, ainda não aplicado: nos 50 jogos em que dava para
-prever só com a campanha do time na própria Champions, usar a força da liga
-nacional foi melhor (log loss 0,944 contra 0,993). Com 50 jogos, fica como
-pista, não como mudança.
+### Liga nacional, não a campanha na competição
+
+Em torneio continental, a força de cada time vem **sempre** da liga
+nacional. Antes, o time passava a ser medido pela própria campanha na
+Champions quando tinha 8 jogos em casa nela. Na prática isso quase nunca
+acontecia: na hora do jogo, a média era de 3,1 jogos em casa, e o limite
+só foi atingido em 4 dos 175 jogos cruzados.
+
+Medido em walk-forward nesses 175 jogos, log loss do 1X2:
+
+| regra | 1X2 | mais de 2.5 |
+|---|---|---|
+| **sempre a liga nacional, com o fator** | **0,9786** | 0,6469 |
+| a regra antiga (campanha com 8 jogos em casa) | 0,9800 | 0,6464 |
+| mistura pesada pela amostra, n/(n+K), K de 2 a 32 | 0,9793 a 0,9846 | 0,6411 a 0,6452 |
+| só a campanha (nos 50 jogos em que ela existia) | 0,9933 | 0,6344 |
+
+Para quem ganha, a campanha nunca ajudou: quanto mais peso ela recebe,
+pior o 1X2. Fica uma pista para quando houver mais temporadas: nos gols, a
+mistura melhorou o mais de 2.5 entre 0,3% e 0,9%, mas o intervalo cruzou o
+zero em todos os K. Com 175 jogos, não é prova.
 
 ### O que ele não faz
 
@@ -1231,6 +1248,30 @@ do Agendador de Tarefas (`taskschd.msc`), na aba Geral da tarefa, marcando
 pela própria interface do Windows.
 
 ## Próximos passos possíveis
+
+**Combinados, para fazer:**
+
+- **Aba "Revisão da rodada".** Depois de cada rodada: onde o modelo mais
+  errou e mais acertou, por liga e por mercado, separando o que foi azar
+  (dentro do esperado) do que parece erro sistemático. É a base da
+  revisão jogo a jogo.
+- **Recalibrar sozinho.** Os k da calibração foram medidos uma vez. Com o
+  banco crescendo, remedir de tempos em tempos e avisar quando algum
+  mercado começar a errar sempre para o mesmo lado.
+- **Campanha na competição só para o total de gols?** A força nacional
+  ganhou no 1X2 (ver *Liga nacional, não a campanha na competição*), mas a
+  campanha deu sinal fraco no mais de 2.5. Remedir quando houver mais
+  temporadas de Champions (a API gratuita só libera duas; FotMob ou BSD
+  trariam mais).
+
+**Para depois:**
+
+- Anotações por jogo (expulsão, time reserva...): útil, mas manual demais
+  hoje. Retomar se alguma fonte trouxer isso sozinha.
+- Painel e avisos no celular: quando as apostas voltarem a ser permitidas
+  no Brasil.
+
+**Outras ideias:**
 
 - Preço para dupla chance e "o time marca" — os dois mercados em que o
   modelo foi melhor e os únicos que seguem sem teste contra odd. A Betfair

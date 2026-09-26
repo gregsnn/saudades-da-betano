@@ -779,6 +779,23 @@ def test_usa_a_linha_da_propria_competicao_quando_ela_ja_tem_amostra():
     assert escolhida["league"] == "Libertadores"
 
 
+def test_torneio_continental_usa_a_liga_nacional_mesmo_com_amostra():
+    nacional = linha_de_time("Arsenal", "Premier League", 30, ataque=1.4)
+    # 20 jogos de Champions = 10 em casa: numa liga comum, bastaria.
+    continental = linha_de_time("Arsenal", "UEFA Champions League", 20, ataque=0.6)
+
+    escolhida = previsao.melhor_linha(
+        [continental, nacional], "UEFA Champions League"
+    )
+    assert escolhida["league"] == "Premier League"
+
+
+def test_time_so_com_linha_continental_ainda_e_previsto():
+    continental = linha_de_time("Sabah FK", "UEFA Champions League", 6)
+    escolhida = previsao.melhor_linha([continental], "UEFA Champions League")
+    assert escolhida["league"] == "UEFA Champions League"
+
+
 def test_jogo_entre_campeonatos_diferentes_e_marcado_e_perde_confianca():
     times = pd.DataFrame([
         linha_de_time("Time A", "Liga Alfa", 40),

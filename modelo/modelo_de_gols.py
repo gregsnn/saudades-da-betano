@@ -408,7 +408,19 @@ def melhor_linha(linhas, competicao):
     de maior amostra, que e a do campeonato nacional. Um time com quatro
     jogos de Libertadores e trinta de Brasileirao e melhor descrito pelos
     trinta.
+
+    Em torneio continental, a linha nacional vale sempre, com qualquer
+    amostra. Medido em walk-forward nos 175 jogos cruzados da Champions
+    (ferramentas/backtest_entre_ligas.py): a campanha do proprio time na
+    competicao nunca melhorou o 1X2 - so ela, -3,9% de log loss; misturada
+    por amostra, de -0,1% a -0,6%. E a linha nacional e a unica em que o
+    fator entre ligas se aplica.
     """
+    if competicao in COMPETICOES_CONTINENTAIS:
+        nacional = _linha_nacional(linhas)
+        if nacional:
+            return nacional
+
     propria = [linha for linha in linhas if linha.get("league") == competicao]
     if propria and sample_size(propria[0], "home") >= MIN_AMOSTRA_PROPRIA:
         return propria[0]
