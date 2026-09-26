@@ -346,9 +346,17 @@ Medido em walk-forward nesses 175 jogos, log loss do 1X2:
 | só a campanha (nos 50 jogos em que ela existia) | 0,9933 | 0,6344 |
 
 Para quem ganha, a campanha nunca ajudou: quanto mais peso ela recebe,
-pior o 1X2. Fica uma pista para quando houver mais temporadas: nos gols, a
-mistura melhorou o mais de 2.5 entre 0,3% e 0,9%, mas o intervalo cruzou o
-zero em todos os K. Com 175 jogos, não é prova.
+pior o 1X2. Nos gols, a mistura chegou a melhorar o mais de 2.5 entre 0,3%
+e 0,9% com essas duas temporadas, com o intervalo cruzando o zero.
+
+**Remedido com cinco temporadas, era ruído.** Com o FotMob (onde o nome do
+time é o mesmo na liga e na Champions), foram 336 jogos cruzados de
+2021/22 a 2025/26, 99 deles com campanha para misturar. Misturando só o
+**total** de gols com o que a campanha indica, mantendo a divisão entre os
+times (`ferramentas/backtest_campanha_gols.py`), o mais de 2.5 ficou entre
+−1,4% e −0,1% nos jogos com campanha, e o mais de 1.5 e o ambas marcam em
+torno de zero, todos com o intervalo cruzando o zero. A campanha fica de
+fora também nos gols.
 
 ### Seleções: gols esperados pelo Elo
 
@@ -1390,11 +1398,6 @@ pela própria interface do Windows.
 
 **Combinados, para fazer:**
 
-- **Campanha na competição só para o total de gols?** A força nacional
-  ganhou no 1X2 (ver *Liga nacional, não a campanha na competição*), mas a
-  campanha deu sinal fraco no mais de 2.5. Remedir quando houver mais
-  temporadas de Champions (a API gratuita só libera duas; FotMob ou BSD
-  trariam mais).
 
 **Para depois:**
 
