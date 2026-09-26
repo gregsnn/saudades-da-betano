@@ -69,6 +69,19 @@ def ao_vivo():
         raise HTTPException(503, "ao vivo sendo reescrito, tente de novo") from None
 
 
+@app.get("/ao_vivo.js")
+def ao_vivo_do_legado():
+    """
+    O jogos.html (em /legado) busca o ao_vivo.js ao lado dele a cada 30
+    segundos. Sem monitor rodando o arquivo nao existe, e o painel antigo
+    ja trata a falta como "nenhum jogo agora".
+    """
+    arquivo = Path(opcoes.ARQUIVO_AO_VIVO)
+    if not arquivo.exists():
+        raise HTTPException(404, "o monitor ao vivo não está rodando")
+    return FileResponse(arquivo, media_type="text/javascript", headers=SEM_GUARDAR)
+
+
 @app.get("/api/{aba}")
 def dados_da_aba(aba: str):
     if aba not in ABAS:
@@ -109,5 +122,19 @@ def legado():
                         headers=SEM_GUARDAR)
 
 
+class TelaSempreConferida(StaticFiles):
+    """
+    Os arquivos da tela, com "confira antes de usar". Sem isso o navegador
+    guarda o .js por conta propria e continua rodando a versao velha depois
+    de uma mudanca na tela; com isso ele pergunta, e o servidor responde
+    304 (vazio) quando nada mudou.
+    """
+
+    def file_response(self, *argumentos, **nomeados):
+        resposta = super().file_response(*argumentos, **nomeados)
+        resposta.headers["Cache-Control"] = "no-cache"
+        return resposta
+
+
 # Por ultimo: o que nao for /api, /estilo.css ou /legado e arquivo da tela.
-app.mount("/", StaticFiles(directory=WEB, html=True), name="web")
+app.mount("/", TelaSempreConferida(directory=WEB, html=True), name="web")

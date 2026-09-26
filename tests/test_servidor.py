@@ -74,6 +74,9 @@ def test_estilo_e_a_tela(cliente):
     assert css.status_code == 200 and ":root" in css.text and "<style>" not in css.text
     tela = http.get("/")
     assert tela.status_code == 200 and "importmap" in tela.text
+    # Os .js da tela sao sempre conferidos: senao, depois de uma mudanca,
+    # o navegador segue rodando a versao velha.
+    assert http.get("/app.js").headers["cache-control"] == "no-cache"
 
 
 def test_legado_so_quando_existe(cliente):
@@ -81,3 +84,10 @@ def test_legado_so_quando_existe(cliente):
     assert http.get("/legado").status_code == 404
     (tmp_path / "jogos.html").write_text("<html>velho</html>", encoding="utf-8")
     assert "velho" in http.get("/legado").text
+
+
+def test_legado_acha_o_ao_vivo_ao_lado_dele(cliente):
+    http, tmp_path = cliente
+    assert http.get("/ao_vivo.js").status_code == 404
+    (tmp_path / "ao_vivo.js").write_text("window.AO_VIVO = {};", encoding="utf-8")
+    assert http.get("/ao_vivo.js").text == "window.AO_VIVO = {};"

@@ -8,10 +8,11 @@ import { render } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { html, useDados } from "./util.js";
 import { TelaJogos } from "./jogos.js";
+import { TelaDestaques } from "./destaques.js";
 
 const ABAS = [
   { id: "jogos", nome: "Jogos", tela: TelaJogos },
-  { id: "destaques", nome: "Destaques" },
+  { id: "destaques", nome: "Destaques", tela: TelaDestaques },
   { id: "ao-vivo", nome: "Ao vivo" },
   { id: "resultados", nome: "Já aconteceram" },
   { id: "revisao", nome: "Revisão" },

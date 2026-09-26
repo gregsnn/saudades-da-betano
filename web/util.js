@@ -5,7 +5,29 @@ import { h } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import htm from "htm";
 
+// Atencao ao escrever texto com htm: quebra de linha logo depois (ou logo
+// antes) de um ${...} some junto com o espaco: ${nome} seguido de quebra e
+// "(" vira "nome(". Onde a quebra separa palavras, ponha ${" "} no fim da
+// linha.
 export const html = htm.bind(h);
+
+// Cada aba e baixada uma vez por visita: Jogos e Destaques usam os dois o
+// jogos.json, e trocar de aba nao deve baixar 2 MB de novo. Recarregar a
+// pagina busca tudo de novo (o servidor responde 304 se nada mudou).
+const baixados = new Map();
+
+function baixar(aba) {
+  if (!baixados.has(aba)) {
+    const pedido = fetch(`/api/${aba}`).then(async r => {
+      if (!r.ok) throw new Error((await r.json()).detail || r.statusText);
+      return r.json();
+    });
+    // Falhou: esquece, para a proxima visita a aba tentar de novo.
+    pedido.catch(() => baixados.delete(aba));
+    baixados.set(aba, pedido);
+  }
+  return baixados.get(aba);
+}
 
 // Os dados de uma aba (/api/<aba>): {dados, erro}. dados e null enquanto
 // carrega.
@@ -13,11 +35,7 @@ export function useDados(aba) {
   const [estado, setEstado] = useState({ dados: null, erro: null });
   useEffect(() => {
     let vivo = true;
-    fetch(`/api/${aba}`)
-      .then(async r => {
-        if (!r.ok) throw new Error((await r.json()).detail || r.statusText);
-        return r.json();
-      })
+    baixar(aba)
       .then(dados => vivo && setEstado({ dados, erro: null }))
       .catch(erro => vivo && setEstado({ dados: null, erro: String(erro.message || erro) }));
     return () => { vivo = false; };

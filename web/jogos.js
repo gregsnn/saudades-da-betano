@@ -4,57 +4,15 @@
 
 import { useMemo, useState } from "preact/hooks";
 import {
-  html, pct, quando, diasAte, normalizar, matrizPlacares, distTotal, Escudo,
-  Carregando, useDados,
+  html, pct, quando, matrizPlacares, distTotal, Escudo, Carregando, useDados,
 } from "./util.js";
+import {
+  passaNoDia, opcoesDeDia, opcoesDeLiga, casaComBusca, ChipsDia, Busca, Escolha,
+} from "./filtros.js";
 
 // ====================================================================
-// Filtros
+// Ordem da lista
 // ====================================================================
-
-function passaNoDia(j, filtro) {
-  const d = diasAte(j.utc_date);
-  if (filtro === "todos") return true;
-  if (filtro === "3") return d <= 2;
-  if (filtro === "7") return d <= 6;
-  return d === Number(filtro);
-}
-
-// Os dias que realmente tem jogo viram filtro. Em parada de selecao as
-// ligas ficam semanas sem jogar: os recortes curtos so aparecem quando ha
-// jogo neles, e o padrao cai para o primeiro que tiver.
-function opcoesDeDia(lista) {
-  const dias = lista.map(j => diasAte(j.utc_date));
-  const tem = filtro => lista.some(j => passaNoDia(j, filtro));
-  const nomes = { 0: "Hoje", 1: "Amanhã", 2: "Depois de amanhã" };
-  const opcoes = [];
-  if (tem("3")) opcoes.push(["3", "Próximos 3 dias"]);
-  [0, 1, 2].forEach(d => { if (dias.includes(d)) opcoes.push([String(d), nomes[d]]); });
-  if (tem("7") && dias.some(d => d > 2)) opcoes.push(["7", "Próximos 7 dias"]);
-  if (dias.some(d => d > 6)) opcoes.push(["todos", "Tudo o que já tem data"]);
-  return opcoes.length ? opcoes : [["todos", "Tudo o que já tem data"]];
-}
-
-// Por nome, com quantos jogos cada competicao tem.
-function opcoesDeLiga(lista) {
-  const contagem = new Map();
-  lista.forEach(j => {
-    const atual = contagem.get(j.league_code) || { nome: j.league_curto, n: 0 };
-    atual.n += 1;
-    contagem.set(j.league_code, atual);
-  });
-  const ordenadas = [...contagem].sort((a, b) => a[1].nome.localeCompare(b[1].nome));
-  return [
-    ["todas", `Todos os campeonatos (${lista.length})`],
-    ...ordenadas.map(([codigo, { nome, n }]) => [codigo, `${nome} (${n})`]),
-  ];
-}
-
-function casaComBusca(jogo, termo) {
-  if (!termo) return true;
-  const alvo = normalizar(`${jogo.home_short} ${jogo.away_short} ${jogo.home} ${jogo.away}`);
-  return normalizar(termo).split(/\s+/).every(parte => alvo.includes(parte));
-}
 
 const ORDENS = {
   // Confianca baixa desce na lista: o desvio existe, mas apoiado em pouco.
@@ -65,6 +23,15 @@ const ORDENS = {
   btts: j => -j.btts,
   under: j => -j.under_2_5,
 };
+
+const OPCOES_DE_ORDEM = [
+  ["leitura", "Jogos que mais fogem do normal primeiro"],
+  ["data", "Por horário do jogo"],
+  ["gols", "Mais gols esperados primeiro"],
+  ["over", "Maior chance de sair 3 gols ou mais"],
+  ["btts", "Maior chance de os dois times marcarem"],
+  ["under", "Maior chance de sair no máximo 2 gols"],
+];
 
 // ====================================================================
 // Pecas do card
@@ -190,7 +157,7 @@ function Extras({ j }) {
   if (!e) return null;
   const parte = (dados, titulo) => {
     if (!dados) return null;
-    const juiz = dados.arbitro && html`<i>com ${dados.arbitro.nome}
+    const juiz = dados.arbitro && html`<i>com ${dados.arbitro.nome}${" "}
       (${dados.arbitro.jogos} jogos): ${dados.arbitro.fator >= 1 ? "+" : ""}${Math.round((dados.arbitro.fator - 1) * 100)}%</i>`;
     return html`<div class="extra">
       <div class="extra-topo"><b>${dados.total.toFixed(1)}</b> ${titulo}${" "}
@@ -358,24 +325,11 @@ export function TelaJogos() {
 
   return html`<section>
     <div class="controls">
-      <div class="chips">
-        ${dias.map(([v, r]) => html`<button class=${"chip" + (v === diaAtivo ? " on" : "")}
-          onClick=${() => setDia(v)}>${r}</button>`)}
-      </div>
+      <${ChipsDia} opcoes=${dias} atual=${diaAtivo} aoTrocar=${setDia} />
       <div class="barra-filtros">
-        <input class="busca" type="search" placeholder="Buscar time..."
-          value=${busca} onInput=${e => setBusca(e.currentTarget.value)} />
-        <select value=${liga} onChange=${e => setLiga(e.currentTarget.value)}>
-          ${ligas.map(([v, r]) => html`<option value=${v}>${r}</option>`)}
-        </select>
-        <select value=${ordem} onChange=${e => setOrdem(e.currentTarget.value)}>
-          <option value="leitura">Jogos que mais fogem do normal primeiro</option>
-          <option value="data">Por horário do jogo</option>
-          <option value="gols">Mais gols esperados primeiro</option>
-          <option value="over">Maior chance de sair 3 gols ou mais</option>
-          <option value="btts">Maior chance de os dois times marcarem</option>
-          <option value="under">Maior chance de sair no máximo 2 gols</option>
-        </select>
+        <${Busca} valor=${busca} aoTrocar=${setBusca} />
+        <${Escolha} valor=${liga} opcoes=${ligas} aoTrocar=${setLiga} />
+        <${Escolha} valor=${ordem} opcoes=${OPCOES_DE_ORDEM} aoTrocar=${setOrdem} />
       </div>
     </div>
     ${lista.length
