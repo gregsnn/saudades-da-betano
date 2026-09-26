@@ -9,13 +9,14 @@ import { useEffect, useState } from "preact/hooks";
 import { html, useDados } from "./util.js";
 import { TelaJogos } from "./jogos.js";
 import { TelaDestaques } from "./destaques.js";
+import { TelaRevisao } from "./revisao.js";
 
 const ABAS = [
   { id: "jogos", nome: "Jogos", tela: TelaJogos },
   { id: "destaques", nome: "Destaques", tela: TelaDestaques },
   { id: "ao-vivo", nome: "Ao vivo" },
   { id: "resultados", nome: "Já aconteceram" },
-  { id: "revisao", nome: "Revisão" },
+  { id: "revisao", nome: "Revisão", tela: TelaRevisao },
   { id: "desempenho", nome: "Desempenho" },
 ];
 
