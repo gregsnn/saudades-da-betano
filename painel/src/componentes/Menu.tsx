@@ -5,8 +5,14 @@
 // Os campeonatos saem dos mesmos dados que as abas usam (o TanStack Query
 // guarda: nada e baixado duas vezes). Uma aba so mostra os campeonatos que
 // tem hoje - o Ao vivo, so os que jogam hoje.
+//
+// O desenho segue o que se repete nas referencias de arvore lateral (a barra
+// do shadcn/ui, o guia da Alf Design, o artigo da Toptal sobre menus
+// multinivel): o pai em negrito, com icone e seta a direita; os filhos
+// menores e mais claros, recuados sob uma linha-guia vertical que sai do
+// icone do pai; uma secao aberta por vez.
 
-import { useMemo, useState, useEffect } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useDestaques, useJogos, useResultados, useRevisao } from "../api/consultas";
 import type { AoVivo } from "../api/tipos";
 import { ABAS, endereco, type IdDaAba, type Rota } from "../navegacao";
@@ -54,48 +60,67 @@ export function useCampeonatos(aoVivo?: AoVivo) {
   }, [jogos, destaques, resultados, revisao, aoVivo]);
 }
 
+// Um icone por aba, a traco, na cor do texto: ajuda o olho a achar a aba
+// sem ler, e marca a coluna de onde sai a linha-guia dos campeonatos.
+const ICONES: Record<IdDaAba, string> = {
+  jogos: "M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM8 4.6l2.3 1.7-.9 2.7H6.6l-.9-2.7L8 4.6Z",
+  destaques: "M8 1.8l1.9 3.9 4.3.6-3.1 3 .7 4.3L8 11.6l-3.8 2 .7-4.3-3.1-3 4.3-.6L8 1.8Z",
+  "ao-vivo": "M8 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM4.3 3.8a6 6 0 0 0 0 8.4M11.7 3.8a6 6 0 0 1 0 8.4",
+  resultados: "M3 8.5l3 3 7-7",
+  revisao: "M7 2.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9Zm3.3 7.8L14 14",
+  desempenho: "M2.5 13.5h11M4.5 11V8M8 11V4.5M11.5 11V6.5",
+};
+
+function Icone({ aba }: { aba: IdDaAba }) {
+  return (
+    <svg className="menu-icone" viewBox="0 0 16 16" aria-hidden="true">
+      <path d={ICONES[aba]} />
+    </svg>
+  );
+}
+
 export function Menu({ rota, aoVivo, aoEscolher }: {
   rota: Rota;
   aoVivo?: AoVivo;
   aoEscolher: () => void;
 }) {
   const { porAba } = useCampeonatos(aoVivo);
-  // A aba em que a pessoa esta abre sozinha; as outras, no clique da seta.
-  const [abertas, setAbertas] = useState<Set<IdDaAba>>(() => new Set([rota.aba]));
-  useEffect(() => { setAbertas(a => (a.has(rota.aba) ? a : new Set([...a, rota.aba]))); }, [rota.aba]);
-  const alternar = (id: IdDaAba) => setAbertas(a => {
-    const nova = new Set(a);
-    if (nova.has(id)) nova.delete(id); else nova.add(id);
-    return nova;
-  });
+  // Sanfona: uma aba aberta por vez - a em que a pessoa esta. Abrir outra
+  // pela seta fecha a anterior; assim a lista de 27 campeonatos nao empurra
+  // as outras abas para fora da tela.
+  const [aberta, setAberta] = useState<IdDaAba | null>(rota.aba);
+  useEffect(() => { setAberta(rota.aba); }, [rota.aba]);
 
   return (
     <nav className="menu" aria-label="Seções do painel">
       <ul className="menu-abas">
         {ABAS.map(aba => {
           const itens = aba.porCampeonato ? porAba[aba.id] ?? [] : [];
-          const aberta = abertas.has(aba.id) && itens.length > 0;
+          const temSub = itens.length > 0;
+          const estaAberta = aberta === aba.id && temSub;
           const naAba = rota.aba === aba.id;
+          const noTopo = naAba && !rota.campeonato;
           const rolando = aba.id === "ao-vivo" && itens.some(i => i.aoVivo);
           return (
             <li key={aba.id} className={`menu-aba${naAba ? " dentro" : ""}`}>
               <div className="menu-linha">
-                {itens.length > 0 ? (
-                  <button className="menu-seta" aria-expanded={aberta}
-                    aria-label={`${aberta ? "Fechar" : "Abrir"} os campeonatos de ${aba.nome}`}
-                    onClick={() => alternar(aba.id)}>
-                    <span aria-hidden="true">{aberta ? "▾" : "▸"}</span>
-                  </button>
-                ) : <span className="menu-seta vazia" />}
                 <a href={endereco(aba.id)} onClick={aoEscolher}
-                  className={naAba && !rota.campeonato ? "atual" : ""}
-                  aria-current={naAba && !rota.campeonato ? "page" : undefined}>
-                  {aba.nome}
+                  className={`menu-pai${noTopo ? " atual" : ""}`}
+                  aria-current={noTopo ? "page" : undefined}>
+                  <Icone aba={aba.id} />
+                  <span className="menu-nome">{aba.nome}</span>
                   {rolando && <span className="vivo-ponto" title="Tem jogo rolando" />}
                 </a>
+                {temSub && (
+                  <button className="menu-seta" aria-expanded={estaAberta}
+                    aria-label={`${estaAberta ? "Fechar" : "Abrir"} os campeonatos de ${aba.nome}`}
+                    onClick={() => setAberta(estaAberta ? null : aba.id)}>
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" /></svg>
+                  </button>
+                )}
               </div>
-              {aberta && (
-                <ul className="menu-grupos">
+              {estaAberta && (
+                <ul className="menu-sub">
                   {agrupar(itens).map(g => (
                     <li key={g.regiao}>
                       <span className="menu-regiao">{g.regiao}</span>
