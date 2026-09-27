@@ -970,8 +970,12 @@ nenhum**: um jogo de pontos que também testa se as chances se sustentam.
 
 **Os bilhetes do dia saem sozinhos** (`modelo/bilhetes_automaticos.py`). Na
 primeira execução depois das 6h de Brasília, se o dia ainda não tem bilhete
-nenhum, o pipeline monta um por estratégia, de 3 a 5, com 10 pontos cada e
-pagando de 8x a 10x (chance combinada de 10% a 12,5%):
+nenhum, o pipeline monta até 5, com 10 pontos cada:
+
+- **2 seguras:** seleções de 75% a 88%, de 45% a 60% juntas (pagam perto
+  de 2x). Testam a faixa de chance alta.
+- **3 arriscadas:** de 8x a 10x (10% a 12,5%), uma estratégia cada, em
+  rodízio de um dia para o outro:
 
 | estratégia | o que testa |
 |---|---|
@@ -980,6 +984,26 @@ pagando de 8x a 10x (chance combinada de 10% a 12,5%):
 | Chuva de gols | mais de 2.5 gols ou os dois marcando |
 | Dupla chance | um lado não perde (seleções de 62% a 85%, até 6) |
 | Contra a corrente | vitórias possíveis, não favoritas (38% a 50%) |
+| Criar aposta | condições do mesmo jogo numa seleção só |
+| Cartões | linhas de cartão amarelo, do jogo ou de um time |
+
+**Condições do mesmo jogo** (`home_win+over_2_5`, em `modelo/bilhetes.py`):
+as de gol têm a chance conjunta somada na tabela de placares, e não
+multiplicada, porque "mais de 2.5" e "ambas marcam" andam juntas.
+Cartão junto com gol é multiplicado: o modelo não sabe quanto os dois andam
+juntos, então a seleção sai marcada como aproximada, e os bilhetes medem.
+
+**Cartões:** as linhas de amarelo (do jogo, de 2 a 6 ou mais; de cada time,
+1 ou 2 ou mais) saem das médias do modelo de cartões, vão para o banco e
+são conferidas pelos amarelos dos lances do FotMob ou das planilhas.
+
+**A banca** (`bilhetes.aplicar_banca`) é o placar que atravessa os dias.
+Começa em 10 e nunca fica abaixo disso. O valor de cada bilhete só sai da
+banca se ela continuar em 10 ou mais depois de tirar; senão o bilhete vai
+"no piso". O que bate soma o retorno inteiro; o que perde custa o dobro do
+valor no total. A banca não entra na escolha dos bilhetes: com a perda em
+dobro, perseguir a banca só montaria seguras, e o aprendizado das pontas
+acabaria.
 
 Só entram jogos de confiança alta ou média que começam 30 minutos depois,
 cada jogo em um bilhete só no dia (um bilhete nunca torce contra outro).

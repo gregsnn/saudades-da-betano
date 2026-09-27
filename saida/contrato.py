@@ -446,6 +446,22 @@ class Bilhete(Modelo):
     chance: float | None = None
     situacao: Literal["aguardando", "bateu", "nao_bateu", "anulado"]
     pontos: float | None = None
+    # O que o bilhete fez na banca (modelo/bilhetes.aplicar_banca).
+    da_banca: bool = False
+    movimento: float | None = None
+
+
+class DiaDaBanca(Modelo):
+    dia: str
+    banca: float
+
+
+class Banca(Modelo):
+    atual: float
+    piso: float
+    maior: float
+    multiplicador_da_perda: float
+    historico: list[DiaDaBanca]
 
 
 class FalhasDosBilhetes(Modelo):
@@ -484,6 +500,7 @@ class ResumoDosBilhetes(Modelo):
 
 
 class Bilhetes(Modelo):
+    banca: Banca | None = None
     resumo: ResumoDosBilhetes
     estrategias: list[PlacarDaEstrategia] = []
     bilhetes: list[Bilhete]

@@ -92,17 +92,31 @@ export interface MercadoDoCard {
   rotulo: string;
 }
 export interface Bilhetes {
+  banca?: Banca | null;
   bilhetes: Bilhete[];
   estrategias?: PlacarDaEstrategia[];
   resumo: ResumoDosBilhetes;
+}
+export interface Banca {
+  atual: number;
+  historico: DiaDaBanca[];
+  maior: number;
+  multiplicador_da_perda: number;
+  piso: number;
+}
+export interface DiaDaBanca {
+  banca: number;
+  dia: string;
 }
 export interface Bilhete {
   chance?: number | null;
   comentario?: string | null;
   criado_em: string;
+  da_banca?: boolean;
   dia: string;
   estrategia?: string | null;
   falharam?: number;
+  movimento?: number | null;
   nome: string;
   origem?: "manual" | "automatico";
   pontos?: number | null;

@@ -265,3 +265,41 @@ def test_amarelos_dos_lances_so_quando_os_gols_conferem(tmp_path):
                                       2: {"lances": [gol, amarelo]}})
     # O jogo 2 teve 2 gols e so 1 esta nos lances: a lista esta incompleta.
     assert banco.amarelos_dos_lances(db, [1, 2]) == {1: (0, 2)}
+
+
+# --------------------------------------------------------------------------
+# A banca
+# --------------------------------------------------------------------------
+
+
+def _conferido(dia, situacao, chance=0.1, valor=10.0, hora="10"):
+    pontos = valor / chance if situacao == "bateu" else (
+        0.0 if situacao == "nao_bateu" else None)
+    return {"dia": dia, "criado_em": f"{dia}T{hora}:00:00Z", "valor": valor,
+            "chance": chance, "situacao": situacao, "pontos": pontos}
+
+
+def test_no_piso_o_bilhete_vai_de_graca_e_a_perda_nao_passa_do_piso():
+    bs = [_conferido("2026-09-27", "nao_bateu") for _ in range(5)]
+    banca = bilhetes.aplicar_banca(bs)
+    assert banca["atual"] == bilhetes.PISO
+    assert not any(b["da_banca"] for b in bs)
+
+
+def test_ganho_soma_o_retorno_e_depois_os_bilhetes_saem_da_banca():
+    dia1 = [_conferido("2026-09-27", "bateu", chance=0.1)]  # +100
+    dia2 = [_conferido("2026-09-28", "nao_bateu", hora=h) for h in ("10", "11")]
+    banca = bilhetes.aplicar_banca(dia1 + dia2)
+    # Dia 1: 10 + 100 = 110. Dia 2: tira 10 + 10 (90); cada perda custa o
+    # dobro, entao mais 10 de cada: 70.
+    assert banca["historico"] == [{"dia": "2026-09-27", "banca": 110.0},
+                                  {"dia": "2026-09-28", "banca": 70.0}]
+    assert all(b["da_banca"] for b in dia2)
+    assert dia2[0]["movimento"] == -20
+    assert banca["maior"] == 110
+
+
+def test_aguardando_deixa_o_valor_fora_da_banca():
+    bs = [_conferido("2026-09-27", "bateu", chance=0.2),   # 10 + 50 = 60
+          _conferido("2026-09-28", "aguardando")]
+    assert bilhetes.aplicar_banca(bs)["atual"] == 50

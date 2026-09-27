@@ -1224,6 +1224,21 @@
   }
   .bl-selo.segura { color: var(--bom); }
   .bl-selo.arriscada { color: var(--alerta); }
+  .bl-banca {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: var(--esp-3); margin-bottom: var(--esp-3);
+    background: var(--sup-1); border: 1px solid var(--linha); border-radius: var(--r-m);
+    padding: var(--esp-3) var(--esp-4);
+  }
+  .bl-banca-numero { display: flex; flex-direction: column; gap: 2px; }
+  .bl-banca-numero span { font-size: var(--t-pp); color: var(--ink-3); text-transform: uppercase; letter-spacing: .06em; }
+  .bl-banca-numero b { font-size: 34px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .bl-banca-numero i { font-style: normal; font-size: var(--t-pp); color: var(--ink-3); }
+  .bl-banca-linha { width: min(100%, 260px); height: 56px; }
+  .bl-banca-linha polyline { fill: none; stroke: var(--casa); stroke-width: 2; }
+  .bl-banca-linha circle { fill: var(--casa); stroke: var(--sup-1); stroke-width: 1.5; }
+  .bl-banca-linha line.piso { stroke: var(--ink-3); stroke-dasharray: 3 3; stroke-width: 1; }
+  .bl-piso { font-style: normal; color: var(--ink-3); }
   .bl-comentario { margin: 0; font-size: var(--t-pp); color: var(--ink-3); font-style: italic; }
 
   /* ==================================================================

@@ -395,13 +395,72 @@ def por_estrategia(conferidos):
     ]
 
 
+# --------------------------------------------------------------------------
+# A banca
+# --------------------------------------------------------------------------
+#
+# Um placar que se carrega de um dia para o outro, com as regras combinadas
+# em 27/09/2026:
+#   * comeca em PISO e nunca fica abaixo dele - e so um jogo;
+#   * cada bilhete leva o valor dele; sai da banca so se ela continuar no
+#     piso ou acima depois de tirar (senao o bilhete vai "no piso", de graca);
+#   * bilhete que bate soma o retorno inteiro (valor / chance);
+#   * bilhete que perde custa MULTIPLICADOR_DA_PERDA vezes o valor, no total,
+#     para a banca nao inflar com bilhete de graca;
+#   * bilhete anulado devolve o que tirou.
+#
+# A banca NAO entra na escolha dos bilhetes (modelo/bilhetes_automaticos):
+# perder custando o dobro faz qualquer bilhete com a chance certa tirar da
+# banca em media - menos os seguros. Um gerador que perseguisse a banca so
+# montaria seguras, e o aprendizado das pontas acabaria.
+
+PISO = 10.0
+MULTIPLICADOR_DA_PERDA = 2
+
+
+def aplicar_banca(conferidos):
+    """
+    Anda dia a dia pelos bilhetes (na ordem em que foram montados): marca em
+    cada um se o valor saiu da banca (`da_banca`) e quanto ela mudou
+    (`movimento`), e devolve {atual, piso, maior, historico}.
+    """
+    saldo, maior, historico = PISO, PISO, []
+    for dia in sorted({b["dia"] for b in conferidos}):
+        do_dia = sorted((b for b in conferidos if b["dia"] == dia),
+                        key=lambda b: b["criado_em"])
+        for b in do_dia:
+            b["da_banca"] = saldo - b["valor"] >= PISO
+            if b["da_banca"]:
+                saldo -= b["valor"]
+            b["movimento"] = -b["valor"] if b["da_banca"] else 0.0
+        for b in do_dia:
+            if b["situacao"] == "bateu":
+                saldo += b["pontos"]
+                b["movimento"] += b["pontos"]
+            elif b["situacao"] == "nao_bateu":
+                perda = b["valor"] * MULTIPLICADOR_DA_PERDA
+                resto = perda - (b["valor"] if b["da_banca"] else 0.0)
+                antes = saldo
+                saldo = max(saldo - resto, PISO)
+                b["movimento"] += saldo - antes
+            elif b["situacao"] == "anulado" and b["da_banca"]:
+                saldo += b["valor"]
+                b["movimento"] = 0.0
+            maior = max(maior, saldo)
+        historico.append({"dia": dia, "banca": round(saldo, 2)})
+    return {"atual": round(saldo, 2), "piso": PISO, "maior": round(maior, 2),
+            "multiplicador_da_perda": MULTIPLICADOR_DA_PERDA, "historico": historico}
+
+
 def montar_arquivo(db_path=None, pasta=PASTA):
     """O conteudo de dados/bilhetes.json: o resumo e os bilhetes, do mais novo."""
     from nucleo import opcoes
 
     db_path = db_path or opcoes.BANCO
     conferidos = conferir(ler(pasta) + ler_do_banco(db_path), db_path)
+    banca = aplicar_banca(conferidos)
     return {
+        "banca": banca,
         "resumo": resumo(conferidos),
         "estrategias": por_estrategia(conferidos),
         "bilhetes": sorted(conferidos, key=lambda b: b["criado_em"], reverse=True),

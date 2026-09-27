@@ -19,6 +19,37 @@ const NOME_DA_SITUACAO = {
 
 const MARCA = { aguardando: "…", bateu: "✓", nao_bateu: "✗", anulada: "–" } as const;
 
+// A banca: o placar que atravessa os dias (modelo/bilhetes.aplicar_banca).
+function Banca({ b }: { b: Bilhetes["banca"] }) {
+  if (!b) return null;
+  const dias = b.historico.slice(-30);
+  const teto = Math.max(b.maior, b.piso * 2);
+  const largura = 240, altura = 48, passo = dias.length > 1 ? largura / (dias.length - 1) : 0;
+  const y = (v: number) => altura - 4 - ((v - b.piso) / (teto - b.piso || 1)) * (altura - 8);
+  const pontos = dias.map((d, i) => `${(i * passo).toFixed(1)},${y(d.banca).toFixed(1)}`).join(" ");
+  return (
+    <div className="bl-banca">
+      <div className="bl-banca-numero">
+        <span>Banca</span>
+        <b>{num(b.atual)}</b>
+        <i>piso {num(b.piso, 0)} · maior {num(b.maior)} · perder custa {b.multiplicador_da_perda}x o valor</i>
+      </div>
+      {dias.length > 1 && (
+        <svg className="bl-banca-linha" viewBox={`-4 0 ${largura + 8} ${altura}`} role="img"
+          aria-label={`Banca nos últimos ${dias.length} dias`}>
+          <line x1={0} x2={largura} y1={y(b.piso)} y2={y(b.piso)} className="piso" />
+          <polyline points={pontos} />
+          {dias.map((d, i) => (
+            <circle key={d.dia} cx={i * passo} cy={y(d.banca)} r={2.5}>
+              <title>{`${d.dia}: ${num(d.banca)}`}</title>
+            </circle>
+          ))}
+        </svg>
+      )}
+    </div>
+  );
+}
+
 function Placar({ r }: { r: Bilhetes["resumo"] }) {
   if (!r.conferidos) {
     return (
@@ -122,6 +153,11 @@ function CartaoDoBilhete({ b }: { b: Bilhete }) {
           paga {num(1 / b.chance, 1)}x ({num(b.valor / b.chance, 1)})</>}
         {b.pontos != null && <b> · fez {num(b.pontos, 2)}</b>}
         {b.situacao === "nao_bateu" && b.falharam === 1 && <> · caiu por uma</>}
+        {b.movimento != null && b.situacao !== "aguardando" && (
+          <span className={b.movimento >= 0 ? "bl-acima" : "bl-abaixo"}>
+            {" "}· banca {b.movimento >= 0 ? "+" : ""}{num(b.movimento)}</span>
+        )}
+        {!b.da_banca && <i className="bl-piso"> · no piso (não saiu da banca)</i>}
       </div>
       {b.comentario && <p className="bl-comentario">{b.comentario}</p>}
     </div>
@@ -133,6 +169,7 @@ export function TelaBilhetes() {
   if (!data) return <Carregando erro={error} />;
   return (
     <>
+      <Banca b={data.banca} />
       <Placar r={data.resumo} />
       <Falhas f={data.resumo.falhas} />
       <Estrategias lista={data.estrategias} />

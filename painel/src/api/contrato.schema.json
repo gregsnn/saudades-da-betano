@@ -145,6 +145,37 @@
       "title": "Arbitro",
       "type": "object"
     },
+    "Banca": {
+      "properties": {
+        "atual": {
+          "type": "number"
+        },
+        "historico": {
+          "items": {
+            "$ref": "#/$defs/DiaDaBanca"
+          },
+          "type": "array"
+        },
+        "maior": {
+          "type": "number"
+        },
+        "multiplicador_da_perda": {
+          "type": "number"
+        },
+        "piso": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "atual",
+        "piso",
+        "maior",
+        "multiplicador_da_perda",
+        "historico"
+      ],
+      "title": "Banca",
+      "type": "object"
+    },
     "Bilhete": {
       "properties": {
         "chance": {
@@ -172,6 +203,10 @@
         "criado_em": {
           "type": "string"
         },
+        "da_banca": {
+          "default": false,
+          "type": "boolean"
+        },
         "dia": {
           "type": "string"
         },
@@ -189,6 +224,17 @@
         "falharam": {
           "default": 0,
           "type": "integer"
+        },
+        "movimento": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "nome": {
           "type": "string"
@@ -259,6 +305,17 @@
     },
     "Bilhetes": {
       "properties": {
+        "banca": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Banca"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "bilhetes": {
           "items": {
             "$ref": "#/$defs/Bilhete"
@@ -547,6 +604,22 @@
         "destaques"
       ],
       "title": "Destaques",
+      "type": "object"
+    },
+    "DiaDaBanca": {
+      "properties": {
+        "banca": {
+          "type": "number"
+        },
+        "dia": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "dia",
+        "banca"
+      ],
+      "title": "DiaDaBanca",
       "type": "object"
     },
     "Escalacao": {
