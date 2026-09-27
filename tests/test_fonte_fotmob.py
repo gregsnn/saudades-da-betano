@@ -453,3 +453,25 @@ def test_previsao_de_volta_em_portugues(ingles, portugues):
 ])
 def test_nome_do_jogador_ignora_o_a_definir(bruto, esperado):
     assert fotmob._nome_do_jogador(bruto) == esperado
+
+
+def test_historico_que_falta_e_completado_aos_poucos_do_mais_novo(monkeypatch):
+    from coleta import do_fotmob
+
+    buscados = []
+
+    def detalhes(id_fotmob):
+        buscados.append(id_fotmob)
+        return {"cartoes": {}}
+
+    monkeypatch.setattr(fotmob, "detalhes", detalhes)
+    monkeypatch.setattr(fotmob, "detalhes_em_cache", lambda _id: None)
+    resultados = [
+        {"fixture_id": fotmob.BASE_ID + i, "league": "Campeonato Peruano",
+         "date": f"2024-0{i}-10T20:00:00Z", "home": "A", "away": "B",
+         "home_goals": 1, "away_goals": 0}
+        for i in (1, 2, 3, 4)
+    ]
+    linhas = do_fotmob.linhas_de_mercado_do_fotmob(resultados, historico_ate=2)
+    assert buscados == [4, 3]          # os dois mais novos, nesta execucao
+    assert len(linhas) == 2

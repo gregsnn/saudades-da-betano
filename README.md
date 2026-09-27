@@ -1310,6 +1310,54 @@ banco não sabem que o FotMob existe. O monitor ao vivo também lê as ligas
 dele (pelo relógio ao vivo do próprio FotMob), só nos dias com jogo
 previsto dessas ligas. Código em `fontes/fonte_fotmob.py`.
 
+### As ligas dos times das copas
+
+A regra desde 27/09/2026: todo time que joga Champions, Europa League,
+Conference League, Libertadores ou Sul-Americana deve ter a liga nacional
+dele no painel. Sem ela, o time joga a copa só com a campanha na própria
+copa, sem a força medida na liga e sem o fator entre ligas.
+
+Primeira leva (FotMob): Peru, Bolívia e Venezuela, que fecham as duas copas
+sul-americanas, e Dinamarca, Tchéquia, Noruega, Áustria, Suíça, Polônia e
+Croácia, as europeias com dois ou mais times nas copas da temporada. A
+segunda leva são as de um time só (Ucrânia, Sérvia, Romênia, Hungria,
+Israel, Suécia...). Andorra e Gibraltar não entram: o FotMob não tem a
+liga deles.
+
+O histórico de cartões, escanteios e chutes de uma liga nova vem aos
+poucos, pelo próprio pipeline: 150 jogos antigos por execução, do mais novo
+para o mais velho (`HISTORICO_POR_EXECUCAO` em `coleta/do_fotmob.py`).
+
+Dois cuidados que as copas pediram:
+
+* **O mesmo nome em dois continentes.** "Liverpool FC" é o inglês e o
+  uruguaio, e na football-data.org os dois se chamam assim. Numa copa
+  europeia só vale a liga europeia do time; numa sul-americana, a
+  sul-americana (`_linha_nacional` em `modelo/modelo_de_gols.py`). Até
+  27/09/2026 valia a de maior amostra, e o Liverpool inglês jogava a
+  Champions com a força do uruguaio.
+* **Os nomes da Champions contra os das planilhas.** "Club Brugge KV" na
+  football-data.org é "Club Brugge" na planilha belga. Quem joga a Champions
+  sem liga nacional ganha o nome da liga dele, só por palavra inteira e só
+  se um único nome servir (`traduzir_times_da_champions` em
+  `coleta/principais.py`).
+
+### A quarta fonte: Flashscore, só de reserva
+
+O FotMob traz os lances do Campeonato Uruguaio, mas nenhuma estatística
+(posse, chutes, escanteios). O Flashscore traz. Ele entra só aí: para cada
+jogo do Uruguaio sem números no resumo do FotMob, acha o mesmo jogo no
+Flashscore (mesmo placar, horário próximo, nomes parecidos), lê os números
+e grava no próprio resumo do FotMob, que o treino de cartões e escanteios e
+a conferência já leem. São até 150 jogos por execução; cada jogo é tentado
+uma vez só.
+
+Como o FotMob, não é oficial: é o feed que o site usa, com uma assinatura
+fixa (`x-fsign`) no JavaScript dele, e os termos de uso proíbem a raspagem.
+Quando mudar, quebra sem aviso, e o Uruguaio volta a ficar sem números,
+como antes. Código em `fontes/fonte_flashscore.py`; para ligar outra liga,
+uma linha em `RESERVA`.
+
 ### Quem é quem no FotMob, e os escudos
 
 Cada liga nossa tem o id dela no FotMob, e cada time nosso, o par dele lá

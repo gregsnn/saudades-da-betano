@@ -502,6 +502,13 @@ def detalhes(id_fotmob, refazer=False):
     return resumo
 
 
+def guardar_resumo(id_fotmob, resumo):
+    """Regrava o resumo de um jogo no cache (completado por outra fonte)."""
+    arquivo = Path(opcoes.CACHE_DO_FOTMOB) / "detalhes" / f"{int(id_fotmob)}.json"
+    arquivo.parent.mkdir(parents=True, exist_ok=True)
+    arquivo.write_text(json.dumps(resumo, ensure_ascii=False), encoding="utf-8")
+
+
 def detalhes_em_cache(id_fotmob):
     """O resumo do jogo se ja estiver no cache, sem ir a rede; senao None."""
     arquivo = Path(opcoes.CACHE_DO_FOTMOB) / "detalhes" / f"{int(id_fotmob)}.json"

@@ -39,7 +39,11 @@ from coleta.do_fotmob import (
     linhas_de_mercado_do_fotmob,
     xg_do_fotmob,
 )
-from coleta.principais import coletar_da_api, coletar_das_planilhas_publicas
+from coleta.principais import (
+    coletar_da_api,
+    coletar_das_planilhas_publicas,
+    traduzir_times_da_champions,
+)
 from fontes import fonte_football_data_org as api
 from fontes import fonte_football_data_uk as planilhas_publicas
 from fontes import fonte_fotmob as fotmob
@@ -102,6 +106,18 @@ def coletar_tudo():
     except Exception as erro:
         print()
         print(f"  [AVISO] ligas do FotMob fora desta execução: {erro}")
+
+    # Depois do FotMob: quem ja tem liga de la (com o nome continental) fica
+    # de fora, e sobra so quem joga liga das planilhas.
+    try:
+        traduzidos = traduzir_times_da_champions(jogos, resultados, marcados)
+        if traduzidos:
+            print()
+            print("Times da Champions com o nome da liga deles (planilhas):")
+            for de, para in sorted(traduzidos.items()):
+                print(f"  {de} -> {para}")
+    except Exception as erro:
+        print(f"  [AVISO] nomes da Champions sem tradução desta vez: {erro}")
 
     try:
         escalar_arbitros_da_football_data(marcados)

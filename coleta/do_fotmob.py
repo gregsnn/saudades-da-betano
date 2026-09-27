@@ -17,6 +17,7 @@ from datetime import date, datetime
 
 from coleta.principais import _linha_de_resultado
 from fontes import fonte_eloratings as eloratings
+from fontes import fonte_flashscore as flashscore
 from fontes import fonte_football_data_org as api
 from fontes import fonte_fotmob as fotmob
 from fontes import pares_fotmob
@@ -287,7 +288,51 @@ def completar_com_detalhes_do_fotmob(resultados):
 LIGAS_COM_DETALHES_DO_FOTMOB = ("Campeonato Brasileiro Série A",)
 
 
-def linhas_de_mercado_do_fotmob(resultados, buscar_ate=60, dias_recentes=30):
+# Jogos por execucao completados pelo Flashscore (a reserva dos numeros,
+# fontes/fonte_flashscore.py): o Uruguaio tem ~900 em tres temporadas, e
+# cada um custa uma requisicao.
+FLASHSCORE_POR_EXECUCAO = 150
+
+
+def completar_com_flashscore(resultado, resumo, id_fotmob):
+    """
+    O resumo do FotMob sem numeros (o Uruguaio vem so com lances): posse,
+    chutes, escanteios e cartoes do Flashscore, gravados no mesmo resumo.
+    Devolve True se foi a rede. Tentado uma vez por jogo: sem par la, fica
+    marcado e nao tenta de novo.
+    """
+    liga = resultado["league"]
+    if (liga not in flashscore.RESERVA or "flashscore" in resumo
+            or (resumo.get("escanteios") or [None])[0] is not None):
+        return False
+    inicio = datetime.fromisoformat(str(resultado["date"]).replace("Z", "+00:00"))
+    ano = None if inicio.year == date.today().year else inicio.year
+    jogos = flashscore.jogos_da_temporada(liga, ano)
+    par = flashscore.par_do_jogo(
+        jogos, resultado["date"], resultado["home"], resultado["away"],
+        [resultado["home_goals"], resultado["away_goals"]],
+    )
+    resumo["flashscore"] = par["id"] if par else None
+    if par:
+        numeros = flashscore.numeros_do_jogo(par["id"])
+        for chave in ("escanteios", "chutes_no_gol", "defesas", "xg"):
+            if numeros.get(chave):
+                resumo[chave] = numeros[chave]
+        resumo["estatisticas"] = {**numeros, **(resumo.get("estatisticas") or {})}
+    fotmob.guardar_resumo(id_fotmob, resumo)
+    return True
+
+
+# O historico de uma liga nova do FotMob, sem ferramentas/baixar_detalhes_
+# fotmob.py rodado para ela: tantos jogos antigos por execucao, do mais novo
+# para o mais velho. Com o pipeline de 2 em 2 horas sao ~1.800 por dia (as
+# dez ligas das copas, 27/09/2026, tem ~7 mil): uns 2 minutos a mais por
+# execucao enquanto falta, nada depois que o cache enche.
+HISTORICO_POR_EXECUCAO = 150
+
+
+def linhas_de_mercado_do_fotmob(resultados, buscar_ate=60, dias_recentes=30,
+                                historico_ate=HISTORICO_POR_EXECUCAO):
     """
     Cartoes, escanteios e arbitro dos jogos de clube do FotMob, no formato
     das planilhas - para o modelo de escanteios e cartoes cobrir a Serie B.
@@ -306,7 +351,7 @@ def linhas_de_mercado_do_fotmob(resultados, buscar_ate=60, dias_recentes=30):
         except fotmob.ErroDoFotmob as erro:
             print(f"  [AVISO] sem par no FotMob para {liga} desta vez: {erro}")
 
-    linhas, buscados = [], 0
+    linhas, buscados, antigos, pela_reserva = [], 0, [], 0
     for resultado in resultados:
         if resultado["fixture_id"] >= fotmob.BASE_ID:
             id_fotmob = resultado["fixture_id"] - fotmob.BASE_ID
@@ -329,9 +374,34 @@ def linhas_de_mercado_do_fotmob(resultados, buscar_ate=60, dias_recentes=30):
                 buscados += 1
             except fotmob.ErroDoFotmob as erro:
                 print(f"  [AVISO] detalhes do FotMob fora desta vez: {erro}")
-                buscar_ate = 0
+                buscar_ate = historico_ate = 0
+        if resumo and pela_reserva < FLASHSCORE_POR_EXECUCAO:
+            try:
+                pela_reserva += completar_com_flashscore(resultado, resumo, id_fotmob)
+            except flashscore.ErroDoFlashscore as erro:
+                print(f"  [AVISO] Flashscore fora desta vez: {erro}")
+                pela_reserva = FLASHSCORE_POR_EXECUCAO
         if resumo:
             linhas.append(fotmob.linha_de_mercado(resultado, resumo))
+        elif not recente:
+            antigos.append((resultado, id_fotmob))
+
+    # O historico que falta, aos poucos: os mais novos primeiro.
+    antigos.sort(key=lambda par: str(par[0]["date"]), reverse=True)
+    completados = 0
+    for resultado, id_fotmob in antigos[:historico_ate]:
+        try:
+            resumo = fotmob.detalhes(id_fotmob)
+        except fotmob.ErroDoFotmob as erro:
+            print(f"  [AVISO] histórico do FotMob fora desta vez: {erro}")
+            break
+        completados += 1
+        linhas.append(fotmob.linha_de_mercado(resultado, resumo))
+    if antigos:
+        print(f"  histórico do FotMob: {completados} jogos completados, "
+              f"{len(antigos) - completados} ainda faltam")
+    if pela_reserva:
+        print(f"  números de {pela_reserva} jogos pela reserva (Flashscore)")
     return linhas
 
 

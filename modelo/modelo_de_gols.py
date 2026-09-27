@@ -420,7 +420,7 @@ def melhor_linha(linhas, competicao):
     fator entre ligas se aplica.
     """
     if competicao in COMPETICOES_CONTINENTAIS:
-        nacional = _linha_nacional(linhas)
+        nacional = _linha_nacional(linhas, competicao)
         if nacional:
             return nacional
 
@@ -492,14 +492,36 @@ def _com_forca_mle(linha, forcas_mle, prefixo):
     return linha
 
 
-def _linha_nacional(linhas):
+# O mesmo nome em dois continentes: "Liverpool FC" e o ingles e o
+# uruguaio, e na football-data.org os dois se chamam assim. Numa copa
+# sul-americana so vale a liga sul-americana do time; numa europeia, a
+# europeia. Ate 27/09/2026 valia a de maior amostra, e o Liverpool ingles
+# jogava a Champions com a forca do uruguaio.
+LIGAS_SUL_AMERICANAS = frozenset({
+    "Campeonato Brasileiro Série A", "Brasileirão Série B", "Brasileirão Série C",
+    "Campeonato Argentino", "Campeonato Uruguaio", "Campeonato Colombiano",
+    "Campeonato Chileno", "Campeonato Paraguaio", "Campeonato Equatoriano",
+    "Campeonato Peruano", "Campeonato Boliviano", "Campeonato Venezuelano",
+})
+COPAS_SUL_AMERICANAS = frozenset({"Copa Libertadores", "Copa Sul-Americana",
+                                  "Copa do Brasil"})
+
+
+def _sul_americana(liga):
+    return liga in LIGAS_SUL_AMERICANAS or liga in COPAS_SUL_AMERICANAS
+
+
+def _linha_nacional(linhas, competicao=None):
     """
     A linha do campeonato nacional do time: a de maior amostra fora dos
-    torneios continentais. None se ele so aparece em torneio continental.
+    torneios continentais - e, com a `competicao`, so entre as ligas do
+    continente dela. None se ele so aparece em torneio continental.
     """
     nacionais = [
         linha for linha in linhas
         if linha.get("league") not in COMPETICOES_CONTINENTAIS
+        and (competicao is None
+             or _sul_americana(linha.get("league")) == _sul_americana(competicao))
     ]
     if not nacionais:
         return None
@@ -527,8 +549,8 @@ def ajustar_forca_entre_ligas(games, por_nome, bases, forcas_mle):
     agora = pd.Timestamp.now(tz="UTC")
     lista = []
     for linha in partidas.itertuples(index=False):
-        nacional_casa = _linha_nacional(por_nome.get(linha.casa, []))
-        nacional_fora = _linha_nacional(por_nome.get(linha.fora, []))
+        nacional_casa = _linha_nacional(por_nome.get(linha.casa, []), linha.league)
+        nacional_fora = _linha_nacional(por_nome.get(linha.fora, []), linha.league)
         if not nacional_casa or not nacional_fora:
             continue
         base_home, base_away = bases_do_jogo(

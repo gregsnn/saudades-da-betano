@@ -1,0 +1,229 @@
+"""
+Quarta fonte: o Flashscore, so de reserva - os numeros do jogo (posse,
+chutes, escanteios, cartoes) onde o FotMob traz os lances mas nao traz
+estatistica nenhuma. Hoje, o Campeonato Uruguaio (27/09/2026).
+
+Nao ha API oficial: o site le um feed interno (/x/feed/...) com um
+cabecalho x-fsign que vem fixo no JavaScript dele. A resposta e texto, nao
+JSON: registros separados por "~", campos por "¬" e chave e valor por "÷"
+("SG÷Corner kicks¬SH÷12¬SI÷4"). Quando o site mudar a assinatura ou o
+formato, isto quebra - e o resto do painel segue, so sem os numeros do
+Uruguaio, como antes.
+
+Uma requisicao por segundo. A lista de jogos de uma temporada encerrada
+fica em cache para sempre; os numeros de cada jogo vao para o resumo do
+FotMob (coleta/do_fotmob.py), que ja e guardado.
+"""
+
+import json
+import re
+import time
+import unicodedata
+from datetime import UTC, datetime
+from difflib import SequenceMatcher
+from pathlib import Path
+
+import requests
+
+from nucleo import opcoes
+
+ENDERECO = "https://www.flashscore.com"
+ASSINATURA = "SW9D1eZo"
+PAUSA = 1.0
+
+# Liga (o nome do painel) -> (pais, liga) no endereco do Flashscore, e se a
+# temporada e do ano civil ("liga-auf-uruguaya-2025") ou dupla
+# ("...-2025-2026").
+RESERVA = {
+    "Campeonato Uruguaio": ("uruguay", "liga-auf-uruguaya", True),
+}
+
+# O nome no Flashscore -> o nosso, nos numeros do jogo.
+NUMEROS = {
+    "Ball possession": "posse",
+    "Total shots": "chutes",
+    "Shots on target": "chutes_no_gol",
+    "Corner kicks": "escanteios",
+    "Yellow cards": "amarelos",
+    "Red cards": "vermelhos",
+    "Fouls": "faltas",
+    "Offsides": "impedimentos",
+    "Goalkeeper saves": "defesas",
+    "Expected goals (xG)": "xg",
+}
+PERIODOS = {"Match": None, "1st Half": "1t", "2nd Half": "2t"}
+
+sessao = requests.Session()
+sessao.headers.update({
+    "x-fsign": ASSINATURA,
+    "User-Agent": ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                   "(KHTML, like Gecko) Chrome/131.0 Safari/537.36"),
+    "Referer": ENDERECO + "/",
+})
+_ultima = 0.0
+_nesta_execucao = {}
+
+
+class ErroDoFlashscore(RuntimeError):
+    """O Flashscore nao respondeu, ou respondeu num formato que nao sei ler."""
+
+
+def _buscar(caminho):
+    global _ultima
+    espera = PAUSA - (time.monotonic() - _ultima)
+    if espera > 0:
+        time.sleep(espera)
+    try:
+        resposta = sessao.get(ENDERECO + caminho, timeout=30)
+    except requests.RequestException as erro:
+        raise ErroDoFlashscore(f"sem resposta do Flashscore: {erro}") from erro
+    finally:
+        _ultima = time.monotonic()
+    if resposta.status_code != 200:
+        raise ErroDoFlashscore(
+            f"Flashscore respondeu {resposta.status_code} em {caminho}")
+    return resposta.text
+
+
+def registros(texto):
+    """O texto do feed em dicts, um por registro."""
+    saida = []
+    for bloco in texto.split("~"):
+        campos = dict(p.split("÷", 1) for p in bloco.split("¬") if "÷" in p)
+        if campos:
+            saida.append(campos)
+    return saida
+
+
+# --------------------------------------------------------------------------
+# Os jogos de uma temporada
+# --------------------------------------------------------------------------
+
+
+def _endereco_da_temporada(liga, ano):
+    pais, caminho, anual = RESERVA[liga]
+    if ano is None:
+        return f"/football/{pais}/{caminho}/results/"
+    sufixo = str(ano) if anual else f"{ano}-{ano + 1}"
+    return f"/football/{pais}/{caminho}-{sufixo}/results/"
+
+
+def _cache_da_temporada(liga, ano):
+    pasta = Path(opcoes.CACHE_DO_FOTMOB) / "flashscore"
+    return pasta / f"{RESERVA[liga][1]}_{ano}.json"
+
+
+def jogos_da_temporada(liga, ano=None):
+    """
+    Os jogos encerrados de uma temporada (a atual, com `ano` None): id,
+    inicio (UTC), casa, fora e gols. A pagina de resultados da os tres
+    numeros do feed (pais, torneio, temporada); o feed vem de 100 em 100.
+    """
+    if (liga, ano) in _nesta_execucao:
+        return _nesta_execucao[(liga, ano)]
+    arquivo = _cache_da_temporada(liga, ano)
+    if ano is not None and arquivo.exists():
+        return json.loads(arquivo.read_text(encoding="utf-8"))
+
+    pagina = _buscar(_endereco_da_temporada(liga, ano))
+    pais = re.search(r"country_id\s*=\s*(\d+)", pagina)
+    torneio = re.search(r'tournament_id\s*=\s*"([^"]+)"', pagina)
+    temporada = re.search(r"seasonId:\s*(\d+)", pagina)
+    if not (pais and torneio and temporada):
+        raise ErroDoFlashscore(f"pagina de {liga} {ano or 'atual'} sem os ids do feed")
+
+    jogos = []
+    for numero in range(1, 20):
+        feed = (f"/x/feed/tr_1_{pais.group(1)}_{torneio.group(1)}_"
+                f"{temporada.group(1)}_{numero}_2_en_1")
+        novos = [r for r in registros(_buscar(feed)) if "AA" in r]
+        if not novos:
+            break
+        for r in novos:
+            if r.get("AG") is None or r.get("AH") is None:
+                continue
+            jogos.append({
+                "id": r["AA"],
+                "inicio": datetime.fromtimestamp(int(r["AD"]), UTC).isoformat(),
+                "casa": r.get("AE") or "", "fora": r.get("AF") or "",
+                "gols": [int(r["AG"]), int(r["AH"])],
+            })
+    _nesta_execucao[(liga, ano)] = jogos
+    if ano is not None:
+        arquivo.parent.mkdir(parents=True, exist_ok=True)
+        arquivo.write_text(json.dumps(jogos, ensure_ascii=False), encoding="utf-8")
+    return jogos
+
+
+# --------------------------------------------------------------------------
+# Um jogo: achar o par e ler os numeros
+# --------------------------------------------------------------------------
+
+
+# Palavras que um lado abrevia e o outro nao ("Central Esp." x "Central
+# Español", "Liverpool M." x "Liverpool FC"): saem antes de comparar.
+_SOBRA = re.compile(r"\b(fc|ca|cd|club|sp|m|esp|atletico|deportivo)\b\.?")
+
+
+def _normal(nome):
+    nome = unicodedata.normalize("NFKD", nome).encode("ascii", "ignore").decode()
+    nome = _SOBRA.sub(" ", nome.lower())
+    return re.sub(r"[^a-z0-9]+", " ", nome).strip()
+
+
+def _parecido(a, b):
+    a, b = _normal(a), _normal(b)
+    if not a or not b:
+        return 0.0
+    if a in b or b in a:
+        return 1.0
+    return SequenceMatcher(None, a, b).ratio()
+
+
+def par_do_jogo(jogos, inicio, casa, fora, gols):
+    """
+    O jogo do Flashscore que e este: o mesmo placar, comecando ate 3 horas
+    antes ou depois, e os dois nomes parecidos. None se nenhum convence.
+    """
+    quando = datetime.fromisoformat(str(inicio).replace("Z", "+00:00"))
+    melhor, nota_melhor = None, 0.0
+    for j in jogos:
+        if list(j["gols"]) != list(gols):
+            continue
+        distancia = abs((datetime.fromisoformat(j["inicio"]) - quando).total_seconds())
+        if distancia > 3 * 3600:
+            continue
+        nota = min(_parecido(casa, j["casa"]), _parecido(fora, j["fora"]))
+        if nota > nota_melhor:
+            melhor, nota_melhor = j, nota
+    return melhor if nota_melhor >= 0.5 else None
+
+
+def _numero(texto):
+    texto = (texto or "").strip().rstrip("%")
+    try:
+        return float(texto) if "." in texto else int(texto)
+    except ValueError:
+        return None
+
+
+def numeros_do_jogo(id_flashscore):
+    """
+    {"escanteios": [casa, fora], "chutes": [...], ..., "por_tempo": {"1t": {...},
+    "2t": {...}}}, com os nomes da aba Ao vivo (fonte_fotmob._ESTATISTICAS_AO_VIVO).
+    """
+    saida, periodo = {}, None
+    for r in registros(_buscar(f"/x/feed/df_st_1_{id_flashscore}")):
+        if "SE" in r:
+            periodo = PERIODOS.get(r["SE"], "outro")
+            continue
+        nome = NUMEROS.get(r.get("SG"))
+        if not nome or periodo == "outro":
+            continue
+        par = [_numero(r.get("SH")), _numero(r.get("SI"))]
+        if None in par:
+            continue
+        destino = saida if periodo is None else saida.setdefault(
+            "por_tempo", {}).setdefault(periodo, {})
+        destino.setdefault(nome, par)
+    return saida

@@ -22,6 +22,22 @@
 273     Campeonato Chileno
 199     Campeonato Paraguaio
 246     Campeonato Equatoriano
+# Fecham a Libertadores e a Sul-Americana 2026: 28 times dessas tres ligas
+# jogavam as copas sem a forca da liga nacional (27/09/2026).
+131     Campeonato Peruano
+144     Campeonato Boliviano
+339     Campeonato Venezuelano
+
+# Ligas dos times das copas europeias (Champions, Europa e Conference
+# League) que nenhuma outra fonte cobre. Primeira leva, 27/09/2026: as que
+# tem 2 ou mais times nas copas desta temporada.
+46      Campeonato Dinamarquês
+122     Campeonato Tcheco
+59      Campeonato Norueguês
+38      Campeonato Austríaco
+69      Campeonato Suíço
+196     Campeonato Polonês
+252     Campeonato Croata
 
 # Copas de clube: C na frente do ID. Juntam times de ligas diferentes; os
 # nomes dos times viram os das nossas ligas, para cada um levar a força da

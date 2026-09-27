@@ -1244,3 +1244,41 @@ def test_resumo_de_versao_velha_volta_para_a_fila(tmp_path):
         2: {"lances": [], "estatisticas": {"versao": fotmob.VERSAO_DO_RESUMO}},
     })
     assert banco.encerrados_sem_detalhe(db) == [1]
+
+
+def test_mesmo_nome_em_dois_continentes_pega_a_liga_do_continente_da_copa():
+    # "Liverpool FC" e o ingles e o uruguaio (os dois com esse nome na
+    # football-data.org): na Champions, o ingles; na Sul-Americana, o uruguaio.
+    ingles = {"team": "Liverpool FC", "league": "Premier League", "games_eff": 20.0}
+    uruguaio = {"team": "Liverpool FC", "league": "Campeonato Uruguaio",
+                "games_eff": 40.0}
+    linhas = [ingles, uruguaio]
+    assert previsao.melhor_linha(linhas, "UEFA Champions League") is ingles
+    assert previsao.melhor_linha(linhas, "Copa Sul-Americana") is uruguaio
+    # So com a linha do outro continente, nada de linha nacional.
+    assert previsao._linha_nacional([uruguaio], "Europa League") is None
+
+
+def test_time_da_champions_ganha_o_nome_da_liga_dele_nas_planilhas():
+    from coleta.principais import traduzir_times_da_champions
+
+    ucl = "UEFA Champions League"
+    jogos = [
+        {"team": "Club Brugge KV", "league": ucl},
+        {"team": "Arsenal FC", "league": ucl},
+        {"team": "Arsenal FC", "league": "Premier League"},
+        {"team": "Club Brugge", "league": "Campeonato Belga"},
+        {"team": "Gent", "league": "Campeonato Belga"},
+        {"team": "Brugge Sul", "league": "Campeonato Uruguaio"},
+        # Pedaco de palavra nao casa: "az" dentro de "graz".
+        {"team": "SK Sturm Graz", "league": ucl},
+        {"team": "AZ", "league": "Eredivisie"},
+    ]
+    resultados = [{"league": ucl, "home": "Club Brugge KV", "away": "Arsenal FC"}]
+    marcados = [{"competition": {"name": ucl}, "homeTeam": {"name": "Arsenal FC"},
+                 "awayTeam": {"name": "Club Brugge KV"}}]
+    mapa = traduzir_times_da_champions(jogos, resultados, marcados)
+    assert mapa == {"Club Brugge KV": "Club Brugge"}
+    assert jogos[0]["team"] == "Club Brugge"
+    assert resultados[0]["home"] == "Club Brugge"
+    assert marcados[0]["awayTeam"]["name"] == "Club Brugge"

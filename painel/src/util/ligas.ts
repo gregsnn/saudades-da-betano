@@ -32,8 +32,8 @@ const REGRAS: [RegExp, Regiao][] = [
   // "champions league", e nao "champions": a Championship inglesa e liga.
   [/champions league|europa league|conference/, "Copas europeias"],
   [/brasil/, "Brasil"],
-  [/argentin|urugua|colombi|chilen|paragua|equatorian|libertadores|sul-americana/, "América do Sul"],
-  [/premier|championship|divisao|primera|serie a|bundesliga|ligue|eredivisie|primeira|belga|escoces|grego|turco/, "Europa"],
+  [/argentin|urugua|colombi|chilen|paragua|equatorian|peruan|bolivian|venezuelan|libertadores|sul-americana/, "América do Sul"],
+  [/premier|championship|divisao|primera|serie a|bundesliga|ligue|eredivisie|primeira|belga|escoces|grego|turco|dinamarques|tcheco|norueg|austriac|suico|polones|croata/, "Europa"],
 ];
 
 export function regiao(liga: string): Regiao {

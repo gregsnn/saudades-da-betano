@@ -13,6 +13,14 @@ describe("ligas no menu", () => {
     expect(regiao("Liga das Nações UEFA A")).toBe("Seleções");
     expect(regiao("Seleções (todas as competições)")).toBe("Seleções");
     expect(regiao("FIFA World Cup")).toBe("Seleções");
+    // As ligas dos times das copas (27/09/2026).
+    for (const liga of ["Campeonato Peruano", "Campeonato Boliviano", "Campeonato Venezuelano"]) {
+      expect(regiao(liga)).toBe("América do Sul");
+    }
+    for (const liga of ["Campeonato Dinamarquês", "Campeonato Tcheco", "Campeonato Norueguês",
+      "Campeonato Austríaco", "Campeonato Suíço", "Campeonato Polonês", "Campeonato Croata"]) {
+      expect(regiao(liga)).toBe("Europa");
+    }
   });
 
   it("nome curto e endereco", () => {

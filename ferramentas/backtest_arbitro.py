@@ -90,7 +90,8 @@ def main():
         {"fixture_id": fotmob.BASE_ID + id_, **dados}
         for id_, dados in _resultados_do_fotmob()
     ]
-    linhas += do_fotmob.linhas_de_mercado_do_fotmob(resultados, buscar_ate=0)
+    linhas += do_fotmob.linhas_de_mercado_do_fotmob(resultados, buscar_ate=0,
+                                                   historico_ate=0)
     avaliados = rodar(linhas)
     for fonte in ("planilhas", "Série B"):
         grupo = [a for a in avaliados if a["fonte"] == fonte]

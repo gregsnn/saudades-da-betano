@@ -12,7 +12,7 @@ from fontes import fonte_fotmob as fotmob
 from fontes import reserva_fotmob
 from modelo import modelo_de_gols as previsao
 from modelo import tabela_de_times
-from nucleo import opcoes
+from nucleo import nomes_de_times, opcoes
 
 
 def _linha_de_resultado(partida, liga, pais, temporada):
@@ -201,3 +201,59 @@ def coletar_das_planilhas_publicas():
         )
 
     return jogos_por_time, resultados, marcados
+
+
+def traduzir_times_da_champions(jogos, resultados, marcados):
+    """
+    Os times da Champions (football-data.org) sem linha de liga nacional
+    ganham o nome que tem na liga deles nas planilhas: "Club Brugge KV" la,
+    "Club Brugge" no Campeonato Belga; "Galatasaray SK" e "Galatasaray".
+    Sem isso eles jogavam a Champions so com a campanha na propria copa, sem
+    a forca da liga e sem o fator entre ligas.
+
+    So entre ligas europeias, e um nome de liga para um time da copa so. As
+    ligas do FotMob nao precisam: elas ja vem com o nome continental
+    (coleta.do_fotmob). Devolve o mapa, para o log.
+    """
+    copa = "UEFA Champions League"
+    nacionais = {}
+    for linha in jogos:
+        if linha["league"] not in previsao.COMPETICOES_CONTINENTAIS:
+            nacionais.setdefault(linha["team"], linha["league"])
+    da_copa = {linha["team"] for linha in jogos if linha["league"] == copa}
+    sem_liga = sorted(t for t in da_copa if t not in nacionais)
+    candidatos = [
+        nome for nome, liga in nacionais.items()
+        if liga not in previsao.LIGAS_SUL_AMERICANAS and nome not in da_copa
+    ]
+    # So palavra inteira: as palavras de um nome todas dentro do outro
+    # ("brugge" em "brugge kv"). O casador geral aceita pedaco de palavra, e
+    # entre centenas de nomes de liga isso fez "SK Sturm Graz" virar "AZ".
+    palavras = {nome: set(nomes_de_times.limpar(nome).split()) for nome in candidatos}
+    mapa = {}
+    for time in sem_liga:
+        dele = set(nomes_de_times.limpar(time).split())
+        achados = [nome for nome, delas in palavras.items()
+                   if dele and delas and (dele <= delas or delas <= dele)]
+        if len(achados) == 1:
+            mapa[time] = achados[0]
+    # Dois da copa no mesmo nome de liga: nenhum dos dois, na duvida.
+    destinos = list(mapa.values())
+    mapa = {k: v for k, v in mapa.items() if destinos.count(v) == 1}
+    if not mapa:
+        return mapa
+
+    for linha in jogos:
+        if linha["league"] == copa and linha["team"] in mapa:
+            linha["team"] = mapa[linha["team"]]
+    for linha in resultados:
+        if linha["league"] == copa:
+            linha["home"] = mapa.get(linha["home"], linha["home"])
+            linha["away"] = mapa.get(linha["away"], linha["away"])
+    for partida in marcados:
+        if (partida.get("competition") or {}).get("name") == copa:
+            for lado in ("homeTeam", "awayTeam"):
+                nome = partida[lado]["name"]
+                if nome in mapa:
+                    partida[lado] = {**partida[lado], "name": mapa[nome]}
+    return mapa
