@@ -22,6 +22,7 @@ opcoes: e o que deixa os testes rodarem cada um no seu arquivo temporario.
 """
 
 import csv
+import json
 import math
 import sqlite3
 from datetime import UTC, datetime, timedelta
@@ -864,3 +865,54 @@ def fixtures_com_mercados_pendentes(db_path, id_minimo=0):
         }
     finally:
         conn.close()
+
+
+# --------------------------------------------------------------------------
+# Desfalques e escalacao, como estavam antes do jogo
+# --------------------------------------------------------------------------
+#
+# O FotMob so mostra quem esta fora ANTES do jogo: depois do apito a lista
+# some da pagina. Sem guardar aqui, nunca vai dar para medir quanto um
+# desfalque muda o placar - e so com essa medicao ele pode entrar no modelo.
+
+ESTRUTURA_DO_ANTES_DO_JOGO = """
+CREATE TABLE IF NOT EXISTS antes_do_jogo (
+    fixture_id INTEGER PRIMARY KEY,
+    liga       TEXT,
+    data_jogo  TEXT,
+    visto_em   TEXT NOT NULL,
+    desfalques TEXT,
+    escalacao  TEXT
+);
+"""
+
+
+def guardar_antes_do_jogo(db_path, previsoes):
+    """
+    A ultima leitura antes do inicio dos desfalques e da escalacao de cada
+    jogo previsto que os tem (JSON). Congela quando o jogo comeca.
+    """
+    agora = datetime.now(UTC).isoformat(timespec="seconds")
+    conn = _abrir(db_path)
+    conn.executescript(ESTRUTURA_DO_ANTES_DO_JOGO)
+    with conn:
+        for p in previsoes:
+            if p.get("desfalques") is None and p.get("escalacao") is None:
+                continue
+            conn.execute(
+                """
+                INSERT INTO antes_do_jogo (fixture_id, liga, data_jogo,
+                                           visto_em, desfalques, escalacao)
+                VALUES (?,?,?,?,?,?)
+                ON CONFLICT(fixture_id) DO UPDATE SET
+                    visto_em = excluded.visto_em,
+                    desfalques = excluded.desfalques,
+                    escalacao = excluded.escalacao
+                WHERE substr(excluded.visto_em, 1, 19)
+                    < substr(antes_do_jogo.data_jogo, 1, 19)
+                """,
+                (p["fixture_id"], p.get("league"), p.get("utc_date"), agora,
+                 json.dumps(p.get("desfalques"), ensure_ascii=False),
+                 json.dumps(p.get("escalacao"), ensure_ascii=False)),
+            )
+    conn.close()

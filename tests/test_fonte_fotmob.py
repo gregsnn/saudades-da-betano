@@ -374,3 +374,72 @@ def test_gol_contra_confere_com_o_placar_oficial():
     (lance,) = fotmob.resumir_ao_vivo(_pagina_ao_vivo([gol], "0 - 1"))["lances"]
     assert (lance["tipo"], lance["lado"]) == ("gol_contra", "fora")
     assert lance["placar"] == [0, 1]
+
+
+def _pagina_antes_do_jogo(tipo="predicted", titulares=True):
+    def time(nome, fora):
+        return {
+            "name": nome, "formation": "4-4-2",
+            "starters": (
+                [{"name": f"{nome} {i}"} for i in range(11)] if titulares else []
+            ),
+            "unavailable": fora,
+        }
+    return {"content": {
+        "matchFacts": {"infoBox": {
+            "Referee": {"text": "Szymon Marciniak"},
+            "Stadium": {"country": "Serbia"},
+        }},
+        "lineup": {
+            "lineupType": tipo,
+            "homeTeam": time("Serbia", []),
+            "awayTeam": time("Netherlands", [
+                {"name": "Jurriën Timber", "unavailability":
+                 {"type": "injury", "expectedReturn": "Doubtful"}},
+                {"name": "Donyell Malen", "unavailability":
+                 {"type": "injury", "expectedReturn": "Early October 2026"}},
+                {"name": "Fulano", "unavailability": {"type": "suspension"}},
+            ]),
+        },
+    }}
+
+
+def test_antes_do_jogo_traz_desfalques_e_escalacao():
+    r = fotmob.resumir_antes_do_jogo(_pagina_antes_do_jogo())
+    assert r["arbitro"] == "Szymon Marciniak"
+    assert r["pais_do_estadio"] == "Serbia"
+    assert r["desfalques"]["casa"] == []
+    assert r["desfalques"]["fora"] == [
+        {"jogador": "Jurriën Timber", "motivo": "lesao", "volta": "dúvida"},
+        {"jogador": "Donyell Malen", "motivo": "lesao",
+         "volta": "início de outubro 2026"},
+        {"jogador": "Fulano", "motivo": "suspensao", "volta": None},
+    ]
+    assert r["escalacao"]["tipo"] == "provavel"
+    assert r["escalacao"]["casa"]["formacao"] == "4-4-2"
+    assert len(r["escalacao"]["fora"]["titulares"]) == 11
+
+
+def test_sem_titulares_nao_ha_escalacao():
+    # "standard" sem titulares: a oficial ainda nao saiu.
+    r = fotmob.resumir_antes_do_jogo(_pagina_antes_do_jogo("standard", titulares=False))
+    assert r["escalacao"] is None
+    assert len(r["desfalques"]["fora"]) == 3
+
+
+def test_pagina_sem_escalacao_nenhuma():
+    r = fotmob.resumir_antes_do_jogo({"content": {}})
+    assert r == {"arbitro": None, "pais_do_estadio": None,
+                 "desfalques": {"casa": [], "fora": []}, "escalacao": None}
+
+
+@pytest.mark.parametrize("ingles, portugues", [
+    ("Doubtful", "dúvida"),
+    ("Late September 2026", "fim de setembro 2026"),
+    ("A few weeks", "algumas semanas"),
+    ("About 1-2 weeks", "cerca de 1-2 semanas"),
+    ("Out for season", "fora da temporada"),
+    (None, None),
+])
+def test_previsao_de_volta_em_portugues(ingles, portugues):
+    assert fotmob._previsao_de_volta(ingles) == portugues

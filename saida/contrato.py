@@ -91,6 +91,30 @@ class Extras(Modelo):
     cartoes: Extra | None = None
 
 
+class Desfalque(Modelo):
+    jogador: str
+    motivo: Literal["lesao", "suspensao", "outro"]
+    volta: str | None = None
+
+
+class Desfalques(Modelo):
+    casa: list[Desfalque]
+    fora: list[Desfalque]
+
+
+class TimeEscalado(Modelo):
+    formacao: str | None = None
+    titulares: list[str]
+
+
+class Escalacao(Modelo):
+    """A do FotMob: provavel (prevista), ultima (a do jogo anterior) ou confirmada."""
+
+    tipo: Literal["provavel", "ultima", "confirmada"]
+    casa: TimeEscalado
+    fora: TimeEscalado
+
+
 class Jogo(Modelo):
     fixture_id: int
     utc_date: str
@@ -152,6 +176,9 @@ class Jogo(Modelo):
     away_sequencia: Sequencia | None = None
     home_saldo_recente: int | None = None
     away_saldo_recente: int | None = None
+
+    desfalques: Desfalques | None = None
+    escalacao: Escalacao | None = None
 
 
 # ------------------------------------------------------------- destaques.json

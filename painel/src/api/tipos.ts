@@ -9,7 +9,8 @@ export type {
   JogoAoVivo, JogoDaForma, JogoEncerrado, JogoRevisado, LigaRevisada,
   MercadoConferido, MercadoRevisado, Meta, Metrica, Resultados,
   ResumoDaRodada, ResumoRevisado, Revisao, RodadaEncerrada, Sequencia,
-  SurpresaRevisada, Lance, EstatisticasAoVivo,
+  SurpresaRevisada, Lance, EstatisticasAoVivo, Desfalque, Desfalques,
+  Escalacao, TimeEscalado,
 } from "./contrato";
 
 import type { Jogo, JogoAoVivo } from "./contrato";

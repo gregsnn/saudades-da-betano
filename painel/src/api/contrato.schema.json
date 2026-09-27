@@ -235,6 +235,60 @@
       "title": "Desempenho",
       "type": "object"
     },
+    "Desfalque": {
+      "properties": {
+        "jogador": {
+          "type": "string"
+        },
+        "motivo": {
+          "enum": [
+            "lesao",
+            "suspensao",
+            "outro"
+          ],
+          "type": "string"
+        },
+        "volta": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "jogador",
+        "motivo"
+      ],
+      "title": "Desfalque",
+      "type": "object"
+    },
+    "Desfalques": {
+      "properties": {
+        "casa": {
+          "items": {
+            "$ref": "#/$defs/Desfalque"
+          },
+          "type": "array"
+        },
+        "fora": {
+          "items": {
+            "$ref": "#/$defs/Desfalque"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "casa",
+        "fora"
+      ],
+      "title": "Desfalques",
+      "type": "object"
+    },
     "Destaque": {
       "properties": {
         "base": {
@@ -305,6 +359,32 @@
         "destaques"
       ],
       "title": "Destaques",
+      "type": "object"
+    },
+    "Escalacao": {
+      "description": "A do FotMob: provavel (prevista), ultima (a do jogo anterior) ou confirmada.",
+      "properties": {
+        "casa": {
+          "$ref": "#/$defs/TimeEscalado"
+        },
+        "fora": {
+          "$ref": "#/$defs/TimeEscalado"
+        },
+        "tipo": {
+          "enum": [
+            "provavel",
+            "ultima",
+            "confirmada"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "tipo",
+        "casa",
+        "fora"
+      ],
+      "title": "Escalacao",
       "type": "object"
     },
     "EstatisticasAoVivo": {
@@ -832,8 +912,30 @@
           ],
           "default": null
         },
+        "desfalques": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Desfalques"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "draw": {
           "type": "number"
+        },
+        "escalacao": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Escalacao"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "expected_total": {
           "type": "number"
@@ -1911,6 +2013,32 @@
         "veredito"
       ],
       "title": "SurpresaRevisada",
+      "type": "object"
+    },
+    "TimeEscalado": {
+      "properties": {
+        "formacao": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "titulares": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "titulares"
+      ],
+      "title": "TimeEscalado",
       "type": "object"
     },
     "TodosOsMercados": {

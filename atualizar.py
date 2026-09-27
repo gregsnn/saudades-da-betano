@@ -454,6 +454,8 @@ def prever_os_jogos(times, quadro, resultados, marcados, arbitros,
         print(f"  (sem escudos extras desta vez: {erro})")
     # Todos os mercados, com qualquer chance - nao so o que vira entrada.
     banco.guardar_mercados(opcoes.BANCO, previsoes)
+    # Desfalques e escalacao: o FotMob apaga depois do jogo.
+    banco.guardar_antes_do_jogo(opcoes.BANCO, previsoes)
 
     # Jogos que ja terminaram e tinham previsao: e o que permite medir depois
     # se o modelo acerta, em vez de so afirmar que acerta.

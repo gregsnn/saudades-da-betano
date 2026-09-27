@@ -4,7 +4,8 @@ Tudo o que vem do FotMob (fonte nao oficial; ver fontes/fonte_fotmob.py).
     coletar_do_fotmob()                ligas e copas de ligas_fotmob.txt
     coletar_selecoes_do_fotmob()       jogos de selecao (S no arquivo)
     gols_esperados_das_selecoes()      os lambdas deles, pelo Elo
-    escalar_arbitros_da_football_data  arbitro dos proximos jogos da Serie A
+    escalar_arbitros_da_football_data  arbitro e desfalques dos proximos jogos
+                                       da Serie A
     completar_com_detalhes_do_fotmob   placar do intervalo para conferir
     linhas_de_mercado_do_fotmob        cartoes e escanteios, como planilha
     completar_escudos                  escudo de quem veio sem
@@ -24,10 +25,25 @@ from modelo import modelo_de_gols as previsao
 from nucleo import opcoes
 
 
+def anotar_antes_do_jogo(partida, id_fotmob):
+    """
+    O que a pagina do jogo no FotMob diz antes dele (fotmob.proximo_jogo),
+    pendurado na partida: o arbitro (que o modelo de cartoes usa), o pais
+    do estadio (campo neutro, nas selecoes), os desfalques e a escalacao
+    (so mostrados na tela e guardados no banco; o modelo nao usa).
+    """
+    resumo = fotmob.proximo_jogo(id_fotmob, partida.get("utcDate"))
+    if resumo.get("arbitro"):
+        partida["referees"] = [{"type": "REFEREE", "name": resumo["arbitro"]}]
+    partida["pais_do_estadio"] = resumo.get("pais_do_estadio")
+    partida["desfalques"] = resumo.get("desfalques")
+    partida["escalacao"] = resumo.get("escalacao")
+
+
 def escalar_arbitros(partidas, dias=3, teto=30):
     """
-    O arbitro dos jogos dos proximos dias, pela pagina de cada um no
-    FotMob - e o que o modelo de cartoes usa (escanteios_e_cartoes). Uma
+    O arbitro, os desfalques e a escalacao dos jogos dos proximos dias,
+    pela pagina de cada um no FotMob (anotar_antes_do_jogo). Uma
     requisicao por jogo, so para os proximos `dias` e no maximo `teto`.
     """
     consultados = 0
@@ -35,12 +51,10 @@ def escalar_arbitros(partidas, dias=3, teto=30):
         if consultados >= teto or not api.esta_dentro_da_janela(partida, dias):
             continue
         try:
-            nome = fotmob.arbitro_escalado(partida["id"] - fotmob.BASE_ID)
+            anotar_antes_do_jogo(partida, partida["id"] - fotmob.BASE_ID)
         except fotmob.ErroDoFotmob:
             return
         consultados += 1
-        if nome:
-            partida["referees"] = [{"type": "REFEREE", "name": nome}]
 
 
 def _traduzir_times(partidas, nosso_por_id):
@@ -143,16 +157,16 @@ def _onde_vai_ser(partidas, dias=3, teto=60):
     """
     O pais do estadio dos jogos de selecao dos proximos dias, pela pagina
     de cada um no FotMob: e o que diz se o jogo e em campo neutro (Mexico x
-    Colombia em Baltimore). Uma requisicao por jogo, so nos proximos `dias`.
+    Colombia em Baltimore). Vem junto o arbitro, os desfalques e a
+    escalacao (anotar_antes_do_jogo). Uma requisicao por jogo, so nos
+    proximos `dias`.
     """
     consultados = 0
     for partida in partidas:
         if consultados >= teto or not api.esta_dentro_da_janela(partida, dias):
             continue
         try:
-            partida["pais_do_estadio"] = fotmob.pais_do_estadio(
-                partida["id"] - fotmob.BASE_ID
-            )
+            anotar_antes_do_jogo(partida, partida["id"] - fotmob.BASE_ID)
         except fotmob.ErroDoFotmob:
             return
         consultados += 1
@@ -379,9 +393,7 @@ def escalar_arbitros_da_football_data(marcados, dias=3, teto=30):
             ], liga)
             for partida in proximos:
                 if partida["id"] in id_la:
-                    nome = fotmob.arbitro_escalado(id_la[partida["id"]])
-                    if nome:
-                        partida["referees"] = [{"type": "REFEREE", "name": nome}]
+                    anotar_antes_do_jogo(partida, id_la[partida["id"]])
         except fotmob.ErroDoFotmob as erro:
             print(f"  [AVISO] sem árbitro de {liga} desta vez: {erro}")
 

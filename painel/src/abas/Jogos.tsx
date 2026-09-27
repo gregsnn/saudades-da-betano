@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useJogos } from "../api/consultas";
 import type { Extra, Jogo, JogoDaForma, Sequencia } from "../api/tipos";
+import { Elenco } from "../componentes/Elenco";
 import { Busca, Carregando, Escolha, Escudo } from "../componentes/basicos";
 import {
   casaComBusca, ChipsDia, doCampeonato, opcoesDeDia, opcoesDeLiga, passaNoDia,
@@ -298,6 +299,7 @@ function Corpo({ j }: { j: Jogo }) {
         <Leitura j={j} />
         <ul className="porques">{(j.why ?? []).map((t, i) => <li key={i}>{t}</li>)}</ul>
         <Extras j={j} />
+        <Elenco j={j} />
         <div className="amostra">
           <b>{j.lambda_home.toFixed(2)}</b> gols do {j.home_short} e{" "}
           <b>{j.lambda_away.toFixed(2)}</b> do {j.away_short};{" "}

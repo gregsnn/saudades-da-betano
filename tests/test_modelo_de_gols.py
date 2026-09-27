@@ -1378,3 +1378,29 @@ def test_continental_e_liga_seguem_com_o_mando_da_propria_competicao():
     assert previsao.bases_do_jogo(
         bases, "Copa do Brasil", "Copa do Brasil", None
     ) == (1.35, 1.15)
+
+
+def test_antes_do_jogo_guarda_ate_o_inicio_e_congela(tmp_path):
+    import json
+
+    db = tmp_path / "h.db"
+    previsao_ = {"fixture_id": 1, "league": "X", "utc_date": "2099-01-01T16:00:00Z",
+                 "desfalques": {"casa": [], "fora": [{"jogador": "A"}]},
+                 "escalacao": None}
+    banco.guardar_antes_do_jogo(db, [previsao_, {"fixture_id": 2}])
+    previsao_["desfalques"] = {"casa": [], "fora": [{"jogador": "B"}]}
+    banco.guardar_antes_do_jogo(db, [previsao_])
+    conexao = banco._abrir(db)
+    linhas = conexao.execute(
+        "SELECT fixture_id, desfalques FROM antes_do_jogo"
+    ).fetchall()
+    assert [(i, json.loads(d)["fora"][0]["jogador"]) for i, d in linhas] == [(1, "B")]
+    # Jogo que ja comecou: a ultima leitura de antes fica.
+    conexao.execute("UPDATE antes_do_jogo SET data_jogo = '2000-01-01T00:00:00Z'")
+    conexao.commit()
+    conexao.close()
+    previsao_["desfalques"] = {"casa": [], "fora": [{"jogador": "C"}]}
+    banco.guardar_antes_do_jogo(db, [previsao_])
+    conexao = banco._abrir(db)
+    assert "B" in conexao.execute("SELECT desfalques FROM antes_do_jogo").fetchone()[0]
+    conexao.close()

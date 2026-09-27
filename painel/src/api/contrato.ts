@@ -186,7 +186,9 @@ export interface Jogo {
   deltas?: {
     [k: string]: number | null;
   } | null;
+  desfalques?: Desfalques | null;
   draw: number;
+  escalacao?: Escalacao | null;
   expected_total: number;
   extras?: Extras | null;
   fixture_id: number;
@@ -239,6 +241,27 @@ export interface JogoDaForma {
 export interface Sequencia {
   contagem: number;
   tipo: string;
+}
+export interface Desfalques {
+  casa: Desfalque[];
+  fora: Desfalque[];
+}
+export interface Desfalque {
+  jogador: string;
+  motivo: "lesao" | "suspensao" | "outro";
+  volta?: string | null;
+}
+/**
+ * A do FotMob: provavel (prevista), ultima (a do jogo anterior) ou confirmada.
+ */
+export interface Escalacao {
+  casa: TimeEscalado;
+  fora: TimeEscalado;
+  tipo: "provavel" | "ultima" | "confirmada";
+}
+export interface TimeEscalado {
+  formacao?: string | null;
+  titulares: string[];
 }
 export interface Extras {
   cartoes?: Extra | null;

@@ -1081,6 +1081,26 @@ seleções) já vêm com o escudo pelo id do time, e os das divisões das
 planilhas, que não trazem escudo nenhum, ganham o do par. Com isso, os 417
 jogos do painel têm os dois escudos.
 
+### Desfalques e escalação
+
+A página de cada jogo no FotMob, que o pipeline já lia para saber o árbitro
+e o país do estádio, também traz quem está fora (lesão ou suspensão, com a
+previsão de volta) e a escalação: a **provável** (nas seleções e nas ligas
+grandes), a **do último jogo** (nas sul-americanas menores) ou a
+**confirmada**, cerca de uma hora antes do início. Por isso a página é lida
+de novo a cada execução nas três horas antes do jogo. O card do jogo mostra
+tudo isso, sem custar nenhuma requisição a mais.
+
+**O modelo ainda não usa.** O FotMob apaga os desfalques da página depois
+do apito, então não existe histórico para medir quanto um desfalque muda o
+placar, e nada entra no modelo sem medição. Desde 27/09/2026 o pipeline
+guarda a última leitura de antes de cada jogo na tabela `antes_do_jogo` do
+banco. Com alguns meses de jogos guardados, dá para medir.
+
+Cobertura: Série A, Série B, as ligas sul-americanas, as copas e as
+seleções. As ligas europeias da football-data.org ainda não passam pela
+página do jogo no FotMob.
+
 ### O FotMob como reserva da football-data.org
 
 Se a football-data.org falhar num dia (fora do ar, cota, erro numa

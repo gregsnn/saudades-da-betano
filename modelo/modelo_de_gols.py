@@ -765,6 +765,11 @@ def build_predictions(teams, fixtures, baselines=None, arbitros=None,
             "versao": versao,
             "referee": arbitro,
             "referee_stats": arbitros.get(arbitro) if arbitro else None,
+            # Da pagina do jogo no FotMob, quando ha (coleta.do_fotmob.
+            # anotar_antes_do_jogo). So para mostrar e guardar: o modelo nao
+            # usa, porque nao ha historico de desfalques para medir o efeito.
+            "desfalques": match.get("desfalques"),
+            "escalacao": match.get("escalacao"),
             **probs,
         })
 
