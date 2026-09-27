@@ -36,6 +36,7 @@ from coleta.do_fotmob import (
     escalar_arbitros_da_football_data,
     gols_esperados_das_selecoes,
     linhas_de_mercado_do_fotmob,
+    xg_do_fotmob,
 )
 from coleta.principais import coletar_da_api, coletar_das_planilhas_publicas
 from fontes import fonte_football_data_org as api
@@ -166,9 +167,19 @@ def montar_os_times(jogos_por_time, resultados):
         print(f"  (sem xG nem ajuste de profundidade desta vez: {erro})")
         partidas_da_understat = []
 
+    # O xG do FotMob nas ligas que o Understat nao cobre (Brasileirao A e B,
+    # Argentino, Colombiano, Eredivisie, Portugal, Championship, Belgica):
+    # mesma mistura, mesmo peso - medido em ferramentas/backtest_xg_fotmob.py.
+    try:
+        partidas_do_fotmob = xg_do_fotmob(resultados)
+    except Exception as erro:
+        print()
+        print(f"  (sem o xG do FotMob desta vez: {erro})")
+        partidas_do_fotmob = []
+
     try:
         quadro, com_xg = tabela_de_times.misturar_xg_nos_jogos(
-            quadro, partidas_da_understat
+            quadro, list(partidas_da_understat) + partidas_do_fotmob
         )
         if com_xg:
             print()

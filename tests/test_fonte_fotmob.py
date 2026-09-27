@@ -302,3 +302,30 @@ def test_minuto_com_marcas_invisiveis_e_acrescimo_escrito_como_96():
         "FM8814", "Série B", "BRA",
     )
     assert (p["minute"], p["injuryTime"]) == (67, None)
+
+
+def test_xg_do_fotmob_so_nas_ligas_medidas(monkeypatch):
+    from coleta import do_fotmob
+
+    resumos = {10: {"xg": [1.4, 0.6]}, 20: {"xg": [2.1, 0.9]}, 30: {"xg": [0.5, 0.5]}}
+    monkeypatch.setattr(fotmob, "detalhes_em_cache", lambda i: resumos.get(i))
+    monkeypatch.setattr(
+        do_fotmob.pares_fotmob, "ids_dos_jogos",
+        lambda jogos, _liga: {j["fixture_id"]: 20 for j in jogos},
+    )
+    base = fotmob.BASE_ID
+    resultados = [
+        # Serie B, do proprio FotMob: o id ja e o de la.
+        {"fixture_id": base + 10, "league": "Brasileirão Série B",
+         "date": "2026-09-20T19:00:00Z", "home": "Náutico", "away": "Sport"},
+        # Eredivisie, da football-data.org: o id vem do pareamento.
+        {"fixture_id": 555, "league": "Eredivisie",
+         "date": "2026-09-20T15:00:00Z", "home": "Ajax", "away": "PSV"},
+        # Premier League tem o xG do Understat: fica de fora daqui.
+        {"fixture_id": base + 30, "league": "Premier League",
+         "date": "2026-09-20T15:00:00Z", "home": "A", "away": "B"},
+    ]
+    partidas = do_fotmob.xg_do_fotmob(resultados, buscar_ate=0)
+    assert {(p["liga"], p["casa"], p["xg_casa"]) for p in partidas} == {
+        ("Brasileirão Série B", "Náutico", 1.4), ("Eredivisie", "Ajax", 2.1),
+    }
