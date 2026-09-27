@@ -220,12 +220,17 @@ def test_pipeline_busca_detalhe_so_do_que_falta_e_com_teto(monkeypatch):
         return {"cartoes": {}}
 
     monkeypatch.setattr(fotmob, "detalhes", detalhes)
+    # Jogo recente de verdade (de 5 dias atras): com data fixa, o teste
+    # quebraria sozinho um mes depois, quando o jogo virasse historico.
+    from datetime import date, timedelta
+
+    recente = f"{date.today() - timedelta(days=5)}T14:00:00Z"
     resultados = [
         {"fixture_id": fotmob.BASE_ID + i, "league": "Série B",
-         "date": "2026-09-20T14:00:00Z", "home": "A", "away": "B",
+         "date": recente, "home": "A", "away": "B",
          "home_goals": 1, "away_goals": 0}
         for i in (1, 2, 3, 4)
-    ] + [{"fixture_id": 555, "league": "PL", "date": "2026-09-20T14:00:00Z",
+    ] + [{"fixture_id": 555, "league": "PL", "date": recente,
           "home": "C", "away": "D", "home_goals": 0, "away_goals": 0}]
     linhas = do_fotmob.linhas_de_mercado_do_fotmob(resultados, buscar_ate=2)
     assert buscados == [2, 3]
