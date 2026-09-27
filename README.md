@@ -980,13 +980,16 @@ nenhum**: um jogo de pontos que também testa se as chances se sustentam.
   FotMob tem o número ao vivo.
 
 **Os bilhetes do dia saem sozinhos** (`modelo/bilhetes_automaticos.py`). Na
-primeira execução depois das 6h de Brasília, se o dia ainda não tem bilhete
-nenhum, o pipeline monta até 5, com 10 pontos cada:
+primeira execução depois das 6h de Brasília (mesmo que o dia já tenha
+bilhetes feitos à mão), o pipeline monta:
 
-- **2 seguras:** seleções de 75% a 88%, de 45% a 60% juntas (pagam perto
-  de 2x). Testam a faixa de chance alta.
-- **3 arriscadas:** de 8x a 10x (10% a 12,5%), uma estratégia cada, em
-  rodízio de um dia para o outro:
+- **uma simples para cada jogo do dia**, alternando segura (45% a 60%
+  juntas) e bingo (com uma linha da ponta, 8x a 10x); jogo sem estatísticas
+  extras ganha uma simples só de gols, com a chance exata da tabela de
+  placares. Parte redundante ("menos de 2.5 + menos de 3.5") não entra;
+- **de 10 a 20 múltiplas** (um terço dos jogos do dia), metade seguras
+  (seleções de 75% a 88%, ~2x) e metade bingo (8x a 10x), uma estratégia
+  por bingo, em rodízio:
 
 | estratégia | o que testa |
 |---|---|
@@ -1058,9 +1061,8 @@ da liga: medir contra a liga contaria duas vezes o que o modelo já sabe
 isso). Fora da amostra: +0,49% no log loss dos pares, e os fatores fortes
 repetem o sentido de um ano para o outro (correlação 0,95).
 
-**Bilhetes ao vivo:** até 3 por dia, com 45 minutos ou mais entre eles e
-jogos diferentes em cada um, quando algum jogo previsto está rolando entre
-os minutos 35 e 80. Além dos gols, entram cartões, escanteios, chutes, faltas
+**Bilhetes ao vivo:** uma simples por jogo que passa pela janela de 35' a
+80', até 20 por dia, alternando segura (55% a 80%) e bingo (15% a 34%). Além dos gols, entram cartões, escanteios, chutes, faltas
 e defesas: o que já saiu (do detalhe ao vivo do FotMob) mais o que ainda deve
 sair, a média de antes do jogo cortada pelo tempo que falta, com a mesma
 dispersão medida (`modelo/ao_vivo.chances_dos_extras`; as médias ficam na
@@ -1122,9 +1124,13 @@ valor no total. A banca não entra na escolha dos bilhetes: com a perda em
 dobro, perseguir a banca só montaria seguras, e o aprendizado das pontas
 acabaria.
 
-Só entram jogos de confiança alta ou média que começam 30 minutos depois,
-cada jogo em um bilhete só no dia (um bilhete nunca torce contra outro).
-Ficam na tabela `bilhetes_automaticos` do banco.
+Só entram jogos que começam 30 minutos depois (nas múltiplas, de confiança
+alta ou média). Um jogo entra em até 3 bilhetes do dia (a simples dele e até
+2 múltiplas), mas **nunca com seleções que se contradizem** (um bilhete
+torcendo contra outro) nem com o mesmo mercado repetido: a tabela de placares
+diz se as condições de gol podem bater juntas, e "mais de" contra "no máximo"
+da mesma estatística é conferido direto. Ficam na tabela
+`bilhetes_automaticos` do banco; a aba filtra por dia e por tipo.
 
 **Cada seleção que falha ganha um porquê**, pelo xG do jogo: se o xG
 concordava com ela, foi **azar** (o jogo deu razão ao modelo, o placar não);

@@ -1211,6 +1211,9 @@
   .bl-acima { color: var(--bom) !important; font-weight: 700; }
   .bl-abaixo { color: var(--ruim) !important; font-weight: 700; }
 
+  .bl-filtros { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2); }
+  .bl-contagem { color: var(--ink-3); font-size: var(--t-p); margin-left: auto; }
+
   /* --- os cards: largos, todos da mesma altura, sem quebra de linha --- */
   .bl-lista {
     display: grid;

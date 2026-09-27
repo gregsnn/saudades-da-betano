@@ -1187,3 +1187,23 @@ def conferir_extras(db_path, contagens):
             conferidos += 1
     conn.close()
     return conferidos
+
+
+def enxugar_arquivo(db_path, fracao_vazia=0.2):
+    """
+    Devolve ao arquivo o espaco que as linhas apagadas deixaram. O SQLite
+    guarda as paginas vazias para reusar, e o arquivo nao encolhe sozinho:
+    em 27/09/2026, depois de converter mercados para o formato enxuto, eram
+    1.891 de 2.621 paginas vazias - 10,7 MB que viravam 2,5 MB. E o tamanho
+    do arquivo que sobe para o GitHub a cada execucao. Devolve True se enxugou.
+    """
+    conn = sqlite3.connect(db_path)
+    try:
+        paginas = conn.execute("PRAGMA page_count").fetchone()[0]
+        vazias = conn.execute("PRAGMA freelist_count").fetchone()[0]
+        if not paginas or vazias / paginas < fracao_vazia:
+            return False
+        conn.execute("VACUUM")
+        return True
+    finally:
+        conn.close()

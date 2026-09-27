@@ -9,12 +9,18 @@ import type {
   Bilhete, Bilhetes, FamiliaDeMercado, JogoAoVivo, PlacarDaEstrategia, Selecao,
 } from "../api/tipos";
 import { type Avaliacao, avaliar } from "../util/conferir";
-import { Carregando } from "../componentes/basicos";
+import { useState } from "react";
+import { Carregando, Escolha } from "../componentes/basicos";
 import { GraficoDeCalibracao } from "../componentes/GraficoDeCalibracao";
 import { abrirJogo } from "../componentes/ModalDoJogo";
 import { pct, quando } from "../util/numeros";
 
 const num = (v: number, casas = 1) => v.toFixed(casas).replace(".", ",");
+
+function rotuloDoDia(dia: string) {
+  const [ano, mes, d] = dia.split("-");
+  return `${d}/${mes}/${ano}`;
+}
 
 const NOME_DA_SITUACAO = {
   aguardando: "aguardando", bateu: "bateu", nao_bateu: "não bateu",
@@ -273,11 +279,30 @@ function CartaoDoBilhete({ b, jogos }: { b: Bilhete; jogos: JogosAoVivo }) {
   );
 }
 
+// Com dezenas de bilhetes por dia, a lista se filtra por dia e por tipo.
+const TIPOS = [
+  ["todos", "Todos"], ["simples", "Simples"], ["segura", "Múltiplas seguras"],
+  ["arriscada", "Múltiplas bingo"], ["ao_vivo", "Ao vivo"], ["manual", "À mão"],
+] as const;
+
+function passaNoTipo(b: Bilhete, tipo: string) {
+  if (tipo === "todos") return true;
+  if (tipo === "manual") return b.origem === "manual";
+  return b.tipo === tipo;
+}
+
 export function TelaBilhetes() {
+  const [dia, setDia] = useState<string>("");
+  const [tipo, setTipo] = useState<string>("todos");
   const { data, error } = useBilhetes();
   // O mesmo retrato da aba Ao vivo (ja relido a cada 30 s pelo App).
   const aoVivo = useAoVivo();
   const jogos: JogosAoVivo = new Map((aoVivo.data?.jogos ?? []).map(j => [j.id, j]));
+  const dias = [...new Set((data?.bilhetes ?? []).map(b => b.dia))].sort().reverse();
+  // Sem escolha, o dia mais novo (o de hoje, quando ja tem bilhete).
+  const diaEscolhido = dia || dias[0] || "";
+  const visiveis = (data?.bilhetes ?? []).filter(
+    b => b.dia === diaEscolhido && passaNoTipo(b, tipo));
   if (!data) return <section><Carregando erro={error} /></section>;
   // Dentro de <section>: a mesma largura (ate 1180px) e margem das outras abas.
   return (
@@ -288,8 +313,15 @@ export function TelaBilhetes() {
       <ErrarOEsperado faixas={data.resumo.faixas} />
       <Estrategias lista={data.estrategias} />
       <Familias lista={data.familias} />
+      <div className="bl-filtros">
+        <Escolha valor={diaEscolhido} opcoes={dias.map(d => [d, rotuloDoDia(d)] as const)}
+          aoTrocar={setDia} />
+        <Escolha valor={tipo} opcoes={TIPOS} aoTrocar={setTipo} />
+        <span className="bl-contagem">
+          {visiveis.length} {visiveis.length === 1 ? "bilhete" : "bilhetes"}</span>
+      </div>
       <div className="bl-lista">
-        {data.bilhetes.map((b, i) => <CartaoDoBilhete key={`${b.criado_em}-${i}`} b={b} jogos={jogos} />)}
+        {visiveis.map((b, i) => <CartaoDoBilhete key={`${b.criado_em}-${i}`} b={b} jogos={jogos} />)}
       </div>
     </section>
   );

@@ -491,6 +491,8 @@ def prever_os_jogos(times, quadro, resultados, marcados, arbitros,
         )
         if compactados:
             print(f"  {compactados} mercados antigos compactados em somas")
+        if banco.enxugar_arquivo(opcoes.BANCO):
+            print("  banco enxugado (espaço vazio devolvido ao arquivo)")
     except Exception as erro:
         print(f"  (sem compactar mercados desta vez: {erro})")
     # Os bilhetes do dia, uma vez por dia depois das 6h (modelo.
@@ -502,8 +504,8 @@ def prever_os_jogos(times, quadro, resultados, marcados, arbitros,
         if novos:
             print("Bilhetes do dia:")
             print(bilhetes_automaticos.resumo_para_o_log(novos))
-        # E o ao vivo, se houver jogo rolando agora (ate 3 por dia).
-        ao_vivo = bilhetes_automaticos.montar_ao_vivo_se_der(
+        # E os ao vivo dos jogos rolando agora (uma simples por jogo).
+        ao_vivos = bilhetes_automaticos.montar_ao_vivo_se_der(
             fotmob.jogos_do_dia(
                 datetime.now(UTC).date(), fotmob.ler_ligas_escolhidas(),
                 fotmob.ler_competicoes_de_selecoes(),
@@ -511,9 +513,9 @@ def prever_os_jogos(times, quadro, resultados, marcados, arbitros,
             opcoes.BANCO, datetime.now(UTC),
             detalhar=lambda fixture_id: fotmob.ao_vivo(fixture_id - fotmob.BASE_ID),
         )
-        if ao_vivo:
-            print("Bilhete ao vivo:")
-            print(bilhetes_automaticos.resumo_para_o_log([ao_vivo]))
+        if ao_vivos:
+            print("Bilhetes ao vivo:")
+            print(bilhetes_automaticos.resumo_para_o_log(ao_vivos))
     except Exception as erro:
         print(f"  (sem bilhetes automáticos desta vez: {erro})")
 
