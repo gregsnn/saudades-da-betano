@@ -388,6 +388,49 @@ class Desempenho(Modelo):
     recalibracao: Recalibracao | None = None
 
 
+# -------------------------------------------------------------- bilhetes.json
+
+
+class Selecao(Modelo):
+    fixture_id: int
+    chave: str
+    jogo: str
+    liga: str
+    inicio: str
+    mercado: str
+    prob: float
+    situacao: Literal["aguardando", "bateu", "nao_bateu", "anulada"]
+
+
+class Bilhete(Modelo):
+    nome: str
+    dia: str
+    criado_em: str
+    comentario: str | None = None
+    selecoes: list[Selecao]
+    chance: float | None = None
+    situacao: Literal["aguardando", "bateu", "nao_bateu", "anulado"]
+    pontos: float | None = None
+
+
+class ResumoDosBilhetes(Modelo):
+    bilhetes: int
+    conferidos: int
+    bateram: int
+    bateram_esperado: float
+    pontos: float
+    pontos_esperados: float
+    desvio: float
+    selecoes: int
+    selecoes_bateram: int
+    selecoes_esperado: float
+
+
+class Bilhetes(Modelo):
+    resumo: ResumoDosBilhetes
+    bilhetes: list[Bilhete]
+
+
 # ------------------------------------------------------ /api/ao-vivo (servidor)
 
 Fase = Literal["antes", "1t", "intervalo", "2t", "fim", "adiado"]
@@ -499,10 +542,12 @@ ARQUIVOS = {
     "resultados": Resultados,
     "revisao": Revisao,
     "desempenho": Desempenho,
+    "bilhetes": Bilhetes,
 }
 
 # Os tipos que a tela recebe (os de cima e o do ao vivo): e o que vira
 # TypeScript.
 PARA_A_TELA = [
     Meta, Jogo, Destaques, Resultados, Revisao, Desempenho, AoVivo, JogoDetalhado,
+    Bilhetes,
 ]

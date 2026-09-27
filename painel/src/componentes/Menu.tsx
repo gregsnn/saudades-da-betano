@@ -69,6 +69,8 @@ const ICONES: Record<IdDaAba, string> = {
   resultados: "M3 8.5l3 3 7-7",
   revisao: "M7 2.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9Zm3.3 7.8L14 14",
   desempenho: "M2.5 13.5h11M4.5 11V8M8 11V4.5M11.5 11V6.5",
+  // Um bilhete com o picote no meio.
+  bilhetes: "M2.5 4.5h11v2a1.5 1.5 0 0 0 0 3v2h-11v-2a1.5 1.5 0 0 0 0-3v-2ZM9.5 4.5v7",
 };
 
 function Icone({ aba }: { aba: IdDaAba }) {

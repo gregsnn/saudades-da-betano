@@ -145,6 +145,95 @@
       "title": "Arbitro",
       "type": "object"
     },
+    "Bilhete": {
+      "properties": {
+        "chance": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "comentario": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "criado_em": {
+          "type": "string"
+        },
+        "dia": {
+          "type": "string"
+        },
+        "nome": {
+          "type": "string"
+        },
+        "pontos": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "selecoes": {
+          "items": {
+            "$ref": "#/$defs/Selecao"
+          },
+          "type": "array"
+        },
+        "situacao": {
+          "enum": [
+            "aguardando",
+            "bateu",
+            "nao_bateu",
+            "anulado"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "nome",
+        "dia",
+        "criado_em",
+        "selecoes",
+        "situacao"
+      ],
+      "title": "Bilhete",
+      "type": "object"
+    },
+    "Bilhetes": {
+      "properties": {
+        "bilhetes": {
+          "items": {
+            "$ref": "#/$defs/Bilhete"
+          },
+          "type": "array"
+        },
+        "resumo": {
+          "$ref": "#/$defs/ResumoDosBilhetes"
+        }
+      },
+      "required": [
+        "resumo",
+        "bilhetes"
+      ],
+      "title": "Bilhetes",
+      "type": "object"
+    },
     "Campeonato": {
       "properties": {
         "liga": {
@@ -2097,6 +2186,54 @@
       "title": "ResumoDaRodada",
       "type": "object"
     },
+    "ResumoDosBilhetes": {
+      "properties": {
+        "bateram": {
+          "type": "integer"
+        },
+        "bateram_esperado": {
+          "type": "number"
+        },
+        "bilhetes": {
+          "type": "integer"
+        },
+        "conferidos": {
+          "type": "integer"
+        },
+        "desvio": {
+          "type": "number"
+        },
+        "pontos": {
+          "type": "number"
+        },
+        "pontos_esperados": {
+          "type": "number"
+        },
+        "selecoes": {
+          "type": "integer"
+        },
+        "selecoes_bateram": {
+          "type": "integer"
+        },
+        "selecoes_esperado": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "bilhetes",
+        "conferidos",
+        "bateram",
+        "bateram_esperado",
+        "pontos",
+        "pontos_esperados",
+        "desvio",
+        "selecoes",
+        "selecoes_bateram",
+        "selecoes_esperado"
+      ],
+      "title": "ResumoDosBilhetes",
+      "type": "object"
+    },
     "ResumoRevisado": {
       "properties": {
         "gols": {
@@ -2237,6 +2374,52 @@
       "title": "RodadaRevisada",
       "type": "object"
     },
+    "Selecao": {
+      "properties": {
+        "chave": {
+          "type": "string"
+        },
+        "fixture_id": {
+          "type": "integer"
+        },
+        "inicio": {
+          "type": "string"
+        },
+        "jogo": {
+          "type": "string"
+        },
+        "liga": {
+          "type": "string"
+        },
+        "mercado": {
+          "type": "string"
+        },
+        "prob": {
+          "type": "number"
+        },
+        "situacao": {
+          "enum": [
+            "aguardando",
+            "bateu",
+            "nao_bateu",
+            "anulada"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "fixture_id",
+        "chave",
+        "jogo",
+        "liga",
+        "inicio",
+        "mercado",
+        "prob",
+        "situacao"
+      ],
+      "title": "Selecao",
+      "type": "object"
+    },
     "Sequencia": {
       "properties": {
         "contagem": {
@@ -2336,6 +2519,9 @@
     "AoVivo": {
       "$ref": "#/$defs/AoVivo"
     },
+    "Bilhetes": {
+      "$ref": "#/$defs/Bilhetes"
+    },
     "Desempenho": {
       "$ref": "#/$defs/Desempenho"
     },
@@ -2366,7 +2552,8 @@
     "Revisao",
     "Desempenho",
     "AoVivo",
-    "JogoDetalhado"
+    "JogoDetalhado",
+    "Bilhetes"
   ],
   "title": "Contrato",
   "type": "object"

@@ -21,6 +21,7 @@ from pathlib import Path
 
 from pydantic import TypeAdapter, ValidationError
 
+from modelo import bilhetes
 from modelo.modelo_de_gols import ENTRADAS
 from saida.contrato import ARQUIVOS
 
@@ -121,6 +122,8 @@ def escrever(pasta, resultado, minimo):
             {**m, "rotulo": rotulo_do_mercado(m["chave"])}
             for m in mercados.get("mercados") or []
         ]}
+    # Os bilhetes (modelo/bilhetes.py): conferidos com o banco ja em dia.
+    _escrever(pasta, "bilhetes.json", bilhetes.montar_arquivo())
     _escrever(pasta, "desempenho.json", {
         "metricas": resultado["metricas"],
         "calibracao": resultado["calibracao"],

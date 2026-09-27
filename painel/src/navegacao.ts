@@ -11,6 +11,7 @@ export const ABAS = [
   { id: "resultados", nome: "Já aconteceram", porCampeonato: true },
   { id: "revisao", nome: "Revisão", porCampeonato: true },
   { id: "desempenho", nome: "Desempenho", porCampeonato: false },
+  { id: "bilhetes", nome: "Bilhetes", porCampeonato: false },
 ] as const;
 
 export type IdDaAba = (typeof ABAS)[number]["id"];

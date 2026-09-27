@@ -1140,6 +1140,69 @@
   .abre-jogo:focus-visible { outline: 2px solid var(--casa); outline-offset: 2px; }
 
   /* ==================================================================
+     ABA BILHETES
+     ================================================================== */
+  .bl-placar {
+    background: var(--sup-1);
+    border: 1px solid var(--linha);
+    border-radius: var(--r-m);
+    padding: var(--esp-4);
+    margin-bottom: var(--esp-4);
+  }
+  .bl-placar p { margin: 0; color: var(--ink-2); }
+  .bl-numeros {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+    gap: var(--esp-3);
+  }
+  .bl-numeros div { display: flex; flex-direction: column; gap: 2px; }
+  .bl-numeros b { font-size: 28px; font-weight: 800; letter-spacing: -.02em; }
+  .bl-numeros span { color: var(--ink-2); font-size: var(--t-p); }
+  .bl-numeros i { font-style: normal; color: var(--ink-3); font-size: var(--t-pp); }
+  .bl-placar .bl-explica { margin-top: var(--esp-3); font-size: var(--t-pp); color: var(--ink-3); max-width: 70ch; }
+  .bl-lista {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+    gap: var(--esp-3);
+    align-items: start;
+  }
+  .bl-bilhete {
+    background: var(--sup-1);
+    border: 1px solid var(--linha);
+    border-left: 3px solid var(--ink-3);
+    border-radius: var(--r-m);
+    padding: 12px 14px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .bl-bilhete.bateu { border-left-color: var(--bom); }
+  .bl-bilhete.nao_bateu { border-left-color: var(--ruim); }
+  .bl-topo { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+  .bl-tipo { color: var(--ink-3); font-size: var(--t-pp); flex: 1; }
+  .bl-situacao {
+    font-size: var(--t-pp); font-weight: 700; padding: 2px 8px; border-radius: 999px;
+    background: var(--sup-2); color: var(--ink-2);
+  }
+  .bl-situacao.bateu { color: var(--bom); }
+  .bl-situacao.nao_bateu { color: var(--ruim); }
+  .bl-selecoes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  .bl-sel { display: grid; grid-template-columns: 18px 1fr auto; gap: 8px; align-items: start; font-size: var(--t-p); }
+  .bl-marca { font-weight: 800; color: var(--ink-3); text-align: center; }
+  .bl-sel.bateu .bl-marca { color: var(--bom); }
+  .bl-sel.nao_bateu .bl-marca { color: var(--ruim); }
+  .bl-sel.anulada { opacity: .5; text-decoration: line-through; }
+  .bl-sel-texto { display: flex; flex-direction: column; min-width: 0; }
+  .bl-jogo {
+    all: unset; cursor: pointer; color: var(--ink); font-weight: 600; overflow-wrap: anywhere;
+  }
+  .bl-jogo:hover { text-decoration: underline; }
+  .bl-jogo:focus-visible { outline: 2px solid var(--casa); outline-offset: 2px; }
+  .bl-mercado { color: var(--ink-2); }
+  .bl-prob { font-variant-numeric: tabular-nums; color: var(--ink-2); font-weight: 700; }
+  .bl-rodape { font-size: var(--t-pp); color: var(--ink-3); border-top: 1px solid var(--linha); padding-top: 6px; }
+  .bl-rodape b { color: var(--ink); }
+  .bl-comentario { margin: 0; font-size: var(--t-pp); color: var(--ink-3); font-style: italic; }
+
+  /* ==================================================================
      MODAL DO JOGO ENCERRADO
      ================================================================== */
   .modal-jogo {

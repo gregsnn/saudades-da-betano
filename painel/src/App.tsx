@@ -7,6 +7,7 @@ import { ModalDoJogo } from "./componentes/ModalDoJogo";
 import { useEffect, useState } from "react";
 import { useAoVivo, useMeta } from "./api/consultas";
 import { TelaAoVivo } from "./abas/AoVivo";
+import { TelaBilhetes } from "./abas/Bilhetes";
 import { TelaDesempenho } from "./abas/Desempenho";
 import { TelaDestaques } from "./abas/Destaques";
 import { TelaJogos } from "./abas/Jogos";
@@ -91,6 +92,7 @@ export function App() {
         {rota.aba === "revisao" && <TelaRevisao campeonato={campeonato} />}
         <ModalDoJogo />
         {rota.aba === "desempenho" && <TelaDesempenho />}
+        {rota.aba === "bilhetes" && <TelaBilhetes />}
       </main>
     </div>
   );

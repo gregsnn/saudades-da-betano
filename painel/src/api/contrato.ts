@@ -5,6 +5,7 @@
  */
 export interface Contrato {
   AoVivo: AoVivo;
+  Bilhetes: Bilhetes;
   Desempenho: Desempenho;
   Destaques: Destaques;
   Jogo: Jogo;
@@ -89,6 +90,42 @@ export interface Lance {
 export interface MercadoDoCard {
   chave: string;
   rotulo: string;
+}
+export interface Bilhetes {
+  bilhetes: Bilhete[];
+  resumo: ResumoDosBilhetes;
+}
+export interface Bilhete {
+  chance?: number | null;
+  comentario?: string | null;
+  criado_em: string;
+  dia: string;
+  nome: string;
+  pontos?: number | null;
+  selecoes: Selecao[];
+  situacao: "aguardando" | "bateu" | "nao_bateu" | "anulado";
+}
+export interface Selecao {
+  chave: string;
+  fixture_id: number;
+  inicio: string;
+  jogo: string;
+  liga: string;
+  mercado: string;
+  prob: number;
+  situacao: "aguardando" | "bateu" | "nao_bateu" | "anulada";
+}
+export interface ResumoDosBilhetes {
+  bateram: number;
+  bateram_esperado: number;
+  bilhetes: number;
+  conferidos: number;
+  desvio: number;
+  pontos: number;
+  pontos_esperados: number;
+  selecoes: number;
+  selecoes_bateram: number;
+  selecoes_esperado: number;
 }
 export interface Desempenho {
   calibracao?: FaixaDeCalibracao[] | null;

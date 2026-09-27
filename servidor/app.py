@@ -50,7 +50,9 @@ RAIZ = Path(__file__).resolve().parent.parent
 TELA = RAIZ / "painel" / "dist"
 
 # So estes nomes viram arquivo: nada de /api/../../.env.
-ABAS = ("meta", "jogos", "destaques", "resultados", "revisao", "desempenho")
+ABAS = (
+    "meta", "jogos", "destaques", "resultados", "revisao", "desempenho", "bilhetes",
+)
 
 # Os dados mudam duas vezes por dia, por baixo do servidor. Sem isto o
 # navegador guardaria a versao velha; com isto ele pergunta sempre, e o

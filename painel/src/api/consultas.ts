@@ -5,7 +5,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import type {
-  AoVivo, Desempenho, Destaques, Jogo, JogoDetalhado, Meta, Resultados, Revisao,
+  AoVivo, Bilhetes, Desempenho, Destaques, Jogo, JogoDetalhado, Meta, Resultados, Revisao,
 } from "./tipos";
 
 export class ErroDoServidor extends Error {}
@@ -42,6 +42,7 @@ export const useDestaques = () => useAba<Destaques>("destaques");
 export const useResultados = () => useAba<Resultados>("resultados");
 export const useRevisao = () => useAba<Revisao>("revisao");
 export const useDesempenho = () => useAba<Desempenho>("desempenho");
+export const useBilhetes = () => useAba<Bilhetes>("bilhetes");
 
 // Um jogo inteiro, do banco (servidor/jogo.py): so quando o modal abre.
 export function useJogo(id: number | null) {

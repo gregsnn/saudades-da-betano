@@ -928,6 +928,41 @@ Todos os mercados desta tela são derivados de gols. Escanteios e cartões
 existem, mas ficam no card do jogo, na outra aba, e não viram entrada —
 veja abaixo o porquê.
 
+## A aba "Bilhetes"
+
+Simples e múltiplas montadas com as chances do modelo, **sem dinheiro
+nenhum**: um jogo de pontos que também testa se as chances se sustentam.
+
+- Cada bilhete é um arquivo no repositório (`bilhetes/AAAA-MM-DD.json`),
+  montado por `ferramentas/bilhete.py` com a chance e a hora daquele
+  momento. O Git guarda quando cada um entrou. Seleção montada depois do
+  início do jogo é anulada.
+- Uma seleção por jogo em cada bilhete: duas do mesmo jogo andam juntas, e
+  multiplicar as chances delas seria errado.
+- **Pontos:** bilhete que bate vale 1 ÷ a chance combinada; o que não bate,
+  0. Uma múltipla de 25% vale 4 pontos. Se as chances estiverem certas,
+  cada bilhete rende em média 1 ponto, então a soma tende ao número de
+  bilhetes. A aba mostra os pontos contra esse esperado, com a margem que a
+  sorte explica (um desvio).
+- A conferência é a do banco (tabela `mercados`, a mesma da aba
+  Desempenho), feita pelo pipeline a cada execução.
+
+```
+.venv\Scripts\python.exe ferramentasilhete.py candidatos --min 0.6 --max 0.9
+.venv\Scripts\python.exe ferramentasilhete.py montar --nome "Múltipla 1" 3005190735:under_3_5 ...
+```
+
+## Um jogo encerrado, inteiro
+
+Um jogo que o modelo previu abre um modal na aba "Já aconteceram", na
+Revisão e no Ao vivo (depois do apito): o placar ao lado do que o modelo
+esperava, a chance de cada mercado com ✓ ou ✗, os números e os lances do
+FotMob, a escalação que entrou e os desfalques de antes. Vem do banco
+(`/api/jogo/<id>`, `servidor/jogo.py`): o pipeline guarda lances,
+estatísticas e escalação na tabela `depois_do_jogo`. Então o jogo continua
+lá depois de sair da aba Ao vivo. Lances e números só existem nos jogos com
+página no FotMob (Série A, Série B, sul-americanas, copas e seleções).
+
 ## Escanteios e cartões
 
 A football-data.org no plano gratuito entrega só placares. Escanteios,
