@@ -388,6 +388,35 @@ times (`ferramentas/backtest_campanha_gols.py`), o mais de 2.5 ficou entre
 torno de zero, todos com o intervalo cruzando o zero. A campanha fica de
 fora também nos gols.
 
+### O mando de campo nas copas
+
+Numa liga, a média de gols do mandante e do visitante mede o mando. Numa
+copa, ela mistura o mando com o chaveamento. Na Copa do Brasil as
+primeiras fases são na casa do time menor, então a média da própria copa
+sai com mando fraco (1,20 gol em casa para cada 1 fora, contra 1,44 nas
+ligas dos mesmos times), porque quem joga em casa costuma ser o mais fraco.
+O modelo já mede a força dos dois times, então descontava essa diferença
+duas vezes e previa 42,9% de vitória do mandante onde saíram 50,7%.
+
+Medido andando no tempo em cinco temporadas
+(`ferramentas/backtest_mando_copas.py`), mantendo o nível de gols da copa e
+trocando só a divisão entre casa e fora pela das ligas nacionais dos dois
+times:
+
+| competição | jogos | 1X2 (log loss) | intervalo de 90% |
+|---|---|---|---|
+| **Copa do Brasil** | 225 | **+1,5%** | [+0,1%, +2,8%] |
+| continentais (Champions, Europa, Conference, Libertadores, Sul-Americana) | 1.511 | +0,1% | [−0,2%, +0,5%] |
+
+Na Copa do Brasil o mando das ligas foi **ligado**
+(`COPAS_COM_MANDO_DAS_LIGAS`, modelo `poisson-calibrado-v8`), e a chance
+prevista do mandante foi para 47,6%. Nas continentais, com ida e volta, o
+mando da própria copa já acertava (47,8% previsto, 47,7% real), e o ganho
+ficou no ruído. A Sul-Americana sozinha deu +0,6%, mas Champions, Europa e
+Conference deram zero ou negativo, e escolher só a que deu certo seria
+ajustar ao acaso. Um fator de mando ajustado nos jogos anteriores de cada
+tipo de copa também não mudou nada.
+
 ### Seleções: gols esperados pelo Elo
 
 Seleção joga dez vezes por ano, contra adversários de confederações que
@@ -1403,6 +1432,7 @@ ferramentas/
   backtest.py           mede o modelo contra o passado, sem olhar o futuro
   backtest_entre_ligas.py  o fator de liga nos jogos cruzados da Champions
   backtest_selecoes.py  o modelo de Elo, ano a ano
+  backtest_mando_copas.py  o mando de campo nas copas
   ao_vivo.py            um jogo avulso ao vivo, na mão
 
 tests/                  um arquivo por módulo, sem rede

@@ -89,7 +89,7 @@ SHRINK_K = opcoes.ENCOLHIMENTO_DOS_GOLS
 
 # Etiqueta gravada junto de cada previsao. Quando o modelo muda, as previsoes
 # antigas continuam identificaveis e a comparacao entre versoes fica possivel.
-MODEL_VERSION = "poisson-calibrado-v7"
+MODEL_VERSION = "poisson-calibrado-v8"
 
 
 
@@ -180,6 +180,41 @@ COMPETICOES_CONTINENTAIS = frozenset({
     # Nao e continental, mas e o mesmo caso: Serie A contra Serie B e C.
     "Copa do Brasil",
 })
+
+
+# Copas em que o chaveamento decide o mando. Na Copa do Brasil, as primeiras
+# fases sao na casa do time menor: a media de gols de mandante e visitante
+# da propria copa mistura mando com forca, e o modelo, que ja mede a forca,
+# descontava duas vezes - previa 42,9% de vitoria do mandante onde saiu
+# 50,7%. Nelas, o nivel de gols e o da copa, mas a divisao entre casa e fora
+# e a das ligas nacionais dos dois times. Medido andando no tempo em cinco
+# temporadas (ferramentas/backtest_mando_copas.py): +1,5% de log loss no 1X2
+# em 225 jogos, intervalo de 90% [+0,1%, +2,8%]; nas continentais, onde o
+# mando do chaveamento e mais equilibrado (ida e volta), ficou no ruido
+# (+0,1% [-0,2%, +0,5%]) e nao foi ligado.
+COPAS_COM_MANDO_DAS_LIGAS = frozenset({"Copa do Brasil"})
+
+
+def bases_do_jogo(bases, competicao, liga_casa, liga_fora):
+    """
+    (media de gols do mandante, do visitante) para um jogo: as da
+    competicao, ou da liga do mandante se a competicao nao tem amostra -
+    com o mando das ligas nas COPAS_COM_MANDO_DAS_LIGAS.
+    """
+    base = bases.get(competicao, bases.get(liga_casa, (1.35, 1.15)))
+    if competicao not in COPAS_COM_MANDO_DAS_LIGAS:
+        return base
+    ligas = [
+        bases[liga] for liga in (liga_casa, liga_fora)
+        if liga in bases and liga != competicao
+    ]
+    if not ligas:
+        return base
+    razao = (sum(b[0] for b in ligas) / len(ligas)) / (
+        sum(b[1] for b in ligas) / len(ligas)
+    )
+    total = base[0] + base[1]
+    return total * razao / (1 + razao), total / (1 + razao)
 
 
 def league_baselines(fixture_rows):
@@ -500,7 +535,9 @@ def ajustar_forca_entre_ligas(games, por_nome, bases, forcas_mle):
         nacional_fora = _linha_nacional(por_nome.get(linha.fora, []))
         if not nacional_casa or not nacional_fora:
             continue
-        base_home, base_away = bases.get(linha.league, (1.35, 1.15))
+        base_home, base_away = bases_do_jogo(
+            bases, linha.league, nacional_casa["league"], nacional_fora["league"]
+        )
         lambda_casa, lambda_fora = expected_goals(
             _com_forca_mle(nacional_casa, forcas_mle, "home"),
             _com_forca_mle(nacional_fora, forcas_mle, "away"),
@@ -603,8 +640,8 @@ def build_predictions(teams, fixtures, baselines=None, arbitros=None,
 
             # O ambiente de gols e o da competicao onde o jogo acontece; a forca
             # dos times vem da competicao que melhor os descreve.
-            base_home, base_away = bases.get(
-                competicao, bases.get(home["league"], (1.35, 1.15))
+            base_home, base_away = bases_do_jogo(
+                bases, competicao, home["league"], away["league"]
             )
             home_com_mle = _com_forca_mle(home, forcas_mle, "home")
             away_com_mle = _com_forca_mle(away, forcas_mle, "away")

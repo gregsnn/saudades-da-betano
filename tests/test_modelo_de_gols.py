@@ -1350,3 +1350,31 @@ def test_dias_a_conferir_pega_jogo_que_comecou_ha_horas(tmp_path):
     assert banco.dias_com_jogo_a_conferir(db, 3_000_000_000, agora) == [
         datetime(2026, 9, 26).date()
     ]
+
+
+def test_copa_do_brasil_divide_os_gols_pelo_mando_das_ligas():
+    # A copa tem 2.0 gols por jogo, divididos 1.1 x 0.9 (mando fraco, do
+    # chaveamento). As ligas dos dois dividem 1.5 x 1.0: o jogo fica com os
+    # 2.0 gols da copa, na proporcao 1.5:1.0.
+    bases = {
+        "Copa do Brasil": (1.1, 0.9),
+        "Campeonato Brasileiro Série A": (1.5, 1.0),
+        "Brasileirão Série B": (1.2, 0.8),
+    }
+    casa, fora = previsao.bases_do_jogo(
+        bases, "Copa do Brasil",
+        "Campeonato Brasileiro Série A", "Brasileirão Série B",
+    )
+    assert casa + fora == pytest.approx(2.0)
+    assert casa / fora == pytest.approx(1.5)
+
+
+def test_continental_e_liga_seguem_com_o_mando_da_propria_competicao():
+    bases = {"Copa Libertadores": (1.3, 0.9), "Campeonato Argentino": (1.2, 1.0)}
+    assert previsao.bases_do_jogo(
+        bases, "Copa Libertadores", "Campeonato Argentino", "Campeonato Argentino"
+    ) == (1.3, 0.9)
+    # Competicao sem amostra: a liga do mandante, como antes.
+    assert previsao.bases_do_jogo(
+        bases, "Copa do Brasil", "Copa do Brasil", None
+    ) == (1.35, 1.15)
