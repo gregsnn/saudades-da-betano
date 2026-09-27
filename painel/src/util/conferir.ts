@@ -64,6 +64,41 @@ const DE_GOL: Record<string, [(c: number, f: number) => boolean, Monotono]> = {
   draw_with_goals: [(c, f) => c === f && c >= 1, null],
 };
 
+// Os de cada tempo (modelo/gols/conferencia.py, _com_ht): pelos gols do 1o
+// tempo (o placar do intervalo, ou o de agora com o 1o tempo rolando) e os
+// do 2o (o de agora menos o do intervalo).
+const DE_TEMPO: Record<string, [(primeiro: number, segundo: number) => boolean, "1t" | "2t" | "os dois"]> = {
+  ht_over_0_5: [p => p >= 1, "1t"],
+  ht_over_1_5: [p => p >= 2, "1t"],
+  ht_under_0_5: [p => p === 0, "1t"],
+  sh_over_0_5: [(_p, s) => s >= 1, "2t"],
+  sh_over_1_5: [(_p, s) => s >= 2, "2t"],
+  gol_nos_dois_tempos: [(p, s) => p >= 1 && s >= 1, "os dois"],
+};
+
+function porTempo(chave: string, jogo: JogoAoVivo): Avaliacao | null {
+  const regra = DE_TEMPO[chave];
+  if (!regra) return null;
+  const [condicao, tempo] = regra;
+  const total = jogo.placar[0] + jogo.placar[1];
+  const intervalo = jogo.placar_1t ? jogo.placar_1t[0] + jogo.placar_1t[1] : null;
+  if (intervalo === null) {
+    // Sem o placar do intervalo so da para dizer algo com o 1o tempo rolando.
+    if (jogo.fase !== "1t") return { estado: "sem_dado", texto: "sem o placar do intervalo" };
+    if (tempo !== "1t") return { estado: "faltando", texto: "o 2º tempo nem começou" };
+    const agora = condicao(total, 0);
+    if (agora && chave !== "ht_under_0_5") return { estado: "bateu", texto: "já bateu" };
+    if (!agora && chave === "ht_under_0_5") return { estado: "caiu", texto: "já caiu" };
+    return agora ? { estado: "batendo", texto: "batendo agora" } : { estado: "faltando", texto: "falta gol no 1º tempo" };
+  }
+  const segundo = total - intervalo;
+  const agora = condicao(intervalo, segundo);
+  // O 1o tempo ja acabou: o dele esta decidido; o resto, so gol a mais.
+  if (tempo === "1t" || acabou(jogo)) return agora ? { estado: "bateu", texto: "bateu" } : { estado: "caiu", texto: "não bateu" };
+  if (tempo === "os dois" && intervalo === 0) return { estado: "caiu", texto: "sem gol no 1º tempo" };
+  return agora ? { estado: "bateu", texto: "já bateu" } : { estado: "faltando", texto: "falta gol no 2º tempo" };
+}
+
 // Familia da chave -> onde o numero mora no retrato do ao vivo.
 const EXTRAS: Record<string, string> = {
   cartoes: "amarelos", escanteios: "escanteios", chutes_no_gol: "chutes_no_gol",
@@ -100,6 +135,8 @@ export function umaParte(chave: string, jogo: JogoAoVivo): Avaliacao {
     if (!agora && monotono === "nunca") return { estado: "caiu", texto: "já caiu" };
     return agora ? { estado: "batendo", texto: "batendo agora" } : { estado: "faltando", texto: "não está batendo agora" };
   }
+  const doTempo = porTempo(chave, jogo);
+  if (doTempo) return doTempo;
   const m = PADRAO_EXTRA.exec(chave);
   if (!m) return { estado: "sem_dado", texto: "" };
   const [, familia = "", quem, lado, inteiro] = m;

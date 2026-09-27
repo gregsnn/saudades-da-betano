@@ -8,7 +8,7 @@
 //
 // Qualquer tela abre com abrirJogo(id); o modal mora uma vez so, no App.
 
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { useJogo } from "../api/consultas";
 import type {
@@ -186,10 +186,11 @@ function comCartoesDosLances(j: JogoDetalhado): EstatisticasAoVivo | null | unde
 
 function Conteudo({ id }: { id: number }) {
   const { data: j, error, isLoading } = useJogo(id);
-  // O ao vivo que a tela ja tem (sem pedir de novo): placar, numeros e a
-  // conferencia provisoria enquanto o pipeline nao passou pelo jogo.
-  const vivo = useQueryClient().getQueryData<AoVivo>(["ao-vivo"])?.jogos
-    .find(x => x.id === id);
+  // O ao vivo que a tela ja tem, acompanhando as leituras dela (sem pedir
+  // nada a mais): placar, numeros, lances e a conferencia provisoria
+  // enquanto o pipeline nao passou pelo jogo.
+  const { data: aoVivo } = useQuery<AoVivo>({ queryKey: ["ao-vivo"], enabled: false });
+  const vivo = aoVivo?.jogos.find(x => x.id === id);
   if (isLoading) return <p className="mj-aviso">Carregando o jogo…</p>;
   if (error || !j) return <p className="mj-aviso">Não deu para abrir este jogo: {String(error?.message ?? "")}</p>;
   const casa = j.casa ?? "Mandante";

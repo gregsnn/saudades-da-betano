@@ -48,4 +48,18 @@ describe("conferencia provisoria", () => {
     expect(avaliar("over_2_5", jogo([0, 0], "antes"))).toBeNull();
     expect(avaliar("faltas_over_22_5", jogo([0, 0]))).toBeNull();
   });
+
+  it("mercados de cada tempo pelo placar do intervalo", () => {
+    // 1o tempo rolando: gol feito ja bate o "mais de 0.5 no 1o tempo".
+    expect(avaliar("ht_over_0_5", jogo([1, 0], "1t"))?.estado).toBe("bateu");
+    expect(avaliar("sh_over_0_5", jogo([1, 0], "1t"))?.estado).toBe("faltando");
+    // Fim 1x2 com 0x1 no intervalo: 1 gol no 1o tempo e 2 no 2o.
+    const fim = jogo([1, 2], "fim", { placar_1t: [0, 1] });
+    expect(avaliar("ht_over_0_5", fim)?.estado).toBe("bateu");
+    expect(avaliar("ht_over_1_5", fim)?.estado).toBe("caiu");
+    expect(avaliar("sh_over_1_5", fim)?.estado).toBe("bateu");
+    expect(avaliar("gol_nos_dois_tempos", fim)?.estado).toBe("bateu");
+    // 0x0 no intervalo: gol nos dois tempos ja caiu no 2o.
+    expect(avaliar("gol_nos_dois_tempos", jogo([1, 0], "2t", { placar_1t: [0, 0] }))?.estado).toBe("caiu");
+  });
 });
