@@ -256,7 +256,7 @@ def test_jogo_encerrado_junta_previsao_mercados_e_lances(
     assert resposta["lances"][0]["jogador"] == "Fulano"
     assert {m["chave"] for m in resposta["mercados"]} == {"over_2_5", "btts"}
     assert resposta["mercados"][0]["rotulo"] == "Ambas equipes marcam"
-    assert resposta["destaques"] == [] and resposta["escudos"] == [None, None]
+    assert resposta["destaques"] == ["btts"] and resposta["escudos"] == [None, None]
     assert http.get("/api/jogo/8").status_code == 404
 
 
