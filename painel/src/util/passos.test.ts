@@ -15,7 +15,7 @@ describe("passos do bilhete", () => {
 
   it("linha de um time leva o nome e a contagem ao vivo sabe de quem e", () => {
     const [p] = passos("escanteios_casa_over_4_5", "Criciúma", "Avaí");
-    expect(p.linha).toBe("Criciúma: mais de 4.5");
-    expect([p.familia, p.quem]).toEqual(["escanteios", "casa"]);
+    expect(p?.linha).toBe("Criciúma: mais de 4.5");
+    expect([p?.familia, p?.quem]).toEqual(["escanteios", "casa"]);
   });
 });
