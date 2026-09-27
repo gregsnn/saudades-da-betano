@@ -652,11 +652,17 @@ def previsoes_conferidas(db_path):
         conexao.close()
 
 
-def dias_com_jogo_a_conferir(db_path, id_minimo, agora, horas=30):
+def dias_com_jogo_a_conferir(db_path, id_minimo, agora, horas=30, atras=12):
     """
     As datas (UTC) com jogo ainda sem placar, de fixture_id a partir de
-    `id_minimo`, entre algumas horas atras e `horas` a frente. E como o
+    `id_minimo`, entre `atras` horas atras e `horas` a frente. E como o
     monitor ao vivo sabe em que dias perguntar a uma fonte por data.
+
+    `atras` e largo de proposito: o servidor so le quando alguem abre a aba,
+    e um jogo que acabou com ninguem olhando precisa continuar na janela
+    para a proxima leitura ver o fim. Com 4 horas (o de antes), um jogo que
+    comecou as 19h e acabou sem ninguem olhando ficava congelado no minuto
+    em que foi visto pela ultima vez (26/09/2026, Antigua x Anguilla).
     """
     conexao = _abrir(db_path)
     try:
@@ -667,7 +673,7 @@ def dias_com_jogo_a_conferir(db_path, id_minimo, agora, horas=30):
         ).fetchall()
     finally:
         conexao.close()
-    inicio, fim = agora - timedelta(hours=4), agora + timedelta(hours=horas)
+    inicio, fim = agora - timedelta(hours=atras), agora + timedelta(hours=horas)
     dias = set()
     for (texto,) in linhas:
         quando = datetime.fromisoformat(str(texto).replace("Z", "+00:00"))

@@ -1330,3 +1330,23 @@ def test_regua_honesta_usa_a_taxa_historica_e_nao_a_da_rodada(tmp_path):
 
 def test_taxas_de_referencia_ignora_jogo_sem_placar():
     assert banco.taxas_de_referencia([{"home_goals": None, "away_goals": None}]) == {}
+
+
+def test_dias_a_conferir_pega_jogo_que_comecou_ha_horas(tmp_path):
+    # O jogo comecou ha 6 horas, sem placar ainda no banco: o dia dele segue
+    # na janela, para a proxima leitura do ao vivo ver o fim.
+    from datetime import UTC, datetime, timedelta
+
+    db = tmp_path / "h.db"
+    agora = datetime(2026, 9, 27, 2, 30, tzinfo=UTC)
+    comecou = (agora - timedelta(hours=6)).isoformat().replace("+00:00", "Z")
+    conexao = banco._abrir(db)
+    conexao.execute(
+        "INSERT INTO previsoes (fixture_id, criado_em, atualizado_em, data_jogo) "
+        "VALUES (?, ?, ?, ?)", (3_000_000_001, comecou, comecou, comecou),
+    )
+    conexao.commit()
+    conexao.close()
+    assert banco.dias_com_jogo_a_conferir(db, 3_000_000_000, agora) == [
+        datetime(2026, 9, 26).date()
+    ]

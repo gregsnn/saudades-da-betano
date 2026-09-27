@@ -4,6 +4,7 @@
 
 import type { AoVivo, JogoAoVivo } from "../api/tipos";
 import { Aviso } from "../componentes/basicos";
+import { Estatisticas, LinhaDoTempo } from "../componentes/LancesAoVivo";
 import { slug } from "../util/ligas";
 import { hora, pct, sinal } from "../util/numeros";
 
@@ -78,7 +79,10 @@ function Card({ jogo, mercados }: { jogo: JogoAoVivo; mercados: NonNullable<AoVi
           <b>{pct(a.proximo_gol_fora ?? 0)}</b>, nenhum <b>{pct(a.sem_mais_gols ?? 0)}</b></div>
       )}
       <Mercados jogo={jogo} mercados={mercados} />
-      <Eventos jogo={jogo} />
+      <Estatisticas e={jogo.estatisticas} />
+      {/* A linha do tempo do FotMob e inteira; sem ela (jogo sem par no
+          FotMob, ou ainda chegando), a dos eventos que o servidor viu. */}
+      {jogo.lances?.length ? <LinhaDoTempo jogo={jogo} /> : <Eventos jogo={jogo} />}
     </div>
   );
 }

@@ -28,11 +28,13 @@ export interface JogoAoVivo {
     [k: string]: number;
   };
   casa: string;
+  estatisticas?: EstatisticasAoVivo | null;
   eventos: EventoAoVivo[];
   fase: "antes" | "1t" | "intervalo" | "2t" | "fim" | "adiado";
   fora: string;
   id: number;
   inicio: string;
+  lances?: Lance[] | null;
   liga: string;
   minuto: string;
   /**
@@ -41,6 +43,19 @@ export interface JogoAoVivo {
    */
   placar: [number, number];
   placar_1t?: [number, number] | null;
+}
+/**
+ * [casa, fora] de cada numero do jogo agora; so os que o FotMob tem.
+ */
+export interface EstatisticasAoVivo {
+  amarelos?: [number, number] | null;
+  chutes?: [number, number] | null;
+  chutes_no_gol?: [number, number] | null;
+  escanteios?: [number, number] | null;
+  grandes_chances?: [number, number] | null;
+  posse?: [number, number] | null;
+  vermelhos?: [number, number] | null;
+  xg?: [number, number] | null;
 }
 export interface EventoAoVivo {
   chances: {
@@ -55,6 +70,20 @@ export interface EventoAoVivo {
   quando: string;
   texto: string;
   tipo: string;
+}
+/**
+ * Um gol ou cartao do jogo, do FotMob (servidor/ao_vivo.py).
+ */
+export interface Lance {
+  jogador: string;
+  lado: "casa" | "fora";
+  minuto: string;
+  /**
+   * @minItems 2
+   * @maxItems 2
+   */
+  placar: [number, number];
+  tipo: "gol" | "gol_contra" | "amarelo" | "vermelho";
 }
 export interface MercadoDoCard {
   chave: string;

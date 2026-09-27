@@ -139,15 +139,23 @@ def _do_fotmob(acompanhamento, agora):
     de_selecoes = fotmob.ler_competicoes_de_selecoes()
     if not ligas and not de_selecoes:
         return []
-    dias = banco.dias_com_jogo_a_conferir(opcoes.BANCO, fotmob.BASE_ID, agora)
     vistos = [
         e for chave, e in acompanhamento.jogos.items()
         if fotmob.e_do_fotmob(chave)
     ]
     if vistos and all(e["fase"] in ("fim", "adiado") for e in vistos):
         return []
+    # Os dias com jogo ainda sem placar no banco, mais o dia de todo jogo
+    # que o acompanhamento viu comecar e ainda nao viu acabar. Sem o
+    # segundo, um jogo conferido pelo pipeline (placar ja no banco) antes de
+    # o ao vivo ver o apito ficava congelado no ultimo minuto visto
+    # (26/09/2026, Antigua x Anguilla: 5x0 "aos 47'" duas horas depois).
+    dias = set(banco.dias_com_jogo_a_conferir(opcoes.BANCO, fotmob.BASE_ID, agora))
+    for e in vistos:
+        if e["fase"] not in ("fim", "adiado", "antes"):
+            dias.add(datetime.fromisoformat(e["inicio"].replace("Z", "+00:00")).date())
     partidas = []
-    for dia in dias:
+    for dia in sorted(dias):
         try:
             partidas.extend(fotmob.jogos_do_dia(dia, ligas, de_selecoes))
         except fotmob.ErroDoFotmob as erro:
@@ -162,7 +170,13 @@ def uma_leitura(acompanhamento, agora):
     noite no Brasil, que ja sao madrugada em UTC. As ligas do FotMob vem de
     la, pela mesma porta.
     """
-    resposta = api.buscar("/matches")
+    # De ontem a amanha (UTC): o padrao da API e hoje e amanha, e depois da
+    # meia-noite UTC (21h em Brasilia) um jogo da noite que comecou "ontem"
+    # sumiria da resposta e ficaria congelado no ultimo minuto visto.
+    resposta = api.buscar("/matches", {
+        "dateFrom": (agora - timedelta(days=1)).date().isoformat(),
+        "dateTo": (agora + timedelta(days=1)).date().isoformat(),
+    })
     partidas = resposta.get("matches", []) + _do_fotmob(acompanhamento, agora)
     previsoes = banco.previsoes_dos_jogos(
         opcoes.BANCO, [p["id"] for p in partidas]

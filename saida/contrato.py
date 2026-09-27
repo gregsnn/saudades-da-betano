@@ -374,6 +374,29 @@ class EventoAoVivo(Modelo):
     chances: dict[str, float]
 
 
+class Lance(Modelo):
+    """Um gol ou cartao do jogo, do FotMob (servidor/ao_vivo.py)."""
+
+    tipo: Literal["gol", "gol_contra", "amarelo", "vermelho"]
+    lado: Literal["casa", "fora"]
+    minuto: str
+    jogador: str
+    placar: tuple[int, int]
+
+
+class EstatisticasAoVivo(Modelo):
+    """[casa, fora] de cada numero do jogo agora; so os que o FotMob tem."""
+
+    escanteios: tuple[int, int] | None = None
+    amarelos: tuple[int, int] | None = None
+    vermelhos: tuple[int, int] | None = None
+    chutes: tuple[int, int] | None = None
+    chutes_no_gol: tuple[int, int] | None = None
+    grandes_chances: tuple[int, int] | None = None
+    posse: tuple[int, int] | None = None
+    xg: tuple[float, float] | None = None
+
+
 class JogoAoVivo(Modelo):
     id: int
     liga: str
@@ -387,6 +410,8 @@ class JogoAoVivo(Modelo):
     antes: dict[str, float]
     agora: dict[str, float]
     eventos: list[EventoAoVivo]
+    lances: list[Lance] | None = None
+    estatisticas: EstatisticasAoVivo | None = None
 
 
 class MercadoDoCard(Modelo):

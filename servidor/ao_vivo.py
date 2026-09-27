@@ -18,7 +18,9 @@ o servidor so repassa o que ele escreveu: e o mesmo calculo, e ele nao perde
 evento nenhum.
 """
 
+import contextlib
 import threading
+import time
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -86,3 +88,99 @@ def monitor_do_pc_rodando(agora=None):
         return False
     escrito = datetime.fromtimestamp(arquivo.stat().st_mtime, UTC)
     return (agora or datetime.now(UTC)) - escrito < MONITOR_RODANDO
+
+
+# --------------------------------------------------------------------------
+# Lances e estatisticas do FotMob, por cima do retrato
+# --------------------------------------------------------------------------
+#
+# O retrato diz placar, minuto e chance. O FotMob diz o resto: cada gol e
+# cartao com minuto e jogador, e escanteios, cartoes, chutes e posse do
+# momento. Um pedido por jogo, entao:
+#   * so para jogo rolando (e uma ultima vez quando acaba);
+#   * no maximo a cada DETALHE_A_CADA segundos por jogo;
+#   * em segundo plano: a resposta a tela nunca espera o FotMob - ela leva o
+#     que ja chegou, e o resto aparece na leitura seguinte.
+
+DETALHE_A_CADA = 90  # segundos
+
+_RODANDO = {"1t", "intervalo", "2t"}
+
+
+class DetalhesDoFotmob:
+    def __init__(self):
+        self._trava = threading.Lock()
+        self._guardados = {}      # id do jogo no painel -> (instante, detalhe)
+        self._ids = {}            # id do jogo no painel -> id no FotMob
+        self._finais = set()      # jogos ja lidos depois do apito final
+        self._trabalhando = False
+
+    def _id_no_fotmob(self, jogo):
+        from fontes import fonte_fotmob as fotmob
+
+        if jogo["id"] >= fotmob.BASE_ID:
+            return jogo["id"] - fotmob.BASE_ID
+        return self._ids.get(jogo["id"])
+
+    def _parear(self, jogos):
+        """Jogos da football-data.org: o id deles no FotMob, pelo pareamento."""
+        from fontes import fonte_fotmob as fotmob
+        from fontes import pares_fotmob
+
+        faltam = [
+            j for j in jogos if j["id"] < fotmob.BASE_ID and j["id"] not in self._ids
+        ]
+        for liga in {j["liga"] for j in faltam}:
+            linhas = [{"fixture_id": j["id"], "date": j["inicio"], "home": j["casa"],
+                       "away": j["fora"]} for j in faltam if j["liga"] == liga]
+            with contextlib.suppress(fotmob.ErroDoFotmob):
+                self._ids.update(pares_fotmob.ids_dos_jogos(linhas, liga))
+            for linha in linhas:            # sem par: nao tenta de novo
+                self._ids.setdefault(linha["fixture_id"], None)
+
+    def _precisa(self, jogo, agora):
+        if jogo.get("fase") in _RODANDO:
+            guardado = self._guardados.get(jogo["id"])
+            return not guardado or agora - guardado[0] >= DETALHE_A_CADA
+        # Acabou: uma leitura depois do apito, para os ultimos lances.
+        return jogo.get("fase") == "fim" and jogo["id"] not in self._finais
+
+    def _trabalhar(self, jogos):
+        from fontes import fonte_fotmob as fotmob
+
+        try:
+            self._parear(jogos)
+            for jogo in jogos:
+                id_fotmob = self._id_no_fotmob(jogo)
+                if id_fotmob is None:
+                    continue
+                try:
+                    detalhe = fotmob.ao_vivo(id_fotmob)
+                except fotmob.ErroDoFotmob:
+                    continue
+                with self._trava:
+                    self._guardados[jogo["id"]] = (time.monotonic(), detalhe)
+                    if jogo["fase"] == "fim":
+                        self._finais.add(jogo["id"])
+        finally:
+            with self._trava:
+                self._trabalhando = False
+
+    def completar(self, retrato):
+        """O retrato com lances e estatisticas; pede em segundo plano o que falta."""
+        agora = time.monotonic()
+        with self._trava:
+            faltam = [j for j in retrato.get("jogos", []) if self._precisa(j, agora)]
+            if faltam and not self._trabalhando:
+                self._trabalhando = True
+                threading.Thread(
+                    target=self._trabalhar, args=(faltam,), daemon=True
+                ).start()
+            guardados = dict(self._guardados)
+        jogos = []
+        for jogo in retrato.get("jogos", []):
+            guardado = guardados.get(jogo["id"])
+            if guardado:
+                jogo = {**jogo, **guardado[1]}
+            jogos.append(jogo)
+        return {**retrato, "jogos": jogos}

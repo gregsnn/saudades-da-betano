@@ -581,3 +581,104 @@ def pais_do_estadio(id_fotmob):
     Colombia e em campo neutro - em Baltimore.
     """
     return proximo_jogo(id_fotmob)["pais_do_estadio"]
+
+
+# --------------------------------------------------------------------------
+# O jogo ao vivo: lances e estatisticas, da pagina do jogo
+# --------------------------------------------------------------------------
+#
+# A mesma pagina dos detalhes (/matchDetails), lida com o jogo rolando: traz
+# cada gol e cartao com o minuto e o jogador, e as estatisticas do momento -
+# escanteios, cartoes, chutes, posse. E o que deixa a aba Ao vivo mostrar a
+# linha do tempo inteira, mesmo a parte em que ninguem estava olhando.
+
+_CARTOES = {"yellow": "amarelo", "red": "vermelho", "yellowred": "vermelho"}
+
+# (chave no FotMob, nome aqui, decimal?)
+_ESTATISTICAS_AO_VIVO = (
+    ("corners", "escanteios", False),
+    ("yellow_cards", "amarelos", False),
+    ("red_cards", "vermelhos", False),
+    ("total_shots", "chutes", False),
+    ("ShotsOnTarget", "chutes_no_gol", False),
+    ("big_chance", "grandes_chances", False),
+    ("BallPossesion", "posse", False),
+    ("expected_goals", "xg", True),
+)
+
+
+def _minuto_do_lance(evento):
+    base = evento.get("time")
+    extra = evento.get("overloadTime")
+    if base is None:
+        return None, ""
+    return base + (extra or 0) / 100, f"{base}+{extra}'" if extra else f"{base}'"
+
+
+def _placar_oficial(dados):
+    texto = (((dados.get("header") or {}).get("status") or {}).get("scoreStr") or "")
+    partes = [p.strip() for p in texto.split("-")]
+    if len(partes) == 2 and all(p.isdigit() for p in partes):
+        return int(partes[0]), int(partes[1])
+    return None
+
+
+def _montar_lances(brutos, inverter_contra):
+    """Os lances em ordem, com o placar depois de cada um. `lado` e sempre o
+    lado que ganhou o gol (ou que levou o cartao)."""
+    placar = [0, 0]
+    lances = []
+    for e in brutos:
+        lado = "casa" if e.get("isHome") else "fora"
+        _, minuto = _minuto_do_lance(e)
+        if e["type"] == "Goal":
+            if e.get("ownGoal") and inverter_contra:
+                lado = "fora" if lado == "casa" else "casa"
+            placar[0 if lado == "casa" else 1] += 1
+            tipo = "gol_contra" if e.get("ownGoal") else "gol"
+        else:
+            cartao = (e.get("card") or "").lower().replace(" ", "")
+            tipo = _CARTOES.get(cartao, "amarelo")
+        lances.append({
+            "tipo": tipo, "lado": lado, "minuto": minuto,
+            "jogador": e.get("nameStr") or (e.get("player") or {}).get("name") or "",
+            "placar": list(placar),
+        })
+    return lances
+
+
+def resumir_ao_vivo(dados):
+    """{"lances": [...], "estatisticas": {...}} da pagina de um jogo."""
+    fatos = (dados.get("content") or {}).get("matchFacts") or {}
+    brutos = [
+        e for e in (fatos.get("events") or {}).get("events") or []
+        if e.get("type") in ("Goal", "Card") and not e.get("isPenaltyShootoutEvent")
+    ]
+    brutos.sort(key=lambda e: _minuto_do_lance(e)[0] or 0)
+    lances = _montar_lances(brutos, inverter_contra=False)
+    # No gol contra, o isHome pode ser o lado de quem chutou ou o de quem
+    # ganhou o gol. Em vez de apostar, confere com o placar oficial: se o
+    # placar montado nao bate e ha gol contra, e o outro jeito.
+    oficial = _placar_oficial(dados)
+    gols = [x for x in lances if x["tipo"].startswith("gol")]
+    montado = gols[-1]["placar"] if gols else [0, 0]
+    if oficial and list(oficial) != montado and any(e.get("ownGoal") for e in brutos):
+        lances = _montar_lances(brutos, inverter_contra=True)
+
+    brutas = {}
+    periodos = (((dados.get("content") or {}).get("stats") or {}).get("Periods")
+                or {}).get("All") or {}
+    for grupo in periodos.get("stats") or []:
+        for item in grupo.get("stats") or []:
+            brutas.setdefault(item.get("key"), item.get("stats"))
+    estatisticas = {}
+    for chave, nome, decimal in _ESTATISTICAS_AO_VIVO:
+        par = (_por_time_decimal if decimal else _por_time)(brutas.get(chave))
+        if par:
+            estatisticas[nome] = par
+    return {"lances": lances, "estatisticas": estatisticas}
+
+
+def ao_vivo(id_fotmob):
+    """Lances e estatisticas de um jogo agora (sem cache: muda a cada minuto)."""
+    return resumir_ao_vivo(_buscar("/matchDetails", {"matchId": int(id_fotmob)}))

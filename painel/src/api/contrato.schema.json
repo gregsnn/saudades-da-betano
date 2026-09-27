@@ -307,6 +307,141 @@
       "title": "Destaques",
       "type": "object"
     },
+    "EstatisticasAoVivo": {
+      "description": "[casa, fora] de cada numero do jogo agora; so os que o FotMob tem.",
+      "properties": {
+        "amarelos": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "integer"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "chutes": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "integer"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "chutes_no_gol": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "integer"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "escanteios": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "integer"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "grandes_chances": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "integer"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "posse": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "integer"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "vermelhos": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "integer"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "xg": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "EstatisticasAoVivo",
+      "type": "object"
+    },
     "EventoAoVivo": {
       "properties": {
         "chances": {
@@ -953,6 +1088,17 @@
         "casa": {
           "type": "string"
         },
+        "estatisticas": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EstatisticasAoVivo"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "eventos": {
           "items": {
             "$ref": "#/$defs/EventoAoVivo"
@@ -978,6 +1124,20 @@
         },
         "inicio": {
           "type": "string"
+        },
+        "lances": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/Lance"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "liga": {
           "type": "string"
@@ -1180,6 +1340,50 @@
         "gols_fora"
       ],
       "title": "JogoRevisado",
+      "type": "object"
+    },
+    "Lance": {
+      "description": "Um gol ou cartao do jogo, do FotMob (servidor/ao_vivo.py).",
+      "properties": {
+        "jogador": {
+          "type": "string"
+        },
+        "lado": {
+          "enum": [
+            "casa",
+            "fora"
+          ],
+          "type": "string"
+        },
+        "minuto": {
+          "type": "string"
+        },
+        "placar": {
+          "items": {
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "tipo": {
+          "enum": [
+            "gol",
+            "gol_contra",
+            "amarelo",
+            "vermelho"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "tipo",
+        "lado",
+        "minuto",
+        "jogador",
+        "placar"
+      ],
+      "title": "Lance",
       "type": "object"
     },
     "LigaRevisada": {

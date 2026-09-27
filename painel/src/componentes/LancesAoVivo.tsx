@@ -1,0 +1,86 @@
+// O que o FotMob conta do jogo ao vivo (servidor/ao_vivo.py): as
+// estatisticas do momento e a linha do tempo de gols e cartoes - inteira,
+// mesmo a parte em que ninguem estava com o painel aberto.
+
+import type { EstatisticasAoVivo, EventoAoVivo, JogoAoVivo, Lance } from "../api/tipos";
+import { pct } from "../util/numeros";
+
+// (campo, rotulo, formato). A ordem e a de um app de placar: primeiro o que
+// mais diz do jogo.
+const LINHAS: [keyof EstatisticasAoVivo, string, (v: number) => string][] = [
+  ["posse", "Posse", v => `${v}%`],
+  ["xg", "Gols esperados (xG)", v => v.toFixed(2).replace(".", ",")],
+  ["chutes", "Chutes", v => String(v)],
+  ["chutes_no_gol", "No gol", v => String(v)],
+  ["grandes_chances", "Grandes chances", v => String(v)],
+  ["escanteios", "Escanteios", v => String(v)],
+  ["amarelos", "Cartões amarelos", v => String(v)],
+  ["vermelhos", "Cartões vermelhos", v => String(v)],
+];
+
+// Cada numero em duas barras, mandante (azul) contra visitante (laranja),
+// na proporcao dos dois: a comparacao sai de um olhar.
+export function Estatisticas({ e }: { e?: EstatisticasAoVivo | null }) {
+  if (!e) return null;
+  const linhas = LINHAS.filter(([campo]) => e[campo]);
+  if (!linhas.length) return null;
+  return (
+    <div className="av-estatisticas">
+      {linhas.map(([campo, rotulo, formato]) => {
+        const [casa, fora] = e[campo]!;
+        const soma = casa + fora;
+        const parteCasa = soma ? casa / soma : 0.5;
+        return (
+          <div key={campo} className="av-estat">
+            <div className="av-estat-numeros">
+              <b>{formato(casa)}</b>
+              <span>{rotulo}</span>
+              <b>{formato(fora)}</b>
+            </div>
+            <div className="av-estat-barra" aria-hidden="true">
+              <i style={{ width: `${parteCasa * 100}%`, background: "var(--casa)" }} />
+              <i style={{ width: `${(1 - parteCasa) * 100}%`, background: "var(--fora)" }} />
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+const NOME_DO_LANCE: Record<Lance["tipo"], string> = {
+  gol: "Gol", gol_contra: "Gol contra", amarelo: "Amarelo", vermelho: "Vermelho",
+};
+
+// A chance calculada no momento do gol, quando o servidor viu o gol
+// acontecer (o evento dele tem o mesmo placar).
+function chanceNoGol(lance: Lance, eventos: EventoAoVivo[]) {
+  if (!lance.tipo.startsWith("gol")) return null;
+  const e = eventos.find(x => x.tipo.startsWith("gol")
+    && x.placar[0] === lance.placar[0] && x.placar[1] === lance.placar[1]);
+  return e ? `+2.5 ${pct(e.chances.over_2_5 ?? 0)} · ambas ${pct(e.chances.btts ?? 0)}` : null;
+}
+
+export function LinhaDoTempo({ jogo }: { jogo: JogoAoVivo }) {
+  const lances = jogo.lances ?? [];
+  if (!lances.length) return null;
+  return (
+    <ol className="av-lances">
+      {[...lances].reverse().map((l, i) => {
+        const chance = chanceNoGol(l, jogo.eventos);
+        return (
+          <li key={i} className={`av-lance ${l.lado} ${l.tipo}`}>
+            <span className="av-lance-minuto">{l.minuto}</span>
+            <span className="av-lance-marca" aria-label={NOME_DO_LANCE[l.tipo]} />
+            <span className="av-lance-texto">
+              <b>{l.jogador || NOME_DO_LANCE[l.tipo]}</b>
+              {l.tipo.startsWith("gol") && <> · {l.placar[0]}x{l.placar[1]}</>}
+              {l.tipo === "gol_contra" && " (contra)"}
+              {chance && <span className="av-lance-chance">{chance}</span>}
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}

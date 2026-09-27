@@ -24,6 +24,7 @@ Rodar (servidor.bat faz isto):
 
 import base64
 import hmac
+import json
 import mimetypes
 import os
 from pathlib import Path
@@ -34,7 +35,11 @@ from fastapi.staticfiles import StaticFiles
 
 from nucleo import opcoes
 from servidor import nuvem
-from servidor.ao_vivo import AoVivoSobDemanda, monitor_do_pc_rodando
+from servidor.ao_vivo import (
+    AoVivoSobDemanda,
+    DetalhesDoFotmob,
+    monitor_do_pc_rodando,
+)
 
 # Sem isto o manifesto sairia como texto, e o navegador nao o reconhece.
 mimetypes.add_type("application/manifest+json", ".webmanifest")
@@ -53,6 +58,7 @@ SEM_GUARDAR = {"Cache-Control": "no-cache"}
 
 app = FastAPI(title="Futebol Gols", docs_url="/api/docs", redoc_url=None)
 ao_vivo_sob_demanda = AoVivoSobDemanda()
+detalhes_do_fotmob = DetalhesDoFotmob()
 
 # Sem senha nenhuma: a saude (o Render confere se o servidor esta de pe) e
 # o que o navegador busca sozinho para instalar o painel no celular - ele
@@ -105,11 +111,12 @@ def ao_vivo():
     Os jogos de hoje com a chance de agora. Se o acompanhar.bat estiver
     rodando no PC, repassa o que ele escreveu; senao, le o placar aqui.
     """
-    if not monitor_do_pc_rodando():
-        return JSONResponse(ao_vivo_sob_demanda.retrato(), headers=SEM_GUARDAR)
-    return FileResponse(
-        opcoes.ARQUIVO_AO_VIVO, media_type="application/json", headers=SEM_GUARDAR
-    )
+    if monitor_do_pc_rodando():
+        retrato = json.loads(Path(opcoes.ARQUIVO_AO_VIVO).read_text(encoding="utf-8"))
+    else:
+        retrato = ao_vivo_sob_demanda.retrato()
+    # Lances e estatisticas do FotMob por cima, venha o retrato de onde vier.
+    return JSONResponse(detalhes_do_fotmob.completar(retrato), headers=SEM_GUARDAR)
 
 
 @app.get("/api/{aba}")

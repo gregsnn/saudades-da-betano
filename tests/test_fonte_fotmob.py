@@ -329,3 +329,48 @@ def test_xg_do_fotmob_so_nas_ligas_medidas(monkeypatch):
     assert {(p["liga"], p["casa"], p["xg_casa"]) for p in partidas} == {
         ("Brasileirão Série B", "Náutico", 1.4), ("Eredivisie", "Ajax", 2.1),
     }
+
+
+def _pagina_ao_vivo(eventos, placar, estatisticas=()):
+    return {
+        "header": {"status": {"scoreStr": placar}},
+        "content": {
+            "matchFacts": {"events": {"events": eventos}},
+            "stats": {"Periods": {"All": {"stats": [{"stats": [
+                {"key": k, "stats": v} for k, v in estatisticas
+            ]}]}}},
+        },
+    }
+
+
+def test_ao_vivo_lances_em_ordem_com_placar_e_estatisticas():
+    def cartao(minuto, casa, cor, nome, extra=None):
+        return {"type": "Card", "time": minuto, "overloadTime": extra,
+                "isHome": casa, "card": cor, "nameStr": nome}
+
+    pagina = _pagina_ao_vivo([
+        cartao(44, True, "Yellow", "Lozano"),
+        {"type": "Goal", "time": 9, "isHome": False, "nameStr": "Suárez"},
+        {"type": "Half", "time": 45},
+        cartao(45, False, "YellowRed", "Angulo", extra=2),
+    ], "0 - 1", [("corners", [2, 0]), ("BallPossesion", [56, 44]),
+                 ("expected_goals", ["1.12", "0.40"])])
+    r = fotmob.resumir_ao_vivo(pagina)
+    assert [(x["minuto"], x["tipo"], x["lado"]) for x in r["lances"]] == [
+        ("9'", "gol", "fora"), ("44'", "amarelo", "casa"),
+        ("45+2'", "vermelho", "fora"),
+    ]
+    assert r["lances"][0]["placar"] == [0, 1]
+    assert r["estatisticas"] == {
+        "escanteios": [2, 0], "posse": [56, 44], "xg": [1.12, 0.4],
+    }
+
+
+def test_gol_contra_confere_com_o_placar_oficial():
+    # O FotMob marcou o lado de quem chutou: montado ficaria 1x0, e o
+    # oficial e 0x1.
+    gol = {"type": "Goal", "time": 30, "isHome": True, "ownGoal": True,
+           "nameStr": "Zagueiro"}
+    (lance,) = fotmob.resumir_ao_vivo(_pagina_ao_vivo([gol], "0 - 1"))["lances"]
+    assert (lance["tipo"], lance["lado"]) == ("gol_contra", "fora")
+    assert lance["placar"] == [0, 1]
