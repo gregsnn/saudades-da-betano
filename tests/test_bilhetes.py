@@ -103,7 +103,7 @@ def test_le_os_arquivos_de_cada_dia(tmp_path):
 # Os automaticos e o porque de cada falha
 # --------------------------------------------------------------------------
 
-from datetime import UTC, datetime  # noqa: E402
+from datetime import UTC, datetime, timedelta  # noqa: E402
 from zoneinfo import ZoneInfo  # noqa: E402
 
 from modelo import bilhetes_automaticos as auto  # noqa: E402
@@ -333,7 +333,8 @@ def test_busca_prefere_mercados_diferentes():
                    lambda_home=1.3, lambda_away=1.0) for i in range(8)]
     agora = datetime(2026, 9, 27, 6, 10, tzinfo=BRASILIA)
     margem = next(e for e in auto.ESTRATEGIAS_ARRISCADAS if e[0] == "Margem e handicap")
-    b = auto._um_bilhete(auto._jogos_do_dia(jogos, agora.date(), agora), set(), margem,
+    elegiveis = auto._jogos_do_dia(jogos, agora.date(), agora)
+    b = auto._um_bilhete(elegiveis, auto.Usos(), margem,
                          auto.ARRISCADA, "arriscada", "M", agora)
     chaves = [s["chave"] for s in b["selecoes"]]
     assert len(set(chaves)) == len(chaves)
@@ -516,6 +517,55 @@ def test_ja_tem_ao_vivo_so_com_biblioteca_padrao(tmp_path):
     assert not ja_tem_ao_vivo.ja_tem(db, agora)
     bilhetes.gravar_no_banco(db, "2026-09-27", [{"tipo": "ao_vivo", "selecoes": []}],
                              acrescentar=True)
+    assert not ja_tem_ao_vivo.ja_tem(db, agora)  # 1 de 3
+    mais_dois = [{"tipo": "ao_vivo", "selecoes": []}] * 2
+    bilhetes.gravar_no_banco(db, "2026-09-27", mais_dois, acrescentar=True)
     assert ja_tem_ao_vivo.ja_tem(db, agora)
     # 23h de Brasilia ja e o dia seguinte em UTC: o dia continua o de Brasilia.
     assert ja_tem_ao_vivo.ja_tem(db, datetime(2026, 9, 28, 2, 0, tzinfo=UTC))
+
+
+def test_ao_vivo_com_estatisticas_e_ate_tres_no_dia(tmp_path):
+    import json as _json
+
+    db = tmp_path / "h.db"
+    extras = _json.dumps({"cartoes": [2.2, 2.4, 1.0], "escanteios": [5.5, 4.5, 1.4]})
+    conn = banco._abrir(db)
+    for fid in (1, 2, 3, 4):
+        conn.execute(
+            "INSERT INTO previsoes (fixture_id, criado_em, atualizado_em, data_jogo,"
+            " liga, casa, fora, lambda_casa, lambda_fora, extras)"
+            " VALUES (?, 'x', 'x', '2026-09-27T18:00:00Z', 'L', 'A', 'B', 1.5, 1.1, ?)",
+            (fid, extras))
+    conn.commit()
+    conn.close()
+    lance = {"tipo": "amarelo", "lado": "casa", "minuto": "1'", "jogador": "",
+             "placar": [0, 0]}
+    detalhe = {"lances": [lance] * 3, "estatisticas": {"escanteios": [4, 3]}}
+    agora = datetime(2026, 9, 27, 16, 0, tzinfo=BRASILIA)
+    feitos = []
+    for rodada, fid in enumerate((1, 2, 3, 4)):
+        momento = agora + timedelta(hours=rodada)
+        b = auto.montar_ao_vivo_se_der([_rolando(fid, 60)], db, momento,
+                                       pasta=tmp_path, detalhar=lambda _f: detalhe)
+        feitos.append(b)
+    # Tres no dia, cada um num jogo; o quarto ja nao sai.
+    assert [b is not None for b in feitos] == [True, True, True, False]
+    assert feitos[1]["nome"] == "Ao vivo 2"
+    mercados = [s["mercado"] for b in feitos[:3] for s in b["selecoes"]]
+    assert all("aos 60'" in m for m in mercados)
+    # Logo depois de um, o proximo espera o intervalo.
+    assert auto.montar_ao_vivo_se_der([_rolando(9, 60)], db, agora + timedelta(hours=2,
+                                      minutes=10), pasta=tmp_path) is None
+
+
+def test_faixas_das_selecoes_comparam_o_dito_com_o_que_bateu(db):
+    conferidos = bilhetes.conferir([
+        _bilhete(_selecao(1, "over_1_5", 0.8)),   # bateu
+        _bilhete(_selecao(2, "btts", 0.5)),       # bateu
+        _bilhete(_selecao(3, "home_win", 0.6)),   # nao bateu
+    ], db)
+    faixas = {f["faixa"]: f for f in bilhetes.resumo(conferidos)["faixas"]}
+    assert faixas["80% a 90%"]["bateu"] == 1.0
+    assert faixas["60% a 70%"] == {"faixa": "60% a 70%", "selecoes": 1,
+                                   "previsto": 0.6, "bateu": 0.0}

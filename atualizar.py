@@ -502,13 +502,14 @@ def prever_os_jogos(times, quadro, resultados, marcados, arbitros,
         if novos:
             print("Bilhetes do dia:")
             print(bilhetes_automaticos.resumo_para_o_log(novos))
-        # E o ao vivo, se houver jogo rolando agora (um por dia).
+        # E o ao vivo, se houver jogo rolando agora (ate 3 por dia).
         ao_vivo = bilhetes_automaticos.montar_ao_vivo_se_der(
             fotmob.jogos_do_dia(
                 datetime.now(UTC).date(), fotmob.ler_ligas_escolhidas(),
                 fotmob.ler_competicoes_de_selecoes(),
             ),
             opcoes.BANCO, datetime.now(UTC),
+            detalhar=lambda fixture_id: fotmob.ao_vivo(fixture_id - fotmob.BASE_ID),
         )
         if ao_vivo:
             print("Bilhete ao vivo:")

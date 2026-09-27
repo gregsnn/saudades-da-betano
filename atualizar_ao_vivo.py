@@ -1,5 +1,5 @@
 """
-O pipeline leve do ao vivo: so o bilhete ao vivo do dia.
+O pipeline leve do ao vivo: so os bilhetes ao vivo do dia.
 
     python atualizar_ao_vivo.py
 
@@ -7,9 +7,10 @@ O pipeline completo (atualizar.py) roda de 2 em 2 horas, e o bilhete ao
 vivo so vale com o jogo entre os minutos 35 e 80 - uma janela que uma
 execucao de 2 em 2 horas pega pouco. Este roda de 30 em 30 minutos nos
 horarios de jogo (.github/workflows/ao_vivo.yml) e faz so isto: le os jogos
-rolando no FotMob, monta o bilhete ao vivo se der
-(bilhetes_automaticos.montar_ao_vivo_se_der, um por dia) e reescreve
-dados/bilhetes.json. Conferir e o resto ficam com o pipeline completo.
+rolando no FotMob, monta um bilhete ao vivo se der
+(bilhetes_automaticos.montar_ao_vivo_se_der, ate 3 por dia, com cartoes,
+escanteios e chutes do detalhe ao vivo) e reescreve dados/bilhetes.json.
+Conferir e o resto ficam com o pipeline completo.
 
 Quando monta, deixa o arquivo MONTADO para o workflow saber que ha o que
 guardar; sem ele, nada sobe para o ramo dados.
@@ -43,7 +44,10 @@ def main():
             dia, fotmob.ler_ligas_escolhidas(), fotmob.ler_competicoes_de_selecoes()
         )
     rolando = [p for p in partidas if p.get("status") in bilhetes_automaticos.RODANDO]
-    bilhete = bilhetes_automaticos.montar_ao_vivo_se_der(partidas, opcoes.BANCO, agora)
+    bilhete = bilhetes_automaticos.montar_ao_vivo_se_der(
+        partidas, opcoes.BANCO, agora,
+        detalhar=lambda fixture_id: fotmob.ao_vivo(fixture_id - fotmob.BASE_ID),
+    )
     local = agora.astimezone(bilhetes_automaticos.BRASILIA).strftime("%d/%m %H:%M")
     if not bilhete:
         print(f"{local}: {len(rolando)} jogos rolando, nenhum bilhete ao vivo coube.")

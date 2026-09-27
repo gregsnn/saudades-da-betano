@@ -946,6 +946,30 @@
       "title": "Extras",
       "type": "object"
     },
+    "FaixaDasSelecoes": {
+      "properties": {
+        "bateu": {
+          "type": "number"
+        },
+        "faixa": {
+          "type": "string"
+        },
+        "previsto": {
+          "type": "number"
+        },
+        "selecoes": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "faixa",
+        "selecoes",
+        "previsto",
+        "bateu"
+      ],
+      "title": "FaixaDasSelecoes",
+      "type": "object"
+    },
     "FaixaDeAcerto": {
       "properties": {
         "bateu": {
@@ -2607,6 +2631,13 @@
         },
         "desvio": {
           "type": "number"
+        },
+        "faixas": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/FaixaDasSelecoes"
+          },
+          "type": "array"
         },
         "falhas": {
           "anyOf": [

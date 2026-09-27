@@ -10,6 +10,7 @@ import type {
 } from "../api/tipos";
 import { type Avaliacao, avaliar } from "../util/conferir";
 import { Carregando } from "../componentes/basicos";
+import { GraficoDeCalibracao } from "../componentes/GraficoDeCalibracao";
 import { abrirJogo } from "../componentes/ModalDoJogo";
 import { pct, quando } from "../util/numeros";
 
@@ -135,6 +136,25 @@ function Familias({ lista }: { lista?: FamiliaDeMercado[] }) {
           ))}
         </tbody>
       </table>
+    </div>
+  );
+}
+
+// O placar de "errar so o esperado": cada selecao de cada bilhete, por
+// faixa de chance - o que o sistema disse contra o que bateu. Na diagonal,
+// cada erro foi um erro previsto.
+function ErrarOEsperado({ faixas }: { faixas?: Bilhetes["resumo"]["faixas"] }) {
+  if (!faixas?.length) return null;
+  return (
+    <div className="bl-calibracao">
+      <GraficoDeCalibracao
+        titulo="Errar só o esperado: cada seleção, o que o sistema disse contra o que bateu"
+        pontos={faixas.map(f => ({
+          rotulo: f.faixa, previsto: f.previsto, aconteceu: f.bateu, jogos: f.selecoes,
+        }))} />
+      <p className="bl-explica">Na diagonal, as chances estão certas: das seleções de 70%,
+        umas 70% batem; das de 10%, uma em dez. Acima dela, o sistema foi tímido; abaixo,
+        confiante demais. Faixa com menos de 30 seleções ainda é sorteio.</p>
     </div>
   );
 }
@@ -265,6 +285,7 @@ export function TelaBilhetes() {
       <Banca b={data.banca} />
       <Placar r={data.resumo} />
       <Falhas f={data.resumo.falhas} />
+      <ErrarOEsperado faixas={data.resumo.faixas} />
       <Estrategias lista={data.estrategias} />
       <Familias lista={data.familias} />
       <div className="bl-lista">

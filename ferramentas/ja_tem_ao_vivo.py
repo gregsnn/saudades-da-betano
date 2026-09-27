@@ -1,5 +1,6 @@
 """
-O dia (de Brasilia) ja tem bilhete ao vivo? Imprime "sim" ou "nao".
+O dia (de Brasilia) ja tem todos os bilhetes ao vivo (MAXIMO, o mesmo de
+bilhetes_automaticos.MAXIMO_AO_VIVO)? Imprime "sim" ou "nao".
 
 So biblioteca padrao, de proposito: o workflow do ao vivo
 (.github/workflows/ao_vivo.yml) pergunta isto antes de instalar as
@@ -17,9 +18,10 @@ from pathlib import Path
 
 # Brasilia e UTC-3 o ano todo (sem horario de verao desde 2019).
 BRASILIA = timedelta(hours=-3)
+MAXIMO = 3
 
 
-def ja_tem(banco, agora=None):
+def ja_tem(banco, agora=None, maximo=MAXIMO):
     dia = ((agora or datetime.now(UTC)) + BRASILIA).date().isoformat()
     if not Path(banco).exists():
         return False
@@ -32,7 +34,7 @@ def ja_tem(banco, agora=None):
         return False
     finally:
         conn.close()
-    return any(json.loads(b).get("tipo") == "ao_vivo" for (b,) in linhas)
+    return sum(json.loads(b).get("tipo") == "ao_vivo" for (b,) in linhas) >= maximo
 
 
 if __name__ == "__main__":

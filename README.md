@@ -1013,6 +1013,20 @@ placar, sem dado novo: vitória por 1 ou por 2 ou mais, não perde por 2 ou
 mais, jogo decidido por 1 gol, cada time com 2 ou 3 ou mais, cada time com
 no máximo 1, 2 ou 3 gols no jogo, empate com gols.
 
+**Volume pelo tamanho do dia.** Com 40 jogos elegíveis ou mais (campeonatos
+rolando), o dia vira "cheio": 5 arriscadas em vez de 3, a simples segura e a
+de borda de cada um dos 8 campeonatos com mais jogos, e cada jogo pode entrar
+em até 2 bilhetes, desde que em grupos de estatística diferentes (ataque,
+disciplina, bola parada): uns 23 bilhetes por dia, mais os ao vivo. Em data
+FIFA fica o dia normal (2 seguras, 3 arriscadas, 2 simples). Volume é o que
+faz a medida chegar: com 20 bilhetes por dia, uma estratégia junta 30
+conferências em semanas, não em meses.
+
+**Errar só o esperado:** a aba Bilhetes mostra cada seleção conferida por
+faixa de chance, o que o sistema disse contra o que bateu. Na diagonal, as
+chances estão certas: das seleções de 70%, umas 70% batem; das de 10%, uma
+em dez. É o termômetro da meta.
+
 **As duas simples do dia:** além das múltiplas, uma simples segura (45% a
 60%) e uma de borda (com pelo menos uma linha de 35% ou menos, 8x a 10x),
 cada uma num jogo só, com condições de estatísticas diferentes: gols,
@@ -1044,9 +1058,13 @@ da liga: medir contra a liga contaria duas vezes o que o modelo já sabe
 isso). Fora da amostra: +0,49% no log loss dos pares, e os fatores fortes
 repetem o sentido de um ano para o outro (correlação 0,95).
 
-**Bilhete ao vivo:** um por dia, na primeira execução em que algum jogo
-previsto (e fora dos bilhetes do dia) está rolando entre os minutos 35 e
-80. Antes dos 35' o jogo contou quase nada, e o bilhete testaria só a
+**Bilhetes ao vivo:** até 3 por dia, com 45 minutos ou mais entre eles e
+jogos diferentes em cada um, quando algum jogo previsto está rolando entre
+os minutos 35 e 80. Além dos gols, entram cartões, escanteios, chutes, faltas
+e defesas: o que já saiu (do detalhe ao vivo do FotMob) mais o que ainda deve
+sair, a média de antes do jogo cortada pelo tempo que falta, com a mesma
+dispersão medida (`modelo/ao_vivo.chances_dos_extras`; as médias ficam na
+coluna `extras` da previsão). Antes dos 35' o jogo contou quase nada, e o bilhete testaria só a
 previsão de antes; o empate, o mercado mais frágil, só entra depois dos 60'
 (o primeiro, em 27/09/2026, foi um empate aos 17' com 0x0, e o gol saiu no
 minuto seguinte).

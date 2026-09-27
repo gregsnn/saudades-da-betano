@@ -73,12 +73,27 @@ def _abrir(db_path):
 
     # Banco criado por uma versao anterior nao tem a coluna de versao.
     colunas = {linha[1] for linha in conn.execute("PRAGMA table_info(previsoes)")}
-    for coluna, tipo in (("versao", "TEXT"), ("arbitro", "TEXT")):
+    for coluna, tipo in (("versao", "TEXT"), ("arbitro", "TEXT"), ("extras", "TEXT")):
         if coluna not in colunas:
             conn.execute(f"ALTER TABLE previsoes ADD COLUMN {coluna} {tipo}")
     conn.commit()
 
     return conn
+def _medias_dos_extras(extras):
+    """
+    {familia: [media da casa, media do visitante, dispersao por time]} em
+    JSON curto: o que o bilhete ao vivo precisa para projetar cartoes,
+    escanteios, chutes, faltas e defesas ate o fim (modelo.ao_vivo).
+    """
+    if not extras:
+        return None
+    return json.dumps({
+        familia: [round(e["casa"], 3), round(e["fora"], 3),
+                  round((e.get("dispersao") or {}).get("time", 1.0), 3)]
+        for familia, e in extras.items() if "casa" in e and "fora" in e
+    }, separators=(",", ":"))
+
+
 def guardar_previsoes(db_path, previsoes):
     """Guarda a previsao. Depois do jogo apitado, ela congela."""
     agora = datetime.now(UTC).isoformat(timespec="seconds")
@@ -92,8 +107,8 @@ def guardar_previsoes(db_path, previsoes):
                     casa, fora, lambda_casa, lambda_fora, jogos_casa,
                     jogos_fora, p_casa, p_empate, p_fora, p_over_1_5,
                     p_over_2_5, p_over_3_5, p_btts, p_casa_marca, p_fora_marca,
-                    versao
-                ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                    versao, extras
+                ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
                 ON CONFLICT(fixture_id) DO UPDATE SET
                     atualizado_em = excluded.atualizado_em,
                     lambda_casa   = excluded.lambda_casa,
@@ -109,7 +124,8 @@ def guardar_previsoes(db_path, previsoes):
                     p_btts        = excluded.p_btts,
                     p_casa_marca  = excluded.p_casa_marca,
                     p_fora_marca  = excluded.p_fora_marca,
-                    versao        = excluded.versao
+                    versao        = excluded.versao,
+                    extras        = excluded.extras
                 -- Depois que o resultado entrou, a previsao nao se mexe mais:
                 -- senao a calibracao vira autoelogio.
                 WHERE previsoes.gols_casa IS NULL
@@ -122,6 +138,7 @@ def guardar_previsoes(db_path, previsoes):
                     p["draw"], p["away_win"], p["over_1_5"], p["over_2_5"],
                     p["over_3_5"], p["btts"], p["home_scores"],
                     p["away_scores"], p.get("versao", MODEL_VERSION),
+                    _medias_dos_extras(p.get("extras")),
                 ),
             )
     conn.close()
@@ -542,7 +559,7 @@ def previsoes_dos_jogos(db_path, fixture_ids):
         marcadores = ",".join("?" * len(ids))
         linhas = conexao.execute(
             "SELECT fixture_id, casa, fora, liga, data_jogo, lambda_casa, "
-            f"lambda_fora FROM previsoes WHERE fixture_id IN ({marcadores})",
+            f"lambda_fora, extras FROM previsoes WHERE fixture_id IN ({marcadores})",
             ids,
         ).fetchall()
     finally:
@@ -551,8 +568,9 @@ def previsoes_dos_jogos(db_path, fixture_ids):
         fixture_id: {
             "casa": casa, "fora": fora, "liga": liga, "data": data_jogo,
             "lambda_casa": lambda_casa, "lambda_fora": lambda_fora,
+            "extras": json.loads(extras) if extras else {},
         }
-        for fixture_id, casa, fora, liga, data_jogo, lambda_casa, lambda_fora
+        for fixture_id, casa, fora, liga, data_jogo, lambda_casa, lambda_fora, extras
         in linhas
     }
 

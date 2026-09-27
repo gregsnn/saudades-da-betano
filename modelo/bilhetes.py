@@ -409,7 +409,29 @@ def resumo(conferidos):
             tipo: sum(s.get("motivo_tipo") == tipo for s in falhas)
             for tipo in ("azar", "leitura", "indefinido", "sem_xg")
         },
+        "faixas": _faixas_das_selecoes(selecoes),
     }
+
+
+def _faixas_das_selecoes(selecoes):
+    """
+    As selecoes conferidas por faixa de chance (de 10 em 10 pontos): o que
+    o sistema disse contra o que bateu. E o placar de "errar so o
+    esperado": das de 70%, umas 70% batem; das de 10%, uma em dez.
+    """
+    por_faixa = {}
+    for s in selecoes:
+        faixa = min(int(s["prob"] * 10), 9)
+        por_faixa.setdefault(faixa, []).append(s)
+    return [
+        {
+            "faixa": f"{faixa * 10}% a {faixa * 10 + 10}%",
+            "selecoes": len(grupo),
+            "previsto": sum(s["prob"] for s in grupo) / len(grupo),
+            "bateu": sum(s["situacao"] == "bateu" for s in grupo) / len(grupo),
+        }
+        for faixa, grupo in sorted(por_faixa.items())
+    ]
 
 
 # --------------------------------------------------------------------------
@@ -462,11 +484,16 @@ _RESULTADO = {"home_win", "draw", "away_win", "home_or_draw", "draw_or_away",
               "no_draw"}
 
 
+_FAMILIAS_DOS_EXTRAS = {
+    "cartoes": "Cartões", "escanteios": "Escanteios", "chutes": "Chutes",
+    "chutes_no_gol": "Chutes no gol", "faltas": "Faltas", "defesas": "Defesas",
+}
+
+
 def familia_de(chave):
-    if chave.startswith("cartoes_"):
-        return "Cartões"
-    if chave.startswith("escanteios_"):
-        return "Escanteios"
+    extra = MERCADOS_DOS_EXTRAS.get(chave)
+    if extra:
+        return _FAMILIAS_DOS_EXTRAS[extra[0]]
     if chave.startswith(("ht_", "sh_")) or chave == "gol_nos_dois_tempos":
         return "Primeiro e segundo tempo"
     if chave in _MARGEM:

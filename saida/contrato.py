@@ -506,6 +506,13 @@ class FamiliaDeMercado(Modelo):
     veredito: Veredito
 
 
+class FaixaDasSelecoes(Modelo):
+    faixa: str
+    selecoes: int
+    previsto: float
+    bateu: float
+
+
 class ResumoDosBilhetes(Modelo):
     bilhetes: int
     conferidos: int
@@ -518,6 +525,7 @@ class ResumoDosBilhetes(Modelo):
     selecoes_bateram: int
     selecoes_esperado: float
     falhas: FalhasDosBilhetes | None = None
+    faixas: list[FaixaDasSelecoes] = []
 
 
 class Bilhetes(Modelo):

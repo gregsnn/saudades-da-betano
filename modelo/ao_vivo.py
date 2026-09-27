@@ -150,3 +150,40 @@ def probabilidades(lambda_casa, lambda_fora, minuto, gols_casa, gols_fora,
     saida["proximo_gol_fora"] = sai_gol * resta_fora / resta if resta else 0.0
     saida["sem_mais_gols"] = 1 - sai_gol
     return saida
+
+
+# --------------------------------------------------------------------------
+# Cartoes, escanteios, chutes, faltas e defesas com o jogo rolando
+# --------------------------------------------------------------------------
+
+# O jogo tem uns 95 minutos com os acrescimos; o que falta sai desta conta.
+MINUTOS_DO_JOGO = 95
+
+
+def chances_dos_extras(medias, minuto, contagens):
+    """
+    A chance de cada linha de escanteios_e_cartoes.MERCADOS_DOS_EXTRAS no fim
+    do jogo, a partir de agora: o que ja saiu (`contagens`: familia -> (casa,
+    fora)) mais o que ainda deve sair - a media de antes do jogo (`medias`:
+    familia -> [casa, fora, dispersao]) cortada pelo tempo que falta, com a
+    mesma dispersao medida (binomial negativa). "Mais de" que ja passou e
+    certeza; "no maximo" que ja estourou, impossivel.
+    """
+    from modelo.escanteios_e_cartoes import MERCADOS_DOS_EXTRAS
+
+    falta = max(MINUTOS_DO_JOGO - minuto, 0) / MINUTOS_DO_JOGO
+    saida = {}
+    for chave, (familia, quem, linha, mais) in MERCADOS_DOS_EXTRAS.items():
+        if familia not in medias or familia not in contagens:
+            continue
+        casa, fora, dispersao = medias[familia]
+        ja = contagens[familia]
+        media = {"total": casa + fora, "casa": casa, "fora": fora}[quem] * falta
+        agora = {"total": ja[0] + ja[1], "casa": ja[0], "fora": ja[1]}[quem]
+        if agora > linha:
+            passa = 1.0
+        else:
+            passa = poisson.chance_de_passar_dispersa(media, linha - agora, dispersao)
+        saida[chave] = passa if mais else 1 - passa
+    return saida
+

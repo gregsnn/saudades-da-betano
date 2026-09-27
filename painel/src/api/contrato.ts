@@ -181,12 +181,19 @@ export interface ResumoDosBilhetes {
   bilhetes: number;
   conferidos: number;
   desvio: number;
+  faixas?: FaixaDasSelecoes[];
   falhas?: FalhasDosBilhetes | null;
   pontos: number;
   pontos_esperados: number;
   selecoes: number;
   selecoes_bateram: number;
   selecoes_esperado: number;
+}
+export interface FaixaDasSelecoes {
+  bateu: number;
+  faixa: string;
+  previsto: number;
+  selecoes: number;
 }
 export interface FalhasDosBilhetes {
   azar: number;
