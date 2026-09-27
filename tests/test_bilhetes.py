@@ -351,7 +351,8 @@ def test_fator_medido_corrige_a_multiplicacao(monkeypatch):
 
 def test_roteiro_espelha_para_o_favorito_visitante_e_so_entra_com_perfil():
     assert auto._do_lado("fora", "home_win_by_2") == "away_win_by_2"
-    assert auto._do_lado("fora", "escanteios_casa_over_4_5") == "escanteios_fora_over_4_5"
+    fora = auto._do_lado("fora", "escanteios_casa_over_4_5")
+    assert fora == "escanteios_fora_over_4_5"
     assert auto._do_lado("fora", "draw_or_away") == "home_or_draw"
     assert auto._do_lado("fora", "under_2_5") == "under_2_5"
     roteiros = next(e for e in auto.ESTRATEGIAS_ARRISCADAS if e[0] == "Roteiros")[2]
