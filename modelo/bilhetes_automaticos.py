@@ -94,7 +94,8 @@ COMBINACOES_DO_JOGO = [
     ("home_win", "over_2_5"), ("away_win", "over_2_5"),
     ("home_win", "btts"), ("away_win", "btts"),
     ("home_win", "home_clean_sheet"), ("away_win", "away_clean_sheet"),
-    ("over_2_5", "btts"), ("under_2_5", "btts_nao"),
+    ("over_2_5", "btts"),
+    ("under_2_5", "home_clean_sheet"), ("under_2_5", "away_clean_sheet"),
     ("home_or_draw", "under_3_5"), ("draw_or_away", "under_3_5"),
     ("home_or_draw", "btts"), ("draw_or_away", "btts"),
     # Com cartao (chance multiplicada: aproximacao, ver bilhetes.chance_conjunta).
@@ -213,8 +214,9 @@ BASE_FIRME = ("Segura", "Seleções de 75% ou mais: a faixa de chance alta, "
 ESTRATEGIAS_ARRISCADAS = [
     ("Favoritos", "Quem o modelo vê vencendo, em casa ou fora.",
      _entre(0.5, 0.9, "home_win", "away_win", preferida=0.6)),
-    ("Jogo travado", "Poucos gols: menos de 2.5 ou um time sem marcar.",
-     _entre(0.55, 0.85, "under_2_5", "btts_nao", "under_3_5", "cartoes_under_4_5",
+    ("Jogo travado", "Poucos gols: menos de 2.5, ou um time que não marca.",
+     _entre(0.45, 0.85, "under_2_5", "home_clean_sheet", "away_clean_sheet",
+            "under_3_5", "cartoes_under_4_5",
             preferida=0.6)),
     ("Chuva de gols", "Mais de 2.5 gols ou os dois times marcando.",
      _entre(0.45, 0.85, "over_2_5", "btts", "over_3_5", "home_over_1_5",
@@ -680,7 +682,8 @@ GRUPOS = {
     "bola parada": {"escanteios"},
 }
 DE_GOL_NA_SIMPLES = ("over_1_5", "over_2_5", "over_3_5", "under_2_5", "under_3_5",
-                     "btts", "btts_nao", "home_win", "away_win", "home_or_draw",
+                     "btts", "home_clean_sheet", "away_clean_sheet", "home_win",
+                     "away_win", "home_or_draw",
                      "draw_or_away", "home_over_1_5", "away_over_1_5")
 SIMPLES_SEGURA = Faixa(0.45, 0.60, 0.52, 3)
 SIMPLES_DE_BORDA = Faixa(0.10, 0.125, 1 / 9, 3)

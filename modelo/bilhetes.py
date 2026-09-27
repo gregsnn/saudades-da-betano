@@ -59,6 +59,8 @@ def fator_do_par(a, b):
 FRASES = (
     {chave: frase for _, frase, chave in ENTRADAS}
     | ROTULOS_DO_PLACAR | ROTULOS_DOS_EXTRAS
+    # Nos bilhetes, dizer qual time nao marca (e nao "um dos dois").
+    | {"home_clean_sheet": "{fora} não marca", "away_clean_sheet": "{casa} não marca"}
 )
 
 ESTRUTURA = """

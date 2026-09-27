@@ -35,7 +35,7 @@ ENTRADAS = [
     ("Total de Gols", "Menos de 3.5 gols", "under_3_5"),
     ("Total de Gols", "Menos de 4.5 gols", "under_4_5"),
     ("Quem marca", "Ambas equipes marcam", "btts"),
-    ("Quem marca", "Pelo menos um time fica sem marcar", "btts_nao"),
+    ("Quem marca", "Ambas equipes marcam: não", "btts_nao"),
     ("Quem marca", "{casa} marca pelo menos 1 gol", "home_scores"),
     ("Quem marca", "{fora} marca pelo menos 1 gol", "away_scores"),
     ("Quem marca", "{casa} não leva gol", "home_clean_sheet"),
