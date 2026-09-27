@@ -948,8 +948,8 @@ nenhum**: um jogo de pontos que também testa se as chances se sustentam.
   Desempenho), feita pelo pipeline a cada execução.
 
 ```
-.venv\Scripts\python.exe ferramentasilhete.py candidatos --min 0.6 --max 0.9
-.venv\Scripts\python.exe ferramentasilhete.py montar --nome "Múltipla 1" 3005190735:under_3_5 ...
+.venv\Scripts\python.exe ferramentas\bilhete.py candidatos --min 0.6 --max 0.9
+.venv\Scripts\python.exe ferramentas\bilhete.py montar --nome "Múltipla 1" 3005190735:under_3_5 ...
 ```
 
 ## Um jogo encerrado, inteiro
