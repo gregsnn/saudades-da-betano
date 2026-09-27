@@ -51,6 +51,22 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # Primeiro o cache dos downloads, DEPOIS o ramo dados: o cache tambem
+      # tem cache_fotmob/detalhes, e restaurado por ultimo ele sobrescrevia os
+      # detalhes do ramo com versoes velhas (sem xG) - foi o que aconteceu em
+      # 26/09/2026. O ramo dados e a fonte certa dos detalhes; o cache, so
+      # atalho para o resto.
+      - uses: actions/cache/restore@v6
+        with:
+          path: |
+            cache
+            cache_mercado
+            cache_xg
+            cache_fotmob
+            cache_elo
+          key: downloads-${{ github.run_id }}
+          restore-keys: downloads-
+
       - name: Estado da última execução (ramo dados)
         run: |
           if git fetch --depth 1 origin dados; then
@@ -64,17 +80,6 @@ jobs:
           else
             echo "Sem ramo dados ainda: o banco começa vazio."
           fi
-
-      - uses: actions/cache/restore@v6
-        with:
-          path: |
-            cache
-            cache_mercado
-            cache_xg
-            cache_fotmob
-            cache_elo
-          key: downloads-${{ github.run_id }}
-          restore-keys: downloads-
 
       - uses: actions/setup-python@v7
         id: python
