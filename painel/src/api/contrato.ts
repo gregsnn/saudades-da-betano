@@ -132,6 +132,7 @@ export interface Desempenho {
   mercados?: TodosOsMercados | null;
   metricas?: Metrica[] | null;
   recalibracao?: Recalibracao | null;
+  regua?: Regua | null;
 }
 export interface FaixaDeCalibracao {
   faixa: string;
@@ -179,6 +180,22 @@ export interface MedicaoDeCalibracao {
 }
 export interface AjusteNovo {
   mercados: string[];
+}
+/**
+ * O modelo contra o preco de fechamento (modelo/regua.py).
+ */
+export interface Regua {
+  jogos: number;
+  linhas: LinhaDaRegua[];
+}
+export interface LinhaDaRegua {
+  diferenca: number;
+  fechamento: number;
+  hi?: number | null;
+  jogos: number;
+  lo?: number | null;
+  mercado: string;
+  modelo: number;
 }
 export interface Destaques {
   acerto?: AcertoDosDestaques | null;

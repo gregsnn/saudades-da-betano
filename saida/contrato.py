@@ -381,11 +381,29 @@ class Recalibracao(Modelo):
     novo: AjusteNovo | None = None
 
 
+class LinhaDaRegua(Modelo):
+    mercado: str
+    jogos: int
+    modelo: float
+    fechamento: float
+    diferenca: float
+    lo: float | None = None
+    hi: float | None = None
+
+
+class Regua(Modelo):
+    """O modelo contra o preco de fechamento (modelo/regua.py)."""
+
+    jogos: int
+    linhas: list[LinhaDaRegua]
+
+
 class Desempenho(Modelo):
     metricas: list[Metrica] | None = None
     calibracao: list[FaixaDeCalibracao] | None = None
     mercados: TodosOsMercados | None = None
     recalibracao: Recalibracao | None = None
+    regua: Regua | None = None
 
 
 # -------------------------------------------------------------- bilhetes.json

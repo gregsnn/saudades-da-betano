@@ -144,6 +144,34 @@ function DeOndeVem() {
   );
 }
 
+// O modelo contra o preco de fechamento (modelo/regua.py): a distancia para
+// o melhor palpite publico que existe, nos mesmos jogos.
+function Regua({ r }: { r: Desempenho["regua"] }) {
+  const pontos = (v: number) => `${v > 0 ? "+" : ""}${(v * 100).toFixed(1).replace(".", ",")}%`;
+  return (
+    <>
+      <h2>Contra o mercado de fechamento</h2>
+      <p>A odd de fechamento, tirada a margem da casa, é o melhor palpite público
+        sobre a chance de cada resultado. Aqui ela serve de régua: quanto o modelo
+        erra a mais que ela, nos mesmos jogos. <b>Não é para apostar</b>; é para
+        saber o tamanho da distância e se ela cai quando o modelo melhora. Só as
+        ligas com odd nas planilhas públicas (as europeias e o Brasileirão).</p>
+      <p>No passado (5.675 jogos, andando no tempo), o modelo errou <b>3,6% a
+        mais</b> que o fechamento no resultado e <b>2,7% a mais</b> no mais de 2.5
+        gols. Misturar o modelo ao preço piorou o preço: ele ainda não sabe nada
+        que o mercado não saiba.</p>
+      {r ? (
+        <Tabela
+          cabecalho={["Mercado", "Jogos", "Erro do modelo", "Erro do fechamento", "Modelo erra a mais", "Intervalo de 90%"]}
+          linhas={r.linhas.map(l => [
+            l.mercado, l.jogos, l.modelo.toFixed(3), l.fechamento.toFixed(3), pontos(l.diferenca),
+            l.lo != null && l.hi != null ? `${pontos(l.lo)} a ${pontos(l.hi)}` : "poucos jogos",
+          ])} />
+      ) : <p>Nenhuma previsão conferida casou com uma odd de fechamento ainda.</p>}
+    </>
+  );
+}
+
 export function TelaDesempenho() {
   const { data, error } = useDesempenho();
   if (!data) return <Carregando erro={error} />;
@@ -160,6 +188,7 @@ export function TelaDesempenho() {
         <Calibracao calibracao={data.calibracao} />
         <TodosOsMercados acerto={data.mercados} />
         <Recalibracao r={data.recalibracao} />
+        <Regua r={data.regua} />
         <DeOndeVem />
       </div>
     </section>

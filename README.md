@@ -762,6 +762,27 @@ avisado: os três resultados precisam somar 100%, e calibrar um separado já
 quebrou isso uma vez. A tabela fica na aba Desempenho. Código em
 `modelo/recalibracao.py`.
 
+### A régua: o modelo contra o mercado de fechamento
+
+A odd de fechamento, tirada a margem da casa, é o melhor palpite público
+sobre a chance de cada resultado. Ela serve de régua (não de aposta): quanto
+o modelo erra a mais que ela, nos mesmos jogos.
+
+Medido andando no tempo (`ferramentas/backtest_mercado.py`), 5.675 jogos das
+oito ligas europeias e do Brasileirão com odd nas planilhas:
+
+| mercado | modelo | fechamento | o modelo erra a mais | intervalo de 90% |
+|---|---|---|---|---|
+| resultado (1X2) | 1,0175 | 0,9817 | +3,6% | [+3,1%, +4,2%] |
+| mais de 2.5 gols | 0,6888 | 0,6706 | +2,7% | [+2,1%, +3,3%] |
+
+A distância vai de +2,0% (Ligue 1) a +5,6% (Bundesliga) no 1X2. E misturar
+20% do modelo ao preço **piora** o preço (−0,30% no 1X2): o modelo ainda
+não sabe nada que o mercado já não saiba. É o número a baixar. A aba
+Desempenho mostra a mesma conta com as previsões de verdade do painel
+(`modelo/regua.py`), que crescem a cada rodada. O backtest usa o modelo de
+base, sem xG nem MLE; a conta do painel usa o modelo inteiro.
+
 ### Se o modelo presta
 
 Cada execução guarda as previsões em `historico.db` (SQLite) e, quando o jogo

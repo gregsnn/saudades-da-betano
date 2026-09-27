@@ -358,6 +358,17 @@
             }
           ],
           "default": null
+        },
+        "regua": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Regua"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "title": "Desempenho",
@@ -1841,6 +1852,56 @@
       "title": "LigaRevisada",
       "type": "object"
     },
+    "LinhaDaRegua": {
+      "properties": {
+        "diferenca": {
+          "type": "number"
+        },
+        "fechamento": {
+          "type": "number"
+        },
+        "hi": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "jogos": {
+          "type": "integer"
+        },
+        "lo": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "mercado": {
+          "type": "string"
+        },
+        "modelo": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "mercado",
+        "jogos",
+        "modelo",
+        "fechamento",
+        "diferenca"
+      ],
+      "title": "LinhaDaRegua",
+      "type": "object"
+    },
     "MedicaoDeCalibracao": {
       "properties": {
         "aconteceu": {
@@ -2133,6 +2194,26 @@
         "medicao"
       ],
       "title": "Recalibracao",
+      "type": "object"
+    },
+    "Regua": {
+      "description": "O modelo contra o preco de fechamento (modelo/regua.py).",
+      "properties": {
+        "jogos": {
+          "type": "integer"
+        },
+        "linhas": {
+          "items": {
+            "$ref": "#/$defs/LinhaDaRegua"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "jogos",
+        "linhas"
+      ],
+      "title": "Regua",
       "type": "object"
     },
     "Resultados": {

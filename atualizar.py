@@ -50,6 +50,7 @@ from modelo import (
     classificacao,
     escanteios_e_cartoes,
     recalibracao,
+    regua,
     resultados_recentes,
     revisao,
     tabela_de_times,
@@ -533,6 +534,8 @@ def prever_os_jogos(times, quadro, resultados, marcados, arbitros,
                 nome for _, nome in fotmob.ler_competicoes_de_selecoes()
             } | {"European Championship", "FIFA World Cup"},
         }),
+        # O modelo contra o preco de fechamento, nos mesmos jogos.
+        "regua": regua.medir(conferidas, historico_das_planilhas),
         "recalibracao": {
             "medicao": medicao,
             "ajuste": ajuste_de_calibracao,

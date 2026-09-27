@@ -129,5 +129,6 @@ def escrever(pasta, resultado, minimo):
         "calibracao": resultado["calibracao"],
         "mercados": mercados,
         "recalibracao": resultado["recalibracao"],
+        "regua": resultado.get("regua"),
     })
     return pasta

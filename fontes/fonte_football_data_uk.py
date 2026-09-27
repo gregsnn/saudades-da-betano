@@ -325,6 +325,26 @@ def valor(probabilidade, odd):
     return probabilidade * odd - 1
 
 
+def chances_do_mercado(linha):
+    """
+    A chance que o preco de fechamento da a cada resultado, sem a margem da
+    casa (1/odd de cada um, normalizado para somar 1): {home_win, draw,
+    away_win, over_2_5}, ou None sem as tres odds do 1X2. E a regua do
+    modelo (modelo.regua), nao conselho de aposta.
+    """
+    odds = [linha.get("odd_casa"), linha.get("odd_empate"), linha.get("odd_fora")]
+    if not all(odds):
+        return None
+    inversas = [1 / o for o in odds]
+    soma = sum(inversas)
+    saida = dict(zip(("home_win", "draw", "away_win"),
+                     (i / soma for i in inversas), strict=True))
+    mais, menos = linha.get("odd_over_2_5"), linha.get("odd_under_2_5")
+    if mais and menos:
+        saida["over_2_5"] = (1 / mais) / (1 / mais + 1 / menos)
+    return saida
+
+
 def casar_com_previsoes(previsoes, linhas_de_mercado):
     """
     Liga cada jogo previsto ao preco que o mercado esta pedindo.
