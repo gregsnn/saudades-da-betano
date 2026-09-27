@@ -1236,6 +1236,7 @@
   .bl-selo.segura { color: var(--bom); }
   .bl-selo.arriscada { color: var(--alerta); }
   .bl-selo.ao_vivo { color: var(--ruim); }
+  .bl-selo.simples { color: var(--casa); }
   .bl-situacao {
     flex: none; margin-left: auto;
     font-size: var(--t-pp); font-weight: 700; padding: 2px 9px; border-radius: 999px;

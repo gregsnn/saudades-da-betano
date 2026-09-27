@@ -72,13 +72,41 @@ PESO_DO_ARBITRO_EM_JOGOS = 40
 LINHAS = {
     "escanteios": (8.5, 9.5, 10.5, 11.5),
     "cartoes": (2.5, 3.5, 4.5),
+    "chutes": (21.5, 24.5, 27.5),
+    "chutes_no_gol": (6.5, 8.5, 10.5),
+    "faltas": (20.5, 23.5, 26.5),
+    "defesas": (4.5, 5.5, 6.5),
 }
 
-# Onde cada estatistica mora nas linhas da segunda fonte.
+# Onde cada estatistica mora nas linhas da segunda fonte. Chutes e faltas
+# vem das planilhas europeias (e do FotMob desde 27/09/2026); chutes no gol
+# e defesas, das duas. As defesas das planilhas sao derivadas: chutes no gol
+# do adversario menos os gols dele (defesas_derivadas).
 COLUNAS = {
     "escanteios": ("escanteios_casa", "escanteios_fora"),
     "cartoes": ("amarelos_casa", "amarelos_fora"),
+    "chutes": ("chutes_casa", "chutes_fora"),
+    "chutes_no_gol": ("chutes_gol_casa", "chutes_gol_fora"),
+    "faltas": ("faltas_casa", "faltas_fora"),
+    "defesas": ("defesas_casa", "defesas_fora"),
 }
+
+
+def defesas_derivadas(linha):
+    """
+    A linha com as defesas de cada goleiro, onde a fonte nao da: os chutes
+    no gol do adversario que nao viraram gol. Gol contra e penalti perdido
+    para fora desviam um pouco; e a mesma conta que a estatistica faz.
+    """
+    if linha.get("defesas_casa") is not None:
+        return linha
+    chutes_fora = linha.get("chutes_gol_fora")
+    chutes_casa = linha.get("chutes_gol_casa")
+    if chutes_fora is None or chutes_casa is None or linha.get("gols_casa") is None:
+        return linha
+    return {**linha,
+            "defesas_casa": max(chutes_fora - linha["gols_fora"], 0),
+            "defesas_fora": max(chutes_casa - linha["gols_casa"], 0)}
 
 
 def construir(linhas_do_mercado, estatistica):
@@ -98,22 +126,38 @@ def construir(linhas_do_mercado, estatistica):
     # Nos cartoes, a ficha de cada arbitro: [saiu, previsto, jogos], so dos
     # jogos em que os times ja tinham historico para prever.
     historico.arbitros = {}
+    # Quanto a estatistica varia alem do Poisson, medido andando no tempo:
+    # soma de (saiu - previsto)^2 e soma do previsto, do jogo e de cada time.
+    residuos = {"total": [0.0, 0.0], "time": [0.0, 0.0]}
     for linha in sorted(linhas_do_mercado, key=lambda x: x["data"]):
+        linha = defesas_derivadas(linha)
         if linha.get(coluna_casa) is None or linha.get(coluna_fora) is None:
             continue
         historico.avancar_ate(linha["data"])
         juiz = linha.get("arbitro")
-        if estatistica == "cartoes" and juiz:
-            previsto = historico.prever(linha["liga"], linha["casa"], linha["fora"])
-            if previsto:
-                ficha = historico.arbitros.setdefault(juiz, [0.0, 0.0, 0])
-                ficha[0] += linha[coluna_casa] + linha[coluna_fora]
-                ficha[1] += sum(previsto)
-                ficha[2] += 1
+        previsto = historico.prever(linha["liga"], linha["casa"], linha["fora"])
+        if previsto:
+            saiu = (linha[coluna_casa], linha[coluna_fora])
+            residuos["total"][0] += (sum(saiu) - sum(previsto)) ** 2
+            residuos["total"][1] += sum(previsto)
+            for s, prev in zip(saiu, previsto, strict=True):
+                residuos["time"][0] += (s - prev) ** 2
+                residuos["time"][1] += prev
+        if estatistica == "cartoes" and juiz and previsto:
+            ficha = historico.arbitros.setdefault(juiz, [0.0, 0.0, 0])
+            ficha[0] += linha[coluna_casa] + linha[coluna_fora]
+            ficha[1] += sum(previsto)
+            ficha[2] += 1
         historico.registrar(
             linha["liga"], linha["casa"], linha["fora"],
             linha[coluna_casa], linha[coluna_fora],
         )
+    # Variancia / media dos residuos: 1 e Poisson; acima, a conta das linhas
+    # usa a binomial negativa (poisson.chance_de_passar_dispersa).
+    historico.dispersao = {
+        quem: (quadrados / media if media else 1.0)
+        for quem, (quadrados, media) in residuos.items()
+    }
     return historico
 
 
@@ -150,14 +194,17 @@ def prever_jogo(historicos, liga, casa, fora, arbitro=None):
             media_casa, media_fora = media_casa * fator, media_fora * fator
             juiz = {"nome": arbitro, "fator": fator, "jogos": ficha[2]}
         total = media_casa + media_fora
+        dispersao = getattr(historico, "dispersao", None) or {}
         saida[estatistica] = {
             "casa": media_casa,
             "fora": media_fora,
             "total": total,
             "linhas": {
-                linha: poisson.chance_de_passar(total, linha)
+                linha: poisson.chance_de_passar_dispersa(
+                    total, linha, dispersao.get("total", 1.0))
                 for linha in LINHAS[estatistica]
             },
+            "dispersao": dispersao,
         }
         if juiz:
             saida[estatistica]["arbitro"] = juiz
@@ -198,10 +245,22 @@ MERCADOS_DOS_EXTRAS = {
               fora=(0.5, 1.5), abaixo=(3.5, 4.5)),
     **_linhas("escanteios", total=(7.5, 8.5, 9.5, 10.5, 11.5), casa=(3.5, 4.5, 5.5),
               fora=(2.5, 3.5, 4.5), abaixo=(8.5, 9.5, 10.5)),
+    **_linhas("chutes", total=(19.5, 22.5, 25.5, 28.5), casa=(10.5, 13.5, 16.5),
+              fora=(8.5, 11.5, 14.5), abaixo=(22.5, 25.5)),
+    **_linhas("chutes_no_gol", total=(6.5, 8.5, 10.5), casa=(3.5, 4.5, 5.5),
+              fora=(2.5, 3.5, 4.5), abaixo=(7.5, 9.5)),
+    **_linhas("faltas", total=(19.5, 22.5, 25.5, 28.5), casa=(9.5, 11.5, 13.5),
+              fora=(9.5, 11.5, 13.5), abaixo=(22.5, 25.5)),
+    **_linhas("defesas", total=(4.5, 5.5, 7.5), casa=(1.5, 2.5, 3.5),
+              fora=(1.5, 2.5, 3.5), abaixo=(5.5, 6.5)),
 }
 _NOMES = {
     "cartoes": ("cartões amarelos", "amarelos"),
     "escanteios": ("escanteios", "escanteios"),
+    "chutes": ("chutes", "chutes"),
+    "chutes_no_gol": ("chutes no gol", "chutes no gol"),
+    "faltas": ("faltas", "faltas"),
+    "defesas": ("defesas dos goleiros", "defesas do goleiro"),
 }
 
 
@@ -217,7 +276,11 @@ def _rotulo(chave):
     if familia == "cartoes":
         return (f"{time} leva cartão amarelo" if quantos == 1
                 else f"{time} leva {quantos} ou mais {do_time}")
-    return f"{time} com {quantos} ou mais escanteios"
+    if familia == "faltas":
+        return f"{time} faz {quantos} ou mais faltas"
+    if familia == "defesas":
+        return f"Goleiro do {time} faz {quantos} ou mais defesas"
+    return f"{time} com {quantos} ou mais {do_time}"
 
 
 ROTULOS_DOS_EXTRAS = {chave: _rotulo(chave) for chave in MERCADOS_DOS_EXTRAS}
@@ -231,7 +294,9 @@ def chances_dos_extras(extras):
         extra = (extras or {}).get(familia)
         if not extra:
             continue
-        passa = poisson.chance_de_passar(extra[quem], linha)
+        dispersao = (extra.get("dispersao") or {}).get(
+            "total" if quem == "total" else "time", 1.0)
+        passa = poisson.chance_de_passar_dispersa(extra[quem], linha, dispersao)
         saida[chave] = passa if mais else 1 - passa
     return saida
 
@@ -243,6 +308,8 @@ def extra_bateu(chave, contagens):
     """
     familia, quem, linha, mais = MERCADOS_DOS_EXTRAS[chave]
     par = contagens.get(familia)
+    if par is None or None in par:
+        return None
     if par is None:
         return None
     contagem = {"total": par[0] + par[1], "casa": par[0], "fora": par[1]}[quem]

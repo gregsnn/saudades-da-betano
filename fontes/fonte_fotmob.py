@@ -519,6 +519,11 @@ def linha_de_mercado(resultado, resumo):
     cartoes = resumo.get("cartoes") or {}
     escanteios = resumo.get("escanteios") or [None, None]
     chutes = resumo.get("chutes_no_gol") or [None, None]
+    defesas = resumo.get("defesas") or [None, None]
+    # Chutes e faltas so nos resumos da versao 2 (desde 27/09/2026).
+    numeros = resumo.get("estatisticas") or {}
+    todos_os_chutes = numeros.get("chutes") or [None, None]
+    faltas = numeros.get("faltas") or [None, None]
     casa, fora = cartoes.get("casa") or {}, cartoes.get("fora") or {}
     return {
         "liga": resultado["league"],
@@ -533,6 +538,12 @@ def linha_de_mercado(resultado, resumo):
         "escanteios_fora": escanteios[1],
         "chutes_gol_casa": chutes[0],
         "chutes_gol_fora": chutes[1],
+        "defesas_casa": defesas[0],
+        "defesas_fora": defesas[1],
+        "chutes_casa": todos_os_chutes[0],
+        "chutes_fora": todos_os_chutes[1],
+        "faltas_casa": faltas[0],
+        "faltas_fora": faltas[1],
         "amarelos_casa": casa.get("amarelos"),
         "amarelos_fora": fora.get("amarelos"),
         "vermelhos_casa": casa.get("vermelhos"),

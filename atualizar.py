@@ -280,10 +280,7 @@ def anexar_classificacao(previsoes, resultados):
 
 
 # Onde cada familia mora nas linhas das planilhas.
-COLUNAS_DAS_CONTAGENS = {
-    "cartoes": ("amarelos_casa", "amarelos_fora"),
-    "escanteios": ("escanteios_casa", "escanteios_fora"),
-}
+COLUNAS_DAS_CONTAGENS = escanteios_e_cartoes.COLUNAS
 
 
 def contagens_dos_jogos(historico_das_planilhas):
@@ -299,6 +296,7 @@ def contagens_dos_jogos(historico_das_planilhas):
     )
     achados = planilhas_publicas.casar_com_previsoes(pendentes, historico_das_planilhas)
     for fixture_id, linha in achados.items():
+        linha = escanteios_e_cartoes.defesas_derivadas(linha)
         contagem = contagens.setdefault(fixture_id, {})
         for familia, (casa, fora) in COLUNAS_DAS_CONTAGENS.items():
             if familia in contagem:

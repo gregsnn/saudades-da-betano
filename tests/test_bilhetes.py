@@ -380,10 +380,10 @@ def test_ao_vivo_usa_o_minuto_e_o_placar_e_nao_se_anula(tmp_path):
     conn.commit()
     conn.close()
     agora = datetime(2026, 9, 27, 15, 40, tzinfo=BRASILIA)  # 18:40 UTC
-    partidas = [_rolando(1, 40, 1, 0), _rolando(2, 35), _rolando(3, 80)]
+    partidas = [_rolando(1, 40, 1, 0), _rolando(2, 35), _rolando(3, 85)]
     b = auto.montar_ao_vivo_se_der(partidas, db, agora, pasta=tmp_path)
     assert b and b["tipo"] == "ao_vivo"
-    assert {s["fixture_id"] for s in b["selecoes"]} <= {1, 2}  # 80' fica fora
+    assert {s["fixture_id"] for s in b["selecoes"]} <= {1, 2}  # 85' fica fora
     chance = math.prod(s["prob"] for s in b["selecoes"])
     assert auto.AO_VIVO.minima <= chance <= auto.AO_VIVO.maxima
     assert all("aos " in s["mercado"] for s in b["selecoes"])
@@ -432,3 +432,70 @@ def test_familia_de_cada_mercado():
     assert bilhetes.familia_de("draw_or_away") == "Resultado"
     assert bilhetes.familia_de("over_2_5") == "Gols"
     assert bilhetes.familia_de("{casa} vence e mais de 2.5 gols") == "Combinadas"
+
+
+# --------------------------------------------------------------------------
+# Estatisticas novas e as simples do dia
+# --------------------------------------------------------------------------
+
+from nucleo import poisson  # noqa: E402
+
+
+def test_dispersao_alarga_as_pontas():
+    simples = poisson.chance_de_passar(24, 30.5)
+    larga = poisson.chance_de_passar_dispersa(24, 30.5, 1.6)
+    assert larga > simples
+    # Ate 1,05 e o Poisson de sempre.
+    assert poisson.chance_de_passar_dispersa(4.5, 4.5, 1.02) == pytest.approx(
+        poisson.chance_de_passar(4.5, 4.5))
+
+
+def test_defesas_derivadas_dos_chutes_no_gol():
+    linha = ec.defesas_derivadas({"chutes_gol_casa": 6, "chutes_gol_fora": 4,
+                                  "gols_casa": 2, "gols_fora": 1})
+    assert (linha["defesas_casa"], linha["defesas_fora"]) == (3, 4)
+
+
+def test_estatisticas_novas_viram_mercado():
+    extras = {"chutes": {"total": 24.0, "casa": 13.0, "fora": 11.0,
+                         "dispersao": {"total": 1.35, "time": 1.77}},
+              "faltas": {"total": 24.0, "casa": 12.0, "fora": 12.0}}
+    c = ec.chances_dos_extras(extras)
+    assert "chutes_over_25_5" in c and "faltas_casa_over_11_5" in c
+    assert c["chutes_over_25_5"] + c["chutes_under_25_5"] == pytest.approx(1)
+    rotulo = ec.ROTULOS_DOS_EXTRAS["faltas_casa_over_11_5"]
+    assert rotulo == "{casa} faz 12 ou mais faltas"
+
+
+def test_simples_do_dia_um_jogo_varios_grupos():
+    jogos = [_jogo(i, hora="23:00", over_1_5=0.8, under_2_5=0.55, over_2_5=0.45,
+                   home_win=0.5, lambda_home=1.4, lambda_away=1.1,
+                   cartoes_over_3_5=0.6 + i / 100, cartoes_over_5_5=0.3,
+                   escanteios_over_9_5=0.5, escanteios_over_11_5=0.25,
+                   chutes_over_25_5=0.4) for i in range(6)]
+    agora = datetime(2026, 9, 27, 6, 10, tzinfo=BRASILIA)
+    simples = auto.montar_simples(jogos, agora)
+    assert [b["nome"] for b in simples] == ["Simples segura", "Simples de borda"]
+    segura, borda = (b["selecoes"][0] for b in simples)
+    assert segura["fixture_id"] != borda["fixture_id"]
+    assert auto.SIMPLES_SEGURA.minima <= segura["prob"] <= auto.SIMPLES_SEGURA.maxima
+    assert auto.SIMPLES_DE_BORDA.minima <= borda["prob"] <= auto.SIMPLES_DE_BORDA.maxima
+    for s in (segura, borda):
+        grupos = [auto._grupo(c) for c in bilhetes.partes(s["chave"])]
+        assert len(grupos) == len(set(grupos))  # uma por grupo
+    assert any(p <= auto.BORDA for p in (
+        jogos[0].get(c) for c in bilhetes.partes(borda["chave"])))
+
+
+def test_ao_vivo_sai_com_um_jogo_so(tmp_path):
+    db = tmp_path / "h.db"
+    conn = banco._abrir(db)
+    conn.execute(
+        "INSERT INTO previsoes (fixture_id, criado_em, atualizado_em, data_jogo,"
+        " liga, casa, fora, lambda_casa, lambda_fora)"
+        " VALUES (1, 'x', 'x', '2026-09-27T18:00:00Z', 'L', 'A', 'B', 1.5, 1.1)")
+    conn.commit()
+    conn.close()
+    agora = datetime(2026, 9, 27, 15, 20, tzinfo=BRASILIA)
+    b = auto.montar_ao_vivo_se_der([_rolando(1, 20)], db, agora, pasta=tmp_path)
+    assert b and len(b["selecoes"]) == 1

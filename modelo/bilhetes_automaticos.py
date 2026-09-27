@@ -370,7 +370,8 @@ def montar(previsoes, agora, vereditos=None):
             arriscadas.append(b)
     if len(seguras) == 1:
         seguras[0]["nome"] = "Segura"
-    return seguras + arriscadas
+    simples = montar_simples(previsoes, agora, usados)
+    return seguras + arriscadas + simples
 
 
 def montar_se_for_a_hora(previsoes, db_path, agora, pasta=bilhetes.PASTA):
@@ -410,8 +411,8 @@ def resumo_para_o_log(novos):
 # O bilhete ao vivo
 # --------------------------------------------------------------------------
 #
-# Um por dia, na primeira execucao do pipeline em que pelo menos dois jogos
-# previstos estao rolando entre os minutos MINUTO_MINIMO e MINUTO_MAXIMO.
+# Um por dia, na primeira execucao do pipeline em que algum jogo previsto
+# esta rolando entre os minutos MINUTO_MINIMO e MINUTO_MAXIMO.
 # A chance de cada selecao e a de agora - do minuto e do placar daquele
 # momento (modelo.ao_vivo.probabilidades), a mesma conta da aba Ao vivo -, e
 # o mercado e de placar final, conferido como os outros. Testa o modelo com
@@ -419,7 +420,9 @@ def resumo_para_o_log(novos):
 # caminho entre as seguras e as arriscadas.
 
 AO_VIVO = Faixa(0.20, 0.34, 0.25, 4)
-MINUTO_MINIMO, MINUTO_MAXIMO = 15, 70
+# Janela larga e um jogo so basta: com o pipeline de 2 em 2 horas, e o que
+# faz sair um ao vivo quase todo dia que tem jogo previsto.
+MINUTO_MINIMO, MINUTO_MAXIMO = 10, 80
 RODANDO = ("IN_PLAY", "PAUSED")
 
 
@@ -465,9 +468,9 @@ def montar_ao_vivo(partidas, previstos, medias, agora):
         )
         jogo = {"fixture_id": partida["id"], "confidence": "alta"}
         for _, _, chave in ao_vivo.MERCADOS_AO_VIVO:
-            if 0.35 <= chances[chave] <= 0.85:
+            if 0.2 <= chances[chave] <= 0.85:
                 candidatos.append((jogo, chave, chances[chave], partida, previsto))
-    if len({c[0]["fixture_id"] for c in candidatos}) < 2:
+    if not candidatos:
         return None
     candidatos.sort(key=lambda c: (abs(c[2] - 0.6), c[0]["fixture_id"], c[1]))
     escolhidos = {(c[0]["fixture_id"], c[1]): c for c in candidatos}
@@ -518,3 +521,130 @@ def montar_ao_vivo_se_der(partidas, db_path, agora, pasta=bilhetes.PASTA):
     if bilhete:
         bilhetes.gravar_no_banco(db_path, dia, [bilhete], acrescentar=True)
     return bilhete
+
+
+# --------------------------------------------------------------------------
+# As duas simples do dia: um jogo, varias estatisticas
+# --------------------------------------------------------------------------
+#
+# Alem das multiplas, duas simples por dia - um jogo so, com condicoes de
+# estatisticas diferentes (gols, chutes, chutes no gol, defesas, cartoes,
+# faltas, escanteios): uma SEGURA (45% a 60% juntas) e uma de BORDA (com
+# pelo menos uma linha da ponta, 35% ou menos, pagando de 8x a 10x).
+#
+# No maximo uma condicao de cada grupo. Os grupos sao os que andam muito
+# juntos, medido em ferramentas/medir_correlacoes.py: chute no gol e
+# defesa (o goleiro so defende o que vai no gol), chute e gol; cartao e
+# falta. Entre grupos a dependencia e pequena e o fator medido de cada par
+# corrige; dentro do grupo, juntar tres coisas seria confiar demais numa
+# correcao feita par a par.
+
+GRUPOS = {
+    "ataque": {"gols", "chutes", "chutes_no_gol", "defesas"},
+    "disciplina": {"cartoes", "faltas"},
+    "bola parada": {"escanteios"},
+}
+DE_GOL_NA_SIMPLES = ("over_1_5", "over_2_5", "over_3_5", "under_2_5", "under_3_5",
+                     "btts", "btts_nao", "home_win", "away_win", "home_or_draw",
+                     "draw_or_away", "home_over_1_5", "away_over_1_5")
+SIMPLES_SEGURA = Faixa(0.45, 0.60, 0.52, 3)
+SIMPLES_DE_BORDA = Faixa(0.10, 0.125, 1 / 9, 3)
+BORDA = 0.35  # uma linha e "da ponta" com esta chance ou menos
+
+
+def _familia(chave):
+    extra = MERCADOS_DOS_EXTRAS.get(chave)
+    return extra[0] if extra else "gols"
+
+
+def _grupo(chave):
+    familia = _familia(chave)
+    return next(g for g, familias in GRUPOS.items() if familia in familias)
+
+
+def _partes_do_jogo(jogo):
+    """grupo -> [(chave, chance)] das linhas do jogo que servem numa simples."""
+    por_grupo = {}
+    chaves = list(DE_GOL_NA_SIMPLES) + list(MERCADOS_DOS_EXTRAS)
+    for chave in chaves:
+        chance = jogo.get(chave)
+        if isinstance(chance, float) and 0.15 <= chance <= 0.93:
+            por_grupo.setdefault(_grupo(chave), []).append((chave, chance))
+    return por_grupo
+
+
+def _melhor_simples(jogo, faixa, borda):
+    """(chave composta, chance) da melhor simples do jogo, ou None."""
+    por_grupo = _partes_do_jogo(jogo)
+    if len(por_grupo) < 2:
+        return None
+    melhor, nota_melhor = None, None
+    grupos = list(por_grupo.values())
+    for tamanho in (3, 2):
+        for escolha in itertools.combinations(grupos, tamanho):
+            for partes in itertools.product(*escolha):
+                chaves = [c for c, _ in partes]
+                # Pelo menos uma estatistica que nao e gol: e o ponto da simples.
+                if all(_familia(c) == "gols" for c in chaves):
+                    continue
+                if borda and not any(ch <= BORDA for _, ch in partes):
+                    continue
+                # Conta rapida (produto x fatores) so para descartar o que
+                # esta longe; a que vale e a de verdade, logo abaixo.
+                rapida = math.prod(ch for _, ch in partes)
+                for (a, _), (b, _) in itertools.combinations(partes, 2):
+                    rapida *= bilhetes.fator_do_par(a, b)
+                if not faixa.minima * 0.7 <= rapida <= faixa.maxima * 1.3:
+                    continue
+                chance = bilhetes.chance_conjunta(jogo, chaves)
+                if not faixa.minima <= chance <= faixa.maxima:
+                    continue
+                nota = (tamanho, -abs(chance - faixa.alvo))
+                if nota_melhor is None or nota > nota_melhor:
+                    melhor, nota_melhor = (chaves, chance), nota
+    if not melhor:
+        return None
+    return bilhetes.SEPARADOR.join(melhor[0]), melhor[1]
+
+
+def montar_simples(previsoes, agora, usados=()):
+    """
+    A simples segura e a de borda do dia (as que couberem), cada uma num
+    jogo diferente e fora dos jogos ja usados nos outros bilhetes.
+    """
+    dia = agora.astimezone(BRASILIA).date()
+    usados = set(usados)
+    saida = []
+    for nome, faixa, borda, descricao in (
+        ("Simples segura", SIMPLES_SEGURA, False,
+         "Um jogo, estatísticas diferentes, de 45% a 60% juntas."),
+        ("Simples de borda", SIMPLES_DE_BORDA, True,
+         "Um jogo, com pelo menos uma linha da ponta (35% ou menos): "
+         "testa as bordas do modelo, de 8x a 10x."),
+    ):
+        melhores = []
+        for jogo in _jogos_do_dia(previsoes, dia, agora):
+            if jogo["fixture_id"] in usados:
+                continue
+            achado = _melhor_simples(jogo, faixa, borda)
+            if achado:
+                partes = len(bilhetes.partes(achado[0]))
+                nota = (partes, jogo["confidence"] == "alta",
+                        -abs(achado[1] - faixa.alvo))
+                melhores.append((nota, jogo, achado[0]))
+        if not melhores:
+            continue
+        _, jogo, chave = max(melhores, key=lambda m: (m[0], -m[1]["fixture_id"]))
+        usados.add(jogo["fixture_id"])
+        saida.append({
+            "nome": nome,
+            "estrategia": nome,
+            "tipo": "simples",
+            "origem": "automatico",
+            "criado_em": agora.astimezone(ZoneInfo("UTC")).isoformat(
+                timespec="seconds").replace("+00:00", "Z"),
+            "comentario": descricao,
+            "valor": VALOR,
+            "selecoes": [bilhetes.selecao_de(jogo, chave)],
+        })
+    return saida

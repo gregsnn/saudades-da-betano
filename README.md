@@ -1002,12 +1002,44 @@ placar, sem dado novo: vitória por 1 ou por 2 ou mais, não perde por 2 ou
 mais, jogo decidido por 1 gol, cada time com 2 ou 3 ou mais, cada time com
 no máximo 1, 2 ou 3 gols no jogo, empate com gols.
 
-**Bilhete ao vivo:** um por dia, na primeira execução em que pelo menos
-dois jogos previstos (e fora dos bilhetes do dia) estão rolando entre os
-minutos 15 e 70. A chance é a daquele minuto e daquele placar, a mesma
+**As duas simples do dia:** além das múltiplas, uma simples segura (45% a
+60%) e uma de borda (com pelo menos uma linha de 35% ou menos, 8x a 10x),
+cada uma num jogo só, com condições de estatísticas diferentes: gols,
+chutes, chutes no gol, defesas, cartões, faltas, escanteios. No máximo uma
+condição de cada grupo, porque dentro do grupo elas andam muito juntas:
+
+| grupo | estatísticas |
+|---|---|
+| ataque | gols, chutes, chutes no gol, defesas do goleiro |
+| disciplina | cartões, faltas |
+| bola parada | escanteios |
+
+**Chutes, chutes no gol, faltas e defesas** usam o mesmo motor dos
+escanteios e cartões (`modelo/escanteios_e_cartoes.py`), com histórico das
+planilhas europeias (15,5 mil jogos) e do FotMob (chutes no gol e defesas
+em 10 mil jogos; chutes e faltas desde 27/09/2026). As defesas das
+planilhas são derivadas: chutes no gol do adversário menos os gols dele.
+Chute varia mais de jogo para jogo do que um Poisson supõe (variância 1,35
+vez a média no jogo, 1,77 por time, medida andando no tempo), então as
+linhas usam a binomial negativa com essa variância
+(`poisson.chance_de_passar_dispersa`). Andando no tempo, as seis famílias
+batem com o que saiu a 1-3 pontos em cada faixa
+(`ferramentas/backtest_extras.py`). Impedimento ainda não tem histórico.
+
+**Os fatores de correlação** (`ferramentas/medir_correlacoes.py`) são
+medidos contra as chances que o modelo daria a cada jogo, não contra a média
+da liga: medir contra a liga contaria duas vezes o que o modelo já sabe
+(time que chuta muito faz mais chute no gol, e a chance dele já sobe por
+isso). Fora da amostra: +0,49% no log loss dos pares, e os fatores fortes
+repetem o sentido de um ano para o outro (correlação 0,95).
+
+**Bilhete ao vivo:** um por dia, na primeira execução em que algum jogo
+previsto (e fora dos bilhetes do dia) está rolando entre os minutos 10 e
+80. A chance é a daquele minuto e daquele placar, a mesma
 conta da aba Ao vivo, e o mercado é de placar final, então a conferência é a
 de sempre. Paga de 3x a 5x. É o único bilhete que testa o modelo com o jogo
-andando. Com o pipeline de 2 em 2 horas, não sai todo dia.
+andando. Com a janela larga e um jogo bastando, sai quase todo dia que tem
+jogo previsto; com o pipeline de 2 em 2 horas, não é garantido.
 
 **Condições do mesmo jogo** (`home_win+over_2_5`, em `modelo/bilhetes.py`):
 as de gol têm a chance conjunta somada na tabela de placares, e não

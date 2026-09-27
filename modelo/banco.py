@@ -1004,7 +1004,9 @@ def jogos_com_extra_pendente(db_path):
             """
             SELECT DISTINCT p.fixture_id, p.liga, p.data_jogo, p.casa, p.fora
             FROM mercados m JOIN previsoes p ON p.fixture_id = m.fixture_id
-            WHERE (m.chave LIKE 'cartoes_%' OR m.chave LIKE 'escanteios_%')
+            WHERE (m.chave LIKE 'cartoes_%' OR m.chave LIKE 'escanteios_%'
+                   OR m.chave LIKE 'chutes_%' OR m.chave LIKE 'faltas_%'
+                   OR m.chave LIKE 'defesas_%')
               AND m.bateu IS NULL AND p.gols_casa IS NOT NULL
             """
         ).fetchall()
@@ -1030,7 +1032,8 @@ def contagens_do_fotmob(db_path, fixture_ids):
     fixture_id -> {"cartoes": (casa, fora), "escanteios": (casa, fora)}, do
     que o FotMob contou (depois_do_jogo). Os amarelos saem dos lances, e so
     quando os lances conferem com o placar (os gols todos la) - senao a
-    lista pode estar incompleta. Os escanteios, das estatisticas.
+    lista pode estar incompleta. Escanteios, chutes, chutes no gol, faltas e
+    defesas, das estatisticas.
     """
     if not fixture_ids:
         return {}
@@ -1054,8 +1057,10 @@ def contagens_do_fotmob(db_path, fixture_ids):
                 if amarelos is not None:
                     contagem["cartoes"] = amarelos
             estatisticas = (json.loads(linha[1]) if linha[1] else None) or {}
-            if estatisticas.get("escanteios"):
-                contagem["escanteios"] = tuple(estatisticas["escanteios"])
+            for familia in ("escanteios", "chutes", "chutes_no_gol", "faltas",
+                            "defesas"):
+                if estatisticas.get(familia):
+                    contagem[familia] = tuple(estatisticas[familia])
             if contagem:
                 saida[fixture_id] = contagem
     finally:
@@ -1071,7 +1076,9 @@ def conferir_extras(db_path, contagens):
     with conn:
         pendentes = conn.execute(
             "SELECT fixture_id, chave FROM mercados WHERE bateu IS NULL "
-            "AND (chave LIKE 'cartoes_%' OR chave LIKE 'escanteios_%')"
+            "AND (chave LIKE 'cartoes_%' OR chave LIKE 'escanteios_%' "
+            "OR chave LIKE 'chutes_%' OR chave LIKE 'faltas_%' "
+            "OR chave LIKE 'defesas_%')"
         ).fetchall()
         for fixture_id, chave in pendentes:
             if fixture_id not in contagens or chave not in MERCADOS_DOS_EXTRAS:

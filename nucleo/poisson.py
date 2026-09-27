@@ -72,3 +72,25 @@ def chance_de_passar(media_total, linha):
 def chance_de_pelo_menos_um(media):
     """Chance de acontecer ao menos uma vez. O complemento de nenhuma."""
     return 1 - math.exp(-media)
+
+
+def chance_de_passar_dispersa(media, linha, dispersao=1.0):
+    """
+    Chance do total ficar acima da linha quando ele varia MAIS que um
+    Poisson: variancia = media x `dispersao`. Chutes e faltas sao assim - a
+    variancia dos chutes e 1,6 vez a media -, e a conta de Poisson daria
+    linhas confiantes demais. Com dispersao ate 1,05 fica o Poisson
+    (chance_de_passar); acima, a binomial negativa com essa variancia.
+    """
+    if dispersao <= 1.05 or media <= 0:
+        return chance_de_passar(media, linha)
+    r = media / (dispersao - 1)
+    p = 1 / dispersao
+    termo = p ** r  # P(0)
+    acumulado = 0.0
+    quantidade = 0
+    while quantidade <= linha:
+        acumulado += termo
+        termo *= (quantidade + r) / (quantidade + 1) * (1 - p)
+        quantidade += 1
+    return max(0.0, 1 - acumulado)

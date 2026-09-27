@@ -126,7 +126,7 @@ export interface Bilhete {
   pontos?: number | null;
   selecoes: Selecao[];
   situacao: "aguardando" | "bateu" | "nao_bateu" | "anulado";
-  tipo?: ("segura" | "arriscada" | "ao_vivo") | null;
+  tipo?: ("segura" | "arriscada" | "ao_vivo" | "simples") | null;
   valor: number;
 }
 export interface Selecao {

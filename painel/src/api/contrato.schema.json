@@ -279,7 +279,8 @@
               "enum": [
                 "segura",
                 "arriscada",
-                "ao_vivo"
+                "ao_vivo",
+                "simples"
               ],
               "type": "string"
             },
