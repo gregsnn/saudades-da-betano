@@ -1,0 +1,213 @@
+[
+  {
+    "nome": "Favoritos europeus",
+    "criado_em": "2026-09-27T05:41:17Z",
+    "comentario": "Os quatro favoritos da Liga das Nações pelo Elo: Dinamarca, Alemanha e Áustria em casa, Holanda fora. Nenhum passa de 66%, então é a múltipla dos favoritos, não das certezas.",
+    "valor": 10.0,
+    "selecoes": [
+      {
+        "fixture_id": 3005181863,
+        "chave": "home_win",
+        "jogo": "Denmark x Wales",
+        "liga": "Liga das Nações UEFA A",
+        "inicio": "2026-09-27T16:00:00Z",
+        "mercado": "Denmark vence",
+        "prob": 0.659
+      },
+      {
+        "fixture_id": 3005181828,
+        "chave": "home_win",
+        "jogo": "Germany x Greece",
+        "liga": "Liga das Nações UEFA A",
+        "inicio": "2026-09-27T18:45:00Z",
+        "mercado": "Germany vence",
+        "prob": 0.6242
+      },
+      {
+        "fixture_id": 3005181814,
+        "chave": "home_win",
+        "jogo": "Austria x Kosovo",
+        "liga": "Liga das Nações UEFA B",
+        "inicio": "2026-09-27T16:00:00Z",
+        "mercado": "Austria vence",
+        "prob": 0.5768
+      },
+      {
+        "fixture_id": 3005181827,
+        "chave": "away_win",
+        "jogo": "Serbia x Netherlands",
+        "liga": "Liga das Nações UEFA A",
+        "inicio": "2026-09-27T16:00:00Z",
+        "mercado": "Netherlands vence",
+        "prob": 0.5255
+      }
+    ]
+  },
+  {
+    "nome": "Jogo travado",
+    "criado_em": "2026-09-27T05:41:18Z",
+    "comentario": "Quatro jogos de confiança alta (Série B e Uruguaio) com menos de 2,3 gols esperados. Criciúma x Avaí vai de um time sem marcar: o Avaí marca 11 pontos abaixo do normal da Série B.",
+    "valor": 10.0,
+    "selecoes": [
+      {
+        "fixture_id": 3005190735,
+        "chave": "btts_nao",
+        "jogo": "Criciúma x Avaí",
+        "liga": "Brasileirão Série B",
+        "inicio": "2026-09-27T14:00:00Z",
+        "mercado": "Pelo menos um time fica sem marcar",
+        "prob": 0.5606
+      },
+      {
+        "fixture_id": 3006301060,
+        "chave": "under_2_5",
+        "jogo": "Central Español x Liverpool FC",
+        "liga": "Campeonato Uruguaio",
+        "inicio": "2026-09-27T14:00:00Z",
+        "mercado": "Menos de 2.5 gols",
+        "prob": 0.5854
+      },
+      {
+        "fixture_id": 3006301061,
+        "chave": "under_2_5",
+        "jogo": "Juventud de Las Piedras x Cerro",
+        "liga": "Campeonato Uruguaio",
+        "inicio": "2026-09-27T18:00:00Z",
+        "mercado": "Menos de 2.5 gols",
+        "prob": 0.5878
+      },
+      {
+        "fixture_id": 3006301062,
+        "chave": "under_2_5",
+        "jogo": "Defensor Sporting x Danubio",
+        "liga": "Campeonato Uruguaio",
+        "inicio": "2026-09-27T21:00:00Z",
+        "mercado": "Menos de 2.5 gols",
+        "prob": 0.616
+      }
+    ]
+  },
+  {
+    "nome": "Chuva de gols",
+    "criado_em": "2026-09-27T05:41:19Z",
+    "comentario": "Malta e Guiana contra seleções fracas (3,1 e 3,3 gols esperados) e os dois jogos colombianos em que ambas marcam está perto de 50%.",
+    "valor": 10.0,
+    "selecoes": [
+      {
+        "fixture_id": 3006140729,
+        "chave": "over_2_5",
+        "jogo": "Malta x Liechtenstein",
+        "liga": "Amistosos de seleções",
+        "inicio": "2026-09-27T16:30:00Z",
+        "mercado": "Mais de 2.5 gols",
+        "prob": 0.6031
+      },
+      {
+        "fixture_id": 3005991905,
+        "chave": "over_2_5",
+        "jogo": "Guyana x Cayman Islands",
+        "liga": "Liga das Nações CONCACAF",
+        "inicio": "2026-09-27T19:00:00Z",
+        "mercado": "Mais de 2.5 gols",
+        "prob": 0.6392
+      },
+      {
+        "fixture_id": 4000014165,
+        "chave": "btts",
+        "jogo": "CD Jaguares x Alianza FC",
+        "liga": "Campeonato Colombiano",
+        "inicio": "2026-09-27T21:00:00Z",
+        "mercado": "Ambas equipes marcam",
+        "prob": 0.5172
+      },
+      {
+        "fixture_id": 4000014074,
+        "chave": "btts",
+        "jogo": "Deportivo Cali x Águilas Doradas",
+        "liga": "Campeonato Colombiano",
+        "inicio": "2026-09-28T01:10:00Z",
+        "mercado": "Ambas equipes marcam",
+        "prob": 0.4991
+      }
+    ]
+  },
+  {
+    "nome": "Contra a corrente",
+    "criado_em": "2026-09-27T05:41:20Z",
+    "comentario": "A Noruega vencendo Portugal (42%), Israel sem perder para a Irlanda e o Juventud vencendo o Cerro: três lados que o modelo vê como possíveis, não como favoritos.",
+    "valor": 10.0,
+    "selecoes": [
+      {
+        "fixture_id": 3005181864,
+        "chave": "home_win",
+        "jogo": "Norway x Portugal",
+        "liga": "Liga das Nações UEFA A",
+        "inicio": "2026-09-27T18:45:00Z",
+        "mercado": "Norway vence",
+        "prob": 0.425
+      },
+      {
+        "fixture_id": 3005181815,
+        "chave": "home_or_draw",
+        "jogo": "Israel x Ireland",
+        "liga": "Liga das Nações UEFA B",
+        "inicio": "2026-09-27T18:45:00Z",
+        "mercado": "Israel ou Empate",
+        "prob": 0.5903
+      },
+      {
+        "fixture_id": 3006301061,
+        "chave": "home_win",
+        "jogo": "Juventud de Las Piedras x Cerro",
+        "liga": "Campeonato Uruguaio",
+        "inicio": "2026-09-27T18:00:00Z",
+        "mercado": "Juventud de Las Piedras vence",
+        "prob": 0.4812
+      }
+    ]
+  },
+  {
+    "nome": "Mandantes",
+    "criado_em": "2026-09-27T05:41:20Z",
+    "comentario": "Criciúma, Fortaleza e Deportivo Cali são os mandantes mais fortes do dia nos clubes (52% a 56%); o Jaguares só precisa não perder.",
+    "valor": 10.0,
+    "selecoes": [
+      {
+        "fixture_id": 3005190735,
+        "chave": "home_win",
+        "jogo": "Criciúma x Avaí",
+        "liga": "Brasileirão Série B",
+        "inicio": "2026-09-27T14:00:00Z",
+        "mercado": "Criciúma vence",
+        "prob": 0.5539
+      },
+      {
+        "fixture_id": 3005190733,
+        "chave": "home_win",
+        "jogo": "Fortaleza EC x Athletic Club MG",
+        "liga": "Brasileirão Série B",
+        "inicio": "2026-09-27T21:30:00Z",
+        "mercado": "Fortaleza EC vence",
+        "prob": 0.5632
+      },
+      {
+        "fixture_id": 4000014074,
+        "chave": "home_win",
+        "jogo": "Deportivo Cali x Águilas Doradas",
+        "liga": "Campeonato Colombiano",
+        "inicio": "2026-09-28T01:10:00Z",
+        "mercado": "Deportivo Cali vence",
+        "prob": 0.5248
+      },
+      {
+        "fixture_id": 4000014165,
+        "chave": "home_or_draw",
+        "jogo": "CD Jaguares x Alianza FC",
+        "liga": "Campeonato Colombiano",
+        "inicio": "2026-09-27T21:00:00Z",
+        "mercado": "CD Jaguares ou Empate",
+        "prob": 0.7301
+      }
+    ]
+  }
+]
