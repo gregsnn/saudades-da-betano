@@ -1937,8 +1937,37 @@ nunca por fora nem guardado neste projeto.
 
 ## Próximos passos possíveis
 
-**Combinados, para fazer:**
+**Combinados, para fazer** (lista de 27/09/2026):
 
+*Quando o histórico das ligas novas terminar de baixar* — cerca de 9 mil
+jogos; o log de cada execução diz "histórico do FotMob: ... ainda faltam",
+e é quando chegar a zero:
+
+- **Flashscore, a segunda parte:** os números por jogo das nove ligas em que
+  o FotMob só tem o placar (Eslovênia, Portugal 2ª, Azerbaijão, Armênia,
+  Geórgia, Cazaquistão, Lituânia, Albânia, Bósnia); a página do Torneio
+  Intermediário do Uruguaio (os 13 jogos que ficaram sem par); e os números
+  ao vivo do Uruguaio, que o card do ao vivo ainda não tem.
+- **Ligas novas fora das copas:** MLS, Liga MX e Brasileirão Série C, que
+  jogam nas datas FIFA e no verão europeu.
+- **A cota do histórico** (`HISTORICO_POR_EXECUCAO`, hoje 400): voltar para
+  150 ou deixar - com o cache cheio, tanto faz.
+- **A fila do ao vivo:** se os bilhetes ao vivo continuarem poucos com o
+  pipeline principal já curto, o workflow leve está perdendo a vez na fila
+  que divide com ele.
+
+*Depois da pausa de coleta* (5 a 10 dias de bilhetes e previsões):
+
+- **O exagero do desvio** (ver "Fora do normal"): puxar a chance do modelo
+  para a média do campeonato no próprio modelo, medido no backtest - o
+  filtro das simples é só um remendo.
+- **Faltas e impedimentos** como mercados próprios, com os números que os
+  resumos guardam desde 27/09/2026.
+- **Ler a banca e a calibração dos bilhetes:** em volta de 1.000 ou
+  caindo? E as falhas, mais azar ou mais leitura errada?
+
+*Para conferir no GitHub:* os minutos do Actions (Settings → Billing). Se
+estiverem altos, cortar as execuções das 2h e das 4h da madrugada.
 
 **Para depois:**
 
