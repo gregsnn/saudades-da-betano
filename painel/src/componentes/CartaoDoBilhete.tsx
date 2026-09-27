@@ -140,6 +140,20 @@ export function situacaoProvisoria(b: Bilhete, jogos: JogosAoVivo) {
   return null;
 }
 
+// Em que pe o bilhete esta: decidido (oficial, ou provisorio pelo ao vivo:
+// ja deu green ou red), rolando (algum jogo ja comecou) ou esperando (nenhum
+// comecou). Sem o jogo no ao vivo, vale o horario marcado.
+export type FaseDoBilhete = "decidido" | "rolando" | "esperando";
+
+export function faseDoBilhete(b: Bilhete, jogos: JogosAoVivo, agora = Date.now()): FaseDoBilhete {
+  if (b.situacao !== "aguardando" || situacaoProvisoria(b, jogos)) return "decidido";
+  const comecou = b.selecoes.some(s => {
+    const jogo = jogos.get(s.fixture_id);
+    return jogo ? jogo.fase !== "antes" : Date.parse(s.inicio) <= agora;
+  });
+  return comecou ? "rolando" : "esperando";
+}
+
 export function CartaoDoBilhete({ b, jogos, previstos }: {
   b: Bilhete; jogos: JogosAoVivo; previstos: JogosPrevistos;
 }) {
@@ -147,6 +161,7 @@ export function CartaoDoBilhete({ b, jogos, previstos }: {
   const classe = provisorio ? (provisorio === "bateu" ? "bateu" : "nao_bateu") : b.situacao;
   const situacao = provisorio
     ? `${provisorio === "bateu" ? "Bateu" : "Caiu"} (provisório)`
+    : b.situacao === "aguardando" && faseDoBilhete(b, jogos) === "rolando" ? "Em andamento"
     : { aguardando: "Aguardando", bateu: "Bateu", nao_bateu: "Não bateu", anulado: "Anulado" }[b.situacao];
   const paga = b.chance ? 1 / b.chance : null;
   return (

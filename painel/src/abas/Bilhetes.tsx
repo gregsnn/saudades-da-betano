@@ -8,9 +8,7 @@ import { useState } from "react";
 import { useAoVivo, useBilhetes, useJogos } from "../api/consultas";
 import type { Bilhete, Bilhetes, FamiliaDeMercado, PlacarDaEstrategia } from "../api/tipos";
 import { Carregando, Escolha } from "../componentes/basicos";
-import {
-  CartaoDoBilhete, type JogosAoVivo, type JogosPrevistos,
-} from "../componentes/CartaoDoBilhete";
+import { CartaoDoBilhete, type JogosAoVivo, type JogosPrevistos, faseDoBilhete, type FaseDoBilhete } from "../componentes/CartaoDoBilhete";
 import { GraficoDeCalibracao } from "../componentes/GraficoDeCalibracao";
 import { pct } from "../util/numeros";
 
@@ -187,6 +185,17 @@ const TIPOS = [
   ["arriscada", "Múltiplas bingo"], ["ao_vivo", "Ao vivo"], ["manual", "À mão"],
 ] as const;
 
+// As secoes da lista, como as da aba Ao vivo.
+const SECOES: [FaseDoBilhete, string][] = [
+  ["rolando", "Em andamento"],
+  ["esperando", "Ainda não começaram"],
+  ["decidido", "Encerrados"],
+];
+
+// O primeiro jogo do bilhete: dentro de cada secao, o que comeca (ou
+// comecou) antes vem primeiro.
+const primeiroJogo = (b: Bilhete) => Math.min(...b.selecoes.map(s => Date.parse(s.inicio)));
+
 function passaNoTipo(b: Bilhete, tipo: string) {
   if (tipo === "todos") return true;
   if (tipo === "manual") return b.origem === "manual";
@@ -225,10 +234,21 @@ export function TelaBilhetes() {
         <span className="bl-contagem">
           {visiveis.length} {visiveis.length === 1 ? "bilhete" : "bilhetes"}</span>
       </div>
-      <div className="bl-lista">
-        {visiveis.map((b, i) => <CartaoDoBilhete key={`${b.criado_em}-${i}`} b={b} jogos={jogos}
-          previstos={previstos} />)}
-      </div>
+      {SECOES.map(([fase, titulo]) => {
+        const lista = visiveis
+          .filter(b => faseDoBilhete(b, jogos) === fase)
+          .sort((x, y) => primeiroJogo(x) - primeiroJogo(y));
+        if (!lista.length) return null;
+        return (
+          <div key={fase}>
+            <div className="av-grupo">{titulo} · {lista.length}</div>
+            <div className="bl-lista">
+              {lista.map(b => <CartaoDoBilhete key={`${b.criado_em}-${visiveis.indexOf(b)}`} b={b}
+                jogos={jogos} previstos={previstos} />)}
+            </div>
+          </div>
+        );
+      })}
     </section>
   );
 }
