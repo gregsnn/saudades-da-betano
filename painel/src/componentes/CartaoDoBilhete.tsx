@@ -170,6 +170,19 @@ export function faseDoBilhete(b: Bilhete, jogos: JogosAoVivo, agora = Date.now()
   return comecou ? "rolando" : "esperando";
 }
 
+// O que o bilhete faz na banca: o oficial, depois da conferencia do
+// pipeline; antes dela, o que vai fazer pela conferencia provisoria; e,
+// com o jogo ainda indefinido, "em jogo".
+function movimentoNaTela(b: Bilhete, provisorio: "bateu" | "caiu" | null, paga: number | null) {
+  const sinal = (v: number) => `${v >= 0 ? "+" : "−"}${num(Math.abs(v), 2)}`;
+  if (b.movimento != null) return sinal(b.movimento);
+  if (provisorio && b.aposta != null) {
+    const vai = provisorio === "bateu" && paga ? b.aposta * paga - b.aposta : -b.aposta;
+    return `${sinal(vai)} (provisório)`;
+  }
+  return "em jogo";
+}
+
 export function CartaoDoBilhete({ b, jogos, previstos }: {
   b: Bilhete; jogos: JogosAoVivo; previstos: JogosPrevistos;
 }) {
@@ -198,8 +211,7 @@ export function CartaoDoBilhete({ b, jogos, previstos }: {
           <b>{paga && b.aposta != null ? num(b.aposta * paga, 2) : "–"}</b></div>
         <div className={`bt-situacao ${classe}`}>
           <span>{situacao}</span>
-          <b>{b.movimento != null
-            ? `${b.movimento >= 0 ? "+" : ""}${num(b.movimento, 2)}` : "na banca"}</b>
+          <b>{movimentoNaTela(b, provisorio, paga)}</b>
         </div>
       </footer>
     </article>
