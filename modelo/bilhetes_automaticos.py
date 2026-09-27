@@ -731,6 +731,27 @@ SIMPLES_SEGURA = Faixa(0.45, 0.60, 0.52, 3)
 SIMPLES_DE_BORDA = Faixa(0.10, 0.125, 1 / 9, 3)
 BORDA = 0.35  # uma linha e "da ponta" com esta chance ou menos
 
+# O modelo exagera o quanto um jogo foge do normal do campeonato: no
+# backtest (ferramentas/medir_desvio.py, 6.121 jogos, 27/09/2026), de 45% a
+# 75% de chance, a linha de gol que esta 4+ pontos ACIMA da taxa da liga
+# entregou 3 a 4 pontos a menos do que prometia (e a 4+ abaixo, 3 a mais);
+# acima de 75% o efeito some. Essas linhas ficam fora das simples. So as
+# familias medidas: mais/menos de gols, ambas marcam e quem nao marca.
+EXAGERO = (0.45, 0.75, 0.04)
+MEDIDOS_NO_NORMAL = frozenset({
+    "over_0_5", "over_1_5", "over_2_5", "over_3_5", "over_4_5", "under_1_5",
+    "under_2_5", "under_3_5", "under_4_5", "btts", "btts_nao", "home_scores",
+    "away_scores", "home_clean_sheet", "away_clean_sheet",
+})
+
+
+def _exagerada(jogo, chave, chance):
+    """A linha promete mais do que entrega: fora do normal para cima, no meio."""
+    base = (jogo.get("base_completa") or {}).get(chave)
+    minima, maxima, desvio = EXAGERO
+    return (chave in MEDIDOS_NO_NORMAL and base is not None
+            and minima <= chance < maxima and chance - base >= desvio)
+
 
 def _familia(chave):
     extra = MERCADOS_DOS_EXTRAS.get(chave)
@@ -748,7 +769,8 @@ def _partes_do_jogo(jogo):
     chaves = list(DE_GOL_NA_SIMPLES) + list(MERCADOS_DOS_EXTRAS)
     for chave in chaves:
         chance = jogo.get(chave)
-        if isinstance(chance, float) and 0.15 <= chance <= 0.93:
+        if (isinstance(chance, float) and 0.15 <= chance <= 0.93
+                and not _exagerada(jogo, chave, chance)):
             por_grupo.setdefault(_grupo(chave), []).append((chave, chance))
     return por_grupo
 
@@ -772,7 +794,8 @@ def _combos_com_estatisticas(por_grupo, borda):
 def _combos_so_de_gols(jogo, borda):
     """Ate 3 condicoes de gol de mercados diferentes (chance exata, junta)."""
     opcoes = [(c, jogo[c]) for c in DE_GOL_NA_SIMPLES
-              if isinstance(jogo.get(c), float) and 0.15 <= jogo[c] <= 0.93]
+              if isinstance(jogo.get(c), float) and 0.15 <= jogo[c] <= 0.93
+              and not _exagerada(jogo, c, jogo[c])]
     for tamanho in (3, 2, 1):
         for partes in itertools.combinations(opcoes, tamanho):
             if len({_mercado(c) for c, _ in partes}) < tamanho:

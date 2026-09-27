@@ -4,10 +4,10 @@ O banco: guardar o que foi previsto e conferir contra o que aconteceu.
 E a peca que separa este projeto de uma planilha com formulas. Sem ela da
 para afirmar que o modelo acerta; com ela da para medir.
 
-Duas tabelas, com a mesma regra em comum:
+As tabelas principais, com a mesma regra em comum:
 
     previsoes   uma linha por jogo previsto
-    entradas    uma linha por mercado destacado no painel
+    mercados    uma linha por mercado de cada previsao
 
 **Previsao ja conferida nunca e reescrita.** E a regra mais importante daqui,
 e esta no `WHERE ... IS NULL` de cada UPDATE. Sem ela, uma execucao feita
@@ -69,7 +69,11 @@ def _abrir(db_path):
     conn.executescript(ESTRUTURA_DAS_PREVISOES)
 
     _migrar_mercados(conn)
-    _migrar_entradas(conn)
+    # A tabela das entradas destacadas (a aba Destaques, ate 27/09/2026): a
+    # de mercados confere tudo, em todas as faixas.
+    conn.executescript(
+        "DROP TABLE IF EXISTS entradas; DROP TABLE IF EXISTS entradas_velhas;"
+    )
 
     # Banco criado por uma versao anterior nao tem a coluna de versao.
     colunas = {linha[1] for linha in conn.execute("PRAGMA table_info(previsoes)")}
@@ -342,171 +346,9 @@ def acerto_do_modelo(db_path, versao=None, referencia=None):
     return saida
 
 
-ESTRUTURA_DAS_ENTRADAS = """
-CREATE TABLE IF NOT EXISTS entradas (
-    fixture_id INTEGER NOT NULL,
-    chave      TEXT NOT NULL,
-    familia    TEXT,
-    prob       REAL,
-    base       REAL,
-    delta      REAL,
-    bateu      INTEGER,
-    PRIMARY KEY (fixture_id, chave)
-) WITHOUT ROWID;
-"""
-
-
-def _migrar_entradas(conn):
-    """
-    O banco com o formato antigo de entradas (com nome do mercado, hora,
-    versao e a odd da era das apostas) passa para o enxuto.
-    """
-    colunas = {linha[1] for linha in conn.execute("PRAGMA table_info(entradas)")}
-    if "mercado" not in colunas:
-        return
-    conn.executescript("""
-        ALTER TABLE entradas RENAME TO entradas_velhas;
-        CREATE TABLE entradas (
-            fixture_id INTEGER NOT NULL,
-            chave      TEXT NOT NULL,
-            familia    TEXT,
-            prob       REAL,
-            base       REAL,
-            delta      REAL,
-            bateu      INTEGER,
-            PRIMARY KEY (fixture_id, chave)
-        ) WITHOUT ROWID;
-        INSERT INTO entradas
-            SELECT fixture_id, chave, familia, prob, base, delta, bateu
-            FROM entradas_velhas;
-        DROP TABLE entradas_velhas;
-    """)
-
-
-def guardar_entradas(db_path, entradas):
-    """
-    Guarda cada entrada mostrada no painel, para conferir depois.
-
-    Sem isto da para medir se o modelo acerta, mas nao se as entradas que o
-    painel destaca acertam - que e a pergunta que interessa a quem usa.
-    """
-    conn = _abrir(db_path)
-    with conn:
-        conn.executescript(ESTRUTURA_DAS_ENTRADAS)
-        for e in entradas:
-            conn.execute(
-                """
-                INSERT INTO entradas (fixture_id, chave, familia, prob, base, delta)
-                VALUES (?,?,?,?,?,?)
-                ON CONFLICT(fixture_id, chave) DO UPDATE SET
-                    prob = excluded.prob,
-                    base = excluded.base,
-                    delta = excluded.delta
-                -- Depois de conferida, a entrada congela.
-                WHERE entradas.bateu IS NULL
-                """,
-                (e["fixture_id"], e["chave"], e["familia"], e["prob"], e["base"],
-                 e["delta"]),
-            )
-    conn.close()
-
-
-def conferir_entradas(db_path, fixture_rows):
-    """Confere cada entrada guardada contra o placar do jogo."""
-    conn = _abrir(db_path)
-    conn.executescript(ESTRUTURA_DAS_ENTRADAS)
-
-    placares = {
-        f["fixture_id"]: (
-            f["home_goals"], f["away_goals"],
-            f.get("home_goals_ht"), f.get("away_goals_ht"),
-        )
-        for f in fixture_rows
-        if f.get("home_goals") is not None and f.get("away_goals") is not None
-    }
-
-    pendentes = conn.execute(
-        "SELECT fixture_id, chave FROM entradas WHERE bateu IS NULL"
-    ).fetchall()
-
-    conferidas = 0
-    with conn:
-        for fixture_id, chave in pendentes:
-            placar = placares.get(fixture_id)
-            verificador = VERIFICADORES.get(chave)
-            if not placar or not verificador:
-                continue
-
-            bateu = verificador(*placar)
-            if bateu is None:
-                continue
-
-            conn.execute(
-                "UPDATE entradas SET bateu = ? WHERE fixture_id = ? AND chave = ?",
-                (1 if bateu else 0, fixture_id, chave),
-            )
-            conferidas += 1
-
-    conn.close()
-    return conferidas
-
-
-def acerto_das_entradas(db_path, faixas=(0.60, 0.70, 0.80, 0.90, 1.01)):
-    """
-    O painel disse 70%; bateu 70% das vezes?
-
-    Agrupa as entradas ja conferidas por faixa de probabilidade e compara o
-    que foi prometido com o que aconteceu.
-    """
-    conn = _abrir(db_path)
-    conn.executescript(ESTRUTURA_DAS_ENTRADAS)
-    linhas = conn.execute(
-        "SELECT prob, bateu, familia FROM entradas WHERE bateu IS NOT NULL"
-    ).fetchall()
-    conn.close()
-
-    if not linhas:
-        return {"faixas": [], "familias": [], "total": 0}
-
-    saida_faixas = []
-    for inicio, fim in zip(faixas, faixas[1:], strict=False):
-        balde = [linha for linha in linhas if inicio <= linha[0] < fim]
-        if not balde:
-            continue
-        saida_faixas.append({
-            "faixa": f"{inicio:.0%} a {min(fim, 1.0):.0%}",
-            "entradas": len(balde),
-            "previsto": sum(linha[0] for linha in balde) / len(balde),
-            "bateu": sum(linha[1] for linha in balde) / len(balde),
-        })
-
-    por_familia = {}
-    for prob, bateu, familia in linhas:
-        atual = por_familia.setdefault(familia, {"n": 0, "prev": 0.0, "ok": 0})
-        atual["n"] += 1
-        atual["prev"] += prob
-        atual["ok"] += bateu
-
-    saida_familias = [
-        {
-            "familia": nome,
-            "entradas": dados["n"],
-            "previsto": dados["prev"] / dados["n"],
-            "bateu": dados["ok"] / dados["n"],
-        }
-        for nome, dados in sorted(por_familia.items())
-    ]
-
-    return {
-        "faixas": saida_faixas,
-        "familias": saida_familias,
-        "total": len(linhas),
-    }
-
-
 def exportar_csv(db_path, pasta):
     """
-    Copia previsoes e entradas para CSV, uma vez por execucao.
+    Copia as previsoes para CSV, uma vez por execucao.
 
     Existia uma exportacao deste banco, mas era manual - pedida uma vez,
     feita uma vez, e desatualizada desde entao. Rodar isto a cada execucao
@@ -522,11 +364,7 @@ def exportar_csv(db_path, pasta):
 
     conexao = _abrir(db_path)
     try:
-        # _abrir so garante a tabela previsoes. entradas so existe depois
-        # da primeira previsao com opcao destacada - garantir aqui evita
-        # "no such table" se a exportacao rodar antes disso acontecer.
-        conexao.executescript(ESTRUTURA_DAS_ENTRADAS)
-        for tabela in ("previsoes", "entradas"):
+        for tabela in ("previsoes",):
             cursor = conexao.execute(f"SELECT * FROM {tabela}")
             colunas = [descricao[0] for descricao in cursor.description]
             destino = pasta / f"historico_{tabela}.csv"
@@ -662,10 +500,9 @@ def dias_com_jogo_a_conferir(db_path, id_minimo, agora, horas=30, atras=12):
 # Todos os mercados, em todas as faixas de chance
 # --------------------------------------------------------------------------
 #
-# A tabela de entradas so guarda o que passou de 70% - e o que o painel
-# destaca. Mas um modelo que acerta os 80% e erra os 40% continua errado, e
-# so conferindo tudo da para ver. Aqui vai cada mercado de cada previsao,
-# com qualquer chance, e cada um e conferido depois do jogo.
+# Um modelo que acerta os 80% e erra os 40% continua errado, e so
+# conferindo tudo da para ver. Aqui vai cada mercado de cada previsao, com
+# qualquer chance, e cada um e conferido depois do jogo.
 
 # So o que alguem le: liga, data e versao moram na previsao (tabela
 # previsoes), e repetir em cada mercado triplicava o banco. WITHOUT ROWID

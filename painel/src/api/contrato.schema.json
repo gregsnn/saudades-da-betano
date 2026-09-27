@@ -1,25 +1,5 @@
 {
   "$defs": {
-    "AcertoDosDestaques": {
-      "properties": {
-        "faixas": {
-          "anyOf": [
-            {
-              "items": {
-                "$ref": "#/$defs/FaixaDeAcerto"
-              },
-              "type": "array"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
-        }
-      },
-      "title": "AcertoDosDestaques",
-      "type": "object"
-    },
     "AjusteDeCalibracao": {
       "properties": {
         "quando": {
@@ -571,36 +551,6 @@
       "title": "Destaque",
       "type": "object"
     },
-    "Destaques": {
-      "properties": {
-        "acerto": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/AcertoDosDestaques"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
-        },
-        "destaques": {
-          "items": {
-            "$ref": "#/$defs/ItemDestaque"
-          },
-          "type": "array"
-        },
-        "minimo": {
-          "type": "number"
-        }
-      },
-      "required": [
-        "minimo",
-        "destaques"
-      ],
-      "title": "Destaques",
-      "type": "object"
-    },
     "DiaDaBanca": {
       "properties": {
         "banca": {
@@ -956,30 +906,6 @@
       "title": "FaixaDasSelecoes",
       "type": "object"
     },
-    "FaixaDeAcerto": {
-      "properties": {
-        "bateu": {
-          "type": "number"
-        },
-        "entradas": {
-          "type": "integer"
-        },
-        "faixa": {
-          "type": "string"
-        },
-        "previsto": {
-          "type": "number"
-        }
-      },
-      "required": [
-        "faixa",
-        "entradas",
-        "previsto",
-        "bateu"
-      ],
-      "title": "FaixaDeAcerto",
-      "type": "object"
-    },
     "FaixaDeCalibracao": {
       "properties": {
         "faixa": {
@@ -1100,78 +1026,6 @@
         "largura"
       ],
       "title": "Intervalo",
-      "type": "object"
-    },
-    "ItemDestaque": {
-      "properties": {
-        "base": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
-        },
-        "chave": {
-          "type": "string"
-        },
-        "delta": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
-        },
-        "familia": {
-          "type": "string"
-        },
-        "fixture_id": {
-          "type": "integer"
-        },
-        "hi": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
-        },
-        "lo": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
-        },
-        "mercado": {
-          "type": "string"
-        },
-        "prob": {
-          "type": "number"
-        }
-      },
-      "required": [
-        "fixture_id",
-        "chave",
-        "familia",
-        "mercado",
-        "prob"
-      ],
-      "title": "ItemDestaque",
       "type": "object"
     },
     "Jogo": {
@@ -3093,9 +2947,6 @@
     "Desempenho": {
       "$ref": "#/$defs/Desempenho"
     },
-    "Destaques": {
-      "$ref": "#/$defs/Destaques"
-    },
     "Jogo": {
       "$ref": "#/$defs/Jogo"
     },
@@ -3115,7 +2966,6 @@
   "required": [
     "Meta",
     "Jogo",
-    "Destaques",
     "Resultados",
     "Revisao",
     "Desempenho",

@@ -4,8 +4,6 @@ e a tela (web/) desenha. Cada tela pede so o arquivo dela:
 
     meta.json        quando rodou, quantos jogos, quantas ligas
     jogos.json       os proximos jogos, com todos os mercados
-    destaques.json   as opcoes mais provaveis de cada jogo (a antiga aba
-                     Entradas; sem odd - apostar nao e o uso do projeto)
     resultados.json  as ultimas rodadas de cada campeonato
     revisao.json     previsto x aconteceu, por liga e rodada
     desempenho.json  acerto, calibracao e recalibracao do modelo
@@ -36,13 +34,8 @@ FRASES_EXTRAS = ROTULOS_DO_PLACAR | ROTULOS_DOS_EXTRAS
 # o tamanho dos arquivos.
 CASAS = 4
 
-# O que cada destaque repetiria do jogo: a tela consulta pelo id.
-CAMPOS_DO_JOGO = {
-    "utc_date", "league", "league_code", "league_curto", "league_nome",
-    "jogo", "confidence", "confidence_text", "expected_total",
-}
-
-# Estes a tela nao usa: servem so para montar os destaques, no Python.
+# Estes a tela nao usa: servem ao Python (o gerador de bilhetes le a
+# base_completa, o normal do campeonato).
 CAMPOS_INTERNOS = {"base_completa", "combinadas", "referee_stats"}
 
 
@@ -95,7 +88,7 @@ def _escrever(pasta, nome, conteudo):
     return arquivo
 
 
-def escrever(pasta, resultado, minimo):
+def escrever(pasta, resultado):
     """Grava os arquivos de `resultado` (o dict de prever_os_jogos)."""
     pasta = Path(pasta)
     pasta.mkdir(parents=True, exist_ok=True)
@@ -112,14 +105,6 @@ def escrever(pasta, resultado, minimo):
         {k: v for k, v in p.items() if k not in CAMPOS_INTERNOS}
         for p in previsoes
     ])
-    _escrever(pasta, "destaques.json", {
-        "minimo": minimo,
-        "destaques": [
-            {k: v for k, v in e.items() if k not in CAMPOS_DO_JOGO}
-            for e in resultado["entradas"]
-        ],
-        "acerto": resultado["acerto_das_entradas"],
-    })
     _escrever(pasta, "resultados.json", resultado["rodadas"] or {"campeonatos": []})
     _escrever(pasta, "revisao.json", resultado["revisao"] or {"ligas": [], "jogos": 0})
     # Cada mercado vai com o nome de tela ("Mandante marca"), para a tela

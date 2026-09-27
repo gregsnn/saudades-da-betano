@@ -165,7 +165,7 @@ def test_pipeline_inteiro_nao_quebra(sem_rede):
     meta = json.loads((dados / "meta.json").read_text(encoding="utf-8"))
     jogos = json.loads((dados / "jogos.json").read_text(encoding="utf-8"))
     assert meta["jogos"] == len(jogos) > 0
-    for nome in ("destaques", "resultados", "revisao", "desempenho"):
+    for nome in ("resultados", "revisao", "desempenho"):
         assert json.loads((dados / f"{nome}.json").read_text(encoding="utf-8"))
 
 

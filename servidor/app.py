@@ -51,7 +51,7 @@ TELA = RAIZ / "painel" / "dist"
 
 # So estes nomes viram arquivo: nada de /api/../../.env.
 ABAS = (
-    "meta", "jogos", "destaques", "resultados", "revisao", "desempenho", "bilhetes",
+    "meta", "jogos", "resultados", "revisao", "desempenho", "bilhetes",
 )
 
 # Os dados mudam duas vezes por dia, por baixo do servidor. Sem isto o

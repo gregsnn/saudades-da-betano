@@ -648,16 +648,12 @@ Medir o modelo e medir as entradas são coisas diferentes. O modelo é medido
 em cinco mercados fixos; as entradas são o que o painel de fato coloca na sua
 frente, e podem ser um recorte enviesado.
 
-Por isso **cada entrada mostrada é gravada** na tabela `entradas` do
-`historico.db` — jogo, mercado, chance prometida, desvio — e conferida contra
-o placar quando a partida termina. Cada mercado sabe como se conferir: over
-olha o total de gols, "não leva gol" olha o adversário, os de tempo olham o
-placar do intervalo, e as combinadas usam a mesma condição que as gerou.
-
-O rodapé do painel mostra o resultado em duas tabelas: por faixa de chance
-(quando prometi 70–80%, bateu quanto?) e por tipo de aposta. Uma entrada já
-conferida nunca é reescrita, então a comparação não pode ser maquiada por uma
-execução posterior.
+Até 27/09/2026 cada entrada mostrada era gravada numa tabela `entradas` do
+`historico.db` e conferida contra o placar. Saiu junto com a aba Destaques:
+a tabela `mercados` confere todos os mercados de todas as previsões, em todas
+as faixas, e o que interessava das entradas (o desvio do normal do
+campeonato) virou medição de backtest (`ferramentas/medir_desvio.py`, ver
+"Fora do normal").
 
 ### Backtest: medir no passado em vez de esperar o futuro
 
@@ -878,9 +874,14 @@ honesto tem que sair "dentro do esperado") e com um modelo que subestima
 gols de propósito (tem que virar "erro sistemático"). Código em
 `modelo/revisao.py`; a aba em `saida/painel_revisao.py`.
 
-## A aba de entradas
+## A aba de entradas (removida)
 
-A segunda aba responde a outra pergunta: não "como é o jogo X", mas **o que
+Removida em 27/09/2026, quando os bilhetes passaram a ser montados sozinhos:
+o mais provável de cada jogo está no modal do jogo e no card do ao vivo, o
+desvio do normal na aba Jogos e o acerto por faixa em Desempenho e Bilhetes.
+O texto abaixo fica como registro.
+
+A segunda aba respondia a outra pergunta: não "como é o jogo X", mas **o que
 cada jogo dos próximos dias oferece**. Um bloco por partida, com as entradas
 dela acima do corte listadas embaixo — pode ser uma, podem ser dez.
 
@@ -1445,6 +1446,17 @@ gols esperados que o modelo já calcula, e usa o mesmo motor de escanteios e
 cartões (`HistoricoComPeso`, decaído no tempo, encolhido para a média
 enquanto a amostra é curta). Código em `modelo/ajustes_de_estilo.py`.
 
+## Fora do normal: o modelo exagera o desvio
+
+No backtest (`ferramentas/medir_desvio.py`, 6.121 jogos, 27/09/2026), de 45%
+a 75% de chance, a linha de gol que o modelo põe 4+ pontos **acima** da taxa
+do campeonato entregou 3 a 4 pontos a menos do que prometia; a que ele põe 4+
+pontos **abaixo** entregou 3 a mais. Acima de 75% o efeito some. O modelo
+exagera o quanto um jogo foge do normal. Por ora, o gerador de bilhetes deixa
+essas linhas exageradas fora das simples (`bilhetes_automaticos._exagerada`);
+puxar a chance de volta para o normal da liga, no próprio modelo, é o passo
+seguinte.
+
 ## O preço que as casas estavam pedindo (removido)
 
 Até 27/09/2026 o painel pendurava a odd das casas em cada destaque, gravava
@@ -1652,7 +1664,7 @@ painel/                 a tela (React + TypeScript + Vite)
   src/componentes/Menu.tsx  o menu em árvore: aba > região > campeonato
   src/navegacao.ts      a rota no endereço (#jogos/campeonato-brasileiro-serie-a)
   src/util/ligas.ts     nome curto e região de cada campeonato
-  src/abas/             uma aba por arquivo (Jogos.tsx, Destaques.tsx...)
+  src/abas/             uma aba por arquivo (Jogos.tsx, Bilhetes.tsx...)
   src/api/tipos.ts      o formato de cada JSON de dados/
   src/api/consultas.ts  as consultas ao servidor (TanStack Query)
   src/estilos/          o sistema de design
@@ -1699,8 +1711,8 @@ e no celular, no mesmo wifi, pelo IP do PC na porta 8000. Na primeira vez o
 Windows pergunta se libera a porta; "Redes privadas" basta.
 
 O servidor (`servidor/app.py`, FastAPI) não calcula nada: entrega o que o
-pipeline gravou em `dados/` (um JSON por aba: `meta`, `jogos`, `destaques`,
-`resultados`, `revisao`, `desempenho`), o que o monitor ao vivo escreveu
+pipeline gravou em `dados/` (um JSON por aba: `meta`, `jogos`,
+`resultados`, `revisao`, `desempenho`, `bilhetes`), o que o monitor ao vivo escreveu
 (`/api/ao-vivo`) e a tela. Pode ficar aberto o dia todo: o
 `baixar_do_github.bat` troca os arquivos por baixo e a próxima visita já vê
 os novos. `/api/docs` lista tudo.

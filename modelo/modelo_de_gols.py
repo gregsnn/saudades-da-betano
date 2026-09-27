@@ -42,11 +42,7 @@ from modelo.gols.conferencia import (  # noqa: F401 (reexportados)
     _com_ht,
     _sem_ht,
 )
-from modelo.gols.entradas import (  # noqa: F401 (reexportados)
-    ENTRADAS,
-    ENTRY_MIN_PROB,
-    entries,
-)
+from modelo.gols.entradas import ENTRADAS  # noqa: F401 (reexportado)
 from modelo.gols.incerteza import (  # noqa: F401 (reexportados)
     COM_INTERVALO,
     SEMENTE,

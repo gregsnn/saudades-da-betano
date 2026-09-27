@@ -181,38 +181,6 @@ class Jogo(Modelo):
     escalacao: Escalacao | None = None
 
 
-# ------------------------------------------------------------- destaques.json
-
-
-class ItemDestaque(Modelo):
-    fixture_id: int
-    chave: str
-    familia: str
-    mercado: str
-    prob: float
-    base: float | None = None
-    delta: float | None = None
-    lo: float | None = None
-    hi: float | None = None
-
-
-class FaixaDeAcerto(Modelo):
-    faixa: str
-    entradas: int
-    previsto: float
-    bateu: float
-
-
-class AcertoDosDestaques(Modelo):
-    faixas: list[FaixaDeAcerto] | None = None
-
-
-class Destaques(Modelo):
-    minimo: float
-    destaques: list[ItemDestaque]
-    acerto: AcertoDosDestaques | None = None
-
-
 # ------------------------------------------------------------ resultados.json
 
 
@@ -649,7 +617,6 @@ class AoVivo(Modelo):
 ARQUIVOS = {
     "meta": Meta,
     "jogos": list[Jogo],
-    "destaques": Destaques,
     "resultados": Resultados,
     "revisao": Revisao,
     "desempenho": Desempenho,
@@ -659,6 +626,6 @@ ARQUIVOS = {
 # Os tipos que a tela recebe (os de cima e o do ao vivo): e o que vira
 # TypeScript.
 PARA_A_TELA = [
-    Meta, Jogo, Destaques, Resultados, Revisao, Desempenho, AoVivo, JogoDetalhado,
+    Meta, Jogo, Resultados, Revisao, Desempenho, AoVivo, JogoDetalhado,
     Bilhetes,
 ]

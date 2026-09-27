@@ -9,7 +9,6 @@ import { useAoVivo, useMeta } from "./api/consultas";
 import { TelaAoVivo } from "./abas/AoVivo";
 import { TelaBilhetes } from "./abas/Bilhetes";
 import { TelaDesempenho } from "./abas/Desempenho";
-import { TelaDestaques } from "./abas/Destaques";
 import { TelaJogos } from "./abas/Jogos";
 import { TelaResultados } from "./abas/Resultados";
 import { TelaRevisao } from "./abas/Revisao";
@@ -84,7 +83,6 @@ export function App() {
           </div>
         </header>
         {rota.aba === "jogos" && <TelaJogos campeonato={campeonato} />}
-        {rota.aba === "destaques" && <TelaDestaques campeonato={campeonato} />}
         {rota.aba === "ao-vivo" && (
           <TelaAoVivo dados={aoVivo.data} erro={aoVivo.error} campeonato={campeonato} />
         )}

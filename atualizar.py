@@ -535,8 +535,6 @@ def prever_os_jogos(times, quadro, resultados, marcados, arbitros,
     if novo_ajuste:
         recalibracao.gravar_ajuste(opcoes.ARQUIVO_CALIBRACAO, novo_ajuste)
 
-    entradas = previsao.entries(previsoes)
-
     # Colocacao e forma recente: contexto, nao calculo - vem do mesmo
     # `resultados` que o resto do pipeline ja tem, sem requisicao nova.
     try:
@@ -544,28 +542,17 @@ def prever_os_jogos(times, quadro, resultados, marcados, arbitros,
     except Exception as erro:
         print(f"  (sem colocação/forma desta vez: {erro})")
 
-    # Guarda cada entrada mostrada e confere as antigas contra o placar. E o
-    # que permite, daqui a algumas rodadas, responder se as entradas que o
-    # painel destaca realmente batem.
-    banco.guardar_entradas(opcoes.BANCO, entradas)
-
     return {
         "previsoes": previsoes,
-        "entradas": entradas,
         "ignorados": ignorados,
         "conferidos": conferidos,
         "mercados_conferidos": mercados_conferidos,
-        # Seleções também: fora das médias de liga, mas dentro da conferência.
-        "entradas_conferidas": banco.conferir_entradas(
-            opcoes.BANCO, todos_os_resultados
-        ),
         # Todos os mercados de todas as previsoes, em todas as faixas.
         "acerto_dos_mercados": banco.acerto_dos_mercados(opcoes.BANCO),
         "calibracao": banco.calibracao_medida(opcoes.BANCO),
         "metricas": banco.acerto_do_modelo(
             opcoes.BANCO, referencia=banco.taxas_de_referencia(resultados)
         ),
-        "acerto_das_entradas": banco.acerto_das_entradas(opcoes.BANCO),
         # As duas ultimas rodadas de cada campeonato: o contexto de quanto
         # tem saido de gol, que a aba dos proximos jogos nao mostra.
         "rodadas": resultados_recentes.montar(resultados, opcoes.BANCO),
@@ -605,12 +592,6 @@ def contar_o_que_aconteceu(resultado):
         print(
             f"  {len(ignorados)} {verbo} de fora: campeonato sem histórico "
             "coletado."
-        )
-    if resultado["entradas_conferidas"]:
-        total = resultado["acerto_das_entradas"]["total"]
-        print(
-            f"  {resultado['entradas_conferidas']} entradas conferidas contra "
-            f"o placar (total já medido: {total})."
         )
     if resultado["conferidos"]:
         print(
@@ -688,7 +669,7 @@ def main():
     )
 
     dados_json.escrever(
-        opcoes.PASTA_DADOS, resultado, opcoes.CHANCE_MINIMA_DA_ENTRADA
+        opcoes.PASTA_DADOS, resultado
     )
     contar_o_que_aconteceu(resultado)
 

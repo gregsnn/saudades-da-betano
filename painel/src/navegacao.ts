@@ -6,7 +6,6 @@ import { useEffect, useState } from "react";
 
 export const ABAS = [
   { id: "jogos", nome: "Jogos", porCampeonato: true },
-  { id: "destaques", nome: "Destaques", porCampeonato: true },
   { id: "ao-vivo", nome: "Ao vivo", porCampeonato: true },
   { id: "resultados", nome: "Já aconteceram", porCampeonato: true },
   { id: "revisao", nome: "Revisão", porCampeonato: true },

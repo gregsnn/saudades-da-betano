@@ -565,3 +565,17 @@ def test_simples_nao_tem_parte_redundante():
                             bilhetes.chance_conjunta(jogo, ["over_1_5", "over_2_5"]))
     chance = bilhetes.chance_conjunta(jogo, ["home_win", "over_2_5"])
     assert not auto._redundante(jogo, ["home_win", "over_2_5"], chance)
+
+
+def test_simples_deixa_de_fora_a_linha_exagerada_acima_do_normal():
+    from modelo import bilhetes_automaticos as ba
+
+    jogo = {"over_2_5": 0.62, "btts": 0.58, "under_3_5": 0.80,
+            "base_completa": {"over_2_5": 0.50, "btts": 0.56, "under_3_5": 0.70}}
+    # 62% com a liga em 50%: 12 pontos acima, na faixa em que o modelo exagera.
+    assert ba._exagerada(jogo, "over_2_5", 0.62)
+    assert not ba._exagerada(jogo, "btts", 0.58)          # 2 pontos: no normal
+    assert not ba._exagerada(jogo, "under_3_5", 0.80)     # acima de 75%: vale
+    assert not ba._exagerada(jogo, "home_win", 0.62)      # familia nao medida
+    partes = [c for lista in ba._partes_do_jogo(jogo).values() for c, _ in lista]
+    assert "over_2_5" not in partes and "btts" in partes

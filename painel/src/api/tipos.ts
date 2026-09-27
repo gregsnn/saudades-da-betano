@@ -4,8 +4,8 @@
 // `npm run contrato` - e o build acusa onde a tela precisa acompanhar.
 
 export type {
-  AoVivo, Arbitro, Campeonato, Desempenho, Destaque, Destaques, EventoAoVivo,
-  Extra, FaixaDeAcerto, GolsRevisados, Intervalo, ItemDestaque, Jogo,
+  AoVivo, Arbitro, Campeonato, Desempenho, Destaque, EventoAoVivo,
+  Extra, GolsRevisados, Intervalo, Jogo,
   JogoAoVivo, JogoDaForma, JogoEncerrado, JogoRevisado, LigaRevisada,
   MercadoConferido, MercadoRevisado, Meta, Metrica, Resultados,
   ResumoDaRodada, ResumoRevisado, Revisao, RodadaEncerrada, Sequencia,

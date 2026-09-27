@@ -7,7 +7,6 @@ export interface Contrato {
   AoVivo: AoVivo;
   Bilhetes: Bilhetes;
   Desempenho: Desempenho;
-  Destaques: Destaques;
   Jogo: Jogo;
   JogoDetalhado: JogoDetalhado;
   Meta: Meta;
@@ -268,31 +267,6 @@ export interface LinhaDaRegua {
   lo?: number | null;
   mercado: string;
   modelo: number;
-}
-export interface Destaques {
-  acerto?: AcertoDosDestaques | null;
-  destaques: ItemDestaque[];
-  minimo: number;
-}
-export interface AcertoDosDestaques {
-  faixas?: FaixaDeAcerto[] | null;
-}
-export interface FaixaDeAcerto {
-  bateu: number;
-  entradas: number;
-  faixa: string;
-  previsto: number;
-}
-export interface ItemDestaque {
-  base?: number | null;
-  chave: string;
-  delta?: number | null;
-  familia: string;
-  fixture_id: number;
-  hi?: number | null;
-  lo?: number | null;
-  mercado: string;
-  prob: number;
 }
 export interface Jogo {
   away: string;

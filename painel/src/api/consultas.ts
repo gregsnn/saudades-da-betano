@@ -1,11 +1,11 @@
 // As consultas ao servidor, pelo TanStack Query: ele guarda cada resposta,
-// reaproveita entre as abas (Jogos e Destaques usam o mesmo jogos.json),
+// reaproveita entre as abas (Jogos e Bilhetes usam o mesmo jogos.json),
 // pergunta de novo quando a pessoa volta para a aba do navegador e repete
 // sozinho se a rede falhar.
 
 import { useQuery } from "@tanstack/react-query";
 import type {
-  AoVivo, Bilhetes, Desempenho, Destaques, Jogo, JogoDetalhado, Meta, Resultados, Revisao,
+  AoVivo, Bilhetes, Desempenho, Jogo, JogoDetalhado, Meta, Resultados, Revisao,
 } from "./tipos";
 
 export class ErroDoServidor extends Error {}
@@ -38,7 +38,6 @@ function useAba<T>(aba: string) {
 
 export const useMeta = () => useAba<Meta>("meta");
 export const useJogos = () => useAba<Jogo[]>("jogos");
-export const useDestaques = () => useAba<Destaques>("destaques");
 export const useResultados = () => useAba<Resultados>("resultados");
 export const useRevisao = () => useAba<Revisao>("revisao");
 export const useDesempenho = () => useAba<Desempenho>("desempenho");

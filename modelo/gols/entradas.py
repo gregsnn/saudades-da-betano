@@ -4,8 +4,6 @@ Os mercados de cada jogo numa lista so: nome, familia e chance.
 Parte de modelo/modelo_de_gols.py (ver modelo/gols/__init__.py).
 """
 
-from nucleo import opcoes
-
 # --------------------------------------------------------------------------
 # Entradas: todos os mercados de todos os jogos, em uma lista so
 # --------------------------------------------------------------------------
@@ -60,73 +58,3 @@ ENTRADAS = [
     # ser, de fato, duas condicoes ao mesmo tempo (gol no 1º E no 2º tempo).
     ("Combinadas", "Sai gol nos dois tempos", "gol_nos_dois_tempos"),
 ]
-
-# Abaixo disso a entrada nao interessa para quem procura o que costuma bater.
-ENTRY_MIN_PROB = opcoes.CHANCE_MINIMA_DA_ENTRADA
-
-
-def entries(previsoes, minimo=ENTRY_MIN_PROB):
-    """
-    Achata as previsoes numa lista de entradas acima do corte.
-
-    Uma linha por mercado por jogo. A probabilidade manda na ordem, mas a
-    diferenca para a media da liga vai junto: um over 0.5 de 93% aparece em
-    todo jogo e nao e achado nenhum, enquanto um de 93% numa liga de 85% e.
-    """
-    base_vazia = {}
-    linhas = []
-
-    for p in previsoes:
-        base = p.get("base_completa") or base_vazia
-        casa = p["home_short"]
-        fora = p["away_short"]
-
-        faixas = p.get("intervals") or {}
-
-        def entrada(familia, rotulo, prob, referencia, faixa, chave, p=p,
-                    casa=casa, fora=fora):
-            return {
-                "fixture_id": p["fixture_id"],
-                # A chave e o que permite conferir a entrada depois do jogo;
-                # o rotulo tem nome de time dentro e nao serve para isso.
-                "chave": chave,
-                "utc_date": p["utc_date"],
-                "league_code": p["league_code"] or p["league"],
-                "league_curto": p.get("league_curto") or p["league"],
-                "league_nome": p.get("league_nome") or p["league"],
-                "league": p["league"],
-                "jogo": f"{casa} x {fora}",
-                "familia": familia,
-                "mercado": rotulo.format(casa=casa, fora=fora),
-                "prob": prob,
-                "base": referencia,
-                "delta": None if referencia is None else prob - referencia,
-                "lo": (faixa or {}).get("lo"),
-                "hi": (faixa or {}).get("hi"),
-                "confidence": p.get("confidence", "baixa"),
-                "confidence_text": p.get("confidence_text", ""),
-                "expected_total": p["expected_total"],
-            }
-
-        for familia, modelo, chave in ENTRADAS:
-            prob = p.get(chave)
-            if prob is None or prob < minimo:
-                continue
-            linhas.append(entrada(
-                familia, modelo, prob, base.get(chave), faixas.get(chave),
-                chave,
-            ))
-
-        # As combinadas vem com o rotulo como chave, porque a condicao sobre
-        # o placar e que as define - nao ha nome curto util para elas.
-        for rotulo, prob in (p.get("combinadas") or {}).items():
-            if prob < minimo:
-                continue
-            linhas.append(entrada(
-                "Combinadas", rotulo, prob, base.get(rotulo), None, rotulo,
-            ))
-
-    # Mais provavel primeiro; empate na probabilidade, decide quem foge mais
-    # do padrao da liga.
-    linhas.sort(key=lambda linha: (-linha["prob"], -(linha["delta"] or 0)))
-    return linhas

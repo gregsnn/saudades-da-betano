@@ -303,52 +303,6 @@
     text-overflow: ellipsis;
   }
 
-  /* "Mais filtros": um <details>, nao um botao - a marca padrao do
-     navegador sai e entra uma seta que gira ao abrir, no mesmo estilo
-     visual dos selects ao lado dela. */
-  .mais-filtros {
-    border: 1px solid var(--linha);
-    border-radius: var(--r-p);
-    background: var(--sup-2);
-    transition: border-color var(--transicao), background var(--transicao);
-  }
-  .mais-filtros:hover { border-color: var(--linha-forte); }
-  .mais-filtros[open] { background: var(--sup-3); border-color: var(--linha-forte); }
-  .mais-filtros > summary {
-    list-style: none;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 9px 13px;
-    color: var(--ink-2);
-    font-size: var(--t-p);
-    font-weight: 700;
-    user-select: none;
-  }
-  .mais-filtros > summary::-webkit-details-marker { display: none; }
-  .mais-filtros > summary:hover { color: var(--ink); }
-  .mais-filtros > summary::after {
-    content: "";
-    width: 9px;
-    height: 9px;
-    flex-shrink: 0;
-    background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='12'%20height='12'%20viewBox='0%200%2012%2012'%20fill='none'%20stroke='%23747f92'%20stroke-width='1.7'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M3%204.5l3%203%203-3'/%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-size: contain;
-    transition: transform var(--transicao);
-  }
-  .mais-filtros[open] > summary::after { transform: rotate(180deg); }
-
-  .selects {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--esp-2);
-    padding: var(--esp-2) 13px var(--esp-3);
-    border-top: 1px solid var(--linha);
-  }
-  .selects select { flex: 1 1 200px; background-color: var(--sup-1); }
-
   /* ==================================================================
      AVISO
      ================================================================== */
@@ -894,7 +848,6 @@
   tr:last-child td { border-bottom: 0; }
   td:first-child { color: var(--ink); font-weight: 600; }
 
-  
   /* ==================================================================
      ABA DE ENTRADAS
      ==================================================================
@@ -920,37 +873,6 @@
   }
   .bloco > summary::-webkit-details-marker { display: none; }
 
-  .bloco-topo {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--esp-2) var(--esp-3);
-    font-size: var(--t-pp);
-    color: var(--ink-3);
-  }
-  .bloco-quando { color: var(--ink); font-weight: 700; }
-  .bloco-liga { color: var(--ink-3); }
-  .bloco-jogo {
-    font-size: var(--t-m);
-    font-weight: 800;
-    color: var(--ink);
-    letter-spacing: -.01em;
-  }
-  .bloco-xg { color: var(--ink-2); font-weight: 700; }
-  .bloco-resumo { margin-left: auto; color: var(--ink-2); }
-  .bloco-resumo b { color: var(--ink); }
-
-  .pill {
-    padding: 3px 9px;
-    border-radius: 999px;
-    font-size: var(--t-pp);
-    font-weight: 800;
-    background: rgba(52,211,153,.12);
-    color: var(--bom);
-    border: 1px solid rgba(52,211,153,.24);
-    white-space: nowrap;
-  }
-
   /* --- mercados, agrupados por familia -----------------------------
      Uma caixa por familia ("Total de Gols", "Chance Dupla"...),
      dentro dela uma linha por opcao: o texto do mercado a esquerda, a
@@ -964,77 +886,6 @@
     flex-direction: column;
     gap: var(--esp-3);
     padding: clamp(14px, 2vw, 20px);
-  }
-  .familia-grupo {
-    background: var(--fundo-2);
-    border: 1px solid var(--linha);
-    border-radius: var(--r-m);
-    overflow: hidden;
-  }
-  .familia-titulo {
-    padding: 9px clamp(12px, 1.6vw, 16px);
-    background: var(--sup-2);
-    border-bottom: 1px solid var(--linha);
-    font-size: var(--t-pp);
-    font-weight: 800;
-    letter-spacing: .04em;
-    text-transform: uppercase;
-    color: var(--ink-2);
-  }
-
-  .linha-mercado {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--esp-3);
-    padding: 10px clamp(12px, 1.6vw, 16px);
-    border-bottom: 1px solid var(--linha);
-    transition: background var(--transicao);
-  }
-  .linha-mercado:last-child { border-bottom: 0; }
-  .linha-mercado:hover { background: var(--sup-2); }
-
-  .linha-texto { min-width: 0; }
-  .linha-nome {
-    display: block;
-    color: var(--ink);
-    font-weight: 700;
-    font-size: var(--t-p);
-  }
-  /* Normal do campeonato, desvio, faixa e odd - tudo numa linha so,
-     pequena, embaixo do nome do mercado. Era quatro colunas de tabela;
-     em forma de frase cabe em qualquer largura de tela sem virar lista. */
-  .linha-secundaria {
-    display: block;
-    margin-top: 2px;
-    color: var(--ink-3);
-    font-size: var(--t-pp);
-  }
-  .linha-secundaria .up { color: var(--bom); font-weight: 700; }
-  .linha-secundaria .down { color: var(--ruim); font-weight: 700; }
-  .linha-secundaria .odd-min { color: var(--alerta); font-weight: 700; }
-  .linha-secundaria .paga-bom { color: var(--bom); font-weight: 700; }
-  .linha-secundaria .paga-ruim { color: var(--ruim); font-weight: 700; }
-
-  .linha-chance {
-    flex-shrink: 0;
-    font-weight: 800;
-    font-size: var(--t-g);
-    letter-spacing: -.02em;
-    font-variant-numeric: tabular-nums;
-  }
-  .linha-chance.p-alta { color: var(--bom); }
-  .linha-chance.p-media { color: var(--ink); }
-
-  .sem-entrada {
-    padding: var(--esp-4);
-    color: var(--ink-3);
-    font-size: var(--t-p);
-  }
-
-  @media (max-width: 480px) {
-    .linha-mercado { flex-direction: column; align-items: flex-start; gap: 4px; }
-    .linha-chance { font-size: var(--t-m); }
   }
 
   /* ==================================================================
@@ -1657,7 +1508,6 @@
     color: var(--alerta);
   }
   .rv-jogo .rv-rotulo.favorito { color: var(--ink-3); }
-
 
   /* ==================================================================
      TELAS ESTREITAS

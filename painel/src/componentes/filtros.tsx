@@ -1,4 +1,4 @@
-// Os filtros que Jogos e Destaques dividem: dia, campeonato e busca.
+// Os filtros da aba Jogos: dia, campeonato e busca.
 
 import type { Jogo } from "../api/tipos";
 import { nomeCurto, slug } from "../util/ligas";
