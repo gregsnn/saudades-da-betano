@@ -1398,35 +1398,13 @@ gols esperados que o modelo já calcula, e usa o mesmo motor de escanteios e
 cartões (`HistoricoComPeso`, decaído no tempo, encolhido para a média
 enquanto a amostra é curta). Código em `modelo/ajustes_de_estilo.py`.
 
-## O preço que as casas estão pedindo
+## O preço que as casas estavam pedindo (removido)
 
-A mesma fonte publica as odds de fechamento. Isso permitiu a pergunta mais
-desconfortável do projeto: **o nosso modelo bate o mercado?**
-
-Não bate. Em 7.251 partidas com preço, a linha de fechamento previu melhor
-que o modelo em todos os resultados do 1×2 (log loss 0,6106 contra 0,6379 na
-vitória do mandante). Simulando apostas nas entradas que o painel destaca, o
-retorno ficou entre −0,5% e −1,2% — e filtrar por "valor" piorou, para
-−3,8%. Nenhuma vantagem demonstrada, portanto.
-
-Duas ressalvas honestas: a amostra com preço é de 254 apostas, e essa fonte
-só publica 1×2 e over/under 2,5. Justamente os mercados em que o modelo se
-saiu melhor — dupla chance e "o time marca" — não têm preço aqui, e seguem
-sem teste.
-
-O que mudou na prática:
-
-- Quando a entrada cai num mercado com preço publicado, a odd aparece na
-  coluna **odd mínima**, embaixo do preço de equilíbrio, verde se paga mais
-  do que o risco pede e vermelho se paga menos.
-- **A odd fica gravada no banco junto com a entrada**, e é a primeira vista
-  que vale — o preço no momento em que o painel destacou aquilo, não o de
-  depois. Sem isso dá para medir se a entrada acertou, mas não se deu lucro,
-  e essas duas coisas são diferentes.
-- O rodapé ganhou a tabela **E deu lucro?**, que soma exatamente isso.
-
-Se essa tabela aparecer bem positiva depois de algumas centenas de entradas,
-o primeiro passo é desconfiar do dado — não comemorar.
+Até 27/09/2026 o painel pendurava a odd das casas em cada destaque, gravava
+no banco e somava o lucro de apostar em cada um. Com as apostas proibidas no
+Brasil, nada disso aparecia mais, mas continuava rodando (e baixando o
+`fixtures.csv` das casas a cada execução). Saiu. A odd de fechamento das
+planilhas ficou, só como régua do modelo (ver "A régua").
 
 ## A planilha Excel (removida)
 
@@ -1537,19 +1515,6 @@ O placar chega com até um minuto de atraso, e o plano gratuito da API pode
 atrasar mais. A aba avisa quando a próxima leitura passou da hora (monitor
 parado).
 
-### Um jogo avulso, na mão
-
-Para jogo que o painel não previu, ou para conferir um cashout:
-
-```
-.venv\Scripts\python.exe ferramentas\ao_vivo.py "Arsenal" "Chelsea" 60 1 1
-... ao_vivo.py "Haiti" "Trinidad" 34 1 1 --lambdas 2.7 0.8 --media 2.6
-... ao_vivo.py "Haiti" "Trinidad" 34 1 1 --lambdas 2.7 0.8 --retorno 3660 --mercado over_2_5
-```
-
-Com `--retorno` e `--mercado`, devolve quanto a aposta vale agora (retorno
-× chance).
-
 ### O cálculo, medido
 
 Três escolhas, medidas nos 5.492 jogos do cache com placar de intervalo
@@ -1651,7 +1616,6 @@ ferramentas/
   backtest_entre_ligas.py  o fator de liga nos jogos cruzados da Champions
   backtest_selecoes.py  o modelo de Elo, ano a ano
   backtest_mando_copas.py  o mando de campo nas copas
-  ao_vivo.py            um jogo avulso ao vivo, na mão
 
 tests/                  um arquivo por módulo, sem rede
 dados/                  os dados do painel, um JSON por aba

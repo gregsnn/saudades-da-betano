@@ -284,7 +284,6 @@ def _rotulo(chave):
 
 
 ROTULOS_DOS_EXTRAS = {chave: _rotulo(chave) for chave in MERCADOS_DOS_EXTRAS}
-ROTULOS_DE_CARTOES = ROTULOS_DOS_EXTRAS  # nome antigo
 
 
 def chances_dos_extras(extras):

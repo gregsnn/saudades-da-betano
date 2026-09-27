@@ -368,39 +368,6 @@ def anexar_escanteios_e_cartoes(previsoes, historico_das_planilhas):
     return previsoes
 
 
-def anexar_odds_do_mercado(previsoes, entradas):
-    """
-    Poe o preco de fechamento em cada entrada que tiver mercado publicado.
-
-    Serve para duas coisas: mostrar se a odd paga o risco e, sobretudo,
-    ficar guardada no banco - sem preco da para medir acerto, mas nao lucro.
-    A fonte e gratuita e cobre poucos mercados, entao a maioria das entradas
-    segue sem odd, e isso e esperado.
-    """
-    try:
-        linhas = planilhas_publicas.proximos()
-        por_jogo = planilhas_publicas.casar_com_previsoes(previsoes, linhas)
-        planilhas_publicas.anexar_odds(entradas, por_jogo)
-        com_preco = sum(1 for e in entradas if e.get("odd_mercado"))
-        if com_preco:
-            print(
-                f"  odds do mercado em {com_preco} de {len(entradas)} "
-                f"entradas ({len(por_jogo)} jogos)"
-            )
-    except Exception as erro:
-        # Fonte externa fora do ar nao pode derrubar o painel inteiro: o
-        # preco e um extra, a probabilidade e o produto.
-        print(f"  (sem odds do mercado desta vez: {erro})")
-        for entrada in entradas:
-            entrada.setdefault("odd_mercado", None)
-            entrada.setdefault("valor", None)
-    return entradas
-
-
-# --------------------------------------------------------------------------
-# Previsao
-# --------------------------------------------------------------------------
-
 
 def construir_ajustes_de_estilo(times, historico_das_planilhas, partidas_da_understat):
     """
@@ -571,8 +538,6 @@ def prever_os_jogos(times, quadro, resultados, marcados, arbitros,
         anexar_classificacao(previsoes, resultados)
     except Exception as erro:
         print(f"  (sem colocação/forma desta vez: {erro})")
-
-    anexar_odds_do_mercado(previsoes, entradas)
 
     # Guarda cada entrada mostrada e confere as antigas contra o placar. E o
     # que permite, daqui a algumas rodadas, responder se as entradas que o

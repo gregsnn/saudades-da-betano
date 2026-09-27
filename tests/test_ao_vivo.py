@@ -14,7 +14,6 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from ferramentas import ao_vivo as ferramenta
 from modelo import ao_vivo
 from modelo import banco as banco_mod
 from modelo import modelo_de_gols as previsao
@@ -77,14 +76,6 @@ def test_media_da_liga_encolhe_o_total_mas_nao_a_divisao():
     assert com[0] / com[1] == pytest.approx(sem[0] / sem[1])
 
 
-def test_valor_justo_e_retorno_vezes_chance():
-    assert ao_vivo.valor_justo(3660, 0.87) == pytest.approx(3184.2)
-
-
-# --------------------------------------------------------------------------
-# A ferramenta: achar a previsao gravada
-# --------------------------------------------------------------------------
-
 
 def _daqui(dias):
     quando = datetime.now(UTC) + timedelta(days=dias)
@@ -115,18 +106,6 @@ def banco(tmp_path):
     conn.commit()
     conn.close()
     return caminho
-
-
-def test_acha_o_jogo_pelo_nome_curto_e_pega_o_mais_proximo(banco):
-    achado = ferramenta.buscar_previsao(banco, "Arsenal", "Chelsea")
-    assert achado["casa"] == "Arsenal FC"
-    # Duas previsoes do mesmo confronto: vale a de amanha, nao a de meses
-    # atras - e o jogo que esta rolando.
-    assert achado["lambda_casa"] == pytest.approx(1.7)
-
-
-def test_jogo_sem_previsao_devolve_none(banco):
-    assert ferramenta.buscar_previsao(banco, "Flamengo", "Palmeiras") is None
 
 
 def test_media_da_liga_sai_das_previsoes_enquanto_ha_pouco_jogo_conferido(banco):

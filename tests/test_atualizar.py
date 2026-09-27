@@ -123,7 +123,6 @@ def sem_rede(monkeypatch, tmp_path):
     # virar excecao nao tratada.
     monkeypatch.setattr(planilhas_publicas, "carregar", lambda *_a, **_k: [])
     monkeypatch.setattr(planilhas_publicas, "temporadas_novas", lambda *_a, **_k: [])
-    monkeypatch.setattr(planilhas_publicas, "proximos", lambda: [])
     monkeypatch.setattr(planilhas_publicas, "proximos_novos", lambda: [])
     monkeypatch.setattr(fonte_understat, "carregar", lambda *_a, **_k: [])
 

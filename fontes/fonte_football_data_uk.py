@@ -1,11 +1,9 @@
 """
-O que o mercado achou de cada jogo.
+As planilhas publicas da football-data.co.uk: escanteios, cartoes, chutes,
+faltas e a odd de fechamento de cada jogo.
 
-A football-data.org nos da o placar; ela nao da preco. E preco e a unica coisa
-que separa "essa entrada e provavel" de "essa entrada esta mal paga".
-
-Este modulo busca os CSV publicos da football-data.co.uk, que trazem, de
-graca e sem autenticacao:
+A odd nao e para apostar (proibido no Brasil desde 25/09/2026): e a regua do
+modelo (modelo/regua.py). Os CSV trazem, de graca e sem autenticacao:
 
   - odds de abertura e de FECHAMENTO, de varias casas e a media do mercado
   - odds de over/under 2.5
@@ -249,81 +247,6 @@ def carregar(temporadas=None):
 
 URL_PROXIMOS = "https://www.football-data.co.uk/fixtures.csv"
 
-POR_CODIGO = {codigo: liga for liga, codigo in LIGAS_PRINCIPAIS.items()}
-
-
-def proximos():
-    """
-    Jogos marcados com o preco que o mercado esta pedindo agora.
-
-    Perto de uma parada de selecao o arquivo pode trazer so a rodada que
-    acabou de passar; nesse caso a lista volta vazia e o painel segue sem a
-    coluna de mercado, em vez de inventar preco.
-    """
-    try:
-        resposta = requests.get(URL_PROXIMOS, timeout=TEMPO_LIMITE)
-        resposta.raise_for_status()
-    except requests.RequestException:
-        return []
-
-    hoje = datetime.now().date()
-    linhas = []
-
-    for bruta in csv.DictReader(io.StringIO(resposta.content.decode("latin-1"))):
-        # A primeira coluna vem com marca de ordem de bytes em alguns dias.
-        codigo = next(
-            (v for k, v in bruta.items() if k.endswith("Div")), None
-        )
-        liga = POR_CODIGO.get(codigo)
-        quando = _data(bruta.get("Date", ""))
-        if not liga or not quando or quando < hoje:
-            continue
-
-        casa, fora = bruta.get("HomeTeam"), bruta.get("AwayTeam")
-        if not casa or not fora:
-            continue
-
-        linhas.append({
-            "liga": liga,
-            "data": quando,
-            "hora": (bruta.get("Time") or "").strip() or None,
-            "casa": casa.strip(),
-            "fora": fora.strip(),
-            "arbitro": (bruta.get("Referee") or "").strip() or None,
-            # Preferimos a melhor odd disponivel: e a que voce conseguiria
-            # de verdade se procurasse.
-            "odd_casa": _primeira(bruta, "MaxH", "AvgH", "B365H"),
-            "odd_empate": _primeira(bruta, "MaxD", "AvgD", "B365D"),
-            "odd_fora": _primeira(bruta, "MaxA", "AvgA", "B365A"),
-            "odd_over_2_5": _primeira(bruta, "Max>2.5", "Avg>2.5", "B365>2.5"),
-            "odd_under_2_5": _primeira(bruta, "Max<2.5", "Avg<2.5", "B365<2.5"),
-        })
-
-    return linhas
-
-
-# Mercado nosso -> coluna de odd na fonte. So estes tem preco publicado.
-ODDS_POR_MERCADO = {
-    "home_win": "odd_casa",
-    "draw": "odd_empate",
-    "away_win": "odd_fora",
-    "over_2_5": "odd_over_2_5",
-    "under_2_5": "odd_under_2_5",
-}
-
-
-def valor(probabilidade, odd):
-    """
-    Quanto se ganha, em media, por real apostado.
-
-    Positivo quer dizer que a casa esta pagando mais do que o risco pede -
-    segundo o nosso modelo, que ja perdeu para a linha de fechamento no
-    teste historico. Trate como pista, nao como certeza.
-    """
-    if not odd or not probabilidade:
-        return None
-    return probabilidade * odd - 1
-
 
 def chances_do_mercado(linha):
     """
@@ -390,21 +313,6 @@ def casar_com_previsoes(previsoes, linhas_de_mercado):
             achados[p["fixture_id"]] = linha
     return achados
 
-
-def anexar_odds(entradas, por_jogo):
-    """
-    Poe a odd do mercado e o valor esperado em cada entrada que tiver preco.
-
-    Entrada sem preco publicado fica com os campos vazios - a maioria dos
-    nossos mercados nao tem odd nesta fonte, e inventar seria pior.
-    """
-    for entrada in entradas:
-        linha = por_jogo.get(entrada["fixture_id"])
-        coluna = ODDS_POR_MERCADO.get(entrada.get("chave"))
-        odd = linha.get(coluna) if linha and coluna else None
-        entrada["odd_mercado"] = odd
-        entrada["valor"] = valor(entrada["prob"], odd)
-    return entradas
 
 
 # --------------------------------------------------------------------------

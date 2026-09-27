@@ -11,10 +11,6 @@ import { hora, pct, sinal } from "../util/numeros";
 
 const RODANDO = new Set(["1t", "intervalo", "2t"]);
 
-export function temJogoRolando(dados?: AoVivo) {
-  return !!dados?.jogos.some(j => RODANDO.has(j.fase));
-}
-
 function Diferenca({ antes, agora }: { antes: number; agora: number }) {
   const pontos = Math.round((agora - antes) * 100);
   if (Math.abs(pontos) < 1) return <span className="av-igual">=</span>;

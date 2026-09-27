@@ -22,11 +22,6 @@ import math
 TETO_PADRAO = 12
 
 
-def probabilidade_de(media, quantidade):
-    """Chance de sair exatamente essa quantidade, dada a media esperada."""
-    return math.exp(-media) * media**quantidade / math.factorial(quantidade)
-
-
 def distribuicao(media, teto=TETO_PADRAO):
     """A chance de 0, 1, 2 ... ate o teto, em lista."""
     saida, termo = [], math.exp(-media)
@@ -68,10 +63,6 @@ def chance_de_passar(media_total, linha):
         acumulado += chance
     return 1 - acumulado
 
-
-def chance_de_pelo_menos_um(media):
-    """Chance de acontecer ao menos uma vez. O complemento de nenhuma."""
-    return 1 - math.exp(-media)
 
 
 def chance_de_passar_dispersa(media, linha, dispersao=1.0):

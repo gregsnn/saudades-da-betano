@@ -69,6 +69,7 @@ def _abrir(db_path):
     conn.executescript(ESTRUTURA_DAS_PREVISOES)
 
     _migrar_mercados(conn)
+    _migrar_entradas(conn)
 
     # Banco criado por uma versao anterior nao tem a coluna de versao.
     colunas = {linha[1] for linha in conn.execute("PRAGMA table_info(previsoes)")}
@@ -322,34 +323,41 @@ ESTRUTURA_DAS_ENTRADAS = """
 CREATE TABLE IF NOT EXISTS entradas (
     fixture_id INTEGER NOT NULL,
     chave      TEXT NOT NULL,
-    mercado    TEXT,
     familia    TEXT,
-    criado_em  TEXT NOT NULL,
     prob       REAL,
     base       REAL,
     delta      REAL,
-    versao     TEXT,
-    odd        REAL,
     bateu      INTEGER,
     PRIMARY KEY (fixture_id, chave)
-);
+) WITHOUT ROWID;
 """
 
 
-def _acrescentar_colunas_que_faltam(conn, tabela, colunas):
+def _migrar_entradas(conn):
     """
-    Acrescenta coluna que o banco antigo nao tem.
-
-    Quem ja roda o projeto tem um banco criado antes desta coluna existir, e
-    CREATE TABLE IF NOT EXISTS nao mexe em tabela que ja esta la. Sem isto o
-    proximo run quebraria no banco de quem mais tem historico acumulado.
+    O banco com o formato antigo de entradas (com nome do mercado, hora,
+    versao e a odd da era das apostas) passa para o enxuto.
     """
-    existentes = {
-        linha[1] for linha in conn.execute(f"PRAGMA table_info({tabela})")
-    }
-    for nome, tipo in colunas.items():
-        if nome not in existentes:
-            conn.execute(f"ALTER TABLE {tabela} ADD COLUMN {nome} {tipo}")
+    colunas = {linha[1] for linha in conn.execute("PRAGMA table_info(entradas)")}
+    if "mercado" not in colunas:
+        return
+    conn.executescript("""
+        ALTER TABLE entradas RENAME TO entradas_velhas;
+        CREATE TABLE entradas (
+            fixture_id INTEGER NOT NULL,
+            chave      TEXT NOT NULL,
+            familia    TEXT,
+            prob       REAL,
+            base       REAL,
+            delta      REAL,
+            bateu      INTEGER,
+            PRIMARY KEY (fixture_id, chave)
+        ) WITHOUT ROWID;
+        INSERT INTO entradas
+            SELECT fixture_id, chave, familia, prob, base, delta, bateu
+            FROM entradas_velhas;
+        DROP TABLE entradas_velhas;
+    """)
 
 
 def guardar_entradas(db_path, entradas):
@@ -359,35 +367,23 @@ def guardar_entradas(db_path, entradas):
     Sem isto da para medir se o modelo acerta, mas nao se as entradas que o
     painel destaca acertam - que e a pergunta que interessa a quem usa.
     """
-    agora = datetime.now(UTC).isoformat(timespec="seconds")
     conn = _abrir(db_path)
     with conn:
         conn.executescript(ESTRUTURA_DAS_ENTRADAS)
-        _acrescentar_colunas_que_faltam(conn, "entradas", {"odd": "REAL"})
         for e in entradas:
             conn.execute(
                 """
-                INSERT INTO entradas (
-                    fixture_id, chave, mercado, familia, criado_em,
-                    prob, base, delta, versao, odd
-                ) VALUES (?,?,?,?,?,?,?,?,?,?)
+                INSERT INTO entradas (fixture_id, chave, familia, prob, base, delta)
+                VALUES (?,?,?,?,?,?)
                 ON CONFLICT(fixture_id, chave) DO UPDATE SET
                     prob = excluded.prob,
                     base = excluded.base,
-                    delta = excluded.delta,
-                    versao = excluded.versao,
-                    -- A primeira odd vista manda: e o preco que estava na
-                    -- mesa quando a entrada apareceu. COALESCE guarda a
-                    -- antiga e so preenche se ainda nao havia nenhuma.
-                    odd = COALESCE(entradas.odd, excluded.odd)
+                    delta = excluded.delta
                 -- Depois de conferida, a entrada congela.
                 WHERE entradas.bateu IS NULL
                 """,
-                (
-                    e["fixture_id"], e["chave"], e["mercado"], e["familia"],
-                    agora, e["prob"], e["base"], e["delta"], MODEL_VERSION,
-                    e.get("odd_mercado"),
-                ),
+                (e["fixture_id"], e["chave"], e["familia"], e["prob"], e["base"],
+                 e["delta"]),
             )
     conn.close()
 
@@ -485,57 +481,6 @@ def acerto_das_entradas(db_path, faixas=(0.60, 0.70, 0.80, 0.90, 1.01)):
     }
 
 
-def lucro_das_entradas(db_path):
-    """
-    Acertar e lucrar nao sao a mesma coisa.
-
-    Uma entrada de 85% que paga 1,10 acerta quase sempre e perde dinheiro no
-    fim do mes. Esta funcao olha so as entradas que tinham odd guardada e ja
-    foram conferidas, e responde a pergunta que importa: apostando 1 em cada
-    uma delas, sobrou ou faltou?
-
-    No teste historico o modelo perdeu para a linha de fechamento das casas,
-    entao o numero esperado aqui e proximo de zero ou negativo. Se depois de
-    algumas centenas de entradas ele aparecer bem positivo, e motivo para
-    desconfiar do dado antes de comemorar.
-    """
-    conn = _abrir(db_path)
-    conn.executescript(ESTRUTURA_DAS_ENTRADAS)
-    _acrescentar_colunas_que_faltam(conn, "entradas", {"odd": "REAL"})
-    linhas = conn.execute(
-        """
-        SELECT familia, prob, odd, bateu FROM entradas
-        WHERE bateu IS NOT NULL AND odd IS NOT NULL AND odd > 1
-        """
-    ).fetchall()
-    conn.close()
-
-    if not linhas:
-        return {"entradas": 0, "familias": []}
-
-    def resumir(grupo):
-        apostado = len(grupo)
-        retorno = sum(odd for _, _, odd, bateu in grupo if bateu)
-        return {
-            "entradas": apostado,
-            "lucro": retorno - apostado,
-            "retorno": (retorno - apostado) / apostado,
-            "odd_media": sum(o for _, _, o, _ in grupo) / apostado,
-            "bateu": sum(b for _, _, _, b in grupo) / apostado,
-        }
-
-    por_familia = {}
-    for linha in linhas:
-        por_familia.setdefault(linha[0], []).append(linha)
-
-    saida = resumir(linhas)
-    saida["familias"] = [
-        dict(resumir(grupo), familia=nome)
-        for nome, grupo in sorted(por_familia.items())
-    ]
-    return saida
-
-
 def exportar_csv(db_path, pasta):
     """
     Copia previsoes e entradas para CSV, uma vez por execucao.
@@ -546,8 +491,8 @@ def exportar_csv(db_path, pasta):
     velho que a ultima rodada processada.
 
     `SELECT *` em vez de listar colunas de proposito: se o schema ganhar
-    uma coluna nova (como `odd` ganhou), o CSV acompanha sozinho, sem
-    precisar lembrar de atualizar esta funcao tambem.
+    uma coluna nova, o CSV acompanha sozinho, sem precisar lembrar de
+    atualizar esta funcao tambem.
     """
     pasta = Path(pasta)
     pasta.mkdir(parents=True, exist_ok=True)

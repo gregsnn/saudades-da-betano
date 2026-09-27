@@ -10,14 +10,6 @@ import pytest
 from nucleo import poisson
 
 
-def test_probabilidade_de_uma_quantidade_exata():
-    # Com media 2, a chance de sair exatamente 2 e e^-2 * 2^2 / 2! = 0,2707
-    assert poisson.probabilidade_de(2.0, 2) == pytest.approx(0.2707, abs=1e-4)
-    # Media zero: so o zero acontece.
-    assert poisson.probabilidade_de(0.0, 0) == 1.0
-    assert poisson.probabilidade_de(0.0, 3) == 0.0
-
-
 def test_distribuicao_soma_quase_um():
     """
     O que falta para 1 e a cauda cortada pelo teto.
@@ -63,11 +55,6 @@ def test_chance_de_passar_cai_conforme_a_linha_sobe():
     valores = [poisson.chance_de_passar(3.0, n) for n in (1.5, 2.5, 3.5, 4.5)]
     assert valores == sorted(valores, reverse=True)
 
-
-def test_chance_de_pelo_menos_um():
-    assert poisson.chance_de_pelo_menos_um(0.0) == 0.0
-    assert poisson.chance_de_pelo_menos_um(1.0) == pytest.approx(0.6321, abs=1e-4)
-    assert poisson.chance_de_pelo_menos_um(5.0) > 0.99
 
 
 def test_teto_maior_nao_muda_o_resultado_na_pratica():

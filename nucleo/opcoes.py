@@ -129,8 +129,6 @@ BANCO = _caminho("HISTORICO_DB", "historico.db")
 PASTA_EXPORTACOES = _caminho("EXPORT_DIR", "exportacoes")
 
 CACHE_DA_API = _caminho("CACHE_DIR", "cache")
-CACHE_DAS_PLANILHAS = _caminho("CACHE_MERCADO", "cache_mercado")
-CACHE_DO_XG = _caminho("CACHE_XG", "cache_xg")
 CACHE_DO_FOTMOB = _caminho("CACHE_FOTMOB", "cache_fotmob")
 CACHE_DO_ELO = _caminho("CACHE_ELO", "cache_elo")
 

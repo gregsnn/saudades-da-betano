@@ -150,8 +150,3 @@ def probabilidades(lambda_casa, lambda_fora, minuto, gols_casa, gols_fora,
     saida["proximo_gol_fora"] = sai_gol * resta_fora / resta if resta else 0.0
     saida["sem_mais_gols"] = 1 - sai_gol
     return saida
-
-
-def valor_justo(retorno, chance):
-    """O quanto uma aposta viva vale hoje: retorno se bater x chance de bater."""
-    return retorno * chance

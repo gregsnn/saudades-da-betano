@@ -76,12 +76,6 @@ MONTADOS_A_MAO = "Montados à mão"
 # juntas por "+", como "home_win+over_2_5". Ela bate quando todas batem.
 SEPARADOR = "+"
 
-# As condicoes que o placar final decide sozinho: e o que a tabela de
-# placares sabe juntar. As de primeiro tempo ficam fora das combinacoes.
-DO_PLACAR_FINAL = frozenset(
-    chave for chave in VERIFICADORES
-    if not chave.startswith(("ht_", "sh_")) and chave != "gol_nos_dois_tempos"
-)
 
 
 def partes(chave):

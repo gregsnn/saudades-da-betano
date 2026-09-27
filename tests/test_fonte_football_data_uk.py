@@ -1,21 +1,17 @@
 """
-O preco do mercado: casar jogo, anexar odd e medir lucro.
+As planilhas publicas: casar o jogo da planilha com o nosso, as divisoes
+que so existem la e o cache.
 
 Nada aqui toca a rede de verdade - `requests.get` e sempre substituido. O que
-se testa e a parte que costuma falhar em silencio: nome que nao casa, entrada
-sem preco, a odd guardada no banco nao ser sobrescrita por um preco mais
-novo, e - desde que o bug apareceu - o cache da temporada em andamento nao
-ficar velho para sempre.
+se testa e a parte que costuma falhar em silencio: nome que nao casa e -
+desde que o bug apareceu - o cache da temporada em andamento nao ficar velho
+para sempre.
 """
 import os
-import sqlite3
 import time
 from datetime import date
 
-import pytest
-
 from fontes import fonte_football_data_uk as mercado
-from modelo import banco
 
 
 def _linha(**kw):
@@ -53,95 +49,8 @@ def test_nao_casa_entre_competicoes_diferentes():
     assert mercado.casar_com_previsoes([prev], [_linha()]) == {}
 
 
-def test_mercado_sem_preco_publicado_fica_vazio():
-    achados = mercado.casar_com_previsoes([_previsao()], [_linha()])
-    entradas = [{"fixture_id": 1, "chave": "home_or_draw", "prob": 0.80}]
-    mercado.anexar_odds(entradas, achados)
-    assert entradas[0]["odd_mercado"] is None
-    assert entradas[0]["valor"] is None
-
-
-def test_valor_segue_a_conta_da_aposta():
-    assert mercado.valor(0.60, 2.00) == pytest.approx(0.20)
-    assert mercado.valor(0.50, 1.80) == pytest.approx(-0.10)
-    assert mercado.valor(0.50, None) is None
-
-
 def test_sem_linhas_devolve_vazio_em_vez_de_quebrar():
     assert mercado.casar_com_previsoes([_previsao()], []) == {}
-
-
-def _entrada(**kw):
-    padrao = {
-        "fixture_id": 1, "chave": "home_win", "mercado": "Casa vence",
-        "familia": "Resultado", "prob": 0.58, "base": 0.45, "delta": 0.13,
-        "odd_mercado": 2.00,
-    }
-    return {**padrao, **kw}
-
-
-def test_primeira_odd_resiste_a_execucao_seguinte(tmp_path):
-    """
-    O preco que vale e o de quando a entrada apareceu.
-
-    A odd muda ate o jogo comecar. Se cada execucao sobrescrevesse, o lucro
-    medido seria o de uma aposta que ninguem chegou a fazer.
-    """
-    db = tmp_path / "t.db"
-    banco.guardar_entradas(db, [_entrada(odd_mercado=2.00)])
-    banco.guardar_entradas(db, [_entrada(odd_mercado=1.50)])
-    guardada = sqlite3.connect(db).execute("SELECT odd FROM entradas").fetchone()
-    assert guardada[0] == 2.00
-
-
-def test_entrada_sem_preco_recebe_preco_depois(tmp_path):
-    db = tmp_path / "t.db"
-    banco.guardar_entradas(db, [_entrada(odd_mercado=None)])
-    banco.guardar_entradas(db, [_entrada(odd_mercado=1.90)])
-    guardada = sqlite3.connect(db).execute("SELECT odd FROM entradas").fetchone()
-    assert guardada[0] == 1.90
-
-
-def test_banco_antigo_ganha_a_coluna_sem_perder_historico(tmp_path):
-    db = tmp_path / "velho.db"
-    sqlite3.connect(db).executescript("""
-        CREATE TABLE entradas (
-            fixture_id INTEGER, chave TEXT, mercado TEXT, familia TEXT,
-            criado_em TEXT, prob REAL, base REAL, delta REAL, versao TEXT,
-            bateu INTEGER, PRIMARY KEY (fixture_id, chave));
-        INSERT INTO entradas
-        VALUES (9,'x','m','f','2026-01-01',0.8,0.7,0.1,'v',1);
-    """)
-    banco.guardar_entradas(db, [_entrada()])
-    conn = sqlite3.connect(db)
-    assert conn.execute("SELECT COUNT(*) FROM entradas").fetchone()[0] == 2
-    assert conn.execute(
-        "SELECT odd FROM entradas WHERE fixture_id=9").fetchone()[0] is None
-
-
-def test_lucro_soma_so_o_que_tinha_preco(tmp_path):
-    db = tmp_path / "t.db"
-    banco.guardar_entradas(db, [
-        _entrada(fixture_id=1, odd_mercado=2.00),
-        _entrada(fixture_id=2, odd_mercado=2.00),
-        _entrada(fixture_id=3, odd_mercado=None),
-    ])
-    conn = sqlite3.connect(db)
-    with conn:
-        conn.execute("UPDATE entradas SET bateu=1 WHERE fixture_id=1")
-        conn.execute("UPDATE entradas SET bateu=0 WHERE fixture_id=2")
-        conn.execute("UPDATE entradas SET bateu=1 WHERE fixture_id=3")
-
-    r = banco.lucro_das_entradas(db)
-    assert r["entradas"] == 2          # a sem preco fica de fora
-    assert r["lucro"] == 0.0           # ganhou 2.00, apostou 2.00
-    assert r["retorno"] == 0.0
-
-
-def test_lucro_sem_nada_conferido_nao_inventa_numero(tmp_path):
-    db = tmp_path / "t.db"
-    banco.guardar_entradas(db, [_entrada()])
-    assert banco.lucro_das_entradas(db)["entradas"] == 0
 
 
 # --------------------------------------------------------------------------

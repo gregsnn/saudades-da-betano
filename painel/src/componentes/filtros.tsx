@@ -4,8 +4,6 @@ import type { Jogo } from "../api/tipos";
 import { nomeCurto, slug } from "../util/ligas";
 import { diasAte, normalizar } from "../util/numeros";
 
-export type FiltroDeDia = "3" | "7" | "todos" | `${number}`;
-
 export function passaNoDia(j: Pick<Jogo, "utc_date">, filtro: string, hoje = new Date()) {
   const d = diasAte(j.utc_date, hoje);
   if (filtro === "todos") return true;
