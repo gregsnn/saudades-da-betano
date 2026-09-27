@@ -1134,6 +1134,83 @@
   }
   .muitos-gols { color: var(--alerta); }
 
+  /* --- linha de jogo que abre o modal --- */
+  .abre-jogo { cursor: pointer; border-radius: var(--r-mini); }
+  .abre-jogo:hover { background: var(--sup-2); }
+  .abre-jogo:focus-visible { outline: 2px solid var(--casa); outline-offset: 2px; }
+
+  /* ==================================================================
+     MODAL DO JOGO ENCERRADO
+     ================================================================== */
+  .modal-jogo {
+    border: 1px solid var(--linha);
+    border-radius: var(--r-g);
+    background: var(--sup-1);
+    color: var(--ink);
+    padding: 0;
+    width: min(720px, calc(100vw - 24px));
+    max-height: calc(100dvh - 24px);
+    box-shadow: var(--sombra);
+  }
+  .modal-jogo::backdrop { background: rgba(5, 8, 14, .72); }
+  .mj-caixa {
+    position: relative;
+    padding: var(--esp-5, 24px) var(--esp-4);
+    display: flex;
+    flex-direction: column;
+    gap: var(--esp-3);
+  }
+  .mj-fechar {
+    position: absolute; top: 10px; right: 12px;
+    width: 36px; height: 36px;
+    border: 0; border-radius: 50%;
+    background: var(--sup-2); color: var(--ink-2);
+    font-size: 22px; line-height: 1; cursor: pointer;
+  }
+  .mj-fechar:hover { color: var(--ink); }
+  .mj-topo {
+    display: flex; flex-wrap: wrap; gap: 4px 16px;
+    font-size: var(--t-pp); color: var(--ink-3);
+    padding-right: 44px;
+  }
+  .mj-placar {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: var(--esp-3);
+  }
+  .mj-placar b { font-size: 34px; font-weight: 800; letter-spacing: -.02em; }
+  .mj-time { font-weight: 700; overflow-wrap: anywhere; }
+  .mj-placar .mj-time:first-child { text-align: right; }
+  .mj-previmos { margin: 0; text-align: center; font-size: var(--t-p); color: var(--ink-2); }
+  .mj-1x2 {
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 6px;
+    font-size: var(--t-p); color: var(--ink-3);
+  }
+  .mj-1x2 span {
+    padding: 4px 10px; border-radius: 999px; background: var(--sup-2);
+  }
+  .mj-1x2 span b { color: var(--ink-2); }
+  .mj-1x2 .saiu { outline: 1px solid var(--bom); color: var(--ink); }
+  .mj-1x2 .saiu b { color: var(--bom); }
+  .mj-resumo { margin: 0; font-size: var(--t-p); color: var(--ink-2); }
+  .mj-mercados { overflow-x: auto; }
+  .mj-mercados table { width: 100%; border-collapse: collapse; font-size: var(--t-p); }
+  .mj-mercados td { padding: 5px 6px; border-bottom: 1px solid var(--linha); color: var(--ink-2); }
+  .mj-mercados td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .mj-marca { width: 24px; text-align: center; font-weight: 800; }
+  .mj-mercados tr.bateu .mj-marca { color: var(--bom); }
+  .mj-mercados tr.nao .mj-marca { color: var(--ruim); }
+  .mj-mercados tr.nao td:first-child { color: var(--ink-3); }
+  .mj-aviso { margin: 0; font-size: var(--t-p); color: var(--ink-3); }
+  .av-ver-jogo {
+    align-self: flex-start;
+    border: 1px solid var(--linha); border-radius: 999px;
+    background: transparent; color: var(--ink-2);
+    padding: 5px 12px; font: inherit; font-size: var(--t-p); cursor: pointer;
+  }
+  .av-ver-jogo:hover { color: var(--ink); background: var(--sup-2); }
+
   /* ==================================================================
      ABA AO VIVO
      ================================================================== */

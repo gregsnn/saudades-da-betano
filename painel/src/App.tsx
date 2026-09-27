@@ -3,6 +3,7 @@
 // Onde a pessoa esta (aba e campeonato) mora no endereco - navegacao.ts:
 // recarregar a pagina ou mandar o link abre no mesmo lugar.
 
+import { ModalDoJogo } from "./componentes/ModalDoJogo";
 import { useEffect, useState } from "react";
 import { useAoVivo, useMeta } from "./api/consultas";
 import { TelaAoVivo } from "./abas/AoVivo";
@@ -88,6 +89,7 @@ export function App() {
         )}
         {rota.aba === "resultados" && <TelaResultados campeonato={campeonato} />}
         {rota.aba === "revisao" && <TelaRevisao campeonato={campeonato} />}
+        <ModalDoJogo />
         {rota.aba === "desempenho" && <TelaDesempenho />}
       </main>
     </div>

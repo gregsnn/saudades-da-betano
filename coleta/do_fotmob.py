@@ -335,6 +335,51 @@ def linhas_de_mercado_do_fotmob(resultados, buscar_ate=60, dias_recentes=30):
     return linhas
 
 
+def detalhes_dos_encerrados(resultados, fixture_ids, buscar_ate=40):
+    """
+    fixture_id -> {lances, estatisticas, escalacao} dos jogos encerrados
+    pedidos, para rever o jogo depois (banco.guardar_depois_do_jogo e o
+    modal da tela). So os que tem pagina no FotMob: as ligas e selecoes de
+    la e a Serie A, pelo par. Resumo antigo, sem lances, e buscado de novo,
+    ate `buscar_ate` por execucao.
+    """
+    pedidos = set(fixture_ids)
+    id_la = {}
+    for liga in LIGAS_COM_DETALHES_DO_FOTMOB:
+        daqui = [r for r in resultados
+                 if r["league"] == liga and r["fixture_id"] in pedidos]
+        if not daqui:
+            continue
+        try:
+            id_la.update(pares_fotmob.ids_dos_jogos(daqui, liga))
+        except fotmob.ErroDoFotmob as erro:
+            print(f"  [AVISO] sem par no FotMob para {liga} desta vez: {erro}")
+
+    saida, buscados = {}, 0
+    for fixture_id in pedidos:
+        if fixture_id >= fotmob.BASE_ID:
+            id_fotmob = fixture_id - fotmob.BASE_ID
+        elif fixture_id in id_la:
+            id_fotmob = id_la[fixture_id]
+        else:
+            continue
+        resumo = fotmob.detalhes_em_cache(id_fotmob)
+        if (resumo is None or "lances" not in resumo) and buscados < buscar_ate:
+            try:
+                resumo = fotmob.detalhes(id_fotmob, refazer=True)
+                buscados += 1
+            except fotmob.ErroDoFotmob as erro:
+                print(f"  [AVISO] detalhes do FotMob fora desta vez: {erro}")
+                buscar_ate = 0
+        if resumo and "lances" in resumo:
+            saida[fixture_id] = {
+                "lances": resumo["lances"],
+                "estatisticas": resumo.get("estatisticas") or {},
+                "escalacao": resumo.get("escalacao"),
+            }
+    return saida
+
+
 def completar_escudos(previsoes):
     """
     O escudo de quem ainda nao tem: os times das divisoes das planilhas (que

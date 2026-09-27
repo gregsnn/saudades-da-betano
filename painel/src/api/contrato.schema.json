@@ -179,6 +179,45 @@
       "title": "Campeonato",
       "type": "object"
     },
+    "ChancesDoJogo": {
+      "properties": {
+        "casa": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "empate": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "fora": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "ChancesDoJogo",
+      "type": "object"
+    },
     "Desempenho": {
       "properties": {
         "calibracao": {
@@ -1340,6 +1379,179 @@
       "title": "JogoDaForma",
       "type": "object"
     },
+    "JogoDetalhado": {
+      "description": "/api/jogo/<id> (servidor/jogo.py): um jogo inteiro, do banco.",
+      "properties": {
+        "arbitro": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "casa": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "chances": {
+          "$ref": "#/$defs/ChancesDoJogo"
+        },
+        "data": {
+          "type": "string"
+        },
+        "desfalques": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Desfalques"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "escalacao": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Escalacao"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "escalacao_prevista": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Escalacao"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "estatisticas": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EstatisticasAoVivo"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "fixture_id": {
+          "type": "integer"
+        },
+        "fora": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "gols_esperados": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "lances": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/Lance"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "liga": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "mercados": {
+          "items": {
+            "$ref": "#/$defs/MercadoDoJogo"
+          },
+          "type": "array"
+        },
+        "placar": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "integer"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "versao": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "fixture_id",
+        "data",
+        "gols_esperados",
+        "chances",
+        "mercados"
+      ],
+      "title": "JogoDetalhado",
+      "type": "object"
+    },
     "JogoEncerrado": {
       "properties": {
         "casa": {
@@ -1401,6 +1613,17 @@
         },
         "data": {
           "type": "string"
+        },
+        "fixture_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "fora": {
           "type": "string"
@@ -1653,6 +1876,41 @@
         "rotulo"
       ],
       "title": "MercadoDoCard",
+      "type": "object"
+    },
+    "MercadoDoJogo": {
+      "properties": {
+        "bateu": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "chave": {
+          "type": "string"
+        },
+        "familia": {
+          "type": "string"
+        },
+        "prob": {
+          "type": "number"
+        },
+        "rotulo": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "chave",
+        "rotulo",
+        "familia",
+        "prob"
+      ],
+      "title": "MercadoDoJogo",
       "type": "object"
     },
     "MercadoRevisado": {
@@ -2087,6 +2345,9 @@
     "Jogo": {
       "$ref": "#/$defs/Jogo"
     },
+    "JogoDetalhado": {
+      "$ref": "#/$defs/JogoDetalhado"
+    },
     "Meta": {
       "$ref": "#/$defs/Meta"
     },
@@ -2104,7 +2365,8 @@
     "Resultados",
     "Revisao",
     "Desempenho",
-    "AoVivo"
+    "AoVivo",
+    "JogoDetalhado"
   ],
   "title": "Contrato",
   "type": "object"

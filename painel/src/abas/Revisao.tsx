@@ -2,6 +2,7 @@
 // natural na conta (modelo/revisao.py).
 
 import { useRevisao } from "../api/consultas";
+import { propsDeAbrir } from "../componentes/ModalDoJogo";
 import type {
   GolsRevisados, JogoRevisado, LigaRevisada, MercadoRevisado, ResumoRevisado,
   SurpresaRevisada, Veredito as TipoVeredito,
@@ -69,8 +70,9 @@ function Resumo({ r }: { r: ResumoRevisado }) {
 }
 
 function JogoConferido({ j }: { j: JogoRevisado }) {
+  const id = j.fixture_id;
   return (
-    <div className="rv-jogo">
+    <div className={`rv-jogo${id ? " abre-jogo" : ""}`} {...(id ? propsDeAbrir(id) : {})}>
       <span>{diaMes(j.data)} · {j.casa} <b>{j.gols_casa}–{j.gols_fora}</b> {j.fora}
         {j.gols_esperados != null && ` · previstos ${j.gols_esperados.toFixed(1)} gols`}</span>
       <span>

@@ -916,3 +916,58 @@ def guardar_antes_do_jogo(db_path, previsoes):
                  json.dumps(p.get("escalacao"), ensure_ascii=False)),
             )
     conn.close()
+
+
+# --------------------------------------------------------------------------
+# O jogo depois do apito: lances, estatisticas e escalacao
+# --------------------------------------------------------------------------
+#
+# Para rever um jogo encerrado na tela (o modal), depois que ele sai da aba
+# Ao vivo. Uma linha por jogo previsto, escrita uma vez.
+
+ESTRUTURA_DO_DEPOIS_DO_JOGO = """
+CREATE TABLE IF NOT EXISTS depois_do_jogo (
+    fixture_id   INTEGER PRIMARY KEY,
+    guardado_em  TEXT NOT NULL,
+    lances       TEXT,
+    estatisticas TEXT,
+    escalacao    TEXT
+);
+"""
+
+
+def encerrados_sem_detalhe(db_path, dias=10):
+    """Jogos previstos, ja com placar, dos ultimos `dias`, ainda sem detalhe."""
+    desde = (datetime.now(UTC) - timedelta(days=dias)).isoformat()[:19]
+    conn = _abrir(db_path)
+    conn.executescript(ESTRUTURA_DO_DEPOIS_DO_JOGO)
+    ids = [
+        linha[0] for linha in conn.execute(
+            """
+            SELECT p.fixture_id FROM previsoes p
+            LEFT JOIN depois_do_jogo d ON d.fixture_id = p.fixture_id
+            WHERE p.gols_casa IS NOT NULL AND d.fixture_id IS NULL
+              AND substr(p.data_jogo, 1, 19) >= ?
+            """,
+            (desde,),
+        )
+    ]
+    conn.close()
+    return ids
+
+
+def guardar_depois_do_jogo(db_path, detalhes):
+    """detalhes: fixture_id -> {lances, estatisticas, escalacao}."""
+    agora = datetime.now(UTC).isoformat(timespec="seconds")
+    conn = _abrir(db_path)
+    conn.executescript(ESTRUTURA_DO_DEPOIS_DO_JOGO)
+    with conn:
+        for fixture_id, d in detalhes.items():
+            conn.execute(
+                "INSERT OR REPLACE INTO depois_do_jogo VALUES (?,?,?,?,?)",
+                (fixture_id, agora,
+                 json.dumps(d.get("lances"), ensure_ascii=False),
+                 json.dumps(d.get("estatisticas"), ensure_ascii=False),
+                 json.dumps(d.get("escalacao"), ensure_ascii=False)),
+            )
+    conn.close()

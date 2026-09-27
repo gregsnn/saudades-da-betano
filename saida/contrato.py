@@ -292,6 +292,7 @@ class ResumoRevisado(Modelo):
 
 
 class JogoRevisado(Modelo):
+    fixture_id: int | None = None
     data: str
     casa: str
     fora: str
@@ -441,6 +442,41 @@ class JogoAoVivo(Modelo):
     estatisticas: EstatisticasAoVivo | None = None
 
 
+class MercadoDoJogo(Modelo):
+    chave: str
+    rotulo: str
+    familia: str
+    prob: float
+    bateu: bool | None = None
+
+
+class ChancesDoJogo(Modelo):
+    casa: float | None = None
+    empate: float | None = None
+    fora: float | None = None
+
+
+class JogoDetalhado(Modelo):
+    """/api/jogo/<id> (servidor/jogo.py): um jogo inteiro, do banco."""
+
+    fixture_id: int
+    liga: str | None = None
+    data: str
+    casa: str | None = None
+    fora: str | None = None
+    placar: tuple[int, int] | None = None
+    gols_esperados: tuple[float | None, float | None]
+    chances: ChancesDoJogo
+    versao: str | None = None
+    arbitro: str | None = None
+    mercados: list[MercadoDoJogo]
+    desfalques: Desfalques | None = None
+    escalacao_prevista: Escalacao | None = None
+    lances: list[Lance] | None = None
+    estatisticas: EstatisticasAoVivo | None = None
+    escalacao: Escalacao | None = None
+
+
 class MercadoDoCard(Modelo):
     chave: str
     rotulo: str
@@ -467,4 +503,6 @@ ARQUIVOS = {
 
 # Os tipos que a tela recebe (os de cima e o do ao vivo): e o que vira
 # TypeScript.
-PARA_A_TELA = [Meta, Jogo, Destaques, Resultados, Revisao, Desempenho, AoVivo]
+PARA_A_TELA = [
+    Meta, Jogo, Destaques, Resultados, Revisao, Desempenho, AoVivo, JogoDetalhado,
+]

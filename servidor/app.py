@@ -34,6 +34,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from nucleo import opcoes
+from servidor import jogo as jogo_encerrado
 from servidor import nuvem
 from servidor.ao_vivo import (
     AoVivoSobDemanda,
@@ -117,6 +118,15 @@ def ao_vivo():
         retrato = ao_vivo_sob_demanda.retrato()
     # Lances e estatisticas do FotMob por cima, venha o retrato de onde vier.
     return JSONResponse(detalhes_do_fotmob.completar(retrato), headers=SEM_GUARDAR)
+
+
+@app.get("/api/jogo/{fixture_id}")
+def jogo(fixture_id: int):
+    """Um jogo inteiro, do banco: previsao, mercados conferidos, antes e depois."""
+    dados = jogo_encerrado.jogo(opcoes.BANCO, fixture_id)
+    if dados is None:
+        raise HTTPException(404, f"o banco não conhece o jogo {fixture_id}")
+    return JSONResponse(dados, headers=SEM_GUARDAR)
 
 
 @app.get("/api/{aba}")

@@ -2,7 +2,7 @@
 // estatisticas do momento e a linha do tempo de gols e cartoes - inteira,
 // mesmo a parte em que ninguem estava com o painel aberto.
 
-import type { EstatisticasAoVivo, EventoAoVivo, JogoAoVivo, Lance } from "../api/tipos";
+import type { EstatisticasAoVivo, EventoAoVivo, Lance } from "../api/tipos";
 import { pct } from "../util/numeros";
 
 // (campo, rotulo, formato). A ordem e a de um app de placar: primeiro o que
@@ -22,7 +22,8 @@ const LINHAS: [keyof EstatisticasAoVivo, string, (v: number) => string][] = [
 // na proporcao dos dois: a comparacao sai de um olhar.
 export function Estatisticas({ e }: { e?: EstatisticasAoVivo | null }) {
   if (!e) return null;
-  const linhas = LINHAS.filter(([campo]) => e[campo]);
+  // Linha zerada dos dois lados (nenhum vermelho) so ocupa espaco.
+  const linhas = LINHAS.filter(([campo]) => e[campo] && e[campo]![0] + e[campo]![1] > 0);
   if (!linhas.length) return null;
   return (
     <div className="av-estatisticas">
@@ -61,13 +62,14 @@ function chanceNoGol(lance: Lance, eventos: EventoAoVivo[]) {
   return e ? `+2.5 ${pct(e.chances.over_2_5 ?? 0)} · ambas ${pct(e.chances.btts ?? 0)}` : null;
 }
 
-export function LinhaDoTempo({ jogo }: { jogo: JogoAoVivo }) {
-  const lances = jogo.lances ?? [];
-  if (!lances.length) return null;
+export function LinhaDoTempo({ lances, eventos = [] }: {
+  lances?: Lance[] | null; eventos?: EventoAoVivo[];
+}) {
+  if (!lances?.length) return null;
   return (
     <ol className="av-lances">
       {[...lances].reverse().map((l, i) => {
-        const chance = chanceNoGol(l, jogo.eventos);
+        const chance = chanceNoGol(l, eventos);
         return (
           <li key={i} className={`av-lance ${l.lado} ${l.tipo}`}>
             <span className="av-lance-minuto">{l.minuto}</span>

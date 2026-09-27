@@ -33,6 +33,7 @@ from coleta.do_fotmob import (
     coletar_selecoes_do_fotmob,
     completar_com_detalhes_do_fotmob,
     completar_escudos,
+    detalhes_dos_encerrados,
     escalar_arbitros_da_football_data,
     gols_esperados_das_selecoes,
     linhas_de_mercado_do_fotmob,
@@ -463,6 +464,10 @@ def prever_os_jogos(times, quadro, resultados, marcados, arbitros,
     completar_com_detalhes_do_fotmob(todos_os_resultados)
     conferidos = banco.conferir_previsoes(opcoes.BANCO, todos_os_resultados)
     mercados_conferidos = banco.conferir_mercados(opcoes.BANCO, todos_os_resultados)
+    # Lances, estatisticas e escalacao de quem acabou: o modal da tela.
+    banco.guardar_depois_do_jogo(opcoes.BANCO, detalhes_dos_encerrados(
+        todos_os_resultados, banco.encerrados_sem_detalhe(opcoes.BANCO)
+    ))
 
     # Com as conferencias em dia, a calibracao da versao atual e remedida.
     # Se algum mercado pedir, o ajuste novo vale a partir da proxima

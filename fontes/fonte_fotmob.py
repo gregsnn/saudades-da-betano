@@ -476,6 +476,11 @@ def resumir_detalhes(dados):
         "xg": _por_time_decimal(estatisticas.get("expected_goals")),
         "arbitro": arbitro,
         "estadio": {"nome": estadio.get("name"), "pais": estadio.get("country")},
+        # Para rever o jogo depois (o modal da tela): os mesmos lances e
+        # numeros da aba Ao vivo, e a escalacao que entrou em campo. Os
+        # resumos guardados antes de 27/09/2026 nao tem.
+        **resumir_ao_vivo(dados),
+        "escalacao": resumir_antes_do_jogo(dados)["escalacao"],
     }
 
 

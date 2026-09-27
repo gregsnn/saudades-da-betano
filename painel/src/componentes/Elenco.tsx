@@ -3,7 +3,7 @@
 // usa, porque o FotMob apaga os desfalques depois do jogo e nao ha
 // historico para medir o efeito - o pipeline comecou a guardar em 27/09/2026.
 
-import type { Desfalque, Jogo } from "../api/tipos";
+import type { Desfalque, Desfalques, Escalacao, Jogo } from "../api/tipos";
 
 const NOME_DA_ESCALACAO = {
   provavel: "Escalação provável",
@@ -29,18 +29,25 @@ function ListaDeDesfalques({ lista }: { lista: Desfalque[] }) {
 }
 
 export function Elenco({ j }: { j: Jogo }) {
-  const { desfalques, escalacao } = j;
+  return <ElencoDoJogo casa={j.home_short} fora={j.away_short}
+    desfalques={j.desfalques} escalacao={j.escalacao} />;
+}
+
+export function ElencoDoJogo({ casa, fora, desfalques, escalacao, nota = "o modelo ainda não leva em conta" }: {
+  casa: string; fora: string; desfalques?: Desfalques | null;
+  escalacao?: Escalacao | null; nota?: string;
+}) {
   const temDesfalque = !!desfalques && (desfalques.casa.length + desfalques.fora.length) > 0;
   if (!temDesfalque && !escalacao) return null;
   const lados = [
-    { nome: j.home_short, fora: desfalques?.casa ?? [], time: escalacao?.casa },
-    { nome: j.away_short, fora: desfalques?.fora ?? [], time: escalacao?.fora },
+    { nome: casa, fora: desfalques?.casa ?? [], time: escalacao?.casa },
+    { nome: fora, fora: desfalques?.fora ?? [], time: escalacao?.fora },
   ];
   return (
     <>
       <div className="painel-titulo">
         {escalacao ? NOME_DA_ESCALACAO[escalacao.tipo] : "Desfalques"}
-        <i>do FotMob · o modelo ainda não leva em conta</i>
+        <i>do FotMob{nota ? ` · ${nota}` : ""}</i>
       </div>
       <div className="elenco">
         {lados.map(l => (

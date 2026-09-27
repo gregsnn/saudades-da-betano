@@ -5,7 +5,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import type {
-  AoVivo, Desempenho, Destaques, Jogo, Meta, Resultados, Revisao,
+  AoVivo, Desempenho, Destaques, Jogo, JogoDetalhado, Meta, Resultados, Revisao,
 } from "./tipos";
 
 export class ErroDoServidor extends Error {}
@@ -42,6 +42,16 @@ export const useDestaques = () => useAba<Destaques>("destaques");
 export const useResultados = () => useAba<Resultados>("resultados");
 export const useRevisao = () => useAba<Revisao>("revisao");
 export const useDesempenho = () => useAba<Desempenho>("desempenho");
+
+// Um jogo inteiro, do banco (servidor/jogo.py): so quando o modal abre.
+export function useJogo(id: number | null) {
+  return useQuery({
+    queryKey: ["jogo", id],
+    queryFn: () => buscar<JogoDetalhado>(`/api/jogo/${id}`),
+    enabled: id !== null,
+    staleTime: CINCO_MINUTOS,
+  });
+}
 
 // O ao vivo e relido a cada 30 segundos, com qualquer aba aberta: e o que
 // acende o ponto vermelho na aba quando tem jogo rolando. O servidor so le o

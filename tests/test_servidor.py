@@ -225,3 +225,52 @@ def test_instalar_no_celular_nao_pede_senha(cliente, monkeypatch):
     for livre in ("/manifest.webmanifest", "/sw.js", "/icone-192.png"):
         assert http.get(livre).status_code != 401, livre
     assert http.get("/api/jogos").status_code == 401
+
+
+def test_jogo_encerrado_junta_previsao_mercados_e_lances(
+    cliente, tmp_path, monkeypatch
+):
+    from modelo import banco
+
+    http, _ = cliente
+    db = tmp_path / "h.db"
+    monkeypatch.setattr(opcoes, "BANCO", db)
+    conexao = banco._abrir(db)
+    conexao.execute(
+        "INSERT INTO previsoes (fixture_id, criado_em, atualizado_em, data_jogo, liga,"
+        " casa, fora, lambda_casa, lambda_fora, p_casa, p_empate, p_fora,"
+        " gols_casa, gols_fora) VALUES (7, 'x', 'x', '2026-09-26T19:00:00Z', 'L',"
+        " 'A', 'B', 1.2, 0.9, 0.45, 0.28, 0.27, 2, 1)"
+    )
+    conexao.commit()
+    conexao.close()
+    banco.guardar_mercados(db, [{"fixture_id": 7, "over_2_5": 0.48, "btts": 0.5}])
+    banco.guardar_depois_do_jogo(db, {7: {
+        "lances": [{"tipo": "gol", "lado": "casa", "minuto": "10'",
+                    "jogador": "Fulano", "placar": [1, 0]}],
+        "estatisticas": {"escanteios": [3, 2]}, "escalacao": None,
+    }})
+
+    resposta = http.get("/api/jogo/7").json()
+    assert resposta["placar"] == [2, 1]
+    assert resposta["lances"][0]["jogador"] == "Fulano"
+    assert {m["chave"] for m in resposta["mercados"]} == {"over_2_5", "btts"}
+    assert resposta["mercados"][0]["rotulo"] == "Ambas equipes marcam"
+    assert http.get("/api/jogo/8").status_code == 404
+
+
+def test_jogo_de_banco_velho_sem_tabelas_novas(cliente, tmp_path, monkeypatch):
+    from modelo import banco
+
+    http, _ = cliente
+    db = tmp_path / "h.db"
+    monkeypatch.setattr(opcoes, "BANCO", db)
+    conexao = banco._abrir(db)
+    conexao.execute(
+        "INSERT INTO previsoes (fixture_id, criado_em, atualizado_em, data_jogo)"
+        " VALUES (9, 'x', 'x', '2026-09-26T19:00:00Z')"
+    )
+    conexao.commit()
+    conexao.close()
+    resposta = http.get("/api/jogo/9").json()
+    assert resposta["mercados"] == [] and resposta["lances"] is None

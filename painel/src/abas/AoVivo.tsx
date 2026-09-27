@@ -5,6 +5,7 @@
 import type { AoVivo, JogoAoVivo } from "../api/tipos";
 import { Aviso } from "../componentes/basicos";
 import { Estatisticas, LinhaDoTempo } from "../componentes/LancesAoVivo";
+import { abrirJogo } from "../componentes/ModalDoJogo";
 import { slug } from "../util/ligas";
 import { hora, pct, sinal } from "../util/numeros";
 
@@ -82,7 +83,10 @@ function Card({ jogo, mercados }: { jogo: JogoAoVivo; mercados: NonNullable<AoVi
       <Estatisticas e={jogo.estatisticas} />
       {/* A linha do tempo do FotMob e inteira; sem ela (jogo sem par no
           FotMob, ou ainda chegando), a dos eventos que o servidor viu. */}
-      {jogo.lances?.length ? <LinhaDoTempo jogo={jogo} /> : <Eventos jogo={jogo} />}
+      {jogo.lances?.length ? <LinhaDoTempo lances={jogo.lances} eventos={jogo.eventos} /> : <Eventos jogo={jogo} />}
+      {jogo.fase === "fim" && (
+        <button className="av-ver-jogo" onClick={() => abrirJogo(jogo.id)}>ver o jogo completo ›</button>
+      )}
     </div>
   );
 }

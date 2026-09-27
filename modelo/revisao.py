@@ -177,6 +177,7 @@ def _linha_do_jogo(jogo):
     else:
         rotulo = ""
     return {
+        "fixture_id": jogo.get("fixture_id"),
         "data": jogo["data"].isoformat(),
         "casa": jogo["casa"], "fora": jogo["fora"],
         "gols_casa": jogo["gols_casa"], "gols_fora": jogo["gols_fora"],

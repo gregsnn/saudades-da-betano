@@ -3,6 +3,7 @@
 
 import { useMemo, useState } from "react";
 import { useResultados } from "../api/consultas";
+import { propsDeAbrir } from "../componentes/ModalDoJogo";
 import type { Campeonato, JogoEncerrado, ResumoDaRodada, RodadaEncerrada } from "../api/tipos";
 import { Aviso, Busca, Carregando, Escolha } from "../componentes/basicos";
 import { slug } from "../util/ligas";
@@ -70,7 +71,9 @@ function Numeros({ rodada, temporada }: { rodada: RodadaEncerrada; temporada?: R
 // modelo errando com nome e placar.
 function Placar({ j }: { j: JogoEncerrado }) {
   return (
-    <div className="placar">
+    // So o jogo que o modelo previu esta no banco: e o que abre o modal.
+    <div className={`placar${j.previmos ? " abre-jogo" : ""}`}
+      {...(j.previmos ? propsDeAbrir(j.fixture_id) : {})}>
       <span className="placar-times">{j.casa}{" "}
         <i style={{ color: "var(--dim)", fontStyle: "normal" }}>x</i> {j.fora}</span>
       <span className={`placar-gols${j.total >= 4 ? " muitos-gols" : ""}`}>{j.gols_casa}–{j.gols_fora}</span>

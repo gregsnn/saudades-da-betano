@@ -8,6 +8,7 @@ export interface Contrato {
   Desempenho: Desempenho;
   Destaques: Destaques;
   Jogo: Jogo;
+  JogoDetalhado: JogoDetalhado;
   Meta: Meta;
   Resultados: Resultados;
   Revisao: Revisao;
@@ -293,6 +294,43 @@ export interface Intervalo {
   largura: number;
   lo: number;
 }
+/**
+ * /api/jogo/<id> (servidor/jogo.py): um jogo inteiro, do banco.
+ */
+export interface JogoDetalhado {
+  arbitro?: string | null;
+  casa?: string | null;
+  chances: ChancesDoJogo;
+  data: string;
+  desfalques?: Desfalques | null;
+  escalacao?: Escalacao | null;
+  escalacao_prevista?: Escalacao | null;
+  estatisticas?: EstatisticasAoVivo | null;
+  fixture_id: number;
+  fora?: string | null;
+  /**
+   * @minItems 2
+   * @maxItems 2
+   */
+  gols_esperados: [number | null, number | null];
+  lances?: Lance[] | null;
+  liga?: string | null;
+  mercados: MercadoDoJogo[];
+  placar?: [number, number] | null;
+  versao?: string | null;
+}
+export interface ChancesDoJogo {
+  casa?: number | null;
+  empate?: number | null;
+  fora?: number | null;
+}
+export interface MercadoDoJogo {
+  bateu?: boolean | null;
+  chave: string;
+  familia: string;
+  prob: number;
+  rotulo: string;
+}
 export interface Meta {
   atualizado_em: string;
   formato: number;
@@ -383,6 +421,7 @@ export interface JogoRevisado {
   casa: string;
   chance_do_resultado?: number | null;
   data: string;
+  fixture_id?: number | null;
   fora: string;
   gols_casa: number;
   gols_esperados?: number | null;
