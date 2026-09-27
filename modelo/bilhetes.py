@@ -500,6 +500,14 @@ def calibracao_por_familia(db_path):
             "SELECT fixture_id, chave, prob, bateu FROM mercados "
             "WHERE bateu IS NOT NULL"
         ).fetchall()
+        try:
+            antigas = {
+                familia: (n, sp, sy, sq) for familia, n, sp, sy, sq in conn.execute(
+                    "SELECT familia, n, soma_prob, soma_bateu, soma_quadrados "
+                    "FROM familias_antigas")
+            }
+        except sqlite3.OperationalError:
+            antigas = {}
     except sqlite3.OperationalError:
         return []
     finally:
@@ -508,17 +516,19 @@ def calibracao_por_familia(db_path):
     for fixture_id, chave, prob, bateu in linhas:
         por_familia.setdefault(familia_de(chave), []).append((fixture_id, prob, bateu))
     saida = []
-    for familia, trios in sorted(por_familia.items()):
-        n = len(trios)
-        previsto = sum(p for _, p, _ in trios) / n
-        aconteceu = sum(b for _, _, b in trios) / n
+    for familia in sorted(set(por_familia) | set(antigas)):
+        trios = por_familia.get(familia, [])
+        velho_n, velho_p, velho_y, velho_q = antigas.get(familia, (0, 0.0, 0.0, 0.0))
+        n = len(trios) + velho_n
+        previsto = (sum(p for _, p, _ in trios) + velho_p) / n
+        aconteceu = (sum(b for _, _, b in trios) + velho_y) / n
         # O desvio somado jogo a jogo: os mercados do mesmo jogo andam juntos
         # (mais de 1.5 e mais de 2.5 batem juntos), e trata-los como
         # independentes acusaria erro onde e so sorte.
         por_jogo = {}
         for fixture_id, p, b in trios:
             por_jogo[fixture_id] = por_jogo.get(fixture_id, 0.0) + (b - p)
-        desvio = math.sqrt(sum(d * d for d in por_jogo.values())) / n
+        desvio = math.sqrt(sum(d * d for d in por_jogo.values()) + velho_q) / n
         saida.append({
             "familia": familia, "mercados": n, "previsto": previsto,
             "aconteceu": aconteceu,
@@ -582,6 +592,12 @@ def aplicar_banca(conferidos):
         historico.append({"dia": dia, "banca": round(saldo, 2)})
     return {"atual": round(saldo, 2), "piso": PISO, "maior": round(maior, 2),
             "multiplicador_da_perda": MULTIPLICADOR_DA_PERDA, "historico": historico}
+
+
+def jogos_em_bilhetes(db_path, pasta=PASTA):
+    """Os fixture_id de todos os bilhetes: os mercados deles ficam linha a linha."""
+    return {s["fixture_id"] for b in ler(pasta) + ler_do_banco(db_path)
+            for s in b["selecoes"]}
 
 
 def montar_arquivo(db_path=None, pasta=PASTA):

@@ -68,6 +68,8 @@ def _abrir(db_path):
     conn = sqlite3.connect(db_path)
     conn.executescript(ESTRUTURA_DAS_PREVISOES)
 
+    _migrar_mercados(conn)
+
     # Banco criado por uma versao anterior nao tem a coluna de versao.
     colunas = {linha[1] for linha in conn.execute("PRAGMA table_info(previsoes)")}
     for coluna, tipo in (("versao", "TEXT"), ("arbitro", "TEXT")):
@@ -694,19 +696,63 @@ def dias_com_jogo_a_conferir(db_path, id_minimo, agora, horas=30, atras=12):
 # so conferindo tudo da para ver. Aqui vai cada mercado de cada previsao,
 # com qualquer chance, e cada um e conferido depois do jogo.
 
+# So o que alguem le: liga, data e versao moram na previsao (tabela
+# previsoes), e repetir em cada mercado triplicava o banco. WITHOUT ROWID
+# guarda a linha dentro da chave primaria, sem um indice a mais.
 ESTRUTURA_DOS_MERCADOS = """
 CREATE TABLE IF NOT EXISTS mercados (
     fixture_id INTEGER NOT NULL,
     chave      TEXT NOT NULL,
-    liga       TEXT,
-    data_jogo  TEXT,
     prob       REAL,
-    versao     TEXT,
-    criado_em  TEXT NOT NULL,
     bateu      INTEGER,
     PRIMARY KEY (fixture_id, chave)
-);
+) WITHOUT ROWID;
+
+-- Os mercados conferidos ha mais de DIAS_DE_MERCADO_VIVO, compactados em
+-- somas (compactar_mercados): o que a aba Desempenho e a calibracao por
+-- familia precisam, sem uma linha por mercado.
+CREATE TABLE IF NOT EXISTS mercados_antigos (
+    chave      TEXT NOT NULL,
+    faixa      INTEGER NOT NULL,
+    n          INTEGER NOT NULL,
+    soma_prob  REAL NOT NULL,
+    soma_bateu REAL NOT NULL,
+    soma_brier REAL NOT NULL,
+    soma_var   REAL NOT NULL,
+    PRIMARY KEY (chave, faixa)
+) WITHOUT ROWID;
+
+CREATE TABLE IF NOT EXISTS familias_antigas (
+    familia        TEXT PRIMARY KEY,
+    n              INTEGER NOT NULL,
+    soma_prob      REAL NOT NULL,
+    soma_bateu     REAL NOT NULL,
+    soma_quadrados REAL NOT NULL
+) WITHOUT ROWID;
 """
+
+# Quanto tempo um mercado conferido fica linha a linha (o modal do jogo
+# mostra cada um; os bilhetes conferem por ele). Depois, vira soma.
+DIAS_DE_MERCADO_VIVO = 60
+
+
+def _migrar_mercados(conn):
+    """O banco com o formato antigo de mercados (8 colunas) passa para o novo."""
+    colunas = {linha[1] for linha in conn.execute("PRAGMA table_info(mercados)")}
+    if "liga" not in colunas:
+        return
+    conn.executescript("""
+        ALTER TABLE mercados RENAME TO mercados_velhos;
+        CREATE TABLE mercados (
+            fixture_id INTEGER NOT NULL,
+            chave      TEXT NOT NULL,
+            prob       REAL,
+            bateu      INTEGER,
+            PRIMARY KEY (fixture_id, chave)
+        ) WITHOUT ROWID;
+        INSERT INTO mercados SELECT fixture_id, chave, prob, bateu FROM mercados_velhos;
+        DROP TABLE mercados_velhos;
+    """)
 
 # As faixas de chance da conferencia: de 10 em 10 pontos.
 FAIXAS_DE_CHANCE = [i / 10 for i in range(11)]
@@ -734,7 +780,6 @@ def guardar_mercados(db_path, previsoes):
     Cada mercado de cada previsao, qualquer que seja a chance. Como a
     previsao, congela depois que o jogo ganha placar.
     """
-    agora = datetime.now(UTC).isoformat(timespec="seconds")
     conn = _abrir(db_path)
     conn.executescript(ESTRUTURA_DOS_MERCADOS)
     with conn:
@@ -742,17 +787,12 @@ def guardar_mercados(db_path, previsoes):
             for chave, prob in _mercados_da_previsao(p):
                 conn.execute(
                     """
-                    INSERT INTO mercados (fixture_id, chave, liga, data_jogo,
-                                          prob, versao, criado_em)
-                    VALUES (?,?,?,?,?,?,?)
+                    INSERT INTO mercados (fixture_id, chave, prob) VALUES (?,?,?)
                     ON CONFLICT(fixture_id, chave) DO UPDATE SET
-                        prob = excluded.prob,
-                        versao = excluded.versao,
-                        criado_em = excluded.criado_em
+                        prob = excluded.prob
                     WHERE mercados.bateu IS NULL
                     """,
-                    (p["fixture_id"], chave, p.get("league"), p.get("utc_date"),
-                     prob, p.get("versao", MODEL_VERSION), agora),
+                    (p["fixture_id"], chave, prob),
                 )
     conn.close()
 
@@ -807,19 +847,26 @@ def acerto_dos_mercados(db_path, minimo_para_veredito=30):
     """
     conn = _abrir(db_path)
     conn.executescript(ESTRUTURA_DOS_MERCADOS)
-    linhas = conn.execute(
+    # As somas de cada (chave, faixa): das linhas vivas e das compactadas.
+    somas = {}
+    for chave, prob, bateu in conn.execute(
         "SELECT chave, prob, bateu FROM mercados WHERE bateu IS NOT NULL"
-    ).fetchall()
+    ):
+        _somar(somas, (chave, _faixa(prob)), 1, prob, bateu,
+               (prob - bateu) ** 2, prob * (1 - prob))
+    for chave, faixa, n, sp, sy, sb, sv in conn.execute(
+        "SELECT chave, faixa, n, soma_prob, soma_bateu, soma_brier, soma_var "
+        "FROM mercados_antigos"
+    ):
+        _somar(somas, (chave, faixa), n, sp, sy, sb, sv)
     pendentes = conn.execute(
         "SELECT COUNT(*) FROM mercados WHERE bateu IS NULL"
     ).fetchone()[0]
     conn.close()
 
-    def resumo(pares):
-        n = len(pares)
-        esperado = sum(p for p, _ in pares)
-        saiu = sum(y for _, y in pares)
-        z = _desvio(saiu, esperado, sum(p * (1 - p) for p, _ in pares))
+    def resumo(grupo):
+        n, esperado, saiu, brier, variancia = grupo
+        z = _desvio(saiu, esperado, variancia)
         if n < minimo_para_veredito or z is None:
             veredito = "poucos jogos"
         elif abs(z) < 2:
@@ -830,33 +877,117 @@ def acerto_dos_mercados(db_path, minimo_para_veredito=30):
             "jogos": n,
             "previsto": esperado / n,
             "aconteceu": saiu / n,
-            "brier": sum((p - y) ** 2 for p, y in pares) / n,
+            "brier": brier / n,
             "z": z,
             "veredito": veredito,
         }
 
-    por_chave = {}
-    for chave, prob, bateu in linhas:
-        por_chave.setdefault(chave, []).append((prob, float(bateu)))
+    por_chave, por_faixa = {}, {}
+    for (chave, faixa), grupo in somas.items():
+        _somar(por_chave, chave, *grupo)
+        _somar(por_faixa, faixa, *grupo)
 
-    faixas = []
-    for baixo, alto in zip(FAIXAS_DE_CHANCE, FAIXAS_DE_CHANCE[1:], strict=False):
-        pares = [
-            (prob, float(bateu)) for _, prob, bateu in linhas
-            if baixo <= prob < alto or (alto == 1.0 and prob == 1.0)
-        ]
-        if pares:
-            faixas.append({"faixa": f"{baixo:.0%} a {alto:.0%}", **resumo(pares)})
-
+    faixas = [
+        {"faixa": f"{FAIXAS_DE_CHANCE[i]:.0%} a {FAIXAS_DE_CHANCE[i + 1]:.0%}",
+         **resumo(por_faixa[i])}
+        for i in sorted(por_faixa)
+    ]
     return {
-        "conferidos": len(linhas),
+        "conferidos": sum(g[0] for g in por_chave.values()),
         "pendentes": pendentes,
         "mercados": sorted(
-            ({"chave": chave, **resumo(pares)} for chave, pares in por_chave.items()),
-            key=lambda m: -m["jogos"],
+            ({"chave": chave, **resumo(g)} for chave, g in por_chave.items()),
+            key=lambda m: (-m["jogos"], m["chave"]),
         ),
         "faixas": faixas,
     }
+
+
+def _faixa(prob):
+    """A faixa de chance (0 a 9) de FAIXAS_DE_CHANCE; 100% fica na ultima."""
+    return min(int(prob * 10), 9)
+
+
+def _somar(somas, chave, n, soma_prob, soma_bateu, soma_brier, soma_var):
+    atual = somas.setdefault(chave, [0, 0.0, 0.0, 0.0, 0.0])
+    for i, valor in enumerate((n, soma_prob, soma_bateu, soma_brier, soma_var)):
+        atual[i] += valor
+
+
+def compactar_mercados(db_path, protegidos=(), agora=None,
+                       dias=DIAS_DE_MERCADO_VIVO):
+    """
+    Os mercados conferidos de jogos com mais de `dias` viram somas
+    (mercados_antigos por chave e faixa; familias_antigas por familia, com o
+    desvio somado jogo a jogo) e as linhas saem. Jogo em `protegidos` (os
+    dos bilhetes, que conferem por linha) fica. Devolve quantas sairam.
+    """
+    from modelo.bilhetes import familia_de
+
+    agora = agora or datetime.now(UTC)
+    corte = (agora - timedelta(days=dias)).isoformat()[:19]
+    protegidos = {int(f) for f in protegidos}
+    conn = _abrir(db_path)
+    conn.executescript(ESTRUTURA_DOS_MERCADOS)
+    linhas = [
+        linha for linha in conn.execute(
+            """
+            SELECT m.fixture_id, m.chave, m.prob, m.bateu
+            FROM mercados m JOIN previsoes p ON p.fixture_id = m.fixture_id
+            WHERE m.bateu IS NOT NULL AND substr(p.data_jogo, 1, 19) < ?
+            """, (corte,),
+        )
+        if linha[0] not in protegidos
+    ]
+    if not linhas:
+        conn.close()
+        return 0
+    por_chave, por_familia, por_jogo = {}, {}, {}
+    for fixture_id, chave, prob, bateu in linhas:
+        _somar(por_chave, (chave, _faixa(prob)), 1, prob, bateu,
+               (prob - bateu) ** 2, prob * (1 - prob))
+        familia = familia_de(chave)
+        atual = por_familia.setdefault(familia, [0, 0.0, 0.0])
+        atual[0] += 1
+        atual[1] += prob
+        atual[2] += bateu
+        por_jogo[(familia, fixture_id)] = por_jogo.get((familia, fixture_id), 0.0) \
+            + (bateu - prob)
+    quadrados = {}
+    for (familia, _), diferenca in por_jogo.items():
+        quadrados[familia] = quadrados.get(familia, 0.0) + diferenca * diferenca
+    with conn:
+        for (chave, faixa), (n, sp, sy, sb, sv) in por_chave.items():
+            conn.execute(
+                """
+                INSERT INTO mercados_antigos VALUES (?,?,?,?,?,?,?)
+                ON CONFLICT(chave, faixa) DO UPDATE SET
+                    n = n + excluded.n,
+                    soma_prob = soma_prob + excluded.soma_prob,
+                    soma_bateu = soma_bateu + excluded.soma_bateu,
+                    soma_brier = soma_brier + excluded.soma_brier,
+                    soma_var = soma_var + excluded.soma_var
+                """, (chave, faixa, n, sp, sy, sb, sv),
+            )
+        for familia, (n, sp, sy) in por_familia.items():
+            conn.execute(
+                """
+                INSERT INTO familias_antigas VALUES (?,?,?,?,?)
+                ON CONFLICT(familia) DO UPDATE SET
+                    n = n + excluded.n,
+                    soma_prob = soma_prob + excluded.soma_prob,
+                    soma_bateu = soma_bateu + excluded.soma_bateu,
+                    soma_quadrados = soma_quadrados + excluded.soma_quadrados
+                """, (familia, n, sp, sy, quadrados[familia]),
+            )
+        conn.executemany(
+            "DELETE FROM mercados WHERE fixture_id = ? AND chave = ?",
+            [(f, c) for f, c, _, _ in linhas],
+        )
+    # Devolve o espaco ao arquivo: e o tamanho dele que sobe para o GitHub.
+    conn.execute("VACUUM")
+    conn.close()
+    return len(linhas)
 
 
 def fixtures_com_mercados_pendentes(db_path, id_minimo=0):

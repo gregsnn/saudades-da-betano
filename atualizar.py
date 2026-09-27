@@ -47,6 +47,7 @@ from fontes import fonte_understat
 from modelo import (
     ajustes_de_estilo,
     banco,
+    bilhetes,
     bilhetes_automaticos,
     classificacao,
     escanteios_e_cartoes,
@@ -515,6 +516,16 @@ def prever_os_jogos(times, quadro, resultados, marcados, arbitros,
         )
     except Exception as erro:
         print(f"  (sem conferir cartões e escanteios desta vez: {erro})")
+    # Mercados conferidos ha mais de 60 dias viram somas (o banco para de
+    # crescer); os dos jogos em bilhetes ficam.
+    try:
+        compactados = banco.compactar_mercados(
+            opcoes.BANCO, bilhetes.jogos_em_bilhetes(opcoes.BANCO)
+        )
+        if compactados:
+            print(f"  {compactados} mercados antigos compactados em somas")
+    except Exception as erro:
+        print(f"  (sem compactar mercados desta vez: {erro})")
     # Os bilhetes do dia, uma vez por dia depois das 6h (modelo.
     # bilhetes_automaticos). Falha aqui nao derruba a previsao.
     try:
