@@ -490,8 +490,20 @@ class PlacarDosBilhetes(Modelo):
     desvio: float
 
 
+Veredito = Literal["aprendendo", "dentro do esperado", "acima", "abaixo"]
+
+
 class PlacarDaEstrategia(PlacarDosBilhetes):
     estrategia: str
+    veredito: Veredito = "aprendendo"
+
+
+class FamiliaDeMercado(Modelo):
+    familia: str
+    mercados: int
+    previsto: float
+    aconteceu: float
+    veredito: Veredito
 
 
 class ResumoDosBilhetes(Modelo):
@@ -510,6 +522,7 @@ class ResumoDosBilhetes(Modelo):
 
 class Bilhetes(Modelo):
     banca: Banca | None = None
+    familias: list[FamiliaDeMercado] = []
     resumo: ResumoDosBilhetes
     estrategias: list[PlacarDaEstrategia] = []
     bilhetes: list[Bilhete]

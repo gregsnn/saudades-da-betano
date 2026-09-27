@@ -336,13 +336,22 @@ def _um_bilhete(jogos, usados, estrategia, faixa, tipo, nome, agora):
     }
 
 
-def _em_rodizio(dia):
-    """As arriscadas numa ordem que gira a cada dia: todas acabam testadas."""
+def _em_rodizio(dia, vereditos=None):
+    """
+    As arriscadas numa ordem que gira a cada dia: todas acabam testadas.
+    Com `vereditos` (estrategia -> veredito, bilhetes.por_estrategia), as
+    "acima" do esperado vao na frente e as "abaixo" para o fim - sem sumir:
+    continuam sendo testadas, so com menos vez. Antes de 30 bilhetes
+    conferidos, nenhuma e julgada (bilhetes.MINIMO_PARA_JULGAR).
+    """
     giro = dia.toordinal() % len(ESTRATEGIAS_ARRISCADAS)
-    return ESTRATEGIAS_ARRISCADAS[giro:] + ESTRATEGIAS_ARRISCADAS[:giro]
+    ordem = ESTRATEGIAS_ARRISCADAS[giro:] + ESTRATEGIAS_ARRISCADAS[:giro]
+    vereditos = vereditos or {}
+    prioridade = {"acima": 0, "abaixo": 2}
+    return sorted(ordem, key=lambda e: prioridade.get(vereditos.get(e[0]), 1))
 
 
-def montar(previsoes, agora):
+def montar(previsoes, agora, vereditos=None):
     """Os bilhetes do dia de `agora` (Brasilia), sem gravar nada."""
     dia = agora.astimezone(BRASILIA).date()
     jogos = _jogos_do_dia(previsoes, dia, agora)
@@ -352,7 +361,7 @@ def montar(previsoes, agora):
         b = _um_bilhete(jogos, usados, BASE_FIRME, SEGURA, "segura", nome, agora)
         if b:
             seguras.append(b)
-    for estrategia in _em_rodizio(dia):
+    for estrategia in _em_rodizio(dia, vereditos):
         if len(arriscadas) >= ARRISCADAS:
             break
         b = _um_bilhete(jogos, usados, estrategia, ARRISCADA, "arriscada",
@@ -378,7 +387,12 @@ def montar_se_for_a_hora(previsoes, db_path, agora, pasta=bilhetes.PASTA):
               if b.get("tipo") != "ao_vivo"]
     if (pasta / f"{dia}.json").exists() or ja_tem:
         return []
-    novos = montar(previsoes, agora)
+    # O que os bilhetes ja ensinaram ordena o rodizio das arriscadas.
+    feitos = bilhetes.conferir(bilhetes.ler(pasta) + bilhetes.ler_do_banco(db_path),
+                               db_path)
+    vereditos = {e["estrategia"]: e["veredito"]
+                 for e in bilhetes.por_estrategia(feitos)}
+    novos = montar(previsoes, agora, vereditos)
     bilhetes.gravar_no_banco(db_path, dia, novos)
     return novos
 

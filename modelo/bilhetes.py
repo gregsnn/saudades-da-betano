@@ -418,15 +418,113 @@ def resumo(conferidos):
     }
 
 
+# --------------------------------------------------------------------------
+# Aprender: onde as chances se sustentam e onde nao
+# --------------------------------------------------------------------------
+#
+# Antes de MINIMO_PARA_JULGAR conferencias, nada e julgado: e rodizio puro.
+# Depois, o veredito so sai quando a diferenca passa de dois desvios - o
+# que a sorte explica fica "dentro do esperado". Mexer no que se aposta por
+# causa de dois dias ruins e o vicio que isto existe para evitar.
+
+MINIMO_PARA_JULGAR = 30
+
+
+def _veredito(conferidos, diferenca, desvio):
+    if conferidos < MINIMO_PARA_JULGAR:
+        return "aprendendo"
+    if desvio and abs(diferenca) > 2 * desvio:
+        return "acima" if diferenca > 0 else "abaixo"
+    return "dentro do esperado"
+
+
 def por_estrategia(conferidos):
-    """O placar de cada estrategia: onde as chances se sustentam e onde nao."""
+    """
+    O placar de cada estrategia, com o veredito: o retorno contra o total
+    colocado, julgado so depois de MINIMO_PARA_JULGAR bilhetes e so fora de
+    dois desvios. E o que ordena o rodizio (bilhetes_automaticos._em_rodizio).
+    """
     def nome(b):
         return b["estrategia"] or MONTADOS_A_MAO
 
-    return [
-        {"estrategia": n, **_placar([b for b in conferidos if nome(b) == n])}
-        for n in sorted({nome(b) for b in conferidos})
-    ]
+    saida = []
+    for n in sorted({nome(b) for b in conferidos}):
+        placar = _placar([b for b in conferidos if nome(b) == n])
+        placar["veredito"] = _veredito(
+            placar["conferidos"], placar["pontos"] - placar["pontos_esperados"],
+            placar["desvio"],
+        )
+        saida.append({"estrategia": n, **placar})
+    return saida
+
+
+# A familia de cada mercado, para a calibracao por familia.
+_MARGEM = {"home_win_by_2", "away_win_by_2", "home_win_by_1", "away_win_by_1",
+           "home_not_lose_by_2", "away_not_lose_by_2", "decided_by_1",
+           "total_2_or_3", "draw_with_goals"}
+_DO_TIME = {"home_over_1_5", "away_over_1_5", "home_over_2_5", "away_over_2_5",
+            "home_under_1_5", "away_under_1_5"}
+_RESULTADO = {"home_win", "draw", "away_win", "home_or_draw", "draw_or_away",
+              "no_draw"}
+
+
+def familia_de(chave):
+    if chave.startswith("cartoes_"):
+        return "Cartões"
+    if chave.startswith("escanteios_"):
+        return "Escanteios"
+    if chave.startswith(("ht_", "sh_")) or chave == "gol_nos_dois_tempos":
+        return "Primeiro e segundo tempo"
+    if chave in _MARGEM:
+        return "Margem e handicap"
+    if chave in _DO_TIME:
+        return "Gols de cada time"
+    if chave in _RESULTADO:
+        return "Resultado"
+    if chave in VERIFICADORES and " " not in chave:
+        return "Gols"
+    return "Combinadas"
+
+
+def calibracao_por_familia(db_path):
+    """
+    Cada familia de mercado, com todos os mercados conferidos do banco (nao
+    so os dos bilhetes): quantos, a chance media prevista, quanto aconteceu
+    e o veredito - o que diz onde o modelo erra, familia por familia.
+    """
+    if not Path(db_path).exists():
+        return []
+    conn = sqlite3.connect(db_path)
+    try:
+        linhas = conn.execute(
+            "SELECT fixture_id, chave, prob, bateu FROM mercados "
+            "WHERE bateu IS NOT NULL"
+        ).fetchall()
+    except sqlite3.OperationalError:
+        return []
+    finally:
+        conn.close()
+    por_familia = {}
+    for fixture_id, chave, prob, bateu in linhas:
+        por_familia.setdefault(familia_de(chave), []).append((fixture_id, prob, bateu))
+    saida = []
+    for familia, trios in sorted(por_familia.items()):
+        n = len(trios)
+        previsto = sum(p for _, p, _ in trios) / n
+        aconteceu = sum(b for _, _, b in trios) / n
+        # O desvio somado jogo a jogo: os mercados do mesmo jogo andam juntos
+        # (mais de 1.5 e mais de 2.5 batem juntos), e trata-los como
+        # independentes acusaria erro onde e so sorte.
+        por_jogo = {}
+        for fixture_id, p, b in trios:
+            por_jogo[fixture_id] = por_jogo.get(fixture_id, 0.0) + (b - p)
+        desvio = math.sqrt(sum(d * d for d in por_jogo.values())) / n
+        saida.append({
+            "familia": familia, "mercados": n, "previsto": previsto,
+            "aconteceu": aconteceu,
+            "veredito": _veredito(n, aconteceu - previsto, desvio),
+        })
+    return saida
 
 
 # --------------------------------------------------------------------------
@@ -495,6 +593,7 @@ def montar_arquivo(db_path=None, pasta=PASTA):
     banca = aplicar_banca(conferidos)
     return {
         "banca": banca,
+        "familias": calibracao_por_familia(db_path),
         "resumo": resumo(conferidos),
         "estrategias": por_estrategia(conferidos),
         "bilhetes": sorted(conferidos, key=lambda b: b["criado_em"], reverse=True),

@@ -330,6 +330,13 @@
           },
           "type": "array"
         },
+        "familias": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/FamiliaDeMercado"
+          },
+          "type": "array"
+        },
         "resumo": {
           "$ref": "#/$defs/ResumoDosBilhetes"
         }
@@ -1008,6 +1015,40 @@
         "sem_xg"
       ],
       "title": "FalhasDosBilhetes",
+      "type": "object"
+    },
+    "FamiliaDeMercado": {
+      "properties": {
+        "aconteceu": {
+          "type": "number"
+        },
+        "familia": {
+          "type": "string"
+        },
+        "mercados": {
+          "type": "integer"
+        },
+        "previsto": {
+          "type": "number"
+        },
+        "veredito": {
+          "enum": [
+            "aprendendo",
+            "dentro do esperado",
+            "acima",
+            "abaixo"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "familia",
+        "mercados",
+        "previsto",
+        "aconteceu",
+        "veredito"
+      ],
+      "title": "FamiliaDeMercado",
       "type": "object"
     },
     "GolsRevisados": {
@@ -2404,6 +2445,16 @@
         },
         "pontos_esperados": {
           "type": "number"
+        },
+        "veredito": {
+          "default": "aprendendo",
+          "enum": [
+            "aprendendo",
+            "dentro do esperado",
+            "acima",
+            "abaixo"
+          ],
+          "type": "string"
         }
       },
       "required": [

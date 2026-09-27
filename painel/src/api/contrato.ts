@@ -98,6 +98,7 @@ export interface Bilhetes {
   banca?: Banca | null;
   bilhetes: Bilhete[];
   estrategias?: PlacarDaEstrategia[];
+  familias?: FamiliaDeMercado[];
   resumo: ResumoDosBilhetes;
 }
 export interface Banca {
@@ -165,6 +166,14 @@ export interface PlacarDaEstrategia {
   estrategia: string;
   pontos: number;
   pontos_esperados: number;
+  veredito?: "aprendendo" | "dentro do esperado" | "acima" | "abaixo";
+}
+export interface FamiliaDeMercado {
+  aconteceu: number;
+  familia: string;
+  mercados: number;
+  previsto: number;
+  veredito: "aprendendo" | "dentro do esperado" | "acima" | "abaixo";
 }
 export interface ResumoDosBilhetes {
   bateram: number;

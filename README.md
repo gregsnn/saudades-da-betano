@@ -1060,6 +1060,19 @@ surpresa. A aba soma isso e mostra o retorno de cada estratégia contra o
 esperado: com meses de bilhetes, é o que separa zebra de cálculo errado e
 diz qual estratégia merece mais peso.
 
+**O sistema aprendendo** (`bilhetes.por_estrategia`, `calibracao_por_familia`):
+
+- cada estratégia ganha uma situação pelo retorno contra o esperado, mas só
+  depois de 30 bilhetes conferidos e só quando a diferença passa de dois
+  desvios. Antes disso é "aprendendo"; dentro de dois desvios, "dentro do
+  esperado". As "acima" entram primeiro no rodízio das arriscadas; as
+  "abaixo" vão para o fim da fila, sem sumir;
+- cada família de mercado (gols, resultado, margem, gols de cada time,
+  cartões, escanteios, combinadas, tempos) é medida com todos os mercados
+  conferidos do banco, não só os dos bilhetes. O desvio é somado jogo a jogo,
+  porque os mercados do mesmo jogo andam juntos, e tratá-los como
+  independentes acusaria erro onde é só sorte.
+
 Um aviso honesto: nenhum bilhete de 8x a 10x é "impossível de dar errado".
 Com 11% de chance, ele falha 9 vezes em 10, com o modelo certo. O que
 os meses de bilhetes podem mostrar é onde as chances do modelo estão erradas,

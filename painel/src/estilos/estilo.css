@@ -1199,6 +1199,10 @@
   }
   .bl-estrategias td.num { font-variant-numeric: tabular-nums; }
   .bl-estrategias td i { font-style: normal; color: var(--ink-3); font-size: var(--t-pp); }
+  .bl-veredito { font-size: var(--t-pp); color: var(--ink-3); }
+  .bl-veredito.acima { color: var(--bom); font-weight: 700; }
+  .bl-veredito.abaixo { color: var(--ruim); font-weight: 700; }
+  .bl-veredito.dentro-do-esperado { color: var(--ink-2); }
   .bl-acima { color: var(--bom) !important; font-weight: 700; }
   .bl-abaixo { color: var(--ruim) !important; font-weight: 700; }
 

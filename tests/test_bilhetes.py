@@ -396,3 +396,39 @@ def test_ao_vivo_usa_o_minuto_e_o_placar_e_nao_se_anula(tmp_path):
                    under_2_5=0.55 + i / 60, home_or_draw=0.64 + i / 60)
              for i in range(12)]
     assert auto.montar_se_for_a_hora(jogos, db, agora, pasta=tmp_path)
+
+
+# --------------------------------------------------------------------------
+# Aprender
+# --------------------------------------------------------------------------
+
+
+def test_estrategia_so_e_julgada_depois_de_30_e_fora_de_dois_desvios():
+    poucos = [_conferido("2026-09-27", "nao_bateu") for _ in range(10)]
+    for b in poucos:
+        b.update(estrategia="Favoritos", valor=10.0)
+    [e] = bilhetes.por_estrategia(poucos)
+    assert e["veredito"] == "aprendendo"
+    # 40 bilhetes de 50%, so 5 bateram: bem abaixo do esperado.
+    muitos = [{**_conferido("2026-09-27", "bateu" if i < 5 else "nao_bateu",
+                            chance=0.5), "estrategia": "Segura"} for i in range(40)]
+    [e] = bilhetes.por_estrategia(muitos)
+    assert e["veredito"] == "abaixo"
+
+
+def test_rodizio_poe_quem_esta_abaixo_no_fim_sem_tirar():
+    dia = datetime(2026, 9, 27).date()
+    sem = [e[0] for e in auto._em_rodizio(dia)]
+    com = [e[0] for e in auto._em_rodizio(dia, {sem[0]: "abaixo", sem[-1]: "acima"})]
+    assert com[0] == sem[-1] and com[-1] == sem[0]
+    assert sorted(com) == sorted(sem)
+
+
+def test_familia_de_cada_mercado():
+    assert bilhetes.familia_de("cartoes_over_4_5") == "Cartões"
+    assert bilhetes.familia_de("escanteios_casa_over_4_5") == "Escanteios"
+    assert bilhetes.familia_de("home_win_by_2") == "Margem e handicap"
+    assert bilhetes.familia_de("away_over_1_5") == "Gols de cada time"
+    assert bilhetes.familia_de("draw_or_away") == "Resultado"
+    assert bilhetes.familia_de("over_2_5") == "Gols"
+    assert bilhetes.familia_de("{casa} vence e mais de 2.5 gols") == "Combinadas"
