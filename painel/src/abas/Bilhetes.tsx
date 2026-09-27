@@ -131,7 +131,7 @@ function LinhaDaSelecao({ s }: { s: Selecao }) {
       <span className="bl-sel-texto">
         <button className="bl-jogo" title={s.jogo} onClick={() => abrirJogo(s.fixture_id)}>{s.jogo}</button>
         <span className="bl-mercado" title={s.aproximada
-          ? `${s.mercado} (cartão junto com gol: chance multiplicada, aproximada)` : s.mercado}>
+          ? `${s.mercado} (cartão ou escanteio junto: chance multiplicada e corrigida pelo quanto andam juntos, medido em 15 mil jogos)` : s.mercado}>
           {s.aproximada && <i className="bl-aprox">~ </i>}{s.mercado}</span>
         {s.motivo && <span className={`bl-motivo ${s.motivo_tipo ?? ""}`} title={s.motivo}>{s.motivo}</span>}
       </span>

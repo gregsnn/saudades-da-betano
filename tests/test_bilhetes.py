@@ -224,7 +224,12 @@ def test_cartao_na_composta_multiplica_e_fica_marcado():
             "lambda_away": 1.3, "cartoes_over_1_5": 0.9}
     s = bilhetes.selecao_de(jogo, "over_2_5+btts+cartoes_over_1_5")
     gols = bilhetes.chance_conjunta(jogo, ["over_2_5", "btts"])
-    assert s["prob"] == pytest.approx(gols * 0.9, abs=1e-4)
+    # O fator medido mais forte entre as partes de gol e o cartao entra junto.
+    fator = max(
+        (bilhetes.fator_do_par(g, "cartoes_over_1_5") for g in ("over_2_5", "btts")),
+        key=lambda f: abs(math.log(f)),
+    )
+    assert s["prob"] == pytest.approx(gols * 0.9 * fator, abs=1e-4)
     assert s["aproximada"] is True
     assert s["mercado"].endswith("2 ou mais cartões amarelos")
 
@@ -332,3 +337,13 @@ def test_busca_prefere_mercados_diferentes():
                          auto.ARRISCADA, "arriscada", "M", agora)
     chaves = [s["chave"] for s in b["selecoes"]]
     assert len(set(chaves)) == len(chaves)
+
+
+def test_fator_medido_corrige_a_multiplicacao(monkeypatch):
+    # Vitoria por 2 ou mais com muitos amarelos: jogo decidido esfria.
+    monkeypatch.setattr(bilhetes, "FATORES", {"home_win_by_2|cartoes_over_4_5": 0.8})
+    jogo = {"lambda_home": 2.0, "lambda_away": 0.8, "cartoes_over_4_5": 0.5}
+    so_gol = bilhetes.chance_conjunta(jogo, ["home_win_by_2"])
+    juntos = bilhetes.chance_conjunta(jogo, ["home_win_by_2", "cartoes_over_4_5"])
+    assert juntos == pytest.approx(so_gol * 0.5 * 0.8)
+    assert bilhetes.fator_do_par("cartoes_over_4_5", "home_win_by_2") == 0.8

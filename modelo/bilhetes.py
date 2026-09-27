@@ -42,6 +42,20 @@ from modelo.gols.entradas import ENTRADAS
 from nucleo import poisson
 
 PASTA = Path(__file__).resolve().parent.parent / "bilhetes"
+# Quanto cada par gol x cartao/escanteio anda junto, medido nas planilhas
+# (ferramentas/medir_correlacoes.py): 1,2 = saem juntos 20% mais do que a
+# multiplicacao diz. Sem o arquivo, tudo vale 1 (independentes).
+try:
+    _ARQUIVO_DE_FATORES = Path(__file__).resolve().parent / "correlacoes.json"
+    FATORES = json.loads(_ARQUIVO_DE_FATORES.read_text(encoding="utf-8"))["fatores"]
+except (OSError, ValueError, KeyError):
+    FATORES = {}
+
+
+def fator_do_par(a, b):
+    return FATORES.get(f"{a}|{b}") or FATORES.get(f"{b}|{a}") or 1.0
+
+
 FRASES = (
     {chave: frase for _, frase, chave in ENTRADAS}
     | ROTULOS_DO_PLACAR | ROTULOS_DOS_EXTRAS
@@ -85,16 +99,23 @@ def chance_conjunta(jogo, chaves):
     """
     A chance de todas as condicoes baterem juntas. As de gols somam as
     celulas da tabela de placares - e nao multiplicam, porque no mesmo jogo
-    andam juntas (mais de 2.5 e ambas marcam, por exemplo). As de cartao
-    multiplicam: o modelo nao sabe quanto cartao e gol andam juntos, entao
-    trata como independentes - uma aproximacao, marcada na selecao
-    (`aproximada`), que os proprios bilhetes vao medir.
+    andam juntas (mais de 2.5 e ambas marcam, por exemplo). As de cartao e
+    escanteio multiplicam, corrigidas pelo fator medido de como andam juntas
+    com o resto (FATORES): de cada uma, o fator mais forte com as de gol, e
+    o de cada par entre elas. Continua uma aproximacao (pares, nao o
+    conjunto), marcada na selecao (`aproximada`).
     """
     de_gol = [c for c in chaves if c not in MERCADOS_DOS_EXTRAS]
     de_cartao = [c for c in chaves if c in MERCADOS_DOS_EXTRAS]
     if any(not isinstance(jogo.get(c), float) for c in de_cartao):
         return 0.0
     chance = math.prod(jogo[c] for c in de_cartao)
+    for i, extra in enumerate(de_cartao):
+        if de_gol:
+            chance *= max((fator_do_par(g, extra) for g in de_gol),
+                          key=lambda f: abs(math.log(f)))
+        for outro in de_cartao[i + 1:]:
+            chance *= fator_do_par(extra, outro)
     if de_gol:
         matriz = poisson.matriz_de_placares(jogo["lambda_home"], jogo["lambda_away"])
         chance *= sum(
@@ -103,7 +124,8 @@ def chance_conjunta(jogo, chaves):
             for gf, celula in enumerate(linha)
             if all(VERIFICADORES[c](gc, gf, None, None) for c in de_gol)
         )
-    return chance
+    # Nunca acima da menor das partes: o fator corrige, nao inventa.
+    return min(chance, *(jogo[c] for c in de_cartao)) if de_cartao else chance
 
 
 def selecao_de(jogo, chave):

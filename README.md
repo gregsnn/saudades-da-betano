@@ -1004,8 +1004,21 @@ no máximo 1, 2 ou 3 gols no jogo, empate com gols.
 **Condições do mesmo jogo** (`home_win+over_2_5`, em `modelo/bilhetes.py`):
 as de gol têm a chance conjunta somada na tabela de placares, e não
 multiplicada, porque "mais de 2.5" e "ambas marcam" andam juntas.
-Cartão junto com gol é multiplicado: o modelo não sabe quanto os dois andam
-juntos, então a seleção sai marcada como aproximada, e os bilhetes medem.
+
+Cartão e escanteio junto com gol são multiplicados e **corrigidos pelo quanto
+andam juntos**, medido em `ferramentas/medir_correlacoes.py`: 15.505 jogos
+de 22 ligas europeias com gols, cartões e escanteios, comparados dentro de
+cada liga e temporada. Os pares fortes (5% ou mais) repetem o sentido de um
+ano para o outro (44 de 47, correlação 0,94). Por exemplo:
+
+| juntos | fator |
+|---|---|
+| mandante vence por 2 ou mais + 6 ou mais amarelos | 0,72 (jogo decidido esfria) |
+| mandante vence por 2 ou mais + no máximo 3 amarelos | 1,21 |
+| ambas marcam + 6 ou mais amarelos | 1,10 (jogo aberto esquenta) |
+
+Os fatores ficam em `modelo/correlacoes.json`; a seleção continua marcada
+como aproximada, porque o fator é de pares, não do conjunto.
 
 **Cartões e escanteios:** as linhas (do jogo e de cada time) saem das
 médias do modelo de escanteios e cartões, vão para o banco e são conferidas

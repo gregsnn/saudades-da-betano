@@ -1,0 +1,483 @@
+{
+ "medido_em": "2026-09-27",
+ "jogos": 15505,
+ "ganho_fora_da_amostra": 0.00019,
+ "estabilidade": {
+  "pares_fortes": [
+   [
+    [
+     "home_win_by_2",
+     "cartoes_over_5_5"
+    ],
+    [
+     0.7222950934030761,
+     774.8388428875793
+    ]
+   ],
+   [
+    [
+     "home_win_by_2",
+     "cartoes_over_4_5"
+    ],
+    [
+     0.7688151067067209,
+     1292.7309634366065
+    ]
+   ],
+   [
+    [
+     "home_win_by_2",
+     "cartoes_under_3_5"
+    ],
+    [
+     1.209097983935951,
+     1374.9540095601608
+    ]
+   ],
+   [
+    [
+     "home_win_by_2",
+     "cartoes_casa_over_1_5"
+    ],
+    [
+     0.8220108199169535,
+     1873.0645795642135
+    ]
+   ],
+   [
+    [
+     "home_win_by_2",
+     "cartoes_under_4_5"
+    ],
+    [
+     1.1526061038627968,
+     1989.2690365633932
+    ]
+   ],
+   [
+    [
+     "home_win_by_2",
+     "cartoes_over_3_5"
+    ],
+    [
+     0.8474636628232837,
+     1907.0459904398394
+    ]
+   ],
+   [
+    [
+     "home_clean_sheet",
+     "cartoes_over_5_5"
+    ],
+    [
+     0.8546496309363915,
+     1127.6211762800642
+    ]
+   ],
+   [
+    [
+     "away_win_by_2",
+     "cartoes_over_5_5"
+    ],
+    [
+     0.8808708906082499,
+     478.10383003200207
+    ]
+   ],
+   [
+    [
+     "btts_nao",
+     "cartoes_over_5_5"
+    ],
+    [
+     0.8831990738207689,
+     1714.2319330352893
+    ]
+   ],
+   [
+    [
+     "away_win_by_2",
+     "cartoes_fora_over_1_5"
+    ],
+    [
+     0.8895549002465998,
+     1332.8314032742983
+    ]
+   ],
+   [
+    [
+     "away_win_by_2",
+     "cartoes_over_4_5"
+    ],
+    [
+     0.8895718887109355,
+     797.7159526765748
+    ]
+   ],
+   [
+    [
+     "away_win_by_2",
+     "cartoes_under_3_5"
+    ],
+    [
+     1.1064275582639203,
+     869.1164092234111
+    ]
+   ],
+   [
+    [
+     "home_clean_sheet",
+     "cartoes_over_4_5"
+    ],
+    [
+     0.8936653818948984,
+     1879.2045782565779
+    ]
+   ],
+   [
+    [
+     "away_win_by_2",
+     "escanteios_casa_over_5_5"
+    ],
+    [
+     0.8974095295472803,
+     881.5990940348945
+    ]
+   ],
+   [
+    [
+     "btts",
+     "cartoes_over_5_5"
+    ],
+    [
+     1.1022474827845694,
+     1966.7680669647107
+    ]
+   ]
+  ],
+  "mesmo_sentido": 44,
+  "correlacao": 0.936
+ },
+ "fatores": {
+  "over_1_5|cartoes_over_3_5": 0.9838,
+  "over_1_5|cartoes_over_4_5": 0.986,
+  "over_1_5|cartoes_casa_over_1_5": 0.9899,
+  "over_1_5|cartoes_under_3_5": 1.0224,
+  "over_1_5|escanteios_under_8_5": 1.0113,
+  "over_2_5|cartoes_over_2_5": 0.9886,
+  "over_2_5|cartoes_over_3_5": 0.9814,
+  "over_2_5|cartoes_casa_over_1_5": 0.9876,
+  "over_2_5|cartoes_fora_over_1_5": 0.989,
+  "over_2_5|cartoes_under_3_5": 1.0256,
+  "over_2_5|escanteios_over_7_5": 0.9858,
+  "over_2_5|escanteios_over_8_5": 0.9836,
+  "over_2_5|escanteios_over_9_5": 0.9839,
+  "over_2_5|escanteios_over_10_5": 0.9808,
+  "over_2_5|escanteios_over_11_5": 0.9697,
+  "over_2_5|escanteios_under_8_5": 1.0266,
+  "over_2_5|escanteios_under_9_5": 1.0165,
+  "over_2_5|escanteios_under_10_5": 1.0124,
+  "over_3_5|cartoes_over_1_5": 0.9874,
+  "over_3_5|cartoes_over_2_5": 0.982,
+  "over_3_5|cartoes_over_3_5": 0.9691,
+  "over_3_5|cartoes_over_4_5": 0.964,
+  "over_3_5|cartoes_over_5_5": 0.9532,
+  "over_3_5|cartoes_casa_over_0_5": 0.9868,
+  "over_3_5|cartoes_casa_over_1_5": 0.9737,
+  "over_3_5|cartoes_fora_over_1_5": 0.9816,
+  "over_3_5|cartoes_under_3_5": 1.042,
+  "over_3_5|cartoes_under_4_5": 1.0234,
+  "over_3_5|escanteios_over_8_5": 0.9886,
+  "over_3_5|escanteios_over_9_5": 0.9746,
+  "over_3_5|escanteios_over_10_5": 0.9612,
+  "over_3_5|escanteios_over_11_5": 0.9358,
+  "over_3_5|escanteios_casa_over_5_5": 0.9839,
+  "over_3_5|escanteios_fora_over_2_5": 0.9877,
+  "over_3_5|escanteios_fora_over_3_5": 0.988,
+  "over_3_5|escanteios_under_8_5": 1.0185,
+  "over_3_5|escanteios_under_9_5": 1.0261,
+  "over_3_5|escanteios_under_10_5": 1.0253,
+  "under_2_5|cartoes_over_2_5": 1.0121,
+  "under_2_5|cartoes_over_3_5": 1.0197,
+  "under_2_5|cartoes_over_4_5": 1.0104,
+  "under_2_5|cartoes_casa_over_1_5": 1.0131,
+  "under_2_5|cartoes_fora_over_1_5": 1.0117,
+  "under_2_5|cartoes_under_3_5": 0.9724,
+  "under_2_5|escanteios_over_7_5": 1.0152,
+  "under_2_5|escanteios_over_8_5": 1.0177,
+  "under_2_5|escanteios_over_9_5": 1.0174,
+  "under_2_5|escanteios_over_10_5": 1.0208,
+  "under_2_5|escanteios_over_11_5": 1.0329,
+  "under_2_5|escanteios_under_8_5": 0.9721,
+  "under_2_5|escanteios_under_9_5": 0.9826,
+  "under_2_5|escanteios_under_10_5": 0.9869,
+  "under_3_5|cartoes_over_3_5": 1.0126,
+  "under_3_5|cartoes_over_4_5": 1.0147,
+  "under_3_5|cartoes_over_5_5": 1.0193,
+  "under_3_5|cartoes_casa_over_1_5": 1.0107,
+  "under_3_5|cartoes_under_3_5": 0.9823,
+  "under_3_5|escanteios_over_9_5": 1.0106,
+  "under_3_5|escanteios_over_10_5": 1.0164,
+  "under_3_5|escanteios_over_11_5": 1.0274,
+  "under_3_5|escanteios_under_9_5": 0.9893,
+  "under_3_5|escanteios_under_10_5": 0.9897,
+  "btts|cartoes_over_1_5": 1.0119,
+  "btts|cartoes_over_2_5": 1.0256,
+  "btts|cartoes_over_3_5": 1.0419,
+  "btts|cartoes_over_4_5": 1.0737,
+  "btts|cartoes_over_5_5": 1.1022,
+  "btts|cartoes_casa_over_0_5": 1.0182,
+  "btts|cartoes_casa_over_1_5": 1.0371,
+  "btts|cartoes_fora_over_1_5": 1.0248,
+  "btts|cartoes_under_3_5": 0.9421,
+  "btts|cartoes_under_4_5": 0.9516,
+  "btts|escanteios_over_10_5": 1.0108,
+  "btts|escanteios_over_11_5": 1.0154,
+  "btts|escanteios_fora_over_4_5": 1.0127,
+  "btts_nao|cartoes_over_1_5": 0.9863,
+  "btts_nao|cartoes_over_2_5": 0.9706,
+  "btts_nao|cartoes_over_3_5": 0.952,
+  "btts_nao|cartoes_over_4_5": 0.9156,
+  "btts_nao|cartoes_over_5_5": 0.8832,
+  "btts_nao|cartoes_casa_over_0_5": 0.979,
+  "btts_nao|cartoes_casa_over_1_5": 0.9574,
+  "btts_nao|cartoes_fora_over_1_5": 0.9715,
+  "btts_nao|cartoes_under_3_5": 1.067,
+  "btts_nao|cartoes_under_4_5": 1.0559,
+  "btts_nao|escanteios_over_10_5": 0.9874,
+  "btts_nao|escanteios_over_11_5": 0.982,
+  "btts_nao|escanteios_fora_over_4_5": 0.9853,
+  "btts_nao|escanteios_under_8_5": 1.0101,
+  "home_win|cartoes_over_1_5": 0.9852,
+  "home_win|cartoes_over_2_5": 0.9701,
+  "home_win|cartoes_over_3_5": 0.9615,
+  "home_win|cartoes_over_4_5": 0.945,
+  "home_win|cartoes_over_5_5": 0.9312,
+  "home_win|cartoes_casa_over_0_5": 0.9787,
+  "home_win|cartoes_casa_over_1_5": 0.9477,
+  "home_win|cartoes_fora_over_1_5": 0.9899,
+  "home_win|cartoes_under_3_5": 1.0534,
+  "home_win|cartoes_under_4_5": 1.0363,
+  "home_win|escanteios_over_9_5": 0.9883,
+  "home_win|escanteios_over_10_5": 0.9734,
+  "home_win|escanteios_over_11_5": 0.9567,
+  "home_win|escanteios_casa_over_5_5": 0.9883,
+  "home_win|escanteios_fora_over_4_5": 0.9886,
+  "home_win|escanteios_under_8_5": 1.0127,
+  "home_win|escanteios_under_9_5": 1.0119,
+  "home_win|escanteios_under_10_5": 1.017,
+  "draw|cartoes_over_1_5": 1.0152,
+  "draw|cartoes_over_2_5": 1.0314,
+  "draw|cartoes_over_3_5": 1.0502,
+  "draw|cartoes_over_4_5": 1.0716,
+  "draw|cartoes_over_5_5": 1.1005,
+  "draw|cartoes_casa_over_0_5": 1.0169,
+  "draw|cartoes_casa_over_1_5": 1.0411,
+  "draw|cartoes_fora_over_0_5": 1.015,
+  "draw|cartoes_fora_over_1_5": 1.0334,
+  "draw|cartoes_under_3_5": 0.9301,
+  "draw|cartoes_under_4_5": 0.9521,
+  "draw|escanteios_over_7_5": 1.0201,
+  "draw|escanteios_over_8_5": 1.0232,
+  "draw|escanteios_over_9_5": 1.0273,
+  "draw|escanteios_over_10_5": 1.0408,
+  "draw|escanteios_over_11_5": 1.0637,
+  "draw|escanteios_casa_over_3_5": 1.0204,
+  "draw|escanteios_casa_over_4_5": 1.022,
+  "draw|escanteios_casa_over_5_5": 1.0219,
+  "draw|escanteios_under_8_5": 0.9633,
+  "draw|escanteios_under_9_5": 0.9725,
+  "draw|escanteios_under_10_5": 0.9739,
+  "away_win|cartoes_over_2_5": 1.0153,
+  "away_win|cartoes_over_3_5": 1.0109,
+  "away_win|cartoes_over_4_5": 1.0152,
+  "away_win|cartoes_casa_over_0_5": 1.0156,
+  "away_win|cartoes_casa_over_1_5": 1.0385,
+  "away_win|cartoes_fora_over_1_5": 0.9851,
+  "away_win|cartoes_under_3_5": 0.9851,
+  "away_win|escanteios_over_7_5": 0.9862,
+  "away_win|escanteios_casa_over_3_5": 0.9845,
+  "away_win|escanteios_casa_over_4_5": 0.9887,
+  "away_win|escanteios_under_8_5": 1.014,
+  "home_or_draw|cartoes_casa_over_1_5": 0.9831,
+  "draw_or_away|cartoes_over_1_5": 1.0113,
+  "draw_or_away|cartoes_over_2_5": 1.023,
+  "draw_or_away|cartoes_over_3_5": 1.0296,
+  "draw_or_away|cartoes_over_4_5": 1.0423,
+  "draw_or_away|cartoes_over_5_5": 1.0532,
+  "draw_or_away|cartoes_casa_over_0_5": 1.0164,
+  "draw_or_away|cartoes_casa_over_1_5": 1.0401,
+  "draw_or_away|cartoes_under_3_5": 0.9589,
+  "draw_or_away|cartoes_under_4_5": 0.9721,
+  "draw_or_away|escanteios_over_10_5": 1.0205,
+  "draw_or_away|escanteios_over_11_5": 1.0335,
+  "draw_or_away|escanteios_under_10_5": 0.987,
+  "home_win_by_2|cartoes_over_1_5": 0.95,
+  "home_win_by_2|cartoes_over_2_5": 0.898,
+  "home_win_by_2|cartoes_over_3_5": 0.8475,
+  "home_win_by_2|cartoes_over_4_5": 0.7688,
+  "home_win_by_2|cartoes_over_5_5": 0.7223,
+  "home_win_by_2|cartoes_casa_over_0_5": 0.9225,
+  "home_win_by_2|cartoes_casa_over_1_5": 0.822,
+  "home_win_by_2|cartoes_fora_over_0_5": 0.9833,
+  "home_win_by_2|cartoes_fora_over_1_5": 0.9436,
+  "home_win_by_2|cartoes_under_3_5": 1.2091,
+  "home_win_by_2|cartoes_under_4_5": 1.1526,
+  "home_win_by_2|escanteios_over_7_5": 0.9825,
+  "home_win_by_2|escanteios_over_8_5": 0.9721,
+  "home_win_by_2|escanteios_over_9_5": 0.9677,
+  "home_win_by_2|escanteios_over_10_5": 0.9441,
+  "home_win_by_2|escanteios_over_11_5": 0.9242,
+  "home_win_by_2|escanteios_fora_over_2_5": 0.9691,
+  "home_win_by_2|escanteios_fora_over_3_5": 0.9588,
+  "home_win_by_2|escanteios_fora_over_4_5": 0.9544,
+  "home_win_by_2|escanteios_under_8_5": 1.0445,
+  "home_win_by_2|escanteios_under_9_5": 1.0329,
+  "home_win_by_2|escanteios_under_10_5": 1.0363,
+  "away_win_by_2|cartoes_over_1_5": 0.9829,
+  "away_win_by_2|cartoes_over_2_5": 0.9584,
+  "away_win_by_2|cartoes_over_3_5": 0.9204,
+  "away_win_by_2|cartoes_over_4_5": 0.8896,
+  "away_win_by_2|cartoes_over_5_5": 0.8809,
+  "away_win_by_2|cartoes_casa_over_1_5": 1.0156,
+  "away_win_by_2|cartoes_fora_over_0_5": 0.9595,
+  "away_win_by_2|cartoes_fora_over_1_5": 0.8896,
+  "away_win_by_2|cartoes_under_3_5": 1.1064,
+  "away_win_by_2|cartoes_under_4_5": 1.0721,
+  "away_win_by_2|escanteios_over_7_5": 0.9652,
+  "away_win_by_2|escanteios_over_8_5": 0.9783,
+  "away_win_by_2|escanteios_over_9_5": 0.9524,
+  "away_win_by_2|escanteios_over_10_5": 0.9465,
+  "away_win_by_2|escanteios_over_11_5": 0.9325,
+  "away_win_by_2|escanteios_casa_over_3_5": 0.9377,
+  "away_win_by_2|escanteios_casa_over_4_5": 0.9202,
+  "away_win_by_2|escanteios_casa_over_5_5": 0.8974,
+  "away_win_by_2|escanteios_fora_over_2_5": 1.0356,
+  "away_win_by_2|escanteios_fora_over_3_5": 1.0436,
+  "away_win_by_2|escanteios_fora_over_4_5": 1.07,
+  "away_win_by_2|escanteios_under_8_5": 1.034,
+  "away_win_by_2|escanteios_under_9_5": 1.0482,
+  "away_win_by_2|escanteios_under_10_5": 1.0349,
+  "home_clean_sheet|cartoes_over_1_5": 0.9782,
+  "home_clean_sheet|cartoes_over_2_5": 0.9587,
+  "home_clean_sheet|cartoes_over_3_5": 0.9357,
+  "home_clean_sheet|cartoes_over_4_5": 0.8937,
+  "home_clean_sheet|cartoes_over_5_5": 0.8546,
+  "home_clean_sheet|cartoes_casa_over_0_5": 0.9631,
+  "home_clean_sheet|cartoes_casa_over_1_5": 0.919,
+  "home_clean_sheet|cartoes_fora_over_1_5": 0.9792,
+  "home_clean_sheet|cartoes_under_3_5": 1.0898,
+  "home_clean_sheet|cartoes_under_4_5": 1.071,
+  "home_clean_sheet|escanteios_over_9_5": 0.9885,
+  "home_clean_sheet|escanteios_over_10_5": 0.9741,
+  "home_clean_sheet|escanteios_over_11_5": 0.9595,
+  "home_clean_sheet|escanteios_casa_over_4_5": 1.013,
+  "home_clean_sheet|escanteios_fora_over_3_5": 0.9867,
+  "home_clean_sheet|escanteios_fora_over_4_5": 0.9669,
+  "home_clean_sheet|escanteios_under_8_5": 1.0153,
+  "home_clean_sheet|escanteios_under_9_5": 1.0115,
+  "home_clean_sheet|escanteios_under_10_5": 1.0164,
+  "away_clean_sheet|cartoes_over_3_5": 0.9799,
+  "away_clean_sheet|cartoes_over_4_5": 0.9532,
+  "away_clean_sheet|cartoes_over_5_5": 0.9277,
+  "away_clean_sheet|cartoes_casa_over_1_5": 1.0178,
+  "away_clean_sheet|cartoes_fora_over_0_5": 0.9892,
+  "away_clean_sheet|cartoes_fora_over_1_5": 0.9617,
+  "away_clean_sheet|cartoes_under_3_5": 1.028,
+  "away_clean_sheet|cartoes_under_4_5": 1.0314,
+  "away_clean_sheet|escanteios_over_10_5": 1.0163,
+  "away_clean_sheet|escanteios_over_11_5": 1.0293,
+  "away_clean_sheet|escanteios_under_8_5": 0.9861,
+  "away_clean_sheet|escanteios_under_10_5": 0.9897,
+  "cartoes_over_1_5|escanteios_over_11_5": 0.9893,
+  "cartoes_over_2_5|escanteios_over_10_5": 0.9839,
+  "cartoes_over_2_5|escanteios_over_11_5": 0.9737,
+  "cartoes_over_2_5|escanteios_casa_over_5_5": 0.987,
+  "cartoes_over_2_5|escanteios_under_8_5": 1.0138,
+  "cartoes_over_2_5|escanteios_under_10_5": 1.0101,
+  "cartoes_over_3_5|escanteios_over_7_5": 0.9871,
+  "cartoes_over_3_5|escanteios_over_8_5": 0.9836,
+  "cartoes_over_3_5|escanteios_over_9_5": 0.9761,
+  "cartoes_over_3_5|escanteios_over_10_5": 0.9731,
+  "cartoes_over_3_5|escanteios_over_11_5": 0.9637,
+  "cartoes_over_3_5|escanteios_casa_over_3_5": 0.9879,
+  "cartoes_over_3_5|escanteios_casa_over_4_5": 0.9826,
+  "cartoes_over_3_5|escanteios_casa_over_5_5": 0.9714,
+  "cartoes_over_3_5|escanteios_under_8_5": 1.0258,
+  "cartoes_over_3_5|escanteios_under_9_5": 1.0238,
+  "cartoes_over_3_5|escanteios_under_10_5": 1.0168,
+  "cartoes_over_4_5|escanteios_over_7_5": 0.98,
+  "cartoes_over_4_5|escanteios_over_8_5": 0.9738,
+  "cartoes_over_4_5|escanteios_over_9_5": 0.9626,
+  "cartoes_over_4_5|escanteios_over_10_5": 0.9564,
+  "cartoes_over_4_5|escanteios_over_11_5": 0.9491,
+  "cartoes_over_4_5|escanteios_casa_over_3_5": 0.9858,
+  "cartoes_over_4_5|escanteios_casa_over_4_5": 0.9797,
+  "cartoes_over_4_5|escanteios_casa_over_5_5": 0.9763,
+  "cartoes_over_4_5|escanteios_under_8_5": 1.0408,
+  "cartoes_over_4_5|escanteios_under_9_5": 1.0369,
+  "cartoes_over_4_5|escanteios_under_10_5": 1.0272,
+  "cartoes_over_5_5|escanteios_over_7_5": 0.9828,
+  "cartoes_over_5_5|escanteios_over_8_5": 0.981,
+  "cartoes_over_5_5|escanteios_over_9_5": 0.9657,
+  "cartoes_over_5_5|escanteios_over_10_5": 0.9492,
+  "cartoes_over_5_5|escanteios_over_11_5": 0.9385,
+  "cartoes_over_5_5|escanteios_casa_over_3_5": 0.9873,
+  "cartoes_over_5_5|escanteios_casa_over_4_5": 0.9823,
+  "cartoes_over_5_5|escanteios_casa_over_5_5": 0.9792,
+  "cartoes_over_5_5|escanteios_under_8_5": 1.029,
+  "cartoes_over_5_5|escanteios_under_9_5": 1.0335,
+  "cartoes_over_5_5|escanteios_under_10_5": 1.0314,
+  "cartoes_casa_over_0_5|escanteios_over_10_5": 0.9876,
+  "cartoes_casa_over_0_5|escanteios_over_11_5": 0.9849,
+  "cartoes_casa_over_0_5|escanteios_casa_over_4_5": 0.9863,
+  "cartoes_casa_over_0_5|escanteios_casa_over_5_5": 0.9803,
+  "cartoes_casa_over_0_5|escanteios_fora_over_4_5": 1.0105,
+  "cartoes_casa_over_1_5|escanteios_over_7_5": 0.9882,
+  "cartoes_casa_over_1_5|escanteios_over_8_5": 0.9882,
+  "cartoes_casa_over_1_5|escanteios_over_9_5": 0.9888,
+  "cartoes_casa_over_1_5|escanteios_over_10_5": 0.9785,
+  "cartoes_casa_over_1_5|escanteios_over_11_5": 0.9689,
+  "cartoes_casa_over_1_5|escanteios_casa_over_3_5": 0.9795,
+  "cartoes_casa_over_1_5|escanteios_casa_over_4_5": 0.9616,
+  "cartoes_casa_over_1_5|escanteios_casa_over_5_5": 0.9489,
+  "cartoes_casa_over_1_5|escanteios_fora_over_2_5": 1.0129,
+  "cartoes_casa_over_1_5|escanteios_fora_over_3_5": 1.0211,
+  "cartoes_casa_over_1_5|escanteios_fora_over_4_5": 1.0289,
+  "cartoes_casa_over_1_5|escanteios_under_8_5": 1.0186,
+  "cartoes_casa_over_1_5|escanteios_under_9_5": 1.0111,
+  "cartoes_casa_over_1_5|escanteios_under_10_5": 1.0135,
+  "cartoes_fora_over_0_5|escanteios_over_11_5": 0.9891,
+  "cartoes_fora_over_1_5|escanteios_over_8_5": 0.9895,
+  "cartoes_fora_over_1_5|escanteios_over_9_5": 0.9876,
+  "cartoes_fora_over_1_5|escanteios_over_10_5": 0.9874,
+  "cartoes_fora_over_1_5|escanteios_over_11_5": 0.9755,
+  "cartoes_fora_over_1_5|escanteios_casa_over_4_5": 1.0159,
+  "cartoes_fora_over_1_5|escanteios_casa_over_5_5": 1.0168,
+  "cartoes_fora_over_1_5|escanteios_fora_over_3_5": 0.9793,
+  "cartoes_fora_over_1_5|escanteios_fora_over_4_5": 0.9685,
+  "cartoes_fora_over_1_5|escanteios_under_8_5": 1.0167,
+  "cartoes_fora_over_1_5|escanteios_under_9_5": 1.0125,
+  "cartoes_under_3_5|escanteios_over_7_5": 1.0177,
+  "cartoes_under_3_5|escanteios_over_8_5": 1.0225,
+  "cartoes_under_3_5|escanteios_over_9_5": 1.0326,
+  "cartoes_under_3_5|escanteios_over_10_5": 1.0364,
+  "cartoes_under_3_5|escanteios_over_11_5": 1.0489,
+  "cartoes_under_3_5|escanteios_casa_over_3_5": 1.0167,
+  "cartoes_under_3_5|escanteios_casa_over_4_5": 1.0239,
+  "cartoes_under_3_5|escanteios_casa_over_5_5": 1.0391,
+  "cartoes_under_3_5|escanteios_under_8_5": 0.9633,
+  "cartoes_under_3_5|escanteios_under_9_5": 0.9664,
+  "cartoes_under_3_5|escanteios_under_10_5": 0.9762,
+  "cartoes_under_4_5|escanteios_over_7_5": 1.013,
+  "cartoes_under_4_5|escanteios_over_8_5": 1.017,
+  "cartoes_under_4_5|escanteios_over_9_5": 1.0242,
+  "cartoes_under_4_5|escanteios_over_10_5": 1.0281,
+  "cartoes_under_4_5|escanteios_over_11_5": 1.0327,
+  "cartoes_under_4_5|escanteios_casa_over_4_5": 1.0132,
+  "cartoes_under_4_5|escanteios_casa_over_5_5": 1.0154,
+  "cartoes_under_4_5|escanteios_under_8_5": 0.9723,
+  "cartoes_under_4_5|escanteios_under_9_5": 0.9752,
+  "cartoes_under_4_5|escanteios_under_10_5": 0.9818
+ }
+}
