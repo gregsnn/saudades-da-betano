@@ -18,7 +18,9 @@ describe("ligas no menu", () => {
       expect(regiao(liga)).toBe("América do Sul");
     }
     for (const liga of ["Campeonato Dinamarquês", "Campeonato Tcheco", "Campeonato Norueguês",
-      "Campeonato Austríaco", "Campeonato Suíço", "Campeonato Polonês", "Campeonato Croata"]) {
+      "Campeonato Austríaco", "Campeonato Suíço", "Campeonato Polonês", "Campeonato Croata",
+      "Campeonato Ucraniano", "Campeonato Sérvio", "Campeonato Israelense", "Campeonato Georgiano",
+      "Campeonato Cazaque", "Campeonato Bósnio", "Segunda Divisão Portuguesa"]) {
       expect(regiao(liga)).toBe("Europa");
     }
   });

@@ -329,6 +329,19 @@ def completar_com_flashscore(resultado, resumo, id_fotmob):
 # dez ligas das copas, 27/09/2026, tem ~5.700 a baixar): uns 7 minutos a
 # mais por execucao enquanto falta, nada depois que o cache enche.
 HISTORICO_POR_EXECUCAO = 400
+# Jogos sem numero nenhum (escanteio, chute, cartao) que bastam para dizer
+# que o FotMob nao tem os numeros daquela liga.
+SEM_NUMEROS_BASTA = 8
+
+
+def _contar_numeros(linha, vistos, com_numero):
+    """Conta, por liga, os jogos vistos e os que tem algum numero."""
+    liga = linha["liga"]
+    vistos[liga] = vistos.get(liga, 0) + 1
+    amarelos = (linha.get("amarelos_casa") or 0) + (linha.get("amarelos_fora") or 0)
+    if (linha.get("escanteios_casa") is not None
+            or linha.get("chutes_gol_casa") is not None or amarelos > 0):
+        com_numero[liga] = com_numero.get(liga, 0) + 1
 
 
 def linhas_de_mercado_do_fotmob(resultados, buscar_ate=60, dias_recentes=30,
@@ -386,20 +399,35 @@ def linhas_de_mercado_do_fotmob(resultados, buscar_ate=60, dias_recentes=30,
         elif not recente:
             antigos.append((resultado, id_fotmob))
 
-    # O historico que falta, aos poucos: os mais novos primeiro.
+    # O historico que falta, aos poucos: os mais novos primeiro. Liga em que
+    # o FotMob nao tem numero nenhum (so o placar: Eslovenia, Georgia...)
+    # sai da fila depois de SEM_NUMEROS_BASTA jogos vazios - baixar o resto
+    # seria pagar requisicao por nada.
     antigos.sort(key=lambda par: str(par[0]["date"]), reverse=True)
-    completados = 0
-    for resultado, id_fotmob in antigos[:historico_ate]:
+    vistos, com_numero = {}, {}
+    for linha in linhas:
+        _contar_numeros(linha, vistos, com_numero)
+    completados = pulados = 0
+    for resultado, id_fotmob in antigos:
+        liga = resultado["league"]
+        if vistos.get(liga, 0) >= SEM_NUMEROS_BASTA and not com_numero.get(liga):
+            pulados += 1
+            continue
+        if completados >= historico_ate:
+            break
         try:
             resumo = fotmob.detalhes(id_fotmob)
         except fotmob.ErroDoFotmob as erro:
             print(f"  [AVISO] histórico do FotMob fora desta vez: {erro}")
             break
         completados += 1
-        linhas.append(fotmob.linha_de_mercado(resultado, resumo))
+        linha = fotmob.linha_de_mercado(resultado, resumo)
+        _contar_numeros(linha, vistos, com_numero)
+        linhas.append(linha)
     if antigos:
         print(f"  histórico do FotMob: {completados} jogos completados, "
-              f"{len(antigos) - completados} ainda faltam")
+              f"{len(antigos) - completados - pulados} ainda faltam"
+              + (f" ({pulados} de ligas sem números, pulados)" if pulados else ""))
     if pela_reserva:
         print(f"  números de {pela_reserva} jogos pela reserva (Flashscore)")
     return linhas

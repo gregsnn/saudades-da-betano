@@ -34,6 +34,7 @@ SUFIXOS = re.compile(
 
 # O que nenhuma regra resolve. Chave: nome na football-data.co.uk.
 MANUAL = {
+    "St. Gilloise": "Royale Union Saint-Gilloise",
     "Man City": "Manchester City FC",
     "Man United": "Manchester United FC",
     "Wolves": "Wolverhampton Wanderers FC",

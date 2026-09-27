@@ -231,7 +231,15 @@ def traduzir_times_da_champions(jogos, resultados, marcados):
     # entre centenas de nomes de liga isso fez "SK Sturm Graz" virar "AZ".
     palavras = {nome: set(nomes_de_times.limpar(nome).split()) for nome in candidatos}
     mapa = {}
+    # O que nenhuma regra resolve: a tabela manual (nome da planilha ->
+    # nome da football-data.org), "St. Gilloise" e "Royale Union
+    # Saint-Gilloise".
+    manual = {para: de for de, para in nomes_de_times.MANUAL.items()
+              if de in palavras}
     for time in sem_liga:
+        if time in manual:
+            mapa[time] = manual[time]
+            continue
         dele = set(nomes_de_times.limpar(time).split())
         achados = [nome for nome, delas in palavras.items()
                    if dele and delas and (dele <= delas or delas <= dele)]
@@ -243,15 +251,19 @@ def traduzir_times_da_champions(jogos, resultados, marcados):
     if not mapa:
         return mapa
 
+    # Em todas as copas: o FotMob pode ter traduzido o time da Europa League
+    # para o nome que ele tinha na Champions ("Celtic FC"), e ele precisa
+    # seguir o nome novo, senao fica sem liga la.
+    copas = previsao.COMPETICOES_CONTINENTAIS
     for linha in jogos:
-        if linha["league"] == copa and linha["team"] in mapa:
+        if linha["league"] in copas and linha["team"] in mapa:
             linha["team"] = mapa[linha["team"]]
     for linha in resultados:
-        if linha["league"] == copa:
+        if linha["league"] in copas:
             linha["home"] = mapa.get(linha["home"], linha["home"])
             linha["away"] = mapa.get(linha["away"], linha["away"])
     for partida in marcados:
-        if (partida.get("competition") or {}).get("name") == copa:
+        if (partida.get("competition") or {}).get("name") in copas:
             for lado in ("homeTeam", "awayTeam"):
                 nome = partida[lado]["name"]
                 if nome in mapa:

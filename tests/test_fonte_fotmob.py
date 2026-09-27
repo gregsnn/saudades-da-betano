@@ -539,3 +539,24 @@ def test_ao_vivo_pega_as_ligas_da_football_data_pelo_par(monkeypatch, tmp_path):
     por_id = {p["id"]: p["id_fotmob"] for p in partidas}
     # O jogo da Premier League vira o nosso 555; o da Serie B fica com o dele.
     assert por_id == {555: 900, fotmob.BASE_ID + 901: 901}
+
+
+def test_historico_pula_a_liga_em_que_o_fotmob_nao_tem_numero(monkeypatch):
+    from coleta import do_fotmob
+
+    buscados = []
+
+    def detalhes(id_fotmob):
+        buscados.append(id_fotmob)
+        return {"cartoes": {}}          # so placar: nenhum numero
+
+    monkeypatch.setattr(fotmob, "detalhes", detalhes)
+    monkeypatch.setattr(fotmob, "detalhes_em_cache", lambda _id: None)
+    resultados = [
+        {"fixture_id": fotmob.BASE_ID + i, "league": "Campeonato Georgiano",
+         "date": f"2024-05-{i:02d}T20:00:00Z", "home": "A", "away": "B",
+         "home_goals": 1, "away_goals": 0}
+        for i in range(1, 21)
+    ]
+    do_fotmob.linhas_de_mercado_do_fotmob(resultados, historico_ate=400)
+    assert len(buscados) == do_fotmob.SEM_NUMEROS_BASTA

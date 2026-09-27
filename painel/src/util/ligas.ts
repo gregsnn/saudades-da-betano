@@ -33,7 +33,7 @@ const REGRAS: [RegExp, Regiao][] = [
   [/champions league|europa league|conference/, "Copas europeias"],
   [/brasil/, "Brasil"],
   [/argentin|urugua|colombi|chilen|paragua|equatorian|peruan|bolivian|venezuelan|libertadores|sul-americana/, "América do Sul"],
-  [/premier|championship|divisao|primera|serie a|bundesliga|ligue|eredivisie|primeira|belga|escoces|grego|turco|dinamarques|tcheco|norueg|austriac|suico|polones|croata/, "Europa"],
+  [/premier|championship|divisao|primera|serie a|bundesliga|ligue|eredivisie|primeira|belga|escoces|grego|turco|dinamarques|tcheco|norueg|austriac|suico|polones|croata|ucranian|servio|romeno|hungaro|israel|sueco|eslovac|esloven|cipriot|bulgar|azerbaij|armeni|finland|georgian|cazaque|letao|lituan|albanes|bosnio/, "Europa"],
 ];
 
 export function regiao(liga: string): Regiao {

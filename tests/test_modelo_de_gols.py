@@ -1274,11 +1274,21 @@ def test_time_da_champions_ganha_o_nome_da_liga_dele_nas_planilhas():
         {"team": "SK Sturm Graz", "league": ucl},
         {"team": "AZ", "league": "Eredivisie"},
     ]
+    jogos += [
+        # O mesmo time na Europa League, com o nome que tinha na Champions.
+        {"team": "Club Brugge KV", "league": "Europa League"},
+        # So a tabela manual casa este.
+        {"team": "Royale Union Saint-Gilloise", "league": ucl},
+        {"team": "St. Gilloise", "league": "Campeonato Belga"},
+    ]
     resultados = [{"league": ucl, "home": "Club Brugge KV", "away": "Arsenal FC"}]
     marcados = [{"competition": {"name": ucl}, "homeTeam": {"name": "Arsenal FC"},
                  "awayTeam": {"name": "Club Brugge KV"}}]
     mapa = traduzir_times_da_champions(jogos, resultados, marcados)
-    assert mapa == {"Club Brugge KV": "Club Brugge"}
+    assert mapa == {"Club Brugge KV": "Club Brugge",
+                    "Royale Union Saint-Gilloise": "St. Gilloise"}
+    na_europa = {j["team"] for j in jogos if j["league"] == "Europa League"}
+    assert na_europa == {"Club Brugge"}
     assert jogos[0]["team"] == "Club Brugge"
     assert resultados[0]["home"] == "Club Brugge"
     assert marcados[0]["awayTeam"]["name"] == "Club Brugge"

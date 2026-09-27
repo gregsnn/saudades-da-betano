@@ -39,6 +39,32 @@
 196     Campeonato Polonês
 252     Campeonato Croata
 
+# Segunda leva, 27/09/2026: as de um time so nas copas desta temporada.
+# Numeros por jogo no FotMob: completos em Servia, Romenia, Israel, Suecia,
+# Eslovaquia, Finlandia e Letonia; parciais (sem faltas e defesas) em
+# Ucrania, Hungria, Chipre e Bulgaria; so o placar nas outras nove - elas
+# entram pela forca dos times, sem cartao e escanteio.
+441     Campeonato Ucraniano
+182     Campeonato Sérvio
+189     Campeonato Romeno
+212     Campeonato Húngaro
+127     Campeonato Israelense
+67      Campeonato Sueco
+176     Campeonato Eslovaco
+173     Campeonato Esloveno
+136     Campeonato Cipriota
+270     Campeonato Búlgaro
+185     Segunda Divisão Portuguesa
+262     Campeonato Azerbaijano
+118     Campeonato Armênio
+51      Campeonato Finlandês
+439     Campeonato Georgiano
+225     Campeonato Cazaque
+226     Campeonato Letão
+228     Campeonato Lituano
+260     Campeonato Albanês
+267     Campeonato Bósnio
+
 # Copas de clube: C na frente do ID. Juntam times de ligas diferentes; os
 # nomes dos times viram os das nossas ligas, para cada um levar a força da
 # liga nacional dele, e os jogos alimentam o fator entre ligas. O nome
