@@ -11,7 +11,7 @@ export type {
   ResumoDaRodada, ResumoRevisado, Revisao, RodadaEncerrada, Sequencia,
   SurpresaRevisada, Lance, EstatisticasAoVivo, Desfalque, Desfalques,
   Escalacao, TimeEscalado, JogoDetalhado, MercadoDoJogo,
-  Bilhete, Bilhetes, Selecao, ResumoDosBilhetes,
+  Bilhete, Bilhetes, Selecao, ResumoDosBilhetes, PlacarDaEstrategia,
 } from "./contrato";
 
 import type { Jogo, JogoAoVivo } from "./contrato";

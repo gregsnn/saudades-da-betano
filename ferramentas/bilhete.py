@@ -97,12 +97,7 @@ def montar(nome, comentario, pedidos, valor=1.0):
         if not mercado:
             sys.exit(f"mercado {chave!r} não tem chance conferível neste jogo")
         vistos.add(int(fixture))
-        selecoes.append({
-            "fixture_id": int(fixture), "chave": chave,
-            "jogo": f"{jogo['home']} x {jogo['away']}",
-            "liga": jogo["league"], "inicio": jogo["utc_date"],
-            "mercado": mercado[1], "prob": round(mercado[2], 4),
-        })
+        selecoes.append(bilhetes.selecao_de(jogo, chave))
     bilhete = {
         "nome": nome,
         "criado_em": datetime.now(ZoneInfo("UTC")).isoformat(timespec="seconds")

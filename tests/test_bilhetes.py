@@ -97,3 +97,91 @@ def test_le_os_arquivos_de_cada_dia(tmp_path):
         {"nome": "Simples", "criado_em": "x", "selecoes": []},
     ]), encoding="utf-8")
     assert bilhetes.ler(tmp_path)[0]["dia"] == "2026-09-27"
+
+
+# --------------------------------------------------------------------------
+# Os automaticos e o porque de cada falha
+# --------------------------------------------------------------------------
+
+from datetime import datetime  # noqa: E402
+from zoneinfo import ZoneInfo  # noqa: E402
+
+from modelo import bilhetes_automaticos as auto  # noqa: E402
+
+BRASILIA = ZoneInfo("America/Sao_Paulo")
+
+
+def _jogo(fid, hora="18:00", confianca="alta", **chances):
+    return {"fixture_id": fid, "utc_date": f"2026-09-27T{hora}:00Z", "league": "L",
+            "home": f"Casa{fid}", "away": f"Fora{fid}", "confidence": confianca,
+            **chances}
+
+
+def test_cada_bilhete_fica_na_faixa_e_nenhum_jogo_se_repete():
+    # Chances variadas, como nos jogos de verdade: com todas iguais (0,6),
+    # nenhuma combinacao cai na faixa (0,6^4 = 13%, 0,6^5 = 7,8%).
+    jogos = [_jogo(i, home_win=0.52 + i / 50, under_2_5=0.55 + i / 60,
+                   btts=0.45 + i / 80, home_or_draw=0.64 + i / 60, away_win=0.2)
+             for i in range(16)]
+    agora = datetime(2026, 9, 27, 6, 10, tzinfo=BRASILIA)
+    montados = auto.montar(jogos, agora)
+    assert 3 <= len(montados) <= 5
+    vistos = [s["fixture_id"] for b in montados for s in b["selecoes"]]
+    assert len(vistos) == len(set(vistos))
+    for b in montados:
+        chance = math.prod(s["prob"] for s in b["selecoes"])
+        assert auto.CHANCE_MINIMA <= chance <= auto.CHANCE_MAXIMA
+        assert b["valor"] == auto.VALOR and b["origem"] == "automatico"
+
+
+def test_fica_de_fora_jogo_que_ja_vai_comecar_e_confianca_baixa():
+    agora = datetime(2026, 9, 27, 6, 10, tzinfo=BRASILIA)  # 09:10 UTC
+    jogos = [_jogo(1, hora="09:20", home_win=0.6), _jogo(2, confianca="baixa",
+                                                          home_win=0.6)]
+    assert auto._jogos_do_dia(jogos, agora.date(), agora) == []
+
+
+def test_monta_uma_vez_por_dia_e_so_depois_das_seis(tmp_path):
+    db = tmp_path / "h.db"
+    jogos = [_jogo(i, home_win=0.58, under_2_5=0.6) for i in range(8)]
+    cedo = datetime(2026, 9, 27, 5, 0, tzinfo=BRASILIA)
+    assert auto.montar_se_for_a_hora(jogos, db, cedo, pasta=tmp_path) == []
+    hora = datetime(2026, 9, 27, 6, 10, tzinfo=BRASILIA)
+    primeira = auto.montar_se_for_a_hora(jogos, db, hora, pasta=tmp_path)
+    assert primeira
+    assert auto.montar_se_for_a_hora(jogos, db, hora, pasta=tmp_path) == []
+    assert len(bilhetes.ler_do_banco(db, "2026-09-27")) == len(primeira)
+
+
+def test_dia_com_bilhete_feito_a_mao_nao_ganha_automatico(tmp_path):
+    (tmp_path / "2026-09-27.json").write_text("[]", encoding="utf-8")
+    jogos = [_jogo(i, home_win=0.58) for i in range(8)]
+    hora = datetime(2026, 9, 27, 6, 10, tzinfo=BRASILIA)
+    assert auto.montar_se_for_a_hora(jogos, tmp_path / "h.db", hora,
+                                     pasta=tmp_path) == []
+
+
+@pytest.mark.parametrize("chave, xg, tipo", [
+    ("home_win", (2.1, 0.6), "azar"),
+    ("home_win", (0.5, 1.8), "leitura"),
+    ("home_win", (1.2, 1.0), "indefinido"),
+    ("under_2_5", (0.8, 0.9), "azar"),
+    ("under_2_5", (1.9, 1.4), "leitura"),
+    ("btts", (1.5, 0.2), "leitura"),
+])
+def test_o_porque_da_falha_vem_do_xg(chave, xg, tipo):
+    s = _selecao(1, chave, 0.6)
+    assert bilhetes.por_que_falhou(s, (0, 1), xg)[0] == tipo
+
+
+def test_sem_xg_so_diz_se_foi_surpresa():
+    tipo, texto = bilhetes.por_que_falhou(_selecao(1, "over_1_5", 0.8), (0, 0), None)
+    assert tipo == "sem_xg" and texto.startswith("Surpresa")
+
+
+def test_selecao_que_falhou_leva_o_porque(db):
+    banco.guardar_depois_do_jogo(db, {3: {"estatisticas": {"xg": [2.0, 0.4]}}})
+    [b] = bilhetes.conferir([_bilhete(_selecao(3, "home_win", 0.6))], db)
+    assert b["selecoes"][0]["motivo_tipo"] == "azar"
+    r = bilhetes.resumo([b])
+    assert r["falhas"]["azar"] == 1

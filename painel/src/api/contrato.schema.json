@@ -175,7 +175,30 @@
         "dia": {
           "type": "string"
         },
+        "estrategia": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "falharam": {
+          "default": 0,
+          "type": "integer"
+        },
         "nome": {
+          "type": "string"
+        },
+        "origem": {
+          "default": "manual",
+          "enum": [
+            "manual",
+            "automatico"
+          ],
           "type": "string"
         },
         "pontos": {
@@ -224,6 +247,13 @@
         "bilhetes": {
           "items": {
             "$ref": "#/$defs/Bilhete"
+          },
+          "type": "array"
+        },
+        "estrategias": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/PlacarDaEstrategia"
           },
           "type": "array"
         },
@@ -817,6 +847,30 @@
         "observado"
       ],
       "title": "FaixaDeCalibracao",
+      "type": "object"
+    },
+    "FalhasDosBilhetes": {
+      "properties": {
+        "azar": {
+          "type": "integer"
+        },
+        "indefinido": {
+          "type": "integer"
+        },
+        "leitura": {
+          "type": "integer"
+        },
+        "sem_xg": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "azar",
+        "leitura",
+        "indefinido",
+        "sem_xg"
+      ],
+      "title": "FalhasDosBilhetes",
       "type": "object"
     },
     "GolsRevisados": {
@@ -2151,6 +2205,46 @@
       "title": "Metrica",
       "type": "object"
     },
+    "PlacarDaEstrategia": {
+      "properties": {
+        "bateram": {
+          "type": "integer"
+        },
+        "bateram_esperado": {
+          "type": "number"
+        },
+        "bilhetes": {
+          "type": "integer"
+        },
+        "conferidos": {
+          "type": "integer"
+        },
+        "desvio": {
+          "type": "number"
+        },
+        "estrategia": {
+          "type": "string"
+        },
+        "pontos": {
+          "type": "number"
+        },
+        "pontos_esperados": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "bilhetes",
+        "conferidos",
+        "bateram",
+        "bateram_esperado",
+        "pontos",
+        "pontos_esperados",
+        "desvio",
+        "estrategia"
+      ],
+      "title": "PlacarDaEstrategia",
+      "type": "object"
+    },
     "Previsao": {
       "properties": {
         "gols_esperados": {
@@ -2287,6 +2381,17 @@
         },
         "desvio": {
           "type": "number"
+        },
+        "falhas": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FalhasDosBilhetes"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "pontos": {
           "type": "number"
@@ -2478,6 +2583,34 @@
         },
         "mercado": {
           "type": "string"
+        },
+        "motivo": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "motivo_tipo": {
+          "anyOf": [
+            {
+              "enum": [
+                "azar",
+                "leitura",
+                "indefinido",
+                "sem_xg"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "prob": {
           "type": "number"

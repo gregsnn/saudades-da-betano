@@ -93,6 +93,7 @@ export interface MercadoDoCard {
 }
 export interface Bilhetes {
   bilhetes: Bilhete[];
+  estrategias?: PlacarDaEstrategia[];
   resumo: ResumoDosBilhetes;
 }
 export interface Bilhete {
@@ -100,7 +101,10 @@ export interface Bilhete {
   comentario?: string | null;
   criado_em: string;
   dia: string;
+  estrategia?: string | null;
+  falharam?: number;
   nome: string;
+  origem?: "manual" | "automatico";
   pontos?: number | null;
   selecoes: Selecao[];
   situacao: "aguardando" | "bateu" | "nao_bateu" | "anulado";
@@ -113,8 +117,20 @@ export interface Selecao {
   jogo: string;
   liga: string;
   mercado: string;
+  motivo?: string | null;
+  motivo_tipo?: ("azar" | "leitura" | "indefinido" | "sem_xg") | null;
   prob: number;
   situacao: "aguardando" | "bateu" | "nao_bateu" | "anulada";
+}
+export interface PlacarDaEstrategia {
+  bateram: number;
+  bateram_esperado: number;
+  bilhetes: number;
+  conferidos: number;
+  desvio: number;
+  estrategia: string;
+  pontos: number;
+  pontos_esperados: number;
 }
 export interface ResumoDosBilhetes {
   bateram: number;
@@ -122,11 +138,18 @@ export interface ResumoDosBilhetes {
   bilhetes: number;
   conferidos: number;
   desvio: number;
+  falhas?: FalhasDosBilhetes | null;
   pontos: number;
   pontos_esperados: number;
   selecoes: number;
   selecoes_bateram: number;
   selecoes_esperado: number;
+}
+export interface FalhasDosBilhetes {
+  azar: number;
+  indefinido: number;
+  leitura: number;
+  sem_xg: number;
 }
 export interface Desempenho {
   calibracao?: FaixaDeCalibracao[] | null;

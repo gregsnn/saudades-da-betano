@@ -968,6 +968,35 @@ nenhum**: um jogo de pontos que também testa se as chances se sustentam.
 - A conferência é a do banco (tabela `mercados`, a mesma da aba
   Desempenho), feita pelo pipeline a cada execução.
 
+**Os bilhetes do dia saem sozinhos** (`modelo/bilhetes_automaticos.py`). Na
+primeira execução depois das 6h de Brasília, se o dia ainda não tem bilhete
+nenhum, o pipeline monta um por estratégia, de 3 a 5, com 10 pontos cada e
+pagando de 8x a 10x (chance combinada de 10% a 12,5%):
+
+| estratégia | o que testa |
+|---|---|
+| Favoritos | quem o modelo vê vencendo (50% a 90%) |
+| Jogo travado | menos de 2.5 gols ou um time sem marcar |
+| Chuva de gols | mais de 2.5 gols ou os dois marcando |
+| Dupla chance | um lado não perde (seleções de 62% a 85%, até 6) |
+| Contra a corrente | vitórias possíveis, não favoritas (38% a 50%) |
+
+Só entram jogos de confiança alta ou média que começam 30 minutos depois,
+cada jogo em um bilhete só no dia (um bilhete nunca torce contra outro).
+Ficam na tabela `bilhetes_automaticos` do banco.
+
+**Cada seleção que falha ganha um porquê**, pelo xG do jogo: se o xG
+concordava com ela, foi **azar** (o jogo deu razão ao modelo, o placar não);
+se discordava, foi **leitura errada**. Sem xG, só dá para dizer se foi
+surpresa. A aba soma isso e mostra o retorno de cada estratégia contra o
+esperado: com meses de bilhetes, é o que separa zebra de cálculo errado e
+diz qual estratégia merece mais peso.
+
+Um aviso honesto: nenhum bilhete de 8x a 10x é "impossível de dar errado".
+Com 11% de chance, ele falha 9 vezes em 10, com o modelo certo. O que
+os meses de bilhetes podem mostrar é onde as chances do modelo estão erradas,
+e isso sim dá para corrigir.
+
 ```
 .venv\Scripts\python.exe ferramentas\bilhete.py candidatos --min 0.6 --max 0.9
 .venv\Scripts\python.exe ferramentas\bilhete.py montar --nome "Múltipla 1" 3005190735:under_3_5 ...

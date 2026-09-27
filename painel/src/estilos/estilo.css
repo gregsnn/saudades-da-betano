@@ -1200,6 +1200,23 @@
   .bl-prob { font-variant-numeric: tabular-nums; color: var(--ink-2); font-weight: 700; }
   .bl-rodape { font-size: var(--t-pp); color: var(--ink-3); border-top: 1px solid var(--linha); padding-top: 6px; }
   .bl-rodape b { color: var(--ink); }
+  .bl-motivo { font-size: var(--t-pp); color: var(--ink-3); margin-top: 2px; }
+  .bl-motivo.azar { color: var(--alerta); }
+  .bl-motivo.leitura { color: var(--ruim); }
+  .bl-falhas { margin: 0 0 var(--esp-4); font-size: var(--t-p); color: var(--ink-2); }
+  .bl-azar { color: var(--alerta); }
+  .bl-leitura { color: var(--ruim); }
+  .bl-estrategias { overflow-x: auto; margin-bottom: var(--esp-4); }
+  .bl-estrategias table { width: 100%; border-collapse: collapse; font-size: var(--t-p); }
+  .bl-estrategias th {
+    text-align: left; font-weight: 600; color: var(--ink-3); font-size: var(--t-pp);
+    padding: 4px 8px; border-bottom: 1px solid var(--linha);
+  }
+  .bl-estrategias td { padding: 6px 8px; border-bottom: 1px solid var(--linha); color: var(--ink-2); }
+  .bl-estrategias td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .bl-estrategias td i { font-style: normal; color: var(--ink-3); font-size: var(--t-pp); }
+  .bl-acima { color: var(--bom) !important; font-weight: 700; }
+  .bl-abaixo { color: var(--ruim) !important; font-weight: 700; }
   .bl-comentario { margin: 0; font-size: var(--t-pp); color: var(--ink-3); font-style: italic; }
 
   /* ==================================================================

@@ -418,10 +418,16 @@ class Selecao(Modelo):
     mercado: str
     prob: float
     situacao: Literal["aguardando", "bateu", "nao_bateu", "anulada"]
+    # So nas que falharam (modelo/bilhetes.por_que_falhou).
+    motivo_tipo: Literal["azar", "leitura", "indefinido", "sem_xg"] | None = None
+    motivo: str | None = None
 
 
 class Bilhete(Modelo):
     nome: str
+    estrategia: str | None = None
+    origem: Literal["manual", "automatico"] = "manual"
+    falharam: int = 0
     valor: float
     dia: str
     criado_em: str
@@ -430,6 +436,27 @@ class Bilhete(Modelo):
     chance: float | None = None
     situacao: Literal["aguardando", "bateu", "nao_bateu", "anulado"]
     pontos: float | None = None
+
+
+class FalhasDosBilhetes(Modelo):
+    azar: int
+    leitura: int
+    indefinido: int
+    sem_xg: int
+
+
+class PlacarDosBilhetes(Modelo):
+    bilhetes: int
+    conferidos: int
+    bateram: int
+    bateram_esperado: float
+    pontos: float
+    pontos_esperados: float
+    desvio: float
+
+
+class PlacarDaEstrategia(PlacarDosBilhetes):
+    estrategia: str
 
 
 class ResumoDosBilhetes(Modelo):
@@ -443,10 +470,12 @@ class ResumoDosBilhetes(Modelo):
     selecoes: int
     selecoes_bateram: int
     selecoes_esperado: float
+    falhas: FalhasDosBilhetes | None = None
 
 
 class Bilhetes(Modelo):
     resumo: ResumoDosBilhetes
+    estrategias: list[PlacarDaEstrategia] = []
     bilhetes: list[Bilhete]
 
 

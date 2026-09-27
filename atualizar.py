@@ -24,7 +24,7 @@ rodadas depois, responder se o modelo acerta - em vez de so afirmar que sim.
 
 import os
 import sys
-from datetime import date
+from datetime import UTC, date, datetime
 
 import pandas as pd
 
@@ -47,6 +47,7 @@ from fontes import fonte_understat
 from modelo import (
     ajustes_de_estilo,
     banco,
+    bilhetes_automaticos,
     classificacao,
     escanteios_e_cartoes,
     recalibracao,
@@ -469,6 +470,17 @@ def prever_os_jogos(times, quadro, resultados, marcados, arbitros,
     banco.guardar_depois_do_jogo(opcoes.BANCO, detalhes_dos_encerrados(
         todos_os_resultados, banco.encerrados_sem_detalhe(opcoes.BANCO)
     ))
+    # Os bilhetes do dia, uma vez por dia depois das 6h (modelo.
+    # bilhetes_automaticos). Falha aqui nao derruba a previsao.
+    try:
+        novos = bilhetes_automaticos.montar_se_for_a_hora(
+            previsoes, opcoes.BANCO, datetime.now(UTC)
+        )
+        if novos:
+            print("Bilhetes do dia:")
+            print(bilhetes_automaticos.resumo_para_o_log(novos))
+    except Exception as erro:
+        print(f"  (sem bilhetes automáticos desta vez: {erro})")
 
     # Com as conferencias em dia, a calibracao da versao atual e remedida.
     # Se algum mercado pedir, o ajuste novo vale a partir da proxima

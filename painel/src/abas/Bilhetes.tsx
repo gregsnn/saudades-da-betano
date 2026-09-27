@@ -1,10 +1,11 @@
 // Aba Bilhetes: simples e multiplas montadas com as chances do modelo, sem
 // dinheiro - um jogo de pontos que testa as chances (modelo/bilhetes.py).
-// Bilhete que bate vale 1/chance; com as chances certas, cada bilhete rende
-// 1 ponto em media.
+// Bilhete que bate devolve valor/chance; com as chances certas, cada um
+// devolve em media o que foi colocado. Os do dia saem sozinhos do pipeline
+// (modelo/bilhetes_automaticos.py), uma estrategia por bilhete.
 
 import { useBilhetes } from "../api/consultas";
-import type { Bilhete, Bilhetes, Selecao } from "../api/tipos";
+import type { Bilhete, Bilhetes, PlacarDaEstrategia, Selecao } from "../api/tipos";
 import { Carregando } from "../componentes/basicos";
 import { abrirJogo } from "../componentes/ModalDoJogo";
 import { pct, quando } from "../util/numeros";
@@ -24,7 +25,7 @@ function Placar({ r }: { r: Bilhetes["resumo"] }) {
       <div className="bl-placar">
         <p>{r.bilhetes
           ? `${r.bilhetes} ${r.bilhetes === 1 ? "bilhete esperando" : "bilhetes esperando"} os jogos.`
-          : "Nenhum bilhete ainda. Peça no chat: \"monta 3 múltiplas de 3 jogos pra hoje\"."}</p>
+          : "Nenhum bilhete ainda. O pipeline monta os do dia sozinho depois das 6h."}</p>
       </div>
     );
   }
@@ -52,6 +53,44 @@ function Placar({ r }: { r: Bilhetes["resumo"] }) {
   );
 }
 
+// Das selecoes que falharam, quantas foram azar e quantas leitura errada
+// (pelo xG do jogo): somado por meses, e o que separa zebra de calculo errado.
+function Falhas({ f }: { f: Bilhetes["resumo"]["falhas"] }) {
+  if (!f) return null;
+  const total = f.azar + f.leitura + f.indefinido + f.sem_xg;
+  if (!total) return null;
+  return (
+    <p className="bl-falhas">
+      Das {total} seleções que falharam: <b className="bl-azar">{f.azar} azar</b> (o xG
+      deu razão ao modelo), <b className="bl-leitura">{f.leitura} leitura errada</b> (o
+      jogo foi outro), {f.indefinido} equilibradas e {f.sem_xg} sem xG para dizer.
+    </p>
+  );
+}
+
+function Estrategias({ lista }: { lista?: PlacarDaEstrategia[] }) {
+  const fechadas = (lista ?? []).filter(e => e.conferidos > 0);
+  if (!fechadas.length) return null;
+  return (
+    <div className="bl-estrategias">
+      <table>
+        <thead><tr><th>Estratégia</th><th>Bilhetes</th><th>Bateram</th><th>Colocado</th><th>Voltou</th></tr></thead>
+        <tbody>
+          {fechadas.map(e => (
+            <tr key={e.estrategia}>
+              <td>{e.estrategia}</td>
+              <td className="num">{e.conferidos}</td>
+              <td className="num">{e.bateram} <i>de {num(e.bateram_esperado)} esperados</i></td>
+              <td className="num">{num(e.pontos_esperados, 0)}</td>
+              <td className={`num ${e.pontos >= e.pontos_esperados ? "bl-acima" : "bl-abaixo"}`}>{num(e.pontos)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 function LinhaDaSelecao({ s }: { s: Selecao }) {
   return (
     <li className={`bl-sel ${s.situacao}`}>
@@ -59,6 +98,7 @@ function LinhaDaSelecao({ s }: { s: Selecao }) {
       <span className="bl-sel-texto">
         <button className="bl-jogo" onClick={() => abrirJogo(s.fixture_id)}>{s.jogo}</button>
         <span className="bl-mercado">{s.mercado}</span>
+        {s.motivo && <span className={`bl-motivo ${s.motivo_tipo ?? ""}`}>{s.motivo}</span>}
       </span>
       <span className="bl-prob">{pct(s.prob)}</span>
     </li>
@@ -71,7 +111,7 @@ function CartaoDoBilhete({ b }: { b: Bilhete }) {
     <div className={`bl-bilhete ${b.situacao}`}>
       <div className="bl-topo">
         <b>{b.nome}</b>
-        <span className="bl-tipo">{tipo} · {quando(b.criado_em)}</span>
+        <span className="bl-tipo">{tipo} · {b.origem === "automatico" ? "automático" : "à mão"} · {quando(b.criado_em)}</span>
         <span className={`bl-situacao ${b.situacao}`}>{NOME_DA_SITUACAO[b.situacao]}</span>
       </div>
       <ul className="bl-selecoes">{b.selecoes.map((s, i) => <LinhaDaSelecao key={i} s={s} />)}</ul>
@@ -79,6 +119,7 @@ function CartaoDoBilhete({ b }: { b: Bilhete }) {
         {b.chance != null && <>{num(b.valor, 0)} pontos · chance {pct(b.chance)} ·
           paga {num(1 / b.chance, 1)}x ({num(b.valor / b.chance, 1)})</>}
         {b.pontos != null && <b> · fez {num(b.pontos, 2)}</b>}
+        {b.situacao === "nao_bateu" && b.falharam === 1 && <> · caiu por uma</>}
       </div>
       {b.comentario && <p className="bl-comentario">{b.comentario}</p>}
     </div>
@@ -91,6 +132,8 @@ export function TelaBilhetes() {
   return (
     <>
       <Placar r={data.resumo} />
+      <Falhas f={data.resumo.falhas} />
+      <Estrategias lista={data.estrategias} />
       <div className="bl-lista">
         {data.bilhetes.map((b, i) => <CartaoDoBilhete key={`${b.criado_em}-${i}`} b={b} />)}
       </div>
