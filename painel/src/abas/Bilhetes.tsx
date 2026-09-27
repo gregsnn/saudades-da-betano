@@ -147,7 +147,7 @@ function CartaoDoBilhete({ b }: { b: Bilhete }) {
     <div className={`bl-bilhete ${b.situacao}`}>
       <div className="bl-topo">
         <b className="bl-nome" title={b.nome}>{b.nome}</b>
-        {b.tipo && <span className={`bl-selo ${b.tipo}`}>{b.tipo}</span>}
+        {b.tipo && <span className={`bl-selo ${b.tipo}`}>{b.tipo === "ao_vivo" ? "ao vivo" : b.tipo}</span>}
         <span className={`bl-situacao ${b.situacao}`}>{NOME_DA_SITUACAO[b.situacao]}</span>
       </div>
       <div className="bl-sub">{tipo} · {b.origem === "automatico" ? "automático" : "à mão"} · {quando(b.criado_em)}</div>

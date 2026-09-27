@@ -409,6 +409,11 @@ class Desempenho(Modelo):
 # -------------------------------------------------------------- bilhetes.json
 
 
+class MomentoAoVivo(Modelo):
+    minuto: int
+    placar: tuple[int, int]
+
+
 class ParteDaSelecao(Modelo):
     chave: str
     mercado: str
@@ -429,6 +434,8 @@ class Selecao(Modelo):
     aproximada: bool = False
     # O nome da historia, quando a selecao e um roteiro (Massacre, Jogo pegado...).
     roteiro: str | None = None
+    # Montada com o jogo rolando: o minuto e o placar daquele momento.
+    ao_vivo: MomentoAoVivo | None = None
     # So nas que falharam (modelo/bilhetes.por_que_falhou).
     motivo_tipo: Literal["azar", "leitura", "indefinido", "sem_xg"] | None = None
     motivo: str | None = None
@@ -437,7 +444,7 @@ class Selecao(Modelo):
 class Bilhete(Modelo):
     nome: str
     estrategia: str | None = None
-    tipo: Literal["segura", "arriscada"] | None = None
+    tipo: Literal["segura", "arriscada", "ao_vivo"] | None = None
     origem: Literal["manual", "automatico"] = "manual"
     falharam: int = 0
     valor: float

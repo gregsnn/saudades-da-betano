@@ -278,7 +278,8 @@
             {
               "enum": [
                 "segura",
-                "arriscada"
+                "arriscada",
+                "ao_vivo"
               ],
               "type": "string"
             },
@@ -2341,6 +2342,27 @@
       "title": "Metrica",
       "type": "object"
     },
+    "MomentoAoVivo": {
+      "properties": {
+        "minuto": {
+          "type": "integer"
+        },
+        "placar": {
+          "items": {
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        }
+      },
+      "required": [
+        "minuto",
+        "placar"
+      ],
+      "title": "MomentoAoVivo",
+      "type": "object"
+    },
     "ParteDaSelecao": {
       "properties": {
         "chave": {
@@ -2718,6 +2740,17 @@
     },
     "Selecao": {
       "properties": {
+        "ao_vivo": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MomentoAoVivo"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "aproximada": {
           "default": false,
           "type": "boolean"

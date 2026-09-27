@@ -1002,6 +1002,13 @@ placar, sem dado novo: vitória por 1 ou por 2 ou mais, não perde por 2 ou
 mais, jogo decidido por 1 gol, cada time com 2 ou 3 ou mais, cada time com
 no máximo 1, 2 ou 3 gols no jogo, empate com gols.
 
+**Bilhete ao vivo:** um por dia, na primeira execução em que pelo menos
+dois jogos previstos (e fora dos bilhetes do dia) estão rolando entre os
+minutos 15 e 70. A chance é a daquele minuto e daquele placar, a mesma
+conta da aba Ao vivo, e o mercado é de placar final, então a conferência é a
+de sempre. Paga de 3x a 5x. É o único bilhete que testa o modelo com o jogo
+andando. Com o pipeline de 2 em 2 horas, não sai todo dia.
+
 **Condições do mesmo jogo** (`home_win+over_2_5`, em `modelo/bilhetes.py`):
 as de gol têm a chance conjunta somada na tabela de placares, e não
 multiplicada, porque "mais de 2.5" e "ambas marcam" andam juntas.

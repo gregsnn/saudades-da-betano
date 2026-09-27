@@ -361,3 +361,38 @@ def test_roteiro_espelha_para_o_favorito_visitante_e_so_entra_com_perfil():
                     "escanteios_casa_over_4_5": 0.5, "cartoes_over_3_5": 0.6}
     nomes = {auto.NOME_DO_ROTEIRO[c] for c, _ in roteiros(sem_favorito)}
     assert "Massacre" not in nomes and "Jogo aberto" in nomes
+
+
+def _rolando(fid, minuto, casa=0, fora=0, status="IN_PLAY"):
+    return {"id": fid, "status": status, "minute": minuto,
+            "score": {"fullTime": {"home": casa, "away": fora}}}
+
+
+def test_ao_vivo_usa_o_minuto_e_o_placar_e_nao_se_anula(tmp_path):
+    db = tmp_path / "h.db"
+    conn = banco._abrir(db)
+    for fid in (1, 2, 3):
+        conn.execute(
+            "INSERT INTO previsoes (fixture_id, criado_em, atualizado_em, data_jogo,"
+            " liga, casa, fora, lambda_casa, lambda_fora)"
+            " VALUES (?, 'x', 'x', '2026-09-27T18:00:00Z', 'L', ?, ?, 1.5, 1.1)",
+            (fid, f"Casa{fid}", f"Fora{fid}"))
+    conn.commit()
+    conn.close()
+    agora = datetime(2026, 9, 27, 15, 40, tzinfo=BRASILIA)  # 18:40 UTC
+    partidas = [_rolando(1, 40, 1, 0), _rolando(2, 35), _rolando(3, 80)]
+    b = auto.montar_ao_vivo_se_der(partidas, db, agora, pasta=tmp_path)
+    assert b and b["tipo"] == "ao_vivo"
+    assert {s["fixture_id"] for s in b["selecoes"]} <= {1, 2}  # 80' fica fora
+    chance = math.prod(s["prob"] for s in b["selecoes"])
+    assert auto.AO_VIVO.minima <= chance <= auto.AO_VIVO.maxima
+    assert all("aos " in s["mercado"] for s in b["selecoes"])
+    # Um por dia, e montado depois do inicio sem ser anulado.
+    assert auto.montar_ao_vivo_se_der(partidas, db, agora, pasta=tmp_path) is None
+    [conferido] = bilhetes.conferir(bilhetes.ler_do_banco(db, "2026-09-27"), db)
+    assert all(s["situacao"] == "aguardando" for s in conferido["selecoes"])
+    # E nao impede os bilhetes do dia (jogos da noite, ainda por comecar).
+    jogos = [_jogo(i + 10, hora="23:00", home_win=0.52 + i / 50,
+                   under_2_5=0.55 + i / 60, home_or_draw=0.64 + i / 60)
+             for i in range(12)]
+    assert auto.montar_se_for_a_hora(jogos, db, agora, pasta=tmp_path)

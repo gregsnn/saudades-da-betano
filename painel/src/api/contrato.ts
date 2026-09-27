@@ -125,10 +125,11 @@ export interface Bilhete {
   pontos?: number | null;
   selecoes: Selecao[];
   situacao: "aguardando" | "bateu" | "nao_bateu" | "anulado";
-  tipo?: ("segura" | "arriscada") | null;
+  tipo?: ("segura" | "arriscada" | "ao_vivo") | null;
   valor: number;
 }
 export interface Selecao {
+  ao_vivo?: MomentoAoVivo | null;
   aproximada?: boolean;
   chave: string;
   fixture_id: number;
@@ -142,6 +143,14 @@ export interface Selecao {
   prob: number;
   roteiro?: string | null;
   situacao: "aguardando" | "bateu" | "nao_bateu" | "anulada";
+}
+export interface MomentoAoVivo {
+  minuto: number;
+  /**
+   * @minItems 2
+   * @maxItems 2
+   */
+  placar: [number, number];
 }
 export interface ParteDaSelecao {
   chave: string;

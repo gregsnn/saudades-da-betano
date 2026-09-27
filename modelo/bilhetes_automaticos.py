@@ -31,6 +31,7 @@ Regras:
 """
 
 import itertools
+import json
 import math
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -372,7 +373,10 @@ def montar_se_for_a_hora(previsoes, db_path, agora, pasta=bilhetes.PASTA):
     dia = local.date().isoformat()
     if local.hour < HORA_DE_MONTAR:
         return []
-    if (pasta / f"{dia}.json").exists() or bilhetes.ler_do_banco(db_path, dia):
+    # O ao vivo (que pode sair de madrugada) nao conta: e a parte.
+    ja_tem = [b for b in bilhetes.ler_do_banco(db_path, dia)
+              if b.get("tipo") != "ao_vivo"]
+    if (pasta / f"{dia}.json").exists() or ja_tem:
         return []
     novos = montar(previsoes, agora)
     bilhetes.gravar_no_banco(db_path, dia, novos)
@@ -386,3 +390,117 @@ def resumo_para_o_log(novos):
         linhas.append(f"  {b['nome']} ({b['tipo']}): {len(b['selecoes'])} seleções, "
                       f"{chance:.1%} ({1 / chance:.1f}x)")
     return "\n".join(linhas) or "  nenhum bilhete coube na faixa hoje"
+
+
+# --------------------------------------------------------------------------
+# O bilhete ao vivo
+# --------------------------------------------------------------------------
+#
+# Um por dia, na primeira execucao do pipeline em que pelo menos dois jogos
+# previstos estao rolando entre os minutos MINUTO_MINIMO e MINUTO_MAXIMO.
+# A chance de cada selecao e a de agora - do minuto e do placar daquele
+# momento (modelo.ao_vivo.probabilidades), a mesma conta da aba Ao vivo -, e
+# o mercado e de placar final, conferido como os outros. Testa o modelo com
+# o jogo andando, que nenhum outro bilhete mede. Paga de 3x a 5x: meio
+# caminho entre as seguras e as arriscadas.
+
+AO_VIVO = Faixa(0.20, 0.34, 0.25, 4)
+MINUTO_MINIMO, MINUTO_MAXIMO = 15, 70
+RODANDO = ("IN_PLAY", "PAUSED")
+
+
+def _selecao_ao_vivo(fixture_id, previsto, partida, chave, chance):
+    minuto = partida["minute"]
+    placar = [partida["score"]["fullTime"]["home"] or 0,
+              partida["score"]["fullTime"]["away"] or 0]
+    rotulo = bilhetes.FRASES.get(chave, chave).format(
+        casa=previsto["casa"], fora=previsto["fora"])
+    return {
+        "fixture_id": fixture_id,
+        "chave": chave,
+        "jogo": f"{previsto['casa']} x {previsto['fora']}",
+        "liga": previsto["liga"],
+        "inicio": previsto["data"],
+        "mercado": f"{rotulo} (aos {minuto}', {placar[0]}x{placar[1]})",
+        "prob": round(chance, 4),
+        # Montada com o jogo rolando: nao e anulada por ser depois do inicio.
+        "ao_vivo": {"minuto": minuto, "placar": placar},
+    }
+
+
+def montar_ao_vivo(partidas, previstos, medias, agora):
+    """
+    O bilhete ao vivo, ou None. `partidas`: as do dia (com minuto e placar);
+    `previstos`: fixture_id -> previsao do banco (banco.previsoes_dos_jogos);
+    `medias`: liga -> media de gols.
+    """
+    from modelo import ao_vivo
+
+    candidatos = []
+    for partida in partidas:
+        previsto = previstos.get(partida["id"])
+        minuto = partida.get("minute")
+        if (partida.get("status") not in RODANDO or not previsto or minuto is None
+                or not MINUTO_MINIMO <= minuto <= MINUTO_MAXIMO
+                or not previsto.get("lambda_casa")):
+            continue
+        placar = partida["score"]["fullTime"]
+        chances = ao_vivo.probabilidades(
+            previsto["lambda_casa"], previsto["lambda_fora"], minuto,
+            placar["home"] or 0, placar["away"] or 0, medias.get(previsto["liga"]),
+        )
+        jogo = {"fixture_id": partida["id"], "confidence": "alta"}
+        for _, _, chave in ao_vivo.MERCADOS_AO_VIVO:
+            if 0.35 <= chances[chave] <= 0.85:
+                candidatos.append((jogo, chave, chances[chave], partida, previsto))
+    if len({c[0]["fixture_id"] for c in candidatos}) < 2:
+        return None
+    candidatos.sort(key=lambda c: (abs(c[2] - 0.6), c[0]["fixture_id"], c[1]))
+    escolhidos = {(c[0]["fixture_id"], c[1]): c for c in candidatos}
+    combo = _melhor_combinacao([c[:3] for c in candidatos[:CANDIDATOS]], AO_VIVO)
+    if not combo:
+        return None
+    return {
+        "nome": "Ao vivo",
+        "estrategia": "Ao vivo",
+        "tipo": "ao_vivo",
+        "origem": "automatico",
+        "criado_em": agora.astimezone(ZoneInfo("UTC")).isoformat(
+            timespec="seconds").replace("+00:00", "Z"),
+        "comentario": "Montado com os jogos rolando: a chance é a do minuto e "
+                      "do placar daquele momento, a mesma conta da aba Ao vivo.",
+        "valor": VALOR,
+        "selecoes": [
+            _selecao_ao_vivo(fid, escolhidos[(fid, chave)][4],
+                             escolhidos[(fid, chave)][3], chave, chance)
+            for (jogo, chave, chance) in combo
+            for fid in [jogo["fixture_id"]]
+        ],
+    }
+
+
+def montar_ao_vivo_se_der(partidas, db_path, agora, pasta=bilhetes.PASTA):
+    """
+    Monta e grava o bilhete ao vivo do dia, se ainda nao ha um e der. Jogo
+    que ja esta em outro bilhete do dia fica de fora (um bilhete por jogo).
+    """
+    from modelo import banco
+
+    dia = agora.astimezone(BRASILIA).date().isoformat()
+    do_dia = bilhetes.ler_do_banco(db_path, dia)
+    arquivo = pasta / f"{dia}.json"
+    if arquivo.exists():
+        do_dia += json.loads(arquivo.read_text(encoding="utf-8"))
+    if any(b.get("tipo") == "ao_vivo" for b in do_dia):
+        return None
+    usados = {s["fixture_id"] for b in do_dia for s in b["selecoes"]}
+    partidas = [p for p in partidas if p["id"] not in usados]
+    previstos = banco.previsoes_dos_jogos(db_path, [p["id"] for p in partidas])
+    medias = {
+        liga: banco.media_de_gols_da_liga(db_path, liga)
+        for liga in {p["liga"] for p in previstos.values()}
+    }
+    bilhete = montar_ao_vivo(partidas, previstos, medias, agora)
+    if bilhete:
+        bilhetes.gravar_no_banco(db_path, dia, [bilhete], acrescentar=True)
+    return bilhete

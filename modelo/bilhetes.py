@@ -192,10 +192,16 @@ def ler_do_banco(db_path, dia=None):
         conn.close()
 
 
-def gravar_no_banco(db_path, dia, bilhetes):
+def gravar_no_banco(db_path, dia, bilhetes, acrescentar=False):
+    """Grava os bilhetes do dia; `acrescentar` poe depois dos que ja estao la."""
     conn = _conectar(db_path)
+    inicio = 0
+    if acrescentar:
+        inicio = conn.execute(
+            "SELECT COUNT(*) FROM bilhetes_automaticos WHERE dia = ?", (dia,)
+        ).fetchone()[0]
     with conn:
-        for ordem, b in enumerate(bilhetes):
+        for ordem, b in enumerate(bilhetes, start=inicio):
             conn.execute(
                 "INSERT OR REPLACE INTO bilhetes_automaticos VALUES (?, ?, ?)",
                 (dia, ordem, json.dumps(b, ensure_ascii=False)),
@@ -251,8 +257,9 @@ def _bateu(resultados, fixture_id, chave):
 
 def _situacao(selecao, criado_em, bateu):
     # Os dois em UTC; os 19 primeiros caracteres (ate os segundos) comparam
-    # certo mesmo com milissegundos num e nao no outro.
-    if selecao["inicio"][:19] <= criado_em[:19]:
+    # certo mesmo com milissegundos num e nao no outro. A selecao ao vivo e
+    # montada com o jogo rolando de proposito: ela nao se anula.
+    if selecao["inicio"][:19] <= criado_em[:19] and not selecao.get("ao_vivo"):
         return "anulada"
     if bateu is None:
         return "aguardando"
