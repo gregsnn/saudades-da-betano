@@ -1163,12 +1163,21 @@
   .bt-passo-texto b { color: var(--ink); font-size: 14px; font-weight: 800; }
   .bt-passo-texto span { color: var(--ink-3); font-size: var(--t-pp); }
   .bt-passo.caiu .bt-passo-texto b { color: var(--ink-3); text-decoration: line-through; }
-  .bt-conta {
-    display: flex; align-items: center; gap: 4px;
-    font-size: var(--t-p); font-weight: 700; color: var(--ink-2); font-variant-numeric: tabular-nums;
+  /* A barra da linha (escanteios, cartoes...): quanto ja saiu ate o alvo. */
+  .bt-barra { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+  .bt-barra-trilho {
+    flex: 1 1 auto; max-width: 220px; height: 6px; border-radius: 999px; background: var(--sup-3);
+    overflow: hidden;
   }
-  .bt-conta i { font-style: normal; color: var(--ink-3); }
-  .bt-conta.cartoes i { color: var(--alerta); }
+  .bt-barra-cheia { display: block; height: 100%; border-radius: inherit; background: var(--alerta); }
+  .bt-barra.bateu .bt-barra-cheia, .bt-barra.dentro .bt-barra-cheia { background: var(--bom); }
+  .bt-barra.caiu .bt-barra-cheia { background: var(--ruim); }
+  .bt-passo-texto .bt-barra-texto {
+    font-size: var(--t-pp); color: var(--ink); font-weight: 700;
+    font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  .bt-passo-texto .bt-barra.bateu .bt-barra-texto { color: var(--bom); }
+  .bt-passo-texto .bt-barra.caiu .bt-barra-texto { color: var(--ruim); }
   .bt-rodape-jogo {
     display: flex; flex-wrap: wrap; gap: 4px 12px; padding-left: 28px;
     font-size: var(--t-pp); color: var(--ink-3);
@@ -1315,9 +1324,6 @@
     text-transform: uppercase; letter-spacing: .05em; margin-bottom: 8px;
   }
   .av2-titulo i { font-style: normal; font-weight: 400; text-transform: none; letter-spacing: 0; margin-left: 8px; }
-  /* O passo do ao vivo tem duas colunas a direita: a contagem (escanteios,
-     cartoes ate agora) e a chance. */
-  .av2 .bt-passo { grid-template-columns: 18px minmax(0, 1fr) auto auto; }
   .av2-chance { display: flex; align-items: baseline; gap: 6px; font-variant-numeric: tabular-nums; }
   .av2-chance b { color: var(--ink); font-size: 14px; }
   .av2-andou { font-size: var(--t-pp); font-weight: 700; }

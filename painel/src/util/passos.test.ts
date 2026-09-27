@@ -17,5 +17,9 @@ describe("passos do bilhete", () => {
     const [p] = passos("escanteios_casa_over_4_5", "Criciúma", "Avaí");
     expect(p?.linha).toBe("Criciúma: mais de 4.5");
     expect([p?.familia, p?.quem]).toEqual(["escanteios", "casa"]);
+    // "Mais de 4.5" bate no 5o escanteio; "menos de 6.5" cai no 7o cartao.
+    expect([p?.alvo, p?.mais]).toEqual([5, true]);
+    const [menos] = passos("cartoes_under_6_5", "A", "B");
+    expect([menos?.alvo, menos?.mais]).toEqual([7, false]);
   });
 });

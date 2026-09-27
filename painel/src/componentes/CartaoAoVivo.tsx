@@ -7,10 +7,10 @@
 // FotMob e a linha do tempo dos lances.
 
 import type { JogoAoVivo } from "../api/tipos";
-import { contagem, umaParte } from "../util/conferir";
+import { umaParte } from "../util/conferir";
 import { hora, pct } from "../util/numeros";
 import { passo } from "../util/passos";
-import { Brasao, Relogio } from "./CartaoDoBilhete";
+import { BarraDaLinha, Brasao, Relogio, contagemDoPasso } from "./CartaoDoBilhete";
 import { Estatisticas, LinhaDoTempo } from "./LancesAoVivo";
 import { abrirJogo } from "./ModalDoJogo";
 
@@ -48,8 +48,7 @@ function MercadoAoVivo({ jogo, chave }: { jogo: JogoAoVivo; chave: string }) {
   const p = passo(chave, jogo.casa, jogo.fora);
   const antes = jogo.antes[chave] ?? 0;
   const agora = jogo.agora[chave];
-  const par = p.familia && jogo.fase !== "antes" ? contagem(jogo, p.familia) : null;
-  const n = par && (p.quem === "casa" ? par[0] : p.quem === "fora" ? par[1] : par[0] + par[1]);
+  const n = contagemDoPasso(p, jogo);
   const estado = jogo.fase === "antes" ? "esperando" : umaParte(chave, jogo).estado;
   const fim = jogo.fase === "fim";
   return (
@@ -58,8 +57,8 @@ function MercadoAoVivo({ jogo, chave }: { jogo: JogoAoVivo; chave: string }) {
       <div className="bt-passo-texto">
         <b>{p.linha}</b>
         <span>{p.mercado}</span>
+        {n !== null && <BarraDaLinha p={p} n={n} />}
       </div>
-      {par && <span className={`bt-conta ${p.familia}`} title={`${p.mercado} até agora`}>{n}</span>}
       <span className="av2-chance">
         {agora === undefined ? <b>–</b>
           : fim ? <b>{agora ? "bateu" : "não"}</b> : <b>{pct(agora)}</b>}

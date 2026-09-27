@@ -10,6 +10,10 @@ export interface Passo {
   // Para mostrar a contagem ao vivo ao lado: a familia do numero e de quem.
   familia?: string;
   quem?: "total" | "casa" | "fora";
+  // O numero que decide a linha: "Mais de 5.5" bate no 6o; "Menos de 3.5"
+  // cai no 4o. `mais` diz o sentido.
+  alvo?: number;
+  mais?: boolean;
 }
 
 const GOLS: Record<string, [string, string]> = {
@@ -76,6 +80,7 @@ export function passo(chave: string, casa: string, fora: string): Passo {
     return {
       chave, linha: time ? `${time}: ${linha.toLowerCase()}` : linha,
       mercado: FAMILIAS[familia] ?? familia, familia, quem,
+      alvo: Number(inteiro) + 1, mais: sentido === "over",
     };
   }
   return { chave, linha: chave, mercado: "" };
