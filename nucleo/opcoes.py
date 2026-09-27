@@ -55,7 +55,7 @@ CHAVE_DA_API = (
 # ranking Elo. Com 80% do intervalo, cada execucao encontra o cache da
 # anterior ja vencido e baixa de novo - senao rodar de 3 em 3 horas
 # reaproveitaria o dado de 20 horas atras e nao adiantaria nada.
-HORAS_ENTRE_EXECUCOES = float(os.getenv("HORAS_ENTRE_EXECUCOES", 3))
+HORAS_ENTRE_EXECUCOES = float(os.getenv("HORAS_ENTRE_EXECUCOES", 2))
 VALIDADE_DO_CACHE = timedelta(hours=0.8 * HORAS_ENTRE_EXECUCOES)
 
 # Temporada em que a coleta comeca. Temporada de futebol e identificada pelo

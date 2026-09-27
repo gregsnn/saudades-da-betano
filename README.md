@@ -1504,16 +1504,17 @@ GitHub não precisa delas).
 
 ## Automatizar
 
-O projeto roda sozinho, **de 3 em 3 horas** (1h, 4h, 7h, 10h, 13h, 16h,
-19h e 22h), no **GitHub Actions** (`.github/workflows/atualizar.yml`) - com
+O projeto roda sozinho, **de 2 em 2 horas** (0h, 2h, 4h ... 22h), no
+**GitHub Actions** (`.github/workflows/atualizar.yml`) - com
 o PC ligado ou não. Cada execução confere os jogos que terminaram e refaz
 as previsões com o que mudou (resultado, árbitro, local, Elo). A cota não
 pesa: o plano Free limita 10 requisições **por minuto**, não por dia, e
 cada execução usa umas 13, espaçadas pelo controle de ritmo.
 
 Por que não de hora em hora: repositório privado tem 2.000 minutos de
-Actions por mês de graça, e cada execução leva uns 4 - oito por dia cabem,
-24 não. O cache das fontes que mudam (temporada em andamento do FotMob,
+Actions por mês de graça. Desde que só se pede de novo a temporada que pode
+ter mudado, cada execução leva uns 2 a 3 minutos: doze por dia cabem, 24
+ainda não. O cache das fontes que mudam (temporada em andamento do FotMob,
 planilhas, Understat, ranking Elo) vale 80% do intervalo
 (`HORAS_ENTRE_EXECUCOES` em `nucleo/opcoes.py`), para cada execução baixar
 o que é novo.

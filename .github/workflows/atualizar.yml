@@ -11,13 +11,13 @@
 #   * cache do Actions: os outros downloads (cache*/). Se sumir, o pipeline
 #     baixa de novo - demora mais, não quebra.
 #
-# Roda de 3 em 3 horas - 1h, 4h, 7h, 10h, 13h, 16h, 19h e 22h de Brasília
-# (o GitHub pode atrasar uns minutos em hora de pico) - e a mão, pela aba
-# Actions -> Run workflow. O PC traz o resultado com baixar_do_github.bat,
-# 45 minutos depois de cada horário. De 3 em 3 horas cabe nos 2.000 minutos
-# por mês do plano gratuito (uns 4 minutos por execução, 8 por dia); de
-# hora em hora não caberia. Mudou o intervalo? Mude HORAS_ENTRE_EXECUCOES
-# abaixo junto: é dele que sai a validade do cache das fontes.
+# Roda de 2 em 2 horas - 0h, 2h, 4h ... 22h de Brasília (o GitHub pode
+# atrasar, e em noite cheia atrasou mais de duas horas) - e a mão, pela aba
+# Actions -> Run workflow. Cabe nos 2.000 minutos por mês do plano gratuito:
+# desde que só se pede de novo a temporada que pode ter mudado, uma
+# execução leva uns 2 a 3 minutos, 12 por dia. De hora em hora ainda não
+# caberia. Mudou o intervalo? Mude HORAS_ENTRE_EXECUCOES abaixo junto: é
+# dele que sai a validade do cache das fontes.
 # Conferido contra o PC em 26/09/2026: 568 x 568 jogos, e as diferenças
 # que sobraram eram dado mais novo do lado do GitHub.
 name: Atualizar
@@ -26,8 +26,8 @@ on:
   workflow_dispatch:
   schedule:
     # Horário do GitHub é UTC; Brasília é UTC-3 (sem horário de verão).
-    # 1h, 4h, ..., 22h UTC = 22h, 1h, ..., 19h de Brasília.
-    - cron: "0 1-22/3 * * *"
+    # 1h, 3h, ..., 23h UTC = 22h, 0h, ..., 20h de Brasília.
+    - cron: "0 1-23/2 * * *"
 
 # Duas execuções ao mesmo tempo escreveriam o banco uma por cima da outra.
 concurrency:
@@ -45,7 +45,7 @@ jobs:
       # O pipeline usa a data de hoje (janela de jogos, balanço da rodada):
       # às 22h de Brasília já é amanhã em UTC.
       TZ: America/Sao_Paulo
-      HORAS_ENTRE_EXECUCOES: "3"
+      HORAS_ENTRE_EXECUCOES: "2"
       PYTHONIOENCODING: utf-8
       FOOTBALL_DATA_API_KEY: ${{ secrets.FOOTBALL_DATA_API_KEY }}
     steps:
