@@ -20,6 +20,10 @@
   box-sizing: border-box;
 }
 .conteudo > section { padding-bottom: var(--esp-6); }
+/* As abas de cards (Ao vivo, Bilhetes) usam a tela larga: tres cards por
+   linha com folga, em vez de espremidos nos 1180px das abas de texto. */
+.conteudo.larga > header,
+.conteudo.larga > section { width: min(1760px, 100%); }
 
 .lateral {
   position: sticky;

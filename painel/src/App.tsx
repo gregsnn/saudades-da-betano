@@ -33,6 +33,9 @@ function Subtitulo() {
   );
 }
 
+// As abas de cards, que ocupam a tela larga (app.css, .conteudo.larga).
+const ABAS_LARGAS = new Set<string>(["ao-vivo", "bilhetes"]);
+
 export function App() {
   const rota = useRota();
   const [gaveta, setGaveta] = useState(false);
@@ -69,7 +72,7 @@ export function App() {
       </aside>
       {gaveta && <div className="lateral-fundo" onClick={() => setGaveta(false)} />}
 
-      <main className="conteudo">
+      <main className={`conteudo${ABAS_LARGAS.has(rota.aba) ? " larga" : ""}`}>
         <header>
           <button className="abrir-menu" aria-label="Abrir o menu" aria-expanded={gaveta}
             onClick={() => setGaveta(true)}>

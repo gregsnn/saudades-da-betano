@@ -218,7 +218,7 @@ export function TelaBilhetes() {
   const visiveis = (data?.bilhetes ?? []).filter(
     b => b.dia === diaEscolhido && passaNoTipo(b, tipo));
   if (!data) return <section><Carregando erro={error} /></section>;
-  // Dentro de <section>: a mesma largura (ate 1180px) e margem das outras abas.
+  // Dentro de <section>: a largura das abas de cards (app.css, .larga).
   return (
     <section className="bl">
       <Banca b={data.banca} />

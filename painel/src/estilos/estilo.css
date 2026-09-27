@@ -1315,6 +1315,9 @@
     text-transform: uppercase; letter-spacing: .05em; margin-bottom: 8px;
   }
   .av2-titulo i { font-style: normal; font-weight: 400; text-transform: none; letter-spacing: 0; margin-left: 8px; }
+  /* O passo do ao vivo tem duas colunas a direita: a contagem (escanteios,
+     cartoes ate agora) e a chance. */
+  .av2 .bt-passo { grid-template-columns: 18px minmax(0, 1fr) auto auto; }
   .av2-chance { display: flex; align-items: baseline; gap: 6px; font-variant-numeric: tabular-nums; }
   .av2-chance b { color: var(--ink); font-size: 14px; }
   .av2-andou { font-size: var(--t-pp); font-weight: 700; }
