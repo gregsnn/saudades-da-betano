@@ -420,9 +420,12 @@ def resumo_para_o_log(novos):
 # caminho entre as seguras e as arriscadas.
 
 AO_VIVO = Faixa(0.20, 0.34, 0.25, 4)
-# Janela larga e um jogo so basta: com o pipeline de 2 em 2 horas, e o que
-# faz sair um ao vivo quase todo dia que tem jogo previsto.
-MINUTO_MINIMO, MINUTO_MAXIMO = 10, 80
+# A partir dos 35': antes disso o jogo contou quase nada, e o bilhete "ao
+# vivo" testaria so a previsao de antes do jogo (27/09/2026: empate aos 17'
+# com 0x0, gol no minuto seguinte). Ate os 80', para ainda haver jogo.
+MINUTO_MINIMO, MINUTO_MAXIMO = 35, 80
+# O empate e o mercado mais fragil (qualquer gol derruba): so na reta final.
+EMPATE_SO_DEPOIS_DE = 60
 RODANDO = ("IN_PLAY", "PAUSED")
 
 
@@ -468,6 +471,8 @@ def montar_ao_vivo(partidas, previstos, medias, agora):
         )
         jogo = {"fixture_id": partida["id"], "confidence": "alta"}
         for _, _, chave in ao_vivo.MERCADOS_AO_VIVO:
+            if chave == "draw" and minuto < EMPATE_SO_DEPOIS_DE:
+                continue
             if 0.2 <= chances[chave] <= 0.85:
                 candidatos.append((jogo, chave, chances[chave], partida, previsto))
     if not candidatos:

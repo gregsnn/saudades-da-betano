@@ -1034,8 +1034,11 @@ isso). Fora da amostra: +0,49% no log loss dos pares, e os fatores fortes
 repetem o sentido de um ano para o outro (correlação 0,95).
 
 **Bilhete ao vivo:** um por dia, na primeira execução em que algum jogo
-previsto (e fora dos bilhetes do dia) está rolando entre os minutos 10 e
-80. A chance é a daquele minuto e daquele placar, a mesma
+previsto (e fora dos bilhetes do dia) está rolando entre os minutos 35 e
+80. Antes dos 35' o jogo contou quase nada, e o bilhete testaria só a
+previsão de antes; o empate, o mercado mais frágil, só entra depois dos 60'
+(o primeiro, em 27/09/2026, foi um empate aos 17' com 0x0, e o gol saiu no
+minuto seguinte). A chance é a daquele minuto e daquele placar, a mesma
 conta da aba Ao vivo, e o mercado é de placar final, então a conferência é a
 de sempre. Paga de 3x a 5x. É o único bilhete que testa o modelo com o jogo
 andando. Com a janela larga e um jogo bastando, sai quase todo dia que tem

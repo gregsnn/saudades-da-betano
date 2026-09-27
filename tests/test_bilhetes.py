@@ -496,6 +496,11 @@ def test_ao_vivo_sai_com_um_jogo_so(tmp_path):
         " VALUES (1, 'x', 'x', '2026-09-27T18:00:00Z', 'L', 'A', 'B', 1.5, 1.1)")
     conn.commit()
     conn.close()
-    agora = datetime(2026, 9, 27, 15, 20, tzinfo=BRASILIA)
-    b = auto.montar_ao_vivo_se_der([_rolando(1, 20)], db, agora, pasta=tmp_path)
+    agora = datetime(2026, 9, 27, 15, 45, tzinfo=BRASILIA)
+    # Aos 20' ainda nao: o jogo contou quase nada.
+    assert auto.montar_ao_vivo_se_der([_rolando(1, 20)], db, agora,
+                                      pasta=tmp_path) is None
+    b = auto.montar_ao_vivo_se_der([_rolando(1, 45)], db, agora, pasta=tmp_path)
     assert b and len(b["selecoes"]) == 1
+    # Empate so depois dos 60'.
+    assert b["selecoes"][0]["chave"] != "draw"
