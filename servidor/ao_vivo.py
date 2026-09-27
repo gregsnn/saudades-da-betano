@@ -26,6 +26,8 @@ from pathlib import Path
 
 import acompanhar
 from fontes import fonte_football_data_org as api
+from modelo import ao_vivo
+from modelo.acompanhamento import mercados_do_card
 from nucleo import opcoes
 
 # O ao_vivo.json conta como "monitor rodando" se foi escrito ha menos disto:
@@ -113,6 +115,7 @@ class DetalhesDoFotmob:
         self._guardados = {}      # id do jogo no painel -> (instante, detalhe)
         self._ids = {}            # id do jogo no painel -> id no FotMob
         self._finais = set()      # jogos ja lidos depois do apito final
+        self._mercados = {}       # id -> os mercados do card na ultima leitura rolando
         self._trabalhando = False
 
     def _id_no_fotmob(self, jogo):
@@ -180,7 +183,12 @@ class DetalhesDoFotmob:
         jogos = []
         for jogo in retrato.get("jogos", []):
             guardado = guardados.get(jogo["id"])
-            if guardado:
-                jogo = {**jogo, **guardado[1]}
+            detalhe = guardado[1] if guardado else {}
+            jogo = mercados_do_card(
+                {**jogo, **detalhe}, ao_vivo.contagens(detalhe),
+                self._mercados.get(jogo["id"]),
+            )
+            if jogo.get("fase") in _RODANDO:
+                self._mercados[jogo["id"]] = jogo["mercados"]
             jogos.append(jogo)
         return {**retrato, "jogos": jogos}

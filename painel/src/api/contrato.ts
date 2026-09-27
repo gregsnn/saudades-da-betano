@@ -19,7 +19,6 @@ export interface AoVivo {
   encerrado?: boolean | null;
   erro?: string | null;
   jogos: JogoAoVivo[];
-  mercados?: MercadoDoCard[] | null;
   proxima_leitura?: string | null;
 }
 export interface JogoAoVivo {
@@ -39,6 +38,7 @@ export interface JogoAoVivo {
   inicio: string;
   lances?: Lance[] | null;
   liga: string;
+  mercados?: string[];
   minuto: string;
   /**
    * @minItems 2
@@ -90,10 +90,6 @@ export interface Lance {
    */
   placar: [number, number];
   tipo: "gol" | "gol_contra" | "amarelo" | "vermelho";
-}
-export interface MercadoDoCard {
-  chave: string;
-  rotulo: string;
 }
 export interface Bilhetes {
   banca?: Banca | null;

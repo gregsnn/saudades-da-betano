@@ -62,7 +62,7 @@ export function TelaAoVivo({ dados, erro, campeonato }: {
             <div key={titulo}>
               <div className="av-grupo">{titulo} · {lista.length}</div>
               <div className="av-grade">
-                {lista.map(j => <CartaoAoVivo key={j.id} jogo={j} mercados={dados.mercados ?? []} />)}
+                {lista.map(j => <CartaoAoVivo key={j.id} jogo={j} />)}
               </div>
             </div>
           ))

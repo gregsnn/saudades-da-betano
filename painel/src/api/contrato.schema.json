@@ -93,20 +93,6 @@
           },
           "type": "array"
         },
-        "mercados": {
-          "anyOf": [
-            {
-              "items": {
-                "$ref": "#/$defs/MercadoDoCard"
-              },
-              "type": "array"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
-        },
         "proxima_leitura": {
           "anyOf": [
             {
@@ -1667,6 +1653,13 @@
         "liga": {
           "type": "string"
         },
+        "mercados": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "minuto": {
           "type": "string"
         },
@@ -2294,22 +2287,6 @@
         "veredito"
       ],
       "title": "MercadoConferido",
-      "type": "object"
-    },
-    "MercadoDoCard": {
-      "properties": {
-        "chave": {
-          "type": "string"
-        },
-        "rotulo": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "chave",
-        "rotulo"
-      ],
-      "title": "MercadoDoCard",
       "type": "object"
     },
     "MercadoDoJogo": {

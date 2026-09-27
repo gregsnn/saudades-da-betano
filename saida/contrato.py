@@ -595,6 +595,8 @@ class JogoAoVivo(Modelo):
     lances: list[Lance] | None = None
     estatisticas: EstatisticasAoVivo | None = None
     escudos: tuple[str | None, str | None] | None = None
+    # Os mercados do card, escolhidos jogo a jogo (acompanhamento.mercados_do_card).
+    mercados: list[str] = []
 
 
 class MercadoDoJogo(Modelo):
@@ -632,16 +634,10 @@ class JogoDetalhado(Modelo):
     escalacao: Escalacao | None = None
 
 
-class MercadoDoCard(Modelo):
-    chave: str
-    rotulo: str
-
-
 class AoVivo(Modelo):
     atualizado_em: str | None = None
     proxima_leitura: str | None = None
     encerrado: bool | None = None
-    mercados: list[MercadoDoCard] | None = None
     jogos: list[JogoAoVivo]
     erro: str | None = None
 

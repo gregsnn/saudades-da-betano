@@ -1,11 +1,13 @@
 // O card de um jogo na aba Ao vivo, na mesma linguagem do card de bilhete:
 // o campeonato e o relogio no topo; os escudos, os times e o placar; cada
 // mercado como um passo - a linha em destaque e o mercado embaixo -, com a
-// chance de agora e quanto ela andou desde antes do jogo; os numeros do
+// chance de agora e quanto ela andou desde antes do jogo. Os mercados mudam
+// com o jogo (acompanhamento.mercados_do_card): os mais provaveis de agora,
+// de gols a cartoes, escanteios, chutes, faltas e defesas; os numeros do
 // FotMob e a linha do tempo dos lances.
 
-import type { AoVivo, JogoAoVivo } from "../api/tipos";
-import { umaParte } from "../util/conferir";
+import type { JogoAoVivo } from "../api/tipos";
+import { contagem, umaParte } from "../util/conferir";
 import { hora, pct } from "../util/numeros";
 import { passo } from "../util/passos";
 import { Brasao, Relogio } from "./CartaoDoBilhete";
@@ -45,7 +47,9 @@ function Eventos({ jogo }: { jogo: JogoAoVivo }) {
 function MercadoAoVivo({ jogo, chave }: { jogo: JogoAoVivo; chave: string }) {
   const p = passo(chave, jogo.casa, jogo.fora);
   const antes = jogo.antes[chave] ?? 0;
-  const agora = jogo.agora[chave] ?? 0;
+  const agora = jogo.agora[chave];
+  const par = p.familia && jogo.fase !== "antes" ? contagem(jogo, p.familia) : null;
+  const n = par && (p.quem === "casa" ? par[0] : p.quem === "fora" ? par[1] : par[0] + par[1]);
   const estado = jogo.fase === "antes" ? "esperando" : umaParte(chave, jogo).estado;
   const fim = jogo.fase === "fim";
   return (
@@ -55,18 +59,19 @@ function MercadoAoVivo({ jogo, chave }: { jogo: JogoAoVivo; chave: string }) {
         <b>{p.linha}</b>
         <span>{p.mercado}</span>
       </div>
+      {par && <span className={`bt-conta ${p.familia}`} title={`${p.mercado} até agora`}>{n}</span>}
       <span className="av2-chance">
-        {fim ? <b>{agora ? "bateu" : "não"}</b> : <b>{pct(agora)}</b>}
-        {!fim && jogo.fase !== "antes" && <Andou antes={antes} agora={agora} />}
+        {agora === undefined ? <b>–</b>
+          : fim ? <b>{agora ? "bateu" : "não"}</b> : <b>{pct(agora)}</b>}
+        {!fim && agora !== undefined && jogo.fase !== "antes" && <Andou antes={antes} agora={agora} />}
       </span>
     </li>
   );
 }
 
-export function CartaoAoVivo({ jogo, mercados }: {
-  jogo: JogoAoVivo; mercados: NonNullable<AoVivo["mercados"]>;
-}) {
+export function CartaoAoVivo({ jogo }: { jogo: JogoAoVivo }) {
   const rolando = RODANDO.has(jogo.fase);
+  const mercados = jogo.mercados ?? [];
   const a = jogo.agora;
   const [escudoCasa, escudoFora] = jogo.escudos ?? [null, null];
   const comPlacar = jogo.fase !== "antes";
@@ -103,10 +108,15 @@ export function CartaoAoVivo({ jogo, mercados }: {
       )}
 
       <section className="bt-jogo">
-        <div className="av2-titulo">Mercados<i>chance agora · quanto andou desde antes do jogo</i></div>
-        <ol className="bt-passos">
-          {mercados.map(m => <MercadoAoVivo key={m.chave} jogo={jogo} chave={m.chave} />)}
-        </ol>
+        <div className="av2-titulo">Mercados<i>{{
+          antes: "os mais prováveis do jogo",
+          fim: "os que o card mostrava com o jogo rolando",
+        }[jogo.fase as string] ?? "os mais prováveis agora · quanto andaram desde antes do jogo"}</i></div>
+        {mercados.length
+          ? <ol className="bt-passos">
+              {mercados.map(c => <MercadoAoVivo key={c} jogo={jogo} chave={c} />)}
+            </ol>
+          : <p className="av2-vazio">Nenhum mercado passa de 60% agora.</p>}
       </section>
 
       {jogo.estatisticas && (

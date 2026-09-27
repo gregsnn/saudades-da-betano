@@ -545,26 +545,6 @@ MAXIMO_AO_VIVO = 20
 RODANDO = ("IN_PLAY", "PAUSED")
 
 
-def _contagens_ao_vivo(detalhe):
-    """
-    familia -> (casa, fora) do que ja saiu, do detalhe do FotMob
-    (fonte_fotmob.ao_vivo). Amarelos pelos lances, como a conferencia.
-    """
-    numeros = detalhe.get("estatisticas") or {}
-    contagens = {
-        familia: tuple(numeros[familia])
-        for familia in ("escanteios", "chutes", "chutes_no_gol", "faltas", "defesas")
-        if numeros.get(familia)
-    }
-    lances = detalhe.get("lances")
-    if lances is not None:
-        contagens["cartoes"] = tuple(
-            sum(x["tipo"] == "amarelo" and x["lado"] == lado for x in lances)
-            for lado in ("casa", "fora")
-        )
-    return contagens
-
-
 def _selecao_ao_vivo(fixture_id, previsto, partida, chave, chance, contagens):
     minuto = partida["minute"]
     placar = [partida["score"]["fullTime"]["home"] or 0,
@@ -607,7 +587,7 @@ def _chances_ao_vivo(partida, previsto, medias, detalhe):
         previsto["lambda_casa"], previsto["lambda_fora"], minuto,
         placar["home"] or 0, placar["away"] or 0, medias.get(previsto["liga"]),
     )
-    contagens = _contagens_ao_vivo(detalhe or {})
+    contagens = ao_vivo.contagens(detalhe or {})
     chances.update(ao_vivo.chances_dos_extras(previsto.get("extras") or {}, minuto,
                                               contagens))
     chaves = [c for _, _, c in ao_vivo.MERCADOS_AO_VIVO] + list(MERCADOS_DOS_EXTRAS)

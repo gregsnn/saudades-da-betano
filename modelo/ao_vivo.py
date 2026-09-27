@@ -187,3 +187,23 @@ def chances_dos_extras(medias, minuto, contagens):
         saida[chave] = passa if mais else 1 - passa
     return saida
 
+
+
+def contagens(detalhe):
+    """
+    familia -> (casa, fora) do que ja saiu, do detalhe do FotMob
+    (fonte_fotmob.ao_vivo). Amarelos pelos lances, como a conferencia.
+    """
+    numeros = detalhe.get("estatisticas") or {}
+    contagens = {
+        familia: tuple(numeros[familia])
+        for familia in ("escanteios", "chutes", "chutes_no_gol", "faltas", "defesas")
+        if numeros.get(familia)
+    }
+    lances = detalhe.get("lances")
+    if lances is not None:
+        contagens["cartoes"] = tuple(
+            sum(x["tipo"] == "amarelo" and x["lado"] == lado for x in lances)
+            for lado in ("casa", "fora")
+        )
+    return contagens

@@ -1470,6 +1470,7 @@
   .av2-andou.desce { color: var(--ruim); }
   .av2-andou.igual { color: var(--ink-3); }
   .av2-rodape { display: block; }
+  .av2-vazio { margin: 0; font-size: var(--t-p); color: var(--ink-3); }
   .av-card {
     background: var(--sup-1);
     border: 1px solid var(--linha);

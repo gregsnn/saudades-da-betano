@@ -147,7 +147,7 @@ def test_monitor_do_pc_rodando_tem_prioridade(cliente):
     http, tmp_path = cliente
     (tmp_path / "ao_vivo.json").write_text('{"jogos": [{"id": 7}]}', encoding="utf-8")
     # Arquivo recem-escrito: e o acompanhar.bat no PC, e ele vale.
-    assert http.get("/api/ao-vivo").json() == {"jogos": [{"id": 7}]}
+    assert http.get("/api/ao-vivo").json()["jogos"][0]["id"] == 7
 
 
 def test_nuvem_baixa_o_ramo_quando_o_commit_muda(tmp_path, monkeypatch):
