@@ -240,3 +240,15 @@ def test_jogo_adiado(status):
     eventos = _ler(a, _partida(status), -10)
     assert [e["tipo"] for e in eventos] == ["adiado"]
     assert not a.em_andamento()
+
+
+def test_gol_anulado_sai_da_linha_do_tempo():
+    a = Acompanhamento()
+    _ler(a, _partida("TIMED"), -5)
+    _ler(a, _partida("IN_PLAY", 0, 1), 20)
+    _ler(a, _partida("IN_PLAY", 0, 2), 58)      # o 2o gol...
+    _ler(a, _partida("IN_PLAY", 0, 1), 61)      # ...anulado pelo VAR
+    estado = a.jogos["1"]
+    gols = [e for e in estado["eventos"] if e["tipo"].startswith("gol")]
+    assert [e["placar"] for e in gols] == [[0, 1]]
+    assert estado["placar"] == [0, 1]

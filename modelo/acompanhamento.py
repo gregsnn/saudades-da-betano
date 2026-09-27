@@ -286,8 +286,17 @@ class Acompanhamento:
         for _ in range(max(gols_fora - fora_antes, 0)):
             estado["placar"][1] += 1
             eventos.append(self._evento(estado, "gol_fora", agora, partida))
-        # Gol anulado pelo VAR: o placar volta, sem evento - a chance de
-        # agora ja acompanha.
+        # Gol anulado pelo VAR: o placar volta, e o gol que a leitura
+        # anterior tinha visto sai da linha do tempo (senao ficava la um gol
+        # fantasma, com o placar que nao existe mais). A chance de agora ja
+        # acompanha.
+        for tipo, sobra in (("gol_casa", casa_antes - gols_casa),
+                            ("gol_fora", fora_antes - gols_fora)):
+            for _ in range(max(sobra, 0)):
+                ultimo = next((e for e in reversed(estado["eventos"])
+                               if e["tipo"] == tipo), None)
+                if ultimo:
+                    estado["eventos"].remove(ultimo)
         estado["placar"] = [gols_casa, gols_fora]
 
         if status in INTERVALO and estado["fase"] != "intervalo":
