@@ -80,7 +80,7 @@ function acabou(jogo: JogoAoVivo) {
 // Os amarelos pelos lances, quando ha lances: em algumas ligas a estatistica
 // do FotMob vem zerada com cartao na linha do tempo (o pipeline tambem conta
 // pelos lances).
-function contagem(jogo: JogoAoVivo, familia: string): Placar | null {
+export function contagem(jogo: JogoAoVivo, familia: string): Placar | null {
   if (familia === "cartoes" && jogo.lances?.length) {
     const lados = ["casa", "fora"] as const;
     return lados.map(l => jogo.lances!.filter(x => x.tipo === "amarelo" && x.lado === l).length) as Placar;
@@ -89,7 +89,7 @@ function contagem(jogo: JogoAoVivo, familia: string): Placar | null {
   return par ? [Number(par[0]), Number(par[1])] : null;
 }
 
-function umaParte(chave: string, jogo: JogoAoVivo): Avaliacao {
+export function umaParte(chave: string, jogo: JogoAoVivo): Avaliacao {
   const fim = acabou(jogo);
   const regra = DE_GOL[chave];
   if (regra) {

@@ -1214,104 +1214,124 @@
   .bl-filtros { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2); }
   .bl-contagem { color: var(--ink-3); font-size: var(--t-p); margin-left: auto; }
 
-  /* --- os cards: largos, todos da mesma altura, sem quebra de linha --- */
+  /* --- os cards: 3 por linha, cada linha na altura do seu maior card --- */
   .bl-lista {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
-    grid-auto-rows: 1fr;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: var(--esp-4);
+    align-items: start;
   }
-  .bl-bilhete {
+  @media (max-width: 1100px) { .bl-lista { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 680px) { .bl-lista { grid-template-columns: minmax(0, 1fr); } }
+
+  /* O card no formato de um "criar aposta": topo com o nome e quanto paga,
+     cada jogo com escudos e placar, cada condicao como um passo. */
+  .bt {
     min-width: 0;
-    display: flex; flex-direction: column; gap: 10px;
     background: var(--sup-1);
     border: 1px solid var(--linha);
-    border-top: 3px solid var(--ink-3);
     border-radius: var(--r-m);
-    padding: 14px 16px;
+    overflow: hidden;
   }
-  .bl-bilhete.bateu { border-top-color: var(--bom); }
-  .bl-bilhete.nao_bateu { border-top-color: var(--ruim); }
-  .bl-topo { display: flex; align-items: center; gap: 8px; min-width: 0; }
-  .bl-nome {
-    font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;
+  .bt.bateu { border-color: color-mix(in srgb, var(--bom) 55%, var(--linha)); }
+  .bt.nao_bateu { border-color: color-mix(in srgb, var(--ruim) 45%, var(--linha)); }
+  .bt-topo {
+    display: flex; align-items: center; gap: 8px;
+    padding: 12px 14px;
+    background: var(--sup-2);
   }
-  .bl-selo {
-    flex: none;
+  .bt-bola { font-size: 14px; }
+  .bt-nome { color: var(--alerta); font-size: 15px; font-weight: 800; }
+  .bt-tipo {
     font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em;
-    padding: 2px 7px; border-radius: 999px; background: var(--sup-2); color: var(--ink-2);
+    padding: 2px 7px; border-radius: 999px; background: var(--sup-1); color: var(--ink-3);
   }
-  .bl-selo.segura { color: var(--bom); }
-  .bl-selo.arriscada { color: var(--alerta); }
-  .bl-selo.ao_vivo { color: var(--ruim); }
-  .bl-selo.simples { color: var(--casa); }
-  .bl-situacao {
-    flex: none; margin-left: auto;
-    font-size: var(--t-pp); font-weight: 700; padding: 2px 9px; border-radius: 999px;
-    background: var(--sup-2); color: var(--ink-2); white-space: nowrap;
+  .bt-tipo.segura { color: var(--bom); }
+  .bt-tipo.arriscada { color: var(--alerta); }
+  .bt-tipo.ao_vivo { color: var(--ruim); }
+  .bt-tipo.simples { color: var(--casa); }
+  .bt-odd {
+    margin-left: auto;
+    font-weight: 800; font-variant-numeric: tabular-nums;
+    padding: 3px 9px; border-radius: 6px;
+    background: var(--sup-1); color: var(--ink);
   }
-  .bl-situacao.bateu { color: var(--bom); }
-  .bl-situacao.nao_bateu { color: var(--ruim); }
-  .bl-sub {
-    margin-top: -6px; font-size: var(--t-pp); color: var(--ink-3);
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+
+  .bt-jogo { padding: 12px 14px 10px; border-top: 1px solid var(--linha); }
+  .bt-confronto {
+    all: unset; cursor: pointer; box-sizing: border-box;
+    display: flex; align-items: center; gap: 10px; width: 100%;
   }
-  .bl-selecoes {
-    list-style: none; margin: 0; padding: 0;
-    display: flex; flex-direction: column; gap: 8px;
-    flex: 1;
+  .bt-confronto:focus-visible { outline: 2px solid var(--casa); outline-offset: 2px; }
+  .bt-times { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
+  .bt-times > span {
+    display: flex; align-items: center; gap: 7px;
+    font-weight: 600; color: var(--ink); font-size: var(--t-p);
   }
-  .bl-sel {
+  .bt-times .escudo { width: 18px; height: 18px; flex: none; }
+  .bt-placar { display: flex; align-items: center; gap: 10px; flex: none; }
+  .bt-hora { font-size: var(--t-pp); color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  .bt-vivo { font-weight: 700; color: var(--alerta); font-variant-numeric: tabular-nums; }
+  .bt-vivo i { font-style: normal; margin-right: 3px; }
+  .bt-gols {
+    display: flex; flex-direction: column; gap: 4px;
+    font-weight: 800; color: var(--casa); font-variant-numeric: tabular-nums; text-align: right;
+  }
+  .bt-roteiro {
+    margin-top: 8px; font-size: var(--t-pp); font-weight: 700; color: var(--ink-2);
+    text-transform: uppercase; letter-spacing: .05em;
+  }
+
+  /* A linha do tempo das condicoes. */
+  .bt-passos { list-style: none; margin: 10px 0 0; padding: 0; }
+  .bt-passo {
+    position: relative;
     display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: 10px;
-    align-items: start; font-size: var(--t-p);
+    align-items: start;
+    padding: 0 0 12px;
   }
-  .bl-marca { font-weight: 800; color: var(--ink-3); text-align: center; }
-  .bl-sel.bateu .bl-marca { color: var(--bom); }
-  .bl-sel.nao_bateu .bl-marca { color: var(--ruim); }
-  .bl-sel.anulada { opacity: .5; }
-  .bl-sel.anulada .bl-sel-texto { text-decoration: line-through; }
-  .bl-sel-texto { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-  .bl-jogo, .bl-mercado { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .bl-jogo {
-    all: unset; cursor: pointer; color: var(--ink); font-weight: 600;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  .bt-passo:not(:last-child)::before {
+    content: ""; position: absolute; left: 7px; top: 14px; bottom: 0;
+    width: 2px; background: color-mix(in srgb, var(--alerta) 55%, transparent);
   }
-  .bl-jogo:hover { text-decoration: underline; }
-  .bl-jogo:focus-visible { outline: 2px solid var(--casa); outline-offset: 2px; }
-  .bl-mercado { color: var(--ink-2); }
-  .bl-aprox { font-style: normal; color: var(--alerta); }
-  .bl-roteiro { color: var(--ink); font-weight: 700; }
-  .bl-motivo {
-    font-size: var(--t-pp); color: var(--ink-3); margin-top: 2px;
-    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  .bt-ponto {
+    width: 12px; height: 12px; margin-top: 3px; box-sizing: border-box;
+    border-radius: 50%; border: 2px solid var(--alerta); background: var(--sup-1);
+    position: relative; z-index: 1;
   }
-  .bl-motivo.azar { color: var(--alerta); }
-  .bl-motivo.leitura { color: var(--ruim); }
-  .bl-prob { font-variant-numeric: tabular-nums; color: var(--ink-2); font-weight: 700; }
-  /* A conferencia provisoria, pelo ao vivo. */
-  .bl-sel.prov-bateu .bl-marca { color: var(--bom); }
-  .bl-sel.prov-caiu .bl-marca { color: var(--ruim); }
-  .bl-sel.prov-batendo .bl-marca { color: var(--bom); opacity: .7; }
-  .bl-sel.prov-faltando .bl-marca { color: var(--alerta); }
-  .bl-vivo {
-    font-size: var(--t-pp); color: var(--ink-3); margin-top: 2px;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  .bt-passo.bateu .bt-ponto { background: var(--bom); border-color: var(--bom); }
+  .bt-passo.batendo .bt-ponto { border-color: var(--bom); }
+  .bt-passo.caiu .bt-ponto { background: var(--ruim); border-color: var(--ruim); }
+  .bt-passo.anulada { opacity: .5; }
+  .bt-passo-texto { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+  .bt-passo-texto b { color: var(--ink); font-size: 14px; font-weight: 800; }
+  .bt-passo-texto span { color: var(--ink-3); font-size: var(--t-pp); }
+  .bt-passo.caiu .bt-passo-texto b { color: var(--ink-3); text-decoration: line-through; }
+  .bt-conta {
+    display: flex; align-items: center; gap: 4px;
+    font-size: var(--t-p); font-weight: 700; color: var(--ink-2); font-variant-numeric: tabular-nums;
   }
-  .bl-vivo.bateu, .bl-vivo.batendo { color: var(--bom); }
-  .bl-vivo.caiu { color: var(--ruim); }
-  .bl-vivo.faltando { color: var(--alerta); }
-  .bl-comentario {
-    margin: 0; font-size: var(--t-pp); color: var(--ink-3); font-style: italic;
-    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-  }
-  .bl-rodape {
-    display: flex; flex-wrap: wrap; gap: 4px 14px;
+  .bt-conta i { font-style: normal; color: var(--ink-3); }
+  .bt-conta.cartoes i { color: var(--alerta); }
+  .bt-rodape-jogo {
+    display: flex; flex-wrap: wrap; gap: 4px 12px;
     font-size: var(--t-pp); color: var(--ink-3);
-    border-top: 1px solid var(--linha); padding-top: 8px;
   }
-  .bl-rodape > span { white-space: nowrap; }
-  .bl-rodape b { color: var(--ink); }
-  .bl-piso { color: var(--ink-3); }
+  .bt-rodape-jogo i { font-style: normal; color: var(--alerta); }
+  .bt-motivo { margin: 6px 0 0; font-size: var(--t-pp); color: var(--ink-3); }
+  .bt-motivo.azar { color: var(--alerta); }
+  .bt-motivo.leitura { color: var(--ruim); }
+
+  .bt-rodape {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;
+    padding: 12px 14px; border-top: 1px solid var(--linha); background: var(--sup-2);
+  }
+  .bt-rodape > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .bt-rodape span { font-size: var(--t-pp); color: var(--ink-3); }
+  .bt-rodape b { font-size: 15px; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .bt-situacao { text-align: right; }
+  .bt-situacao.bateu b, .bt-situacao.bateu span { color: var(--bom); }
+  .bt-situacao.nao_bateu b, .bt-situacao.nao_bateu span { color: var(--ruim); }
 
   /* ==================================================================
      MODAL DO JOGO ENCERRADO

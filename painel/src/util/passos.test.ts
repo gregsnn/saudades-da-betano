@@ -1,0 +1,21 @@
+import { describe, expect, it } from "vitest";
+import { passos } from "./passos";
+
+describe("passos do bilhete", () => {
+  it("parte a chave composta em linha e mercado, com os times", () => {
+    const p = passos("under_4_5+draw_or_away+escanteios_under_10_5+cartoes_under_6_5",
+      "Atlético", "Real Madrid");
+    expect(p.map(x => [x.linha, x.mercado])).toEqual([
+      ["Menos de 4.5", "Total de gols"],
+      ["Real Madrid ou empate", "Chance dupla"],
+      ["Menos de 10.5", "Escanteios"],
+      ["Menos de 6.5", "Cartões amarelos"],
+    ]);
+  });
+
+  it("linha de um time leva o nome e a contagem ao vivo sabe de quem e", () => {
+    const [p] = passos("escanteios_casa_over_4_5", "Criciúma", "Avaí");
+    expect(p.linha).toBe("Criciúma: mais de 4.5");
+    expect([p.familia, p.quem]).toEqual(["escanteios", "casa"]);
+  });
+});

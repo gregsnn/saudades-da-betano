@@ -1,0 +1,160 @@
+// O card de um bilhete, do jeito que um site de apostas mostra um "criar
+// aposta": o nome e quanto paga no topo; cada jogo com os escudos, os times
+// um embaixo do outro e o placar ao vivo; cada condicao como um passo da
+// linha do tempo - a linha em destaque ("Menos de 4.5") e o mercado embaixo
+// ("Total de gols") -, com o estado de cada passo e a contagem ao vivo ao
+// lado; e, no rodape, os pontos e quanto volta se bater.
+
+import type { Bilhete, Jogo, JogoAoVivo, Selecao } from "../api/tipos";
+import { type Estado, avaliar, contagem, umaParte } from "../util/conferir";
+import { hora, pct } from "../util/numeros";
+import { type Passo, passos } from "../util/passos";
+import { Escudo } from "./basicos";
+import { abrirJogo } from "./ModalDoJogo";
+
+export type JogosAoVivo = Map<number, JogoAoVivo>;
+export type JogosPrevistos = Map<number, Jogo>;
+
+const num = (v: number, casas = 1) => v.toFixed(casas).replace(".", ",");
+
+const NOME_DO_TIPO = {
+  simples: "simples", segura: "segura", arriscada: "bingo", ao_vivo: "ao vivo",
+} as const;
+
+// O estado de cada passo: a conferencia oficial da selecao, quando ja veio;
+// senao, a provisoria pelo ao vivo; senao, esperando.
+type EstadoDoPasso = Estado | "esperando" | "anulada";
+
+function estadoDoPasso(s: Selecao, p: Passo, jogo?: JogoAoVivo): EstadoDoPasso {
+  if (s.situacao === "anulada") return "anulada";
+  if (s.situacao === "bateu") return "bateu";
+  if (jogo && jogo.fase !== "antes" && jogo.fase !== "adiado") {
+    const av = umaParte(p.chave, jogo);
+    if (av.estado !== "sem_dado") return av.estado;
+  }
+  return s.situacao === "nao_bateu" ? "caiu" : "esperando";
+}
+
+// Quanto ja saiu da estatistica do passo (escanteios, cartoes...), ao vivo.
+function contagemDoPasso(p: Passo, jogo?: JogoAoVivo) {
+  if (!jogo || !p.familia || jogo.fase === "antes") return null;
+  const par = contagem(jogo, p.familia);
+  if (!par) return null;
+  return p.quem === "casa" ? par[0] : p.quem === "fora" ? par[1] : par[0] + par[1];
+}
+
+const ICONE_DA_FAMILIA: Record<string, string> = {
+  escanteios: "⚑", cartoes: "▮", chutes: "◎", chutes_no_gol: "◉", faltas: "✋",
+  defesas: "🧤",
+};
+
+function PassoDoBilhete({ s, p, jogo }: { s: Selecao; p: Passo; jogo?: JogoAoVivo }) {
+  const estado = estadoDoPasso(s, p, jogo);
+  const n = contagemDoPasso(p, jogo);
+  return (
+    <li className={`bt-passo ${estado}`}>
+      <span className="bt-ponto" aria-label={estado} />
+      <div className="bt-passo-texto">
+        <b>{p.linha}</b>
+        <span>{p.mercado}</span>
+      </div>
+      {n !== null && (
+        <span className={`bt-conta ${p.familia}`} title={`${p.mercado} até agora`}>
+          <i aria-hidden="true">{ICONE_DA_FAMILIA[p.familia ?? ""] ?? "●"}</i>{n}
+        </span>
+      )}
+    </li>
+  );
+}
+
+function Relogio({ jogo, inicio }: { jogo?: JogoAoVivo; inicio: string }) {
+  if (!jogo || jogo.fase === "antes") return <span className="bt-hora">{hora(inicio)}</span>;
+  if (jogo.fase === "fim") return <span className="bt-hora">Fim</span>;
+  if (jogo.fase === "intervalo") return <span className="bt-vivo">Intervalo</span>;
+  return <span className="bt-vivo"><i aria-hidden="true">⚡</i>{jogo.minuto}</span>;
+}
+
+function JogoDoBilhete({ s, jogo, previsto }: {
+  s: Selecao; jogo?: JogoAoVivo; previsto?: Jogo;
+}) {
+  const [casaNome, foraNome] = s.jogo.split(" x ");
+  const casa = previsto?.home_short ?? casaNome ?? s.jogo;
+  const fora = previsto?.away_short ?? foraNome ?? "";
+  const lista = passos(s.chave, casa, fora);
+  const placar = jogo && jogo.fase !== "antes" ? jogo.placar : null;
+  return (
+    <section className={`bt-jogo ${s.situacao}`}>
+      <button className="bt-confronto" onClick={() => abrirJogo(s.fixture_id)}
+        title="Ver o jogo">
+        <span className="bt-times">
+          <span><Escudo url={previsto?.home_crest} />{casa}</span>
+          <span><Escudo url={previsto?.away_crest} />{fora}</span>
+        </span>
+        <span className="bt-placar">
+          <Relogio jogo={jogo} inicio={s.inicio} />
+          {placar && <span className="bt-gols"><b>{placar[0]}</b><b>{placar[1]}</b></span>}
+        </span>
+      </button>
+      {s.roteiro && <div className="bt-roteiro">{s.roteiro}</div>}
+      <ol className="bt-passos">
+        {lista.map(p => <PassoDoBilhete key={p.chave} s={s} p={p} jogo={jogo} />)}
+      </ol>
+      <div className="bt-rodape-jogo">
+        <span>{pct(s.prob)}{s.aproximada && (
+          <i title="Cartão ou escanteio junto: chance multiplicada e corrigida pelo
+            quanto andam juntos, medido em 15 mil jogos"> ~</i>)}</span>
+        {s.ao_vivo && <span>montado aos {s.ao_vivo.minuto}', {s.ao_vivo.placar[0]}x{s.ao_vivo.placar[1]}</span>}
+      </div>
+      {s.motivo && <p className={`bt-motivo ${s.motivo_tipo ?? ""}`}>{s.motivo}</p>}
+    </section>
+  );
+}
+
+// O bilhete ainda sem conferencia oficial: ja caiu ou ja bateu pelo ao vivo?
+export function situacaoProvisoria(b: Bilhete, jogos: JogosAoVivo) {
+  if (b.situacao !== "aguardando") return null;
+  const estados = b.selecoes.map(s => {
+    if (s.situacao === "anulada" || s.situacao === "bateu") return "bateu";
+    if (s.situacao === "nao_bateu") return "caiu";
+    const jogo = jogos.get(s.fixture_id);
+    return (jogo && avaliar(s.chave, jogo)?.estado) ?? "esperando";
+  });
+  if (estados.includes("caiu")) return "caiu";
+  if (estados.every(e => e === "bateu")) return "bateu";
+  return null;
+}
+
+export function CartaoDoBilhete({ b, jogos, previstos }: {
+  b: Bilhete; jogos: JogosAoVivo; previstos: JogosPrevistos;
+}) {
+  const provisorio = situacaoProvisoria(b, jogos);
+  const classe = provisorio ? (provisorio === "bateu" ? "bateu" : "nao_bateu") : b.situacao;
+  const situacao = provisorio
+    ? `${provisorio === "bateu" ? "Bateu" : "Caiu"} (provisório)`
+    : { aguardando: "Aguardando", bateu: "Bateu", nao_bateu: "Não bateu", anulado: "Anulado" }[b.situacao];
+  const paga = b.chance ? 1 / b.chance : null;
+  return (
+    <article className={`bt ${classe}`}>
+      <header className="bt-topo">
+        <span className="bt-bola" aria-hidden="true">⚽</span>
+        <b className="bt-nome">{b.estrategia ?? b.nome}</b>
+        {b.tipo && <span className={`bt-tipo ${b.tipo}`}>{NOME_DO_TIPO[b.tipo]}</span>}
+        {paga && <span className="bt-odd" title="Quanto paga: 1 ÷ a chance">{num(paga, 2)}</span>}
+      </header>
+      {b.selecoes.map((s, i) => (
+        <JogoDoBilhete key={i} s={s} jogo={jogos.get(s.fixture_id)}
+          previsto={previstos.get(s.fixture_id)} />
+      ))}
+      <footer className="bt-rodape">
+        <div><span>Pontos</span><b>{num(b.valor, 0)}</b></div>
+        <div><span>Volta se bater</span><b>{paga ? num(b.valor * paga) : "–"}</b></div>
+        <div className={`bt-situacao ${classe}`}>
+          <span>{situacao}</span>
+          {b.movimento != null && b.situacao !== "aguardando"
+            ? <b>{b.movimento >= 0 ? "+" : ""}{num(b.movimento)}</b>
+            : <b>{b.da_banca ? "da banca" : "no piso"}</b>}
+        </div>
+      </footer>
+    </article>
+  );
+}
