@@ -152,6 +152,33 @@ def probabilidades(lambda_casa, lambda_fora, minuto, gols_casa, gols_fora,
     return saida
 
 
+def chances_do_primeiro_tempo(lambda_casa, lambda_fora, minuto, gols_casa,
+                              gols_fora, media_da_liga=None):
+    """
+    Com o 1o tempo rolando: a chance de cada mercado de gols do 1o tempo
+    (ht_over_0_5, ht_over_1_5, ht_under_0_5). O que falta sair ate o
+    intervalo e a fatia do 1o tempo cortada pelos minutos que faltam nele -
+    a mesma conta de fatia_restante, so que parando no intervalo. {} com o
+    2o tempo ja rolando.
+    """
+    tempo, jogados = ler_minuto(minuto)
+    if tempo != 1:
+        return {}
+    total = lambda_casa + lambda_fora
+    if media_da_liga and total > 0:
+        total = media_da_liga + ENCOLHIMENTO_DO_TOTAL * (total - media_da_liga)
+    falta = max(DURACAO_DO_PRIMEIRO_TEMPO - jogados, 0.5) / DURACAO_DO_PRIMEIRO_TEMPO
+    resta = total * FATIA_DO_PRIMEIRO_TEMPO * falta
+    nenhum = math.exp(-resta)
+    um_ou_menos = nenhum * (1 + resta)
+    ja = gols_casa + gols_fora
+    return {
+        "ht_over_0_5": 1.0 if ja >= 1 else 1 - nenhum,
+        "ht_over_1_5": 1.0 if ja >= 2 else (1 - nenhum if ja == 1 else 1 - um_ou_menos),
+        "ht_under_0_5": nenhum if ja == 0 else 0.0,
+    }
+
+
 # --------------------------------------------------------------------------
 # Cartoes, escanteios, chutes, faltas e defesas com o jogo rolando
 # --------------------------------------------------------------------------

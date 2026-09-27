@@ -1062,8 +1062,16 @@ da liga: medir contra a liga contaria duas vezes o que o modelo já sabe
 isso). Fora da amostra: +0,49% no log loss dos pares, e os fatores fortes
 repetem o sentido de um ano para o outro (correlação 0,95).
 
-**Bilhetes ao vivo:** uma simples por jogo que passa pela janela de 35' a
-80', até 20 por dia, alternando segura (55% a 80%) e bingo (15% a 34%). Além dos gols, entram cartões, escanteios, chutes, faltas
+**Bilhetes ao vivo:** até três simples por jogo, uma em cada momento — **1º
+tempo** (12' a 42': os gols até o intervalo), **2º tempo** (50' a 70') e
+**reta final** (71' a 86'), estes com os mercados do jogo inteiro —, até 60
+por dia, alternando segura (55% a 80%) e bingo (15% a 34%). As vagas do ao
+vivo são só dele (um jogo já cheio de bilhetes de antes do jogo ainda ganha
+os seus), e ele pode ir contra o que se apostou antes: com o placar novo,
+mudar de lado é o que o bilhete mede. Entram todas as ligas: as do FotMob
+direto, e as da football-data.org e das planilhas (Premier League,
+Brasileirão, Champions...) pelo par de cada jogo no FotMob
+(`coleta.do_fotmob.partidas_ao_vivo`). Além dos gols, entram cartões, escanteios, chutes, faltas
 e defesas: o que já saiu (do detalhe ao vivo do FotMob) mais o que ainda deve
 sair, a média de antes do jogo cortada pelo tempo que falta, com a mesma
 dispersão medida (`modelo/ao_vivo.chances_dos_extras`; as médias ficam na
@@ -1117,17 +1125,21 @@ estatísticas dele, ou as planilhas nas ligas europeias. Desde 27/09/2026 o
 resumo de cada jogo encerrado também guarda faltas, impedimentos, defesas e
 os números de cada tempo, para os mercados que vêm depois.
 
-**A banca** (`bilhetes.aplicar_banca`) é o placar que atravessa os dias.
-Começa em 10 e nunca fica abaixo disso. O valor de cada bilhete só sai da
-banca se ela continuar em 10 ou mais depois de tirar; senão o bilhete vai
-"no piso". O que bate soma o retorno inteiro; o que perde custa o dobro do
-valor no total. A banca não entra na escolha dos bilhetes: com a perda em
-dobro, perseguir a banca só montaria seguras, e o aprendizado das pontas
-acabaria.
+**A banca** (`bilhetes.aplicar_banca`) é o termômetro do modelo, em pontos.
+Começa em 1.000; cada bilhete aposta 0,1% da banca do começo do dia; o que
+bate volta a aposta dividida pela chance do bilhete (a odd justa do próprio
+modelo), o que perde perde a aposta. Não quebra (a aposta é uma fatia do que
+há) e não dispara: com o modelo calibrado ela anda em volta de 1.000 —
+simulado com ~75 bilhetes por dia, 90% dos casos entre 763 e 1.288 em 90
+dias; otimista em 3 pontos, cai para ~360. Subindo, o modelo acertou mais do
+que prometeu; caindo, prometeu demais. Até 27/09/2026 a regra era outra
+(começava em 10, com piso e perda em dobro): a banca ficava parada no piso e
+só crescia com bilhete de graça. A banca não entra na escolha dos bilhetes:
+ela mede o modelo, e um gerador que a perseguisse mudaria o que ela mede.
 
 Só entram jogos que começam 30 minutos depois (nas múltiplas, de confiança
-alta ou média). Um jogo entra em até 3 bilhetes do dia (a simples dele e até
-2 múltiplas), mas **nunca com seleções que se contradizem** (um bilhete
+alta ou média). Um jogo entra em até 3 bilhetes de antes do jogo (a simples dele e até
+2 múltiplas; os ao vivo têm as vagas deles), mas **nunca com seleções que se contradizem** (um bilhete
 torcendo contra outro) nem com o mesmo mercado repetido: a tabela de placares
 diz se as condições de gol podem bater juntas, e "mais de" contra "no máximo"
 da mesma estatística é conferido direto. Ficam na tabela

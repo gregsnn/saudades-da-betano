@@ -116,27 +116,31 @@
         "atual": {
           "type": "number"
         },
+        "fracao": {
+          "type": "number"
+        },
         "historico": {
           "items": {
             "$ref": "#/$defs/DiaDaBanca"
           },
           "type": "array"
         },
+        "inicial": {
+          "type": "number"
+        },
         "maior": {
           "type": "number"
         },
-        "multiplicador_da_perda": {
-          "type": "number"
-        },
-        "piso": {
+        "menor": {
           "type": "number"
         }
       },
       "required": [
         "atual",
-        "piso",
+        "inicial",
         "maior",
-        "multiplicador_da_perda",
+        "menor",
+        "fracao",
         "historico"
       ],
       "title": "Banca",
@@ -144,6 +148,17 @@
     },
     "Bilhete": {
       "properties": {
+        "aposta": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "chance": {
           "anyOf": [
             {
@@ -168,10 +183,6 @@
         },
         "criado_em": {
           "type": "string"
-        },
-        "da_banca": {
-          "default": false,
-          "type": "boolean"
         },
         "dia": {
           "type": "string"

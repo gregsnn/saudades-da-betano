@@ -99,20 +99,21 @@ export interface Bilhetes {
 }
 export interface Banca {
   atual: number;
+  fracao: number;
   historico: DiaDaBanca[];
+  inicial: number;
   maior: number;
-  multiplicador_da_perda: number;
-  piso: number;
+  menor: number;
 }
 export interface DiaDaBanca {
   banca: number;
   dia: string;
 }
 export interface Bilhete {
+  aposta?: number | null;
   chance?: number | null;
   comentario?: string | null;
   criado_em: string;
-  da_banca?: boolean;
   dia: string;
   estrategia?: string | null;
   falharam?: number;

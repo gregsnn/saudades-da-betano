@@ -502,3 +502,35 @@ def test_resumo_buscado_de_novo_guarda_os_numeros_do_flashscore(monkeypatch, tmp
     resumo = fotmob.detalhes(7, refazer=True)
     assert resumo["escanteios"] == [12, 4] and resumo["flashscore"] == "abc"
     assert resumo["estatisticas"]["posse"] == [59, 41]
+
+
+def test_ao_vivo_pega_as_ligas_da_football_data_pelo_par(monkeypatch, tmp_path):
+    from datetime import UTC, datetime
+
+    from coleta import do_fotmob
+    from fontes import pares_fotmob
+    from modelo import banco
+
+    agora = datetime(2026, 10, 3, 19, 30, tzinfo=UTC)
+    monkeypatch.setattr(fotmob, "ler_ligas_escolhidas", lambda: [(8814, "Série B")])
+    monkeypatch.setattr(fotmob, "ler_competicoes_de_selecoes", lambda: [])
+    monkeypatch.setattr(pares_fotmob, "LIGAS", {"Premier League": 47})
+
+    def jogos_de_agora(_agora, ligas, _selecoes=()):
+        assert (47, "Premier League") in ligas and (8814, "Série B") in ligas
+        return [
+            {"id": fotmob.BASE_ID + 900, "competition": {"name": "Premier League"},
+             "status": "IN_PLAY", "minute": 30},
+            {"id": fotmob.BASE_ID + 901, "competition": {"name": "Série B"},
+             "status": "IN_PLAY", "minute": 60},
+        ]
+
+    monkeypatch.setattr(fotmob, "jogos_de_agora", jogos_de_agora)
+    monkeypatch.setattr(banco, "previsoes_entre", lambda *_a: {
+        555: {"casa": "Arsenal FC", "fora": "Chelsea FC",
+              "data": "2026-10-03T19:00:00Z", "liga": "Premier League"}})
+    monkeypatch.setattr(pares_fotmob, "ids_dos_jogos", lambda *_a: {555: 900})
+    partidas = do_fotmob.partidas_ao_vivo(agora, tmp_path / "h.db")
+    por_id = {p["id"]: p["id_fotmob"] for p in partidas}
+    # O jogo da Premier League vira o nosso 555; o da Serie B fica com o dele.
+    assert por_id == {555: 900, fotmob.BASE_ID + 901: 901}

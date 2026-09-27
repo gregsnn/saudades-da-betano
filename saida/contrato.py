@@ -427,7 +427,8 @@ class Bilhete(Modelo):
     situacao: Literal["aguardando", "bateu", "nao_bateu", "anulado"]
     pontos: float | None = None
     # O que o bilhete fez na banca (modelo/bilhetes.aplicar_banca).
-    da_banca: bool = False
+    # A aposta do bilhete na banca (a fracao da banca do comeco do dia).
+    aposta: float | None = None
     movimento: float | None = None
 
 
@@ -438,9 +439,11 @@ class DiaDaBanca(Modelo):
 
 class Banca(Modelo):
     atual: float
-    piso: float
+    inicial: float
     maior: float
-    multiplicador_da_perda: float
+    menor: float
+    # A aposta de cada bilhete, como fracao da banca do comeco do dia.
+    fracao: float
     historico: list[DiaDaBanca]
 
 

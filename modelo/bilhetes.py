@@ -567,57 +567,57 @@ def calibracao_por_familia(db_path):
 # A banca
 # --------------------------------------------------------------------------
 #
-# Um placar que se carrega de um dia para o outro, com as regras combinadas
-# em 27/09/2026:
-#   * comeca em PISO e nunca fica abaixo dele - e so um jogo;
-#   * cada bilhete leva o valor dele; sai da banca so se ela continuar no
-#     piso ou acima depois de tirar (senao o bilhete vai "no piso", de graca);
-#   * bilhete que bate soma o retorno inteiro (valor / chance);
-#   * bilhete que perde custa MULTIPLICADOR_DA_PERDA vezes o valor, no total,
-#     para a banca nao inflar com bilhete de graca;
-#   * bilhete anulado devolve o que tirou.
+# O termometro do modelo, em pontos (regras de 27/09/2026, no lugar das do
+# piso de 10 e da perda em dobro, que deixavam a banca parada no piso e
+# crescendo com bilhete de graca):
+#   * comeca em BANCA_INICIAL;
+#   * cada bilhete aposta FRACAO_POR_BILHETE da banca do comeco do dia (1
+#     ponto com a banca em 1.000) - os ao vivo tambem;
+#   * bateu: volta a aposta dividida pela chance do bilhete (a "odd justa"
+#     do proprio modelo); perdeu: perde a aposta; anulado: nada muda.
+#
+# Nao quebra: a aposta e uma fatia do que ha, e o pior dia imaginavel tira
+# uns 7%. Nao dispara: pagando a odd do proprio modelo, um modelo calibrado
+# deixa a banca andando em volta de 1.000 - simulado com o volume de um dia
+# de ~75 bilhetes, 90% dos casos entre 763 e 1.288 em 90 dias; otimista em 3
+# pontos, ela cai para ~360. Subindo, o modelo acertou mais do que prometeu;
+# caindo, prometeu demais. Com 0,25% por bilhete ela balancava demais (37%
+# de queda tipica mesmo calibrada) e misturava sorte com erro.
 #
 # A banca NAO entra na escolha dos bilhetes (modelo/bilhetes_automaticos):
-# perder custando o dobro faz qualquer bilhete com a chance certa tirar da
-# banca em media - menos os seguros. Um gerador que perseguisse a banca so
-# montaria seguras, e o aprendizado das pontas acabaria.
+# ela mede o modelo; um gerador que a perseguisse mudaria o que ela mede.
 
-PISO = 10.0
-MULTIPLICADOR_DA_PERDA = 2
+BANCA_INICIAL = 1000.0
+FRACAO_POR_BILHETE = 0.001
 
 
 def aplicar_banca(conferidos):
     """
-    Anda dia a dia pelos bilhetes (na ordem em que foram montados): marca em
-    cada um se o valor saiu da banca (`da_banca`) e quanto ela mudou
-    (`movimento`), e devolve {atual, piso, maior, historico}.
+    Anda dia a dia pelos bilhetes: marca em cada um a aposta (`aposta`) e
+    quanto a banca mudou com ele (`movimento`; None enquanto aguarda), e
+    devolve {atual, inicial, maior, menor, fracao, historico}.
     """
-    saldo, maior, historico = PISO, PISO, []
+    saldo = maior = menor = BANCA_INICIAL
+    historico = []
     for dia in sorted({b["dia"] for b in conferidos}):
-        do_dia = sorted((b for b in conferidos if b["dia"] == dia),
-                        key=lambda b: b["criado_em"])
-        for b in do_dia:
-            b["da_banca"] = saldo - b["valor"] >= PISO
-            if b["da_banca"]:
-                saldo -= b["valor"]
-            b["movimento"] = -b["valor"] if b["da_banca"] else 0.0
-        for b in do_dia:
-            if b["situacao"] == "bateu":
-                saldo += b["pontos"]
-                b["movimento"] += b["pontos"]
+        aposta = round(saldo * FRACAO_POR_BILHETE, 4)
+        for b in sorted((b for b in conferidos if b["dia"] == dia),
+                        key=lambda b: b["criado_em"]):
+            b["aposta"] = aposta
+            if b["situacao"] == "bateu" and b.get("chance"):
+                b["movimento"] = aposta / b["chance"] - aposta
             elif b["situacao"] == "nao_bateu":
-                perda = b["valor"] * MULTIPLICADOR_DA_PERDA
-                resto = perda - (b["valor"] if b["da_banca"] else 0.0)
-                antes = saldo
-                saldo = max(saldo - resto, PISO)
-                b["movimento"] += saldo - antes
-            elif b["situacao"] == "anulado" and b["da_banca"]:
-                saldo += b["valor"]
+                b["movimento"] = -aposta
+            elif b["situacao"] == "anulado":
                 b["movimento"] = 0.0
-            maior = max(maior, saldo)
+            else:
+                b["movimento"] = None
+            saldo += b["movimento"] or 0.0
+        maior, menor = max(maior, saldo), min(menor, saldo)
         historico.append({"dia": dia, "banca": round(saldo, 2)})
-    return {"atual": round(saldo, 2), "piso": PISO, "maior": round(maior, 2),
-            "multiplicador_da_perda": MULTIPLICADOR_DA_PERDA, "historico": historico}
+    return {"atual": round(saldo, 2), "inicial": BANCA_INICIAL,
+            "maior": round(maior, 2), "menor": round(menor, 2),
+            "fracao": FRACAO_POR_BILHETE, "historico": historico}
 
 
 def jogos_em_bilhetes(db_path, pasta=PASTA):

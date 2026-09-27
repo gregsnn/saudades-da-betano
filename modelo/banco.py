@@ -421,6 +421,29 @@ def previsoes_dos_jogos(db_path, fixture_ids):
     }
 
 
+def previsoes_entre(db_path, desde, ate, ligas):
+    """
+    {fixture_id: {"casa", "fora", "data"}} dos jogos previstos das `ligas`
+    que comecam entre `desde` e `ate` (ISO, UTC).
+    """
+    ligas = list(ligas)
+    if not ligas:
+        return {}
+    conexao = _abrir(db_path)
+    try:
+        marcadores = ",".join("?" * len(ligas))
+        linhas = conexao.execute(
+            "SELECT fixture_id, casa, fora, data_jogo, liga FROM previsoes "
+            "WHERE substr(data_jogo, 1, 19) BETWEEN ? AND ? "
+            f"AND liga IN ({marcadores})",
+            [desde[:19], ate[:19], *ligas],
+        ).fetchall()
+    finally:
+        conexao.close()
+    return {f: {"casa": c, "fora": v, "data": d, "liga": liga}
+            for f, c, v, d, liga in linhas}
+
+
 def media_de_gols_da_liga(db_path, liga):
     """
     Media de gols por jogo da liga, ou None.

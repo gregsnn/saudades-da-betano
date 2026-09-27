@@ -193,13 +193,13 @@ export function CartaoDoBilhete({ b, jogos, previstos }: {
           previsto={previstos.get(s.fixture_id)} />
       ))}
       <footer className="bt-rodape">
-        <div><span>Pontos</span><b>{num(b.valor, 0)}</b></div>
-        <div><span>Volta se bater</span><b>{paga ? num(b.valor * paga) : "–"}</b></div>
+        <div><span>Aposta</span><b>{b.aposta != null ? num(b.aposta, 2) : "–"}</b></div>
+        <div><span>Volta se bater</span>
+          <b>{paga && b.aposta != null ? num(b.aposta * paga, 2) : "–"}</b></div>
         <div className={`bt-situacao ${classe}`}>
           <span>{situacao}</span>
-          {b.movimento != null && b.situacao !== "aguardando"
-            ? <b>{b.movimento >= 0 ? "+" : ""}{num(b.movimento)}</b>
-            : <b>{b.da_banca ? "da banca" : "no piso"}</b>}
+          <b>{b.movimento != null
+            ? `${b.movimento >= 0 ? "+" : ""}${num(b.movimento, 2)}` : "na banca"}</b>
         </div>
       </footer>
     </article>

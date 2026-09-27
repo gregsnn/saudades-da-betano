@@ -18,7 +18,7 @@ from pathlib import Path
 
 # Brasilia e UTC-3 o ano todo (sem horario de verao desde 2019).
 BRASILIA = timedelta(hours=-3)
-MAXIMO = 20
+MAXIMO = 60
 
 
 def ja_tem(banco, agora=None, maximo=MAXIMO):

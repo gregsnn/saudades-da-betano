@@ -34,10 +34,12 @@ from coleta.do_fotmob import (
     coletar_selecoes_do_fotmob,
     completar_com_detalhes_do_fotmob,
     completar_escudos,
+    detalhe_ao_vivo,
     detalhes_dos_encerrados,
     escalar_arbitros_da_football_data,
     gols_esperados_das_selecoes,
     linhas_de_mercado_do_fotmob,
+    partidas_ao_vivo,
     xg_do_fotmob,
 )
 from coleta.principais import (
@@ -524,13 +526,10 @@ def prever_os_jogos(times, quadro, resultados, marcados, arbitros,
             print("Bilhetes do dia:")
             print(bilhetes_automaticos.resumo_para_o_log(novos))
         # E os ao vivo dos jogos rolando agora (uma simples por jogo).
+        agora = datetime.now(UTC)
         ao_vivos = bilhetes_automaticos.montar_ao_vivo_se_der(
-            fotmob.jogos_de_agora(
-                datetime.now(UTC), fotmob.ler_ligas_escolhidas(),
-                fotmob.ler_competicoes_de_selecoes(),
-            ),
-            opcoes.BANCO, datetime.now(UTC),
-            detalhar=lambda fixture_id: fotmob.ao_vivo(fixture_id - fotmob.BASE_ID),
+            partidas_ao_vivo(agora, opcoes.BANCO), opcoes.BANCO, agora,
+            detalhar=detalhe_ao_vivo,
         )
         if ao_vivos:
             print("Bilhetes ao vivo:")

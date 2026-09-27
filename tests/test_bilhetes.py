@@ -244,30 +244,32 @@ def _conferido(dia, situacao, chance=0.1, valor=10.0, hora="10"):
             "chance": chance, "situacao": situacao, "pontos": pontos}
 
 
-def test_no_piso_o_bilhete_vai_de_graca_e_a_perda_nao_passa_do_piso():
-    bs = [_conferido("2026-09-27", "nao_bateu") for _ in range(5)]
-    banca = bilhetes.aplicar_banca(bs)
-    assert banca["atual"] == bilhetes.PISO
-    assert not any(b["da_banca"] for b in bs)
-
-
-def test_ganho_soma_o_retorno_e_depois_os_bilhetes_saem_da_banca():
-    dia1 = [_conferido("2026-09-27", "bateu", chance=0.1)]  # +100
-    dia2 = [_conferido("2026-09-28", "nao_bateu", hora=h) for h in ("10", "11")]
+def test_banca_aposta_a_fracao_do_dia_e_paga_a_odd_justa():
+    dia1 = [_conferido("2026-09-27", "bateu", chance=0.25),        # +3 (4 - 1)
+            _conferido("2026-09-27", "nao_bateu", hora="11")]      # -1
+    dia2 = [_conferido("2026-09-28", "nao_bateu")]
     banca = bilhetes.aplicar_banca(dia1 + dia2)
-    # Dia 1: 10 + 100 = 110. Dia 2: tira 10 + 10 (90); cada perda custa o
-    # dobro, entao mais 10 de cada: 70.
-    assert banca["historico"] == [{"dia": "2026-09-27", "banca": 110.0},
-                                  {"dia": "2026-09-28", "banca": 70.0}]
-    assert all(b["da_banca"] for b in dia2)
-    assert dia2[0]["movimento"] == -20
-    assert banca["maior"] == 110
+    # Dia 1: aposta 1 (0,1% de 1.000): 1.000 + 3 - 1 = 1.002.
+    assert dia1[0]["aposta"] == 1.0 and dia1[0]["movimento"] == pytest.approx(3.0)
+    assert banca["historico"][0] == {"dia": "2026-09-27", "banca": 1002.0}
+    # Dia 2: a aposta ja e 0,1% de 1.002.
+    assert dia2[0]["aposta"] == pytest.approx(1.002)
+    assert banca["atual"] == pytest.approx(1000.998, abs=0.01)
+    assert banca["maior"] == 1002.0 and banca["menor"] == 1000.0
 
 
-def test_aguardando_deixa_o_valor_fora_da_banca():
-    bs = [_conferido("2026-09-27", "bateu", chance=0.2),   # 10 + 50 = 60
-          _conferido("2026-09-28", "aguardando")]
-    assert bilhetes.aplicar_banca(bs)["atual"] == 50
+def test_banca_nao_quebra_nem_com_um_dia_inteiro_perdido():
+    bs = [_conferido(f"2026-09-{d:02d}", "nao_bateu", hora=f"{h:02d}")
+          for d in range(1, 31) for h in range(24)]
+    banca = bilhetes.aplicar_banca(bs)
+    assert 0 < banca["atual"] < 1000
+
+
+def test_aguardando_e_anulado_nao_mexem_na_banca():
+    bs = [_conferido("2026-09-27", "aguardando"), _conferido("2026-09-27", "anulado")]
+    banca = bilhetes.aplicar_banca(bs)
+    assert banca["atual"] == 1000.0
+    assert bs[0]["movimento"] is None and bs[1]["movimento"] == 0.0
 
 
 def test_mercados_de_margem_fecham_com_o_1x2():
@@ -504,24 +506,43 @@ def _com_previsao(db, fixture_ids, extras=None):
     conn.close()
 
 
-def test_ao_vivo_uma_simples_por_jogo_na_janela_e_nao_se_anula(tmp_path):
+def test_ao_vivo_uma_simples_por_momento_de_cada_jogo_e_nao_se_anula(tmp_path):
     db = tmp_path / "h.db"
     _com_previsao(db, (1, 2, 3, 4))
     agora = datetime(2026, 9, 27, 16, 0, tzinfo=BRASILIA)
-    partidas = [_rolando(1, 40, 1, 0), _rolando(2, 62), _rolando(3, 20),
-                _rolando(4, 85)]
+    partidas = [_rolando(1, 35), _rolando(2, 62), _rolando(3, 8),
+                _rolando(4, 89)]
     novos = auto.montar_ao_vivo_se_der(partidas, db, agora, pasta=tmp_path)
-    # Os de 20' e 85' ficam fora da janela.
+    # Os de 8' e 89' ficam fora dos momentos.
     assert sorted(b["selecoes"][0]["fixture_id"] for b in novos) == [1, 2]
-    assert all(len(b["selecoes"]) == 1 and "aos " in b["selecoes"][0]["mercado"]
-               for b in novos)
+    momentos = {b["selecoes"][0]["fixture_id"]: b["selecoes"][0]["ao_vivo"]["momento"]
+                for b in novos}
+    assert momentos == {1: "1º tempo", 2: "2º tempo"}
+    # No 1o tempo, o mercado de gols e o do 1o tempo.
+    gol_1 = next(b for b in novos if b["selecoes"][0]["fixture_id"] == 1)
+    assert gol_1["selecoes"][0]["chave"].startswith("ht_")
     assert {b["estrategia"] for b in novos} == {"Ao vivo segura", "Ao vivo bingo"}
-    # Empate so depois dos 60'.
-    assert novos[0]["selecoes"][0]["chave"] != "draw"
-    # O mesmo jogo nao ganha outro; montado com o jogo rolando, nao se anula.
+    # O mesmo momento do mesmo jogo nao ganha outro...
     assert auto.montar_ao_vivo_se_der(partidas, db, agora, pasta=tmp_path) == []
+    # ...mas o momento seguinte ganha, com outro mercado.
+    [reta] = auto.montar_ao_vivo_se_der([_rolando(2, 80)], db, agora, pasta=tmp_path)
+    assert reta["selecoes"][0]["ao_vivo"]["momento"] == "Reta final"
+    assert reta["selecoes"][0]["chave"] != next(
+        b for b in novos if b["selecoes"][0]["fixture_id"] == 2)["selecoes"][0]["chave"]
     conferidos = bilhetes.conferir(bilhetes.ler_do_banco(db, "2026-09-27"), db)
     assert all(s["situacao"] == "aguardando" for b in conferidos for s in b["selecoes"])
+
+
+def test_ao_vivo_cabe_mesmo_com_o_jogo_cheio_de_bilhetes_de_antes(tmp_path):
+    # O jogo ja esta na simples e em duas multiplas (as tres vagas de antes
+    # do jogo): o ao vivo tem as vagas dele.
+    db = tmp_path / "h.db"
+    _com_previsao(db, (1,))
+    agora = datetime(2026, 9, 27, 16, 0, tzinfo=BRASILIA)
+    de_antes = [_bilhete(_selecao(1, chave, 0.5, inicio="2026-09-27T18:00:00Z"))
+                for chave in ("over_1_5", "btts", "home_win")]
+    bilhetes.gravar_no_banco(db, "2026-09-27", de_antes)
+    assert auto.montar_ao_vivo_se_der([_rolando(1, 62)], db, agora, pasta=tmp_path)
 
 
 def test_ao_vivo_com_estatisticas_do_detalhe(tmp_path):
@@ -533,7 +554,7 @@ def test_ao_vivo_com_estatisticas_do_detalhe(tmp_path):
     detalhe = {"lances": [lance] * 3, "estatisticas": {"escanteios": [4, 3]}}
     agora = datetime(2026, 9, 27, 16, 0, tzinfo=BRASILIA)
     [b] = auto.montar_ao_vivo_se_der([_rolando(1, 60)], db, agora, pasta=tmp_path,
-                                     detalhar=lambda _f: detalhe)
+                                     detalhar=lambda _p: detalhe)
     chances, _ = auto._chances_ao_vivo(
         _rolando(1, 60), banco.previsoes_dos_jogos(db, [1])[1], {}, detalhe)
     assert "cartoes_over_4_5" in chances and "escanteios_over_9_5" in chances
