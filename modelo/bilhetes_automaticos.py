@@ -109,6 +109,85 @@ def _combinacoes(minimo, maximo, preferida=0.48):
     return escolher
 
 
+# --------------------------------------------------------------------------
+# Roteiros: uma historia do jogo numa selecao so
+# --------------------------------------------------------------------------
+#
+# Em vez de condicoes soltas, cada roteiro conta como o jogo vai ser - e so
+# e oferecido quando o jogo tem o perfil dele (massacre so com favorito
+# claro). Quando cai, a revisao diz qual parte da historia o modelo errou
+# ("previu jogo pegado, mas sairam 2 cartoes"). A chance e a conjunta: gols
+# pela tabela de placares, cartao e escanteio pelo fator medido de como
+# andam juntos (bilhetes.chance_conjunta).
+
+
+def _do_lado(lado, chave):
+    """"home_win" do mandante vira "away_win" do visitante, e assim por diante."""
+    if lado == "casa":
+        return chave
+    trocas = {"home_": "away_", "away_": "home_",
+              "_casa_": "_fora_", "_fora_": "_casa_",
+              "home_or_draw": "draw_or_away", "draw_or_away": "home_or_draw"}
+    if chave in trocas:
+        return trocas[chave]
+    for de, para in trocas.items():
+        if de in chave:
+            return chave.replace(de, para)
+    return chave
+
+
+def _favorito(jogo, minimo=0.55):
+    """"casa" ou "fora" se um lado vence com `minimo` ou mais; senao None."""
+    if (jogo.get("home_win") or 0) >= minimo:
+        return "casa"
+    if (jogo.get("away_win") or 0) >= minimo:
+        return "fora"
+    return None
+
+
+# (nome, quando o jogo tem o perfil, partes do lado do favorito)
+ROTEIROS = [
+    ("Massacre", lambda j: _favorito(j, 0.6),
+     ["home_win_by_2", "home_clean_sheet", "escanteios_casa_over_4_5"]),
+    ("Favorito controla", lambda j: _favorito(j),
+     ["home_win", "under_3_5", "escanteios_casa_over_3_5"]),
+    ("Zebra resiste", lambda j: _favorito(j),
+     ["draw_or_away", "escanteios_casa_over_4_5"]),
+    ("Jogo pegado", lambda j: "casa" if (j.get("under_2_5") or 0) >= 0.5
+     and (j.get("cartoes_over_3_5") or 0) >= 0.5 else None,
+     ["under_2_5", "cartoes_over_4_5"]),
+    ("Jogo aberto", lambda j: "casa" if (j.get("btts") or 0) >= 0.45 else None,
+     ["btts", "over_2_5", "escanteios_over_9_5"]),
+    ("Duelo equilibrado", lambda j: "casa" if abs(
+        (j.get("home_win") or 0) - (j.get("away_win") or 0)) <= 0.1 else None,
+     ["decided_by_1", "btts", "cartoes_over_3_5"]),
+]
+
+# chave composta -> nome do roteiro, para a selecao levar o nome.
+NOME_DO_ROTEIRO = {
+    bilhetes.SEPARADOR.join(_do_lado(lado, c) for c in partes): nome
+    for nome, _, partes in ROTEIROS for lado in ("casa", "fora")
+}
+
+
+def _roteiros(minimo, maximo, preferida):
+    def escolher(jogo):
+        if not jogo.get("lambda_home") or not jogo.get("lambda_away"):
+            return []
+        opcoes = []
+        for _, perfil, partes in ROTEIROS:
+            lado = perfil(jogo)
+            if not lado:
+                continue
+            pedacos = [_do_lado(lado, c) for c in partes]
+            chance = bilhetes.chance_conjunta(jogo, pedacos)
+            if minimo <= chance <= maximo:
+                opcoes.append((bilhetes.SEPARADOR.join(pedacos), chance))
+        return opcoes
+    escolher.preferida = preferida
+    return escolher
+
+
 # (nome, o que ela testa, quais mercados de um jogo servem)
 BASE_FIRME = ("Segura", "Seleções de 75% ou mais: a faixa de chance alta, "
               "onde um erro de calibração passa despercebido.",
@@ -149,6 +228,10 @@ ESTRATEGIAS_ARRISCADAS = [
      "fraca que a de gols: aqui os bilhetes medem o modelo de escanteios.",
      _entre(0.45, 0.8, *[c for c in MERCADOS_DOS_EXTRAS if c.startswith("escanteios")],
             preferida=0.58)),
+    ("Roteiros", "Cada seleção conta como o jogo vai ser (massacre, jogo pegado, "
+     "jogo aberto...), só onde o jogo tem o perfil. Quando cai, diz qual parte "
+     "da história o modelo errou.",
+     _roteiros(0.08, 0.6, preferida=0.33)),
     ("Cartões", "Linhas de cartão amarelo, do jogo ou de um time. Estimativa "
      "mais fraca que a de gols: é aqui que os bilhetes medem o modelo de cartões.",
      _entre(0.45, 0.8, "cartoes_over_2_5", "cartoes_over_3_5", "cartoes_over_4_5",
@@ -185,7 +268,8 @@ def _melhor_combinacao(candidatos, faixa):
     nenhuma cai na faixa.
     """
     melhor, nota_melhor = None, None
-    for tamanho in range(2, faixa.selecoes + 1):
+    # Um roteiro sozinho pode chegar a 8x: a simples vale, se for o caso.
+    for tamanho in range(1, faixa.selecoes + 1):
         for combo in itertools.combinations(candidatos, tamanho):
             if len({c[0]["fixture_id"] for c in combo}) < tamanho:
                 continue
@@ -220,6 +304,11 @@ def _alternados(candidatos, preferida):
     return saida
 
 
+def _com_roteiro(selecao):
+    nome = NOME_DO_ROTEIRO.get(selecao["chave"])
+    return {**selecao, "roteiro": nome} if nome else selecao
+
+
 def _um_bilhete(jogos, usados, estrategia, faixa, tipo, nome, agora):
     titulo, descricao, escolher = estrategia
     candidatos = [
@@ -240,7 +329,9 @@ def _um_bilhete(jogos, usados, estrategia, faixa, tipo, nome, agora):
             timespec="seconds").replace("+00:00", "Z"),
         "comentario": descricao,
         "valor": VALOR,
-        "selecoes": [bilhetes.selecao_de(j, chave) for j, chave, _ in combo],
+        "selecoes": [
+            _com_roteiro(bilhetes.selecao_de(j, chave)) for j, chave, _ in combo
+        ],
     }
 
 

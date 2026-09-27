@@ -427,6 +427,8 @@ class Selecao(Modelo):
     # (chance multiplicada, nao conjunta - modelo/bilhetes.chance_conjunta).
     partes: list[ParteDaSelecao] | None = None
     aproximada: bool = False
+    # O nome da historia, quando a selecao e um roteiro (Massacre, Jogo pegado...).
+    roteiro: str | None = None
     # So nas que falharam (modelo/bilhetes.por_que_falhou).
     motivo_tipo: Literal["azar", "leitura", "indefinido", "sem_xg"] | None = None
     motivo: str | None = None

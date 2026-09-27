@@ -140,6 +140,7 @@ export interface Selecao {
   motivo_tipo?: ("azar" | "leitura" | "indefinido" | "sem_xg") | null;
   partes?: ParteDaSelecao[] | null;
   prob: number;
+  roteiro?: string | null;
   situacao: "aguardando" | "bateu" | "nao_bateu" | "anulada";
 }
 export interface ParteDaSelecao {

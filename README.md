@@ -988,6 +988,7 @@ nenhum, o pipeline monta até 5, com 10 pontos cada:
 | Margem e handicap | vitória por 2 ou mais, decidido por 1 gol, não perde por 2 ou mais |
 | Gols de cada time | 2 ou mais de um lado, no máximo 1 do outro |
 | Escanteios | linhas de escanteio, do jogo ou de um time |
+| Roteiros | uma história do jogo numa seleção: massacre, favorito controla, zebra resiste, jogo pegado, jogo aberto, duelo equilibrado |
 | Cartões | linhas de cartão amarelo, do jogo ou de um time |
 
 Cada estratégia oferece todas as opções de cada jogo, e a busca prefere o
@@ -1016,6 +1017,12 @@ ano para o outro (44 de 47, correlação 0,94). Por exemplo:
 | mandante vence por 2 ou mais + 6 ou mais amarelos | 0,72 (jogo decidido esfria) |
 | mandante vence por 2 ou mais + no máximo 3 amarelos | 1,21 |
 | ambas marcam + 6 ou mais amarelos | 1,10 (jogo aberto esquenta) |
+
+**Roteiros:** cada seleção junta 2 ou 3 condições que contam como o jogo
+vai ser, e só é oferecida quando o jogo tem o perfil (massacre só com um
+favorito de 60% ou mais; jogo pegado só com menos de 2.5 e 4 ou mais
+amarelos prováveis). Quando cai, a revisão diz qual parte da história
+falhou. Um roteiro sozinho pode dar de 8x a 10x, e aí o bilhete é simples.
 
 Os fatores ficam em `modelo/correlacoes.json`; a seleção continua marcada
 como aproximada, porque o fator é de pares, não do conjunto.

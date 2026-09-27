@@ -347,3 +347,16 @@ def test_fator_medido_corrige_a_multiplicacao(monkeypatch):
     juntos = bilhetes.chance_conjunta(jogo, ["home_win_by_2", "cartoes_over_4_5"])
     assert juntos == pytest.approx(so_gol * 0.5 * 0.8)
     assert bilhetes.fator_do_par("cartoes_over_4_5", "home_win_by_2") == 0.8
+
+
+def test_roteiro_espelha_para_o_favorito_visitante_e_so_entra_com_perfil():
+    assert auto._do_lado("fora", "home_win_by_2") == "away_win_by_2"
+    assert auto._do_lado("fora", "escanteios_casa_over_4_5") == "escanteios_fora_over_4_5"
+    assert auto._do_lado("fora", "draw_or_away") == "home_or_draw"
+    assert auto._do_lado("fora", "under_2_5") == "under_2_5"
+    roteiros = next(e for e in auto.ESTRATEGIAS_ARRISCADAS if e[0] == "Roteiros")[2]
+    sem_favorito = {"lambda_home": 1.2, "lambda_away": 1.2, "home_win": 0.36,
+                    "away_win": 0.36, "btts": 0.5, "escanteios_over_9_5": 0.5,
+                    "escanteios_casa_over_4_5": 0.5, "cartoes_over_3_5": 0.6}
+    nomes = {auto.NOME_DO_ROTEIRO[c] for c, _ in roteiros(sem_favorito)}
+    assert "Massacre" not in nomes and "Jogo aberto" in nomes

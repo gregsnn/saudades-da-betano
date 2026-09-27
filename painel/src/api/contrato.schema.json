@@ -2785,6 +2785,17 @@
         "prob": {
           "type": "number"
         },
+        "roteiro": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "situacao": {
           "enum": [
             "aguardando",
