@@ -165,59 +165,85 @@ def prever_jogo(historicos, liga, casa, fora, arbitro=None):
 
 
 # --------------------------------------------------------------------------
-# Os mercados de cartoes dos bilhetes
+# Os mercados de cartoes e escanteios dos bilhetes
 # --------------------------------------------------------------------------
 #
-# Linhas de cartao amarelo, do jogo e de cada time, tiradas das medias de
-# `prever_jogo` pela mesma conta de Poisson das linhas acima. Vao para o
-# banco (tabela mercados) e sao conferidas com a contagem de amarelos
-# (banco.conferir_cartoes). Estimativa mais fraca que a de gols: e para os
+# Linhas do jogo e de cada time, tiradas das medias de `prever_jogo` pela
+# mesma conta de Poisson das linhas acima. Vao para o banco (tabela
+# mercados) e sao conferidas pela contagem de cada jogo
+# (banco.conferir_extras). Estimativa mais fraca que a de gols: e para os
 # bilhetes medirem, nao para confiar de olhos fechados.
 
-# chave -> (de quem: "total", "casa" ou "fora"; a linha; mais de?)
-MERCADOS_DE_CARTOES = {
-    "cartoes_over_1_5": ("total", 1.5, True),
-    "cartoes_over_2_5": ("total", 2.5, True),
-    "cartoes_over_3_5": ("total", 3.5, True),
-    "cartoes_over_4_5": ("total", 4.5, True),
-    "cartoes_over_5_5": ("total", 5.5, True),
-    "cartoes_under_3_5": ("total", 3.5, False),
-    "cartoes_under_4_5": ("total", 4.5, False),
-    "cartoes_casa_over_0_5": ("casa", 0.5, True),
-    "cartoes_casa_over_1_5": ("casa", 1.5, True),
-    "cartoes_fora_over_0_5": ("fora", 0.5, True),
-    "cartoes_fora_over_1_5": ("fora", 1.5, True),
-}
 
-ROTULOS_DE_CARTOES = {
-    "cartoes_over_1_5": "2 ou mais cartões amarelos",
-    "cartoes_over_2_5": "3 ou mais cartões amarelos",
-    "cartoes_over_3_5": "4 ou mais cartões amarelos",
-    "cartoes_over_4_5": "5 ou mais cartões amarelos",
-    "cartoes_over_5_5": "6 ou mais cartões amarelos",
-    "cartoes_under_3_5": "No máximo 3 cartões amarelos",
-    "cartoes_under_4_5": "No máximo 4 cartões amarelos",
-    "cartoes_casa_over_0_5": "{casa} leva cartão amarelo",
-    "cartoes_casa_over_1_5": "{casa} leva 2 ou mais amarelos",
-    "cartoes_fora_over_0_5": "{fora} leva cartão amarelo",
-    "cartoes_fora_over_1_5": "{fora} leva 2 ou mais amarelos",
-}
-
-
-def chances_de_cartoes(extra):
-    """chave -> chance, das medias de amarelos de um jogo (extras["cartoes"])."""
-    if not extra:
-        return {}
-    medias = {"total": extra["total"], "casa": extra["casa"], "fora": extra["fora"]}
+def _linhas(familia, total, casa, fora, abaixo=()):
+    """
+    chave -> (familia, de quem, linha, mais de?) de uma familia: "mais de"
+    em cada linha de `total`, `casa` e `fora`, e "no maximo" nas `abaixo`.
+    """
     saida = {}
-    for chave, (quem, linha, mais) in MERCADOS_DE_CARTOES.items():
-        passa = poisson.chance_de_passar(medias[quem], linha)
+    for quem, linhas in (("total", total), ("casa", casa), ("fora", fora)):
+        meio = "" if quem == "total" else f"_{quem}"
+        for linha in linhas:
+            texto = str(linha).replace(".", "_")
+            saida[f"{familia}{meio}_over_{texto}"] = (familia, quem, linha, True)
+    for linha in abaixo:
+        texto = str(linha).replace(".", "_")
+        saida[f"{familia}_under_{texto}"] = (familia, "total", linha, False)
+    return saida
+
+
+# chave -> (familia, de quem: "total", "casa" ou "fora", a linha, mais de?)
+MERCADOS_DOS_EXTRAS = {
+    **_linhas("cartoes", total=(1.5, 2.5, 3.5, 4.5, 5.5), casa=(0.5, 1.5),
+              fora=(0.5, 1.5), abaixo=(3.5, 4.5)),
+    **_linhas("escanteios", total=(7.5, 8.5, 9.5, 10.5, 11.5), casa=(3.5, 4.5, 5.5),
+              fora=(2.5, 3.5, 4.5), abaixo=(8.5, 9.5, 10.5)),
+}
+_NOMES = {
+    "cartoes": ("cartões amarelos", "amarelos"),
+    "escanteios": ("escanteios", "escanteios"),
+}
+
+
+def _rotulo(chave):
+    familia, quem, linha, mais = MERCADOS_DOS_EXTRAS[chave]
+    do_jogo, do_time = _NOMES[familia]
+    if not mais:
+        return f"No máximo {int(linha)} {do_jogo}"
+    quantos = int(linha) + 1
+    if quem == "total":
+        return f"{quantos} ou mais {do_jogo}"
+    time = "{casa}" if quem == "casa" else "{fora}"
+    if familia == "cartoes":
+        return (f"{time} leva cartão amarelo" if quantos == 1
+                else f"{time} leva {quantos} ou mais {do_time}")
+    return f"{time} com {quantos} ou mais escanteios"
+
+
+ROTULOS_DOS_EXTRAS = {chave: _rotulo(chave) for chave in MERCADOS_DOS_EXTRAS}
+ROTULOS_DE_CARTOES = ROTULOS_DOS_EXTRAS  # nome antigo
+
+
+def chances_dos_extras(extras):
+    """chave -> chance, das medias de cartoes e escanteios de um jogo (extras)."""
+    saida = {}
+    for chave, (familia, quem, linha, mais) in MERCADOS_DOS_EXTRAS.items():
+        extra = (extras or {}).get(familia)
+        if not extra:
+            continue
+        passa = poisson.chance_de_passar(extra[quem], linha)
         saida[chave] = passa if mais else 1 - passa
     return saida
 
 
-def cartao_bateu(chave, amarelos_casa, amarelos_fora):
-    quem, linha, mais = MERCADOS_DE_CARTOES[chave]
-    contagem = {"total": amarelos_casa + amarelos_fora,
-                "casa": amarelos_casa, "fora": amarelos_fora}[quem]
+def extra_bateu(chave, contagens):
+    """
+    True/False, ou None sem a contagem da familia. `contagens`:
+    {"cartoes": (casa, fora), "escanteios": (casa, fora)}.
+    """
+    familia, quem, linha, mais = MERCADOS_DOS_EXTRAS[chave]
+    par = contagens.get(familia)
+    if par is None:
+        return None
+    contagem = {"total": par[0] + par[1], "casa": par[0], "fora": par[1]}[quem]
     return contagem > linha if mais else contagem < linha

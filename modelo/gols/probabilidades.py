@@ -6,6 +6,7 @@ Parte de modelo/modelo_de_gols.py (ver modelo/gols/__init__.py).
 
 import math
 
+from modelo.gols import do_placar
 from nucleo import poisson
 
 # Ate quantos gols por time a matriz de placares vai.
@@ -96,6 +97,8 @@ def probabilities(lambda_home, lambda_away, max_goals=MAX_GOALS):
         # Nao sofrer gol e o adversario marcar zero.
         "home_clean_sheet": math.exp(-lambda_away),
         "away_clean_sheet": math.exp(-lambda_home),
+        # Margem, handicap, gols de cada time (modelo/gols/do_placar.py).
+        **do_placar.chances(grid),
         "top_scores": [
             {"home": i, "away": j, "p": p} for p, i, j in placares
         ],

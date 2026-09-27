@@ -29,7 +29,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from fontes.fonte_fotmob import VERSAO_DO_RESUMO
-from modelo.escanteios_e_cartoes import MERCADOS_DE_CARTOES, cartao_bateu
+from modelo.escanteios_e_cartoes import MERCADOS_DOS_EXTRAS, extra_bateu
 from modelo.modelo_de_gols import MODEL_VERSION, VERIFICADORES
 
 # --------------------------------------------------------------------------
@@ -721,9 +721,9 @@ def _mercados_da_previsao(p):
     for rotulo, valor in (p.get("combinadas") or {}).items():
         if rotulo in VERIFICADORES and isinstance(valor, float):
             saida.append((rotulo, valor))
-    # Os de cartao (escanteios_e_cartoes.MERCADOS_DE_CARTOES), conferidos a
-    # parte, pela contagem de amarelos (conferir_cartoes).
-    for chave in MERCADOS_DE_CARTOES:
+    # Os de cartao e escanteio (escanteios_e_cartoes.MERCADOS_DOS_EXTRAS),
+    # conferidos a parte, pela contagem de cada jogo (conferir_extras).
+    for chave in MERCADOS_DOS_EXTRAS:
         if isinstance(p.get(chave), float):
             saida.append((chave, p[chave]))
     return saida
@@ -991,12 +991,12 @@ def guardar_depois_do_jogo(db_path, detalhes):
 
 
 # --------------------------------------------------------------------------
-# Os mercados de cartao: conferidos pela contagem de amarelos
+# Os mercados de cartao e escanteio: conferidos pela contagem de cada jogo
 # --------------------------------------------------------------------------
 
 
-def jogos_com_cartao_pendente(db_path):
-    """Jogos ja com placar e mercado de cartao sem conferir, como previsao."""
+def jogos_com_extra_pendente(db_path):
+    """Jogos ja com placar e mercado de cartao/escanteio sem conferir."""
     conn = _abrir(db_path)
     conn.executescript(ESTRUTURA_DOS_MERCADOS)
     try:
@@ -1004,8 +1004,8 @@ def jogos_com_cartao_pendente(db_path):
             """
             SELECT DISTINCT p.fixture_id, p.liga, p.data_jogo, p.casa, p.fora
             FROM mercados m JOIN previsoes p ON p.fixture_id = m.fixture_id
-            WHERE m.chave LIKE 'cartoes_%' AND m.bateu IS NULL
-              AND p.gols_casa IS NOT NULL
+            WHERE (m.chave LIKE 'cartoes_%' OR m.chave LIKE 'escanteios_%')
+              AND m.bateu IS NULL AND p.gols_casa IS NOT NULL
             """
         ).fetchall()
     finally:
@@ -1014,11 +1014,23 @@ def jogos_com_cartao_pendente(db_path):
              "away": fora} for f, liga, data, casa, fora in linhas]
 
 
-def amarelos_dos_lances(db_path, fixture_ids):
+def _amarelos_dos_lances(lances, gols_casa, gols_fora):
+    """(casa, fora), ou None quando a lista de lances nao confere com o placar."""
+    gols = sum(x["tipo"].startswith("gol") for x in lances)
+    if gols != (gols_casa or 0) + (gols_fora or 0):
+        return None
+    return tuple(
+        sum(x["tipo"] == "amarelo" and x["lado"] == lado for x in lances)
+        for lado in ("casa", "fora")
+    )
+
+
+def contagens_do_fotmob(db_path, fixture_ids):
     """
-    fixture_id -> (amarelos da casa, do visitante), contados nos lances do
-    FotMob guardados em depois_do_jogo. So quando os lances conferem com o
-    placar (os gols todos la): senao a lista pode estar incompleta.
+    fixture_id -> {"cartoes": (casa, fora), "escanteios": (casa, fora)}, do
+    que o FotMob contou (depois_do_jogo). Os amarelos saem dos lances, e so
+    quando os lances conferem com o placar (os gols todos la) - senao a
+    lista pode estar incompleta. Os escanteios, das estatisticas.
     """
     if not fixture_ids:
         return {}
@@ -1028,39 +1040,45 @@ def amarelos_dos_lances(db_path, fixture_ids):
     try:
         for fixture_id in fixture_ids:
             linha = conn.execute(
-                "SELECT d.lances, p.gols_casa, p.gols_fora FROM depois_do_jogo d "
+                "SELECT d.lances, d.estatisticas, p.gols_casa, p.gols_fora "
+                "FROM depois_do_jogo d "
                 "JOIN previsoes p ON p.fixture_id = d.fixture_id "
                 "WHERE d.fixture_id = ?", (fixture_id,),
             ).fetchone()
-            if not linha or linha[0] is None:
+            if not linha:
                 continue
-            lances = json.loads(linha[0]) or []
-            gols = sum(x["tipo"].startswith("gol") for x in lances)
-            if gols != (linha[1] or 0) + (linha[2] or 0):
-                continue
-            saida[fixture_id] = tuple(
-                sum(x["tipo"] == "amarelo" and x["lado"] == lado for x in lances)
-                for lado in ("casa", "fora")
-            )
+            contagem = {}
+            lances = json.loads(linha[0]) if linha[0] else None
+            if lances is not None:
+                amarelos = _amarelos_dos_lances(lances, linha[2], linha[3])
+                if amarelos is not None:
+                    contagem["cartoes"] = amarelos
+            estatisticas = (json.loads(linha[1]) if linha[1] else None) or {}
+            if estatisticas.get("escanteios"):
+                contagem["escanteios"] = tuple(estatisticas["escanteios"])
+            if contagem:
+                saida[fixture_id] = contagem
     finally:
         conn.close()
     return saida
 
 
-def conferir_cartoes(db_path, contagens):
-    """Confere os mercados de cartao pendentes com a contagem de amarelos."""
+def conferir_extras(db_path, contagens):
+    """Confere os mercados de cartao e escanteio pendentes com as contagens."""
     conn = _abrir(db_path)
     conn.executescript(ESTRUTURA_DOS_MERCADOS)
     conferidos = 0
     with conn:
         pendentes = conn.execute(
-            "SELECT fixture_id, chave FROM mercados "
-            "WHERE chave LIKE 'cartoes_%' AND bateu IS NULL"
+            "SELECT fixture_id, chave FROM mercados WHERE bateu IS NULL "
+            "AND (chave LIKE 'cartoes_%' OR chave LIKE 'escanteios_%')"
         ).fetchall()
         for fixture_id, chave in pendentes:
-            if fixture_id not in contagens or chave not in MERCADOS_DE_CARTOES:
+            if fixture_id not in contagens or chave not in MERCADOS_DOS_EXTRAS:
                 continue
-            bateu = cartao_bateu(chave, *contagens[fixture_id])
+            bateu = extra_bateu(chave, contagens[fixture_id])
+            if bateu is None:
+                continue
             conn.execute(
                 "UPDATE mercados SET bateu = ? WHERE fixture_id = ? AND chave = ?",
                 (1 if bateu else 0, fixture_id, chave),

@@ -5,6 +5,7 @@ Parte de modelo/modelo_de_gols.py (ver modelo/gols/__init__.py).
 """
 
 from modelo.gols.combinadas import COMBINADAS
+from modelo.gols.do_placar import MERCADOS_DO_PLACAR
 
 # --------------------------------------------------------------------------
 # Conferencia das entradas
@@ -58,6 +59,11 @@ VERIFICADORES = {
         lambda primeiro, segundo: primeiro >= 1 and segundo >= 1
     ),
 }
+
+# Margem, handicap e gols de cada time: todos pelo placar final.
+VERIFICADORES.update({
+    chave: _sem_ht(condicao) for chave, (_, condicao) in MERCADOS_DO_PLACAR.items()
+})
 
 # As combinadas se conferem pela mesma condicao que as gerou.
 for _rotulo, _condicao in COMBINADAS:

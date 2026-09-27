@@ -35,13 +35,17 @@ import math
 import sqlite3
 from pathlib import Path
 
-from modelo.escanteios_e_cartoes import MERCADOS_DE_CARTOES, ROTULOS_DE_CARTOES
+from modelo.escanteios_e_cartoes import MERCADOS_DOS_EXTRAS, ROTULOS_DOS_EXTRAS
 from modelo.gols.conferencia import VERIFICADORES
+from modelo.gols.do_placar import ROTULOS_DO_PLACAR
 from modelo.gols.entradas import ENTRADAS
 from nucleo import poisson
 
 PASTA = Path(__file__).resolve().parent.parent / "bilhetes"
-FRASES = {chave: frase for _, frase, chave in ENTRADAS} | ROTULOS_DE_CARTOES
+FRASES = (
+    {chave: frase for _, frase, chave in ENTRADAS}
+    | ROTULOS_DO_PLACAR | ROTULOS_DOS_EXTRAS
+)
 
 ESTRUTURA = """
 CREATE TABLE IF NOT EXISTS bilhetes_automaticos (
@@ -86,8 +90,8 @@ def chance_conjunta(jogo, chaves):
     trata como independentes - uma aproximacao, marcada na selecao
     (`aproximada`), que os proprios bilhetes vao medir.
     """
-    de_gol = [c for c in chaves if c not in MERCADOS_DE_CARTOES]
-    de_cartao = [c for c in chaves if c in MERCADOS_DE_CARTOES]
+    de_gol = [c for c in chaves if c not in MERCADOS_DOS_EXTRAS]
+    de_cartao = [c for c in chaves if c in MERCADOS_DOS_EXTRAS]
     if any(not isinstance(jogo.get(c), float) for c in de_cartao):
         return 0.0
     chance = math.prod(jogo[c] for c in de_cartao)
@@ -119,14 +123,15 @@ def selecao_de(jogo, chave):
         return {**selecao, "mercado": _rotulo(jogo, chave),
                 "prob": round(float(jogo[chave]), 4)}
     pedacos = partes(chave)
-    de_cartao = [c for c in pedacos if c in MERCADOS_DE_CARTOES]
+    de_cartao = [c for c in pedacos if c in MERCADOS_DOS_EXTRAS]
     return {
         **selecao,
         "mercado": " + ".join(_rotulo(jogo, c) for c in pedacos),
         "prob": round(chance_conjunta(jogo, pedacos), 4),
         "partes": [{"chave": c, "mercado": _rotulo(jogo, c)} for c in pedacos],
-        # Cartao junto com gol: chance multiplicada, nao conjunta de verdade.
-        "aproximada": bool(de_cartao) and len(de_cartao) < len(pedacos),
+        # Cartao ou escanteio junto com outra coisa: chance multiplicada, nao
+        # conjunta de verdade.
+        "aproximada": bool(de_cartao),
     }
 
 

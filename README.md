@@ -985,7 +985,21 @@ nenhum, o pipeline monta até 5, com 10 pontos cada:
 | Dupla chance | um lado não perde (seleções de 62% a 85%, até 6) |
 | Contra a corrente | vitórias possíveis, não favoritas (38% a 50%) |
 | Criar aposta | condições do mesmo jogo numa seleção só |
+| Margem e handicap | vitória por 2 ou mais, decidido por 1 gol, não perde por 2 ou mais |
+| Gols de cada time | 2 ou mais de um lado, no máximo 1 do outro |
+| Escanteios | linhas de escanteio, do jogo ou de um time |
 | Cartões | linhas de cartão amarelo, do jogo ou de um time |
+
+Cada estratégia oferece todas as opções de cada jogo, e a busca prefere o
+bilhete com **mais mercados diferentes** (nada de "2 ou 3 gols" três
+vezes), depois a maior proporção de confiança alta, depois o mais perto do
+alvo.
+
+**Mercados de margem e de cada time** (`modelo/gols/do_placar.py`): 15
+mercados a mais, todos tirados da mesma tabela de placares e conferidos pelo
+placar, sem dado novo: vitória por 1 ou por 2 ou mais, não perde por 2 ou
+mais, jogo decidido por 1 gol, cada time com 2 ou 3 ou mais, cada time com
+no máximo 1, 2 ou 3 gols no jogo, empate com gols.
 
 **Condições do mesmo jogo** (`home_win+over_2_5`, em `modelo/bilhetes.py`):
 as de gol têm a chance conjunta somada na tabela de placares, e não
@@ -993,9 +1007,12 @@ multiplicada, porque "mais de 2.5" e "ambas marcam" andam juntas.
 Cartão junto com gol é multiplicado: o modelo não sabe quanto os dois andam
 juntos, então a seleção sai marcada como aproximada, e os bilhetes medem.
 
-**Cartões:** as linhas de amarelo (do jogo, de 2 a 6 ou mais; de cada time,
-1 ou 2 ou mais) saem das médias do modelo de cartões, vão para o banco e
-são conferidas pelos amarelos dos lances do FotMob ou das planilhas.
+**Cartões e escanteios:** as linhas (do jogo e de cada time) saem das
+médias do modelo de escanteios e cartões, vão para o banco e são conferidas
+pela contagem de cada jogo: amarelos dos lances do FotMob, escanteios das
+estatísticas dele, ou as planilhas nas ligas europeias. Desde 27/09/2026 o
+resumo de cada jogo encerrado também guarda faltas, impedimentos, defesas e
+os números de cada tempo, para os mercados que vêm depois.
 
 **A banca** (`bilhetes.aplicar_banca`) é o placar que atravessa os dias.
 Começa em 10 e nunca fica abaixo disso. O valor de cada bilhete só sai da

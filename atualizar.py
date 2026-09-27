@@ -279,22 +279,32 @@ def anexar_classificacao(previsoes, resultados):
     return previsoes
 
 
-def amarelos_dos_jogos(historico_das_planilhas):
+# Onde cada familia mora nas linhas das planilhas.
+COLUNAS_DAS_CONTAGENS = {
+    "cartoes": ("amarelos_casa", "amarelos_fora"),
+    "escanteios": ("escanteios_casa", "escanteios_fora"),
+}
+
+
+def contagens_dos_jogos(historico_das_planilhas):
     """
-    fixture_id -> (amarelos da casa, do visitante) dos jogos com mercado de
-    cartao esperando conferencia. Os lances do FotMob primeiro; o que
-    faltar, das planilhas (as europeias), casado por liga, data e nomes.
+    fixture_id -> {"cartoes": (casa, fora), "escanteios": (casa, fora)} dos
+    jogos com mercado de cartao ou escanteio esperando conferencia. O FotMob
+    primeiro; o que faltar, das planilhas (as europeias), casado por liga,
+    data e nomes.
     """
-    pendentes = banco.jogos_com_cartao_pendente(opcoes.BANCO)
-    contagens = banco.amarelos_dos_lances(
+    pendentes = banco.jogos_com_extra_pendente(opcoes.BANCO)
+    contagens = banco.contagens_do_fotmob(
         opcoes.BANCO, [p["fixture_id"] for p in pendentes]
     )
-    faltam = [p for p in pendentes if p["fixture_id"] not in contagens]
-    achados = planilhas_publicas.casar_com_previsoes(faltam, historico_das_planilhas)
+    achados = planilhas_publicas.casar_com_previsoes(pendentes, historico_das_planilhas)
     for fixture_id, linha in achados.items():
-        casa, fora = linha.get("amarelos_casa"), linha.get("amarelos_fora")
-        if casa is not None and fora is not None:
-            contagens[fixture_id] = (casa, fora)
+        contagem = contagens.setdefault(fixture_id, {})
+        for familia, (casa, fora) in COLUNAS_DAS_CONTAGENS.items():
+            if familia in contagem:
+                continue
+            if linha.get(casa) is not None and linha.get(fora) is not None:
+                contagem[familia] = (linha[casa], linha[fora])
     return contagens
 
 
@@ -346,11 +356,9 @@ def anexar_escanteios_e_cartoes(previsoes, historico_das_planilhas):
         )
         if achado:
             jogo["extras"] = achado
-            # As linhas de cartao (mais de 1.5 a 5.5, de cada time...), para
+            # As linhas de cartao e escanteio (do jogo e de cada time), para
             # o banco conferir e os bilhetes usarem.
-            jogo.update(
-                escanteios_e_cartoes.chances_de_cartoes(achado.get("cartoes"))
-            )
+            jogo.update(escanteios_e_cartoes.chances_dos_extras(achado))
             com_numero += 1
 
     if com_numero:
@@ -501,14 +509,14 @@ def prever_os_jogos(times, quadro, resultados, marcados, arbitros,
     banco.guardar_depois_do_jogo(opcoes.BANCO, detalhes_dos_encerrados(
         todos_os_resultados, banco.encerrados_sem_detalhe(opcoes.BANCO)
     ))
-    # Os mercados de cartao, com os amarelos de cada jogo: dos lances do
+    # Os mercados de cartao e escanteio, com a contagem de cada jogo: do
     # FotMob (depois_do_jogo) e, nas europeias, das planilhas.
     try:
-        banco.conferir_cartoes(
-            opcoes.BANCO, amarelos_dos_jogos(historico_das_planilhas)
+        banco.conferir_extras(
+            opcoes.BANCO, contagens_dos_jogos(historico_das_planilhas)
         )
     except Exception as erro:
-        print(f"  (sem conferir cartões desta vez: {erro})")
+        print(f"  (sem conferir cartões e escanteios desta vez: {erro})")
     # Os bilhetes do dia, uma vez por dia depois das 6h (modelo.
     # bilhetes_automaticos). Falha aqui nao derruba a previsao.
     try:

@@ -22,8 +22,14 @@ from pathlib import Path
 from pydantic import TypeAdapter, ValidationError
 
 from modelo import bilhetes
+from modelo.escanteios_e_cartoes import ROTULOS_DOS_EXTRAS
+from modelo.gols.do_placar import ROTULOS_DO_PLACAR
 from modelo.modelo_de_gols import ENTRADAS
 from saida.contrato import ARQUIVOS
+
+# Os nomes dos mercados que nao moram em ENTRADAS: margem e handicap
+# (modelo/gols/do_placar.py), cartoes e escanteios.
+FRASES_EXTRAS = ROTULOS_DO_PLACAR | ROTULOS_DOS_EXTRAS
 
 # Quantas casas decimais os numeros levam. Probabilidade nao tem
 # significado nenhum na decima quinta casa, e guardar todas elas triplicava
@@ -53,7 +59,9 @@ def compacto(valor):
 
 def rotulo_do_mercado(chave):
     """O nome do mercado na tela, com mandante/visitante no lugar dos times."""
-    frase = next((f for _, f, c in ENTRADAS if c == chave), chave)
+    frase = next((f for _, f, c in ENTRADAS if c == chave), None) or FRASES_EXTRAS.get(
+        chave, chave
+    )
     return frase.format(casa="Mandante", fora="Visitante")
 
 

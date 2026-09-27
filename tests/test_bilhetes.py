@@ -199,12 +199,13 @@ from modelo import escanteios_e_cartoes as ec  # noqa: E402
 
 
 def test_linhas_de_cartao_saem_das_medias():
-    c = ec.chances_de_cartoes({"total": 4.5, "casa": 2.0, "fora": 2.5})
+    c = ec.chances_dos_extras({"cartoes": {"total": 4.5, "casa": 2.0, "fora": 2.5}})
     assert c["cartoes_over_4_5"] + c["cartoes_under_4_5"] == pytest.approx(1)
     assert c["cartoes_over_1_5"] > c["cartoes_over_3_5"] > c["cartoes_over_5_5"]
     assert c["cartoes_fora_over_1_5"] > c["cartoes_casa_over_1_5"]
-    assert ec.cartao_bateu("cartoes_over_4_5", 3, 2)
-    assert not ec.cartao_bateu("cartoes_casa_over_1_5", 1, 4)
+    assert ec.extra_bateu("cartoes_over_4_5", {"cartoes": (3, 2)})
+    assert not ec.extra_bateu("cartoes_casa_over_1_5", {"cartoes": (1, 4)})
+    assert ec.extra_bateu("escanteios_over_9_5", {"cartoes": (1, 1)}) is None
 
 
 def test_conjunta_de_gols_nao_e_multiplicada():
@@ -242,7 +243,7 @@ def test_composta_cai_quando_uma_parte_cai(db):
                     {"chave": "cartoes_over_1_5", "mercado": "2+ cartões"}]}
     [b] = bilhetes.conferir([_bilhete(s)], db)
     assert b["situacao"] == "aguardando"
-    banco.conferir_cartoes(db, {5: (1, 0)})
+    banco.conferir_extras(db, {5: {"cartoes": (1, 0)}})
     [b] = bilhetes.conferir([_bilhete(s)], db)
     assert b["situacao"] == "nao_bateu"
     assert "Caiu em «2+ cartões»" in b["selecoes"][0]["motivo"]
@@ -264,7 +265,7 @@ def test_amarelos_dos_lances_so_quando_os_gols_conferem(tmp_path):
     banco.guardar_depois_do_jogo(db, {1: {"lances": [gol, amarelo, amarelo]},
                                       2: {"lances": [gol, amarelo]}})
     # O jogo 2 teve 2 gols e so 1 esta nos lances: a lista esta incompleta.
-    assert banco.amarelos_dos_lances(db, [1, 2]) == {1: (0, 2)}
+    assert banco.contagens_do_fotmob(db, [1, 2]) == {1: {"cartoes": (0, 2)}}
 
 
 # --------------------------------------------------------------------------
@@ -303,3 +304,31 @@ def test_aguardando_deixa_o_valor_fora_da_banca():
     bs = [_conferido("2026-09-27", "bateu", chance=0.2),   # 10 + 50 = 60
           _conferido("2026-09-28", "aguardando")]
     assert bilhetes.aplicar_banca(bs)["atual"] == 50
+
+
+def test_mercados_de_margem_fecham_com_o_1x2():
+    from modelo import modelo_de_gols as m
+
+    p = m.probabilities(1.7, 1.0)
+    assert p["home_win_by_1"] + p["home_win_by_2"] == pytest.approx(p["home_win"])
+    assert p["home_not_lose_by_2"] == pytest.approx(1 - p["away_win_by_2"])
+    assert p["draw_with_goals"] < p["draw"]
+
+
+def test_escanteios_viram_mercado_e_conferem():
+    c = ec.chances_dos_extras({"escanteios": {"total": 10.0, "casa": 6.0, "fora": 4.0}})
+    assert c["escanteios_over_9_5"] + c["escanteios_under_9_5"] == pytest.approx(1)
+    assert ec.extra_bateu("escanteios_casa_over_5_5", {"escanteios": (6, 3)})
+    assert not ec.extra_bateu("escanteios_over_9_5", {"escanteios": (6, 3)})
+
+
+def test_busca_prefere_mercados_diferentes():
+    jogos = [_jogo(i, total_2_or_3=0.47, decided_by_1=0.44 + i / 200,
+                   home_win_by_2=0.5 - i / 200, home_not_lose_by_2=0.8,
+                   lambda_home=1.3, lambda_away=1.0) for i in range(8)]
+    agora = datetime(2026, 9, 27, 6, 10, tzinfo=BRASILIA)
+    margem = next(e for e in auto.ESTRATEGIAS_ARRISCADAS if e[0] == "Margem e handicap")
+    b = auto._um_bilhete(auto._jogos_do_dia(jogos, agora.date(), agora), set(), margem,
+                         auto.ARRISCADA, "arriscada", "M", agora)
+    chaves = [s["chave"] for s in b["selecoes"]]
+    assert len(set(chaves)) == len(chaves)
