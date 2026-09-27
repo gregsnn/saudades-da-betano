@@ -481,6 +481,7 @@ def resumir_detalhes(dados):
         # resumos guardados antes de 27/09/2026 nao tem.
         **resumir_ao_vivo(dados),
         "escalacao": resumir_antes_do_jogo(dados)["escalacao"],
+        "versao": VERSAO_DO_RESUMO,
     }
 
 
@@ -691,7 +692,15 @@ _ESTATISTICAS_AO_VIVO = (
     ("big_chance", "grandes_chances", False),
     ("BallPossesion", "posse", False),
     ("expected_goals", "xg", True),
+    ("fouls", "faltas", False),
+    ("Offsides", "impedimentos", False),
+    ("keeper_saves", "defesas", False),
 )
+
+# A versao do resumo de jogo encerrado: sobe quando entra campo novo, e o
+# pipeline busca de novo os jogos recentes guardados com versao velha.
+# 2 (27/09/2026): faltas, impedimentos, defesas e os numeros de cada tempo.
+VERSAO_DO_RESUMO = 2
 
 
 def _minuto_do_lance(evento):
@@ -766,10 +775,23 @@ def resumir_ao_vivo(dados):
     if oficial and list(oficial) != montado and any(e.get("ownGoal") for e in brutos):
         lances = _montar_lances(brutos, inverter_contra=True)
 
+    periodos = ((dados.get("content") or {}).get("stats") or {}).get("Periods") or {}
+    estatisticas = _estatisticas_do_periodo(periodos.get("All"))
+    # Os numeros de cada tempo, quando o FotMob tem (escanteios no 1o tempo,
+    # faltas no 2o...): guardados para mercados de tempo no futuro.
+    por_tempo = {
+        nome: numeros
+        for nome, chave in (("1t", "FirstHalf"), ("2t", "SecondHalf"))
+        if (numeros := _estatisticas_do_periodo(periodos.get(chave)))
+    }
+    if por_tempo:
+        estatisticas["por_tempo"] = por_tempo
+    return {"lances": lances, "estatisticas": estatisticas}
+
+
+def _estatisticas_do_periodo(periodo):
     brutas = {}
-    periodos = (((dados.get("content") or {}).get("stats") or {}).get("Periods")
-                or {}).get("All") or {}
-    for grupo in periodos.get("stats") or []:
+    for grupo in (periodo or {}).get("stats") or []:
         for item in grupo.get("stats") or []:
             brutas.setdefault(item.get("key"), item.get("stats"))
     estatisticas = {}
@@ -777,7 +799,7 @@ def resumir_ao_vivo(dados):
         par = (_por_time_decimal if decimal else _por_time)(brutas.get(chave))
         if par:
             estatisticas[nome] = par
-    return {"lances": lances, "estatisticas": estatisticas}
+    return estatisticas
 
 
 def ao_vivo(id_fotmob):

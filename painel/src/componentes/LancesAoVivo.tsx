@@ -14,6 +14,9 @@ const LINHAS: [keyof EstatisticasAoVivo, string, (v: number) => string][] = [
   ["chutes_no_gol", "No gol", v => String(v)],
   ["grandes_chances", "Grandes chances", v => String(v)],
   ["escanteios", "Escanteios", v => String(v)],
+  ["faltas", "Faltas", v => String(v)],
+  ["impedimentos", "Impedimentos", v => String(v)],
+  ["defesas", "Defesas do goleiro", v => String(v)],
   ["amarelos", "Cartões amarelos", v => String(v)],
   ["vermelhos", "Cartões vermelhos", v => String(v)],
 ];

@@ -541,6 +541,9 @@ class EstatisticasAoVivo(Modelo):
     grandes_chances: tuple[int, int] | None = None
     posse: tuple[int, int] | None = None
     xg: tuple[float, float] | None = None
+    faltas: tuple[int, int] | None = None
+    impedimentos: tuple[int, int] | None = None
+    defesas: tuple[int, int] | None = None
 
 
 class JogoAoVivo(Modelo):

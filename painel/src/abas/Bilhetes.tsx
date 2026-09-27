@@ -126,11 +126,14 @@ function LinhaDaSelecao({ s }: { s: Selecao }) {
   return (
     <li className={`bl-sel ${s.situacao}`}>
       <span className="bl-marca">{MARCA[s.situacao]}</span>
+      {/* Jogo e mercado numa linha so, com "..." e o texto inteiro no title:
+          todos os cards ficam do mesmo jeito, sem um virar paredao. */}
       <span className="bl-sel-texto">
-        <button className="bl-jogo" onClick={() => abrirJogo(s.fixture_id)}>{s.jogo}</button>
-        <span className="bl-mercado">{s.mercado}
-          {s.aproximada && <i className="bl-aprox" title="Cartão junto com gol: a chance foi multiplicada, não calculada junta"> ~aproximada</i>}</span>
-        {s.motivo && <span className={`bl-motivo ${s.motivo_tipo ?? ""}`}>{s.motivo}</span>}
+        <button className="bl-jogo" title={s.jogo} onClick={() => abrirJogo(s.fixture_id)}>{s.jogo}</button>
+        <span className="bl-mercado" title={s.aproximada
+          ? `${s.mercado} (cartão junto com gol: chance multiplicada, aproximada)` : s.mercado}>
+          {s.aproximada && <i className="bl-aprox">~ </i>}{s.mercado}</span>
+        {s.motivo && <span className={`bl-motivo ${s.motivo_tipo ?? ""}`} title={s.motivo}>{s.motivo}</span>}
       </span>
       <span className="bl-prob">{pct(s.prob)}</span>
     </li>
@@ -142,33 +145,38 @@ function CartaoDoBilhete({ b }: { b: Bilhete }) {
   return (
     <div className={`bl-bilhete ${b.situacao}`}>
       <div className="bl-topo">
-        <b>{b.nome}</b>
+        <b className="bl-nome" title={b.nome}>{b.nome}</b>
         {b.tipo && <span className={`bl-selo ${b.tipo}`}>{b.tipo}</span>}
-        <span className="bl-tipo">{tipo} · {b.origem === "automatico" ? "automático" : "à mão"} · {quando(b.criado_em)}</span>
         <span className={`bl-situacao ${b.situacao}`}>{NOME_DA_SITUACAO[b.situacao]}</span>
       </div>
+      <div className="bl-sub">{tipo} · {b.origem === "automatico" ? "automático" : "à mão"} · {quando(b.criado_em)}</div>
       <ul className="bl-selecoes">{b.selecoes.map((s, i) => <LinhaDaSelecao key={i} s={s} />)}</ul>
+      {b.comentario && <p className="bl-comentario" title={b.comentario}>{b.comentario}</p>}
+      {/* Cada informacao do rodape e um bloco que nao quebra no meio. */}
       <div className="bl-rodape">
-        {b.chance != null && <>{num(b.valor, 0)} pontos · chance {pct(b.chance)} ·
-          paga {num(1 / b.chance, 1)}x ({num(b.valor / b.chance, 1)})</>}
-        {b.pontos != null && <b> · fez {num(b.pontos, 2)}</b>}
-        {b.situacao === "nao_bateu" && b.falharam === 1 && <> · caiu por uma</>}
+        {b.chance != null && <>
+          <span>{num(b.valor, 0)} pontos</span>
+          <span>chance {pct(b.chance)}</span>
+          <span>paga <b>{num(1 / b.chance, 1)}x</b> ({num(b.valor / b.chance, 1)})</span>
+        </>}
+        {b.pontos != null && <span>fez <b>{num(b.pontos, 1)}</b></span>}
+        {b.situacao === "nao_bateu" && b.falharam === 1 && <span>caiu por uma</span>}
         {b.movimento != null && b.situacao !== "aguardando" && (
           <span className={b.movimento >= 0 ? "bl-acima" : "bl-abaixo"}>
-            {" "}· banca {b.movimento >= 0 ? "+" : ""}{num(b.movimento)}</span>
+            banca {b.movimento >= 0 ? "+" : ""}{num(b.movimento)}</span>
         )}
-        {!b.da_banca && <i className="bl-piso"> · no piso (não saiu da banca)</i>}
+        {!b.da_banca && <span className="bl-piso" title="A banca estava no piso: o valor não saiu dela">no piso</span>}
       </div>
-      {b.comentario && <p className="bl-comentario">{b.comentario}</p>}
     </div>
   );
 }
 
 export function TelaBilhetes() {
   const { data, error } = useBilhetes();
-  if (!data) return <Carregando erro={error} />;
+  if (!data) return <section><Carregando erro={error} /></section>;
+  // Dentro de <section>: a mesma largura (ate 1180px) e margem das outras abas.
   return (
-    <>
+    <section className="bl">
       <Banca b={data.banca} />
       <Placar r={data.resumo} />
       <Falhas f={data.resumo.falhas} />
@@ -176,6 +184,6 @@ export function TelaBilhetes() {
       <div className="bl-lista">
         {data.bilhetes.map((b, i) => <CartaoDoBilhete key={`${b.criado_em}-${i}`} b={b} />)}
       </div>
-    </>
+    </section>
   );
 }

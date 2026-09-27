@@ -28,6 +28,7 @@ import sqlite3
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+from fontes.fonte_fotmob import VERSAO_DO_RESUMO
 from modelo.escanteios_e_cartoes import MERCADOS_DE_CARTOES, cartao_bateu
 from modelo.modelo_de_gols import MODEL_VERSION, VERIFICADORES
 
@@ -946,7 +947,8 @@ def encerrados_sem_detalhe(db_path, dias=10, dias_para_nome=3):
     """
     Jogos previstos, ja com placar, dos ultimos `dias`, ainda sem detalhe -
     e os dos ultimos `dias_para_nome` com lance sem nome de jogador: o
-    FotMob manda "<TBD>" e as vezes preenche horas depois.
+    FotMob manda "<TBD>" e as vezes preenche horas depois - e os guardados
+    com uma versao de resumo mais velha (campo novo).
     """
     desde = (datetime.now(UTC) - timedelta(days=dias)).isoformat()[:19]
     desde_nome = (datetime.now(UTC) - timedelta(days=dias_para_nome)).isoformat()[:19]
@@ -960,9 +962,11 @@ def encerrados_sem_detalhe(db_path, dias=10, dias_para_nome=3):
             WHERE p.gols_casa IS NOT NULL
               AND ((d.fixture_id IS NULL AND substr(p.data_jogo, 1, 19) >= ?)
                    OR (d.lances LIKE '%"jogador": ""%'
+                       AND substr(p.data_jogo, 1, 19) >= ?)
+                   OR (d.estatisticas NOT LIKE ?
                        AND substr(p.data_jogo, 1, 19) >= ?))
             """,
-            (desde, desde_nome),
+            (desde, desde_nome, f'%"versao": {VERSAO_DO_RESUMO}%', desde),
         )
     ]
     conn.close()

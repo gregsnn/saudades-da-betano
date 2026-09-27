@@ -1142,104 +1142,149 @@
   /* ==================================================================
      ABA BILHETES
      ================================================================== */
+  .bl { display: flex; flex-direction: column; gap: var(--esp-4); }
+
+  /* --- a banca --- */
+  .bl-banca {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: var(--esp-3);
+    background: var(--sup-1); border: 1px solid var(--linha); border-radius: var(--r-m);
+    padding: var(--esp-4) var(--esp-5);
+  }
+  .bl-banca-numero { display: flex; flex-direction: column; gap: 2px; }
+  .bl-banca-numero span {
+    font-size: var(--t-pp); color: var(--ink-3); text-transform: uppercase; letter-spacing: .06em;
+  }
+  .bl-banca-numero b {
+    font-size: 36px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums;
+  }
+  .bl-banca-numero i { font-style: normal; font-size: var(--t-pp); color: var(--ink-3); }
+  .bl-banca-linha { width: min(100%, 280px); height: 56px; }
+  .bl-banca-linha polyline { fill: none; stroke: var(--casa); stroke-width: 2; }
+  .bl-banca-linha circle { fill: var(--casa); stroke: var(--sup-1); stroke-width: 1.5; }
+  .bl-banca-linha line.piso { stroke: var(--ink-3); stroke-dasharray: 3 3; stroke-width: 1; }
+
+  /* --- o placar geral --- */
   .bl-placar {
-    background: var(--sup-1);
-    border: 1px solid var(--linha);
-    border-radius: var(--r-m);
-    padding: var(--esp-4);
-    margin-bottom: var(--esp-4);
+    background: var(--sup-1); border: 1px solid var(--linha); border-radius: var(--r-m);
+    padding: var(--esp-4) var(--esp-5);
   }
   .bl-placar p { margin: 0; color: var(--ink-2); }
   .bl-numeros {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
-    gap: var(--esp-3);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+    gap: var(--esp-4);
   }
-  .bl-numeros div { display: flex; flex-direction: column; gap: 2px; }
-  .bl-numeros b { font-size: 28px; font-weight: 800; letter-spacing: -.02em; }
+  .bl-numeros div { display: flex; flex-direction: column; gap: 3px; }
+  .bl-numeros b { font-size: 28px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
   .bl-numeros span { color: var(--ink-2); font-size: var(--t-p); }
   .bl-numeros i { font-style: normal; color: var(--ink-3); font-size: var(--t-pp); }
-  .bl-placar .bl-explica { margin-top: var(--esp-3); font-size: var(--t-pp); color: var(--ink-3); max-width: 70ch; }
+  .bl-placar .bl-explica {
+    margin-top: var(--esp-4); padding-top: var(--esp-3); border-top: 1px solid var(--linha);
+    font-size: var(--t-pp); color: var(--ink-3); max-width: 90ch;
+  }
+  .bl-falhas { margin: 0; font-size: var(--t-p); color: var(--ink-2); max-width: 100ch; }
+  .bl-azar { color: var(--alerta); }
+  .bl-leitura { color: var(--ruim); }
+
+  /* --- por estrategia --- */
+  .bl-estrategias { overflow-x: auto; }
+  .bl-estrategias table { width: 100%; border-collapse: collapse; font-size: var(--t-p); }
+  .bl-estrategias th {
+    text-align: left; font-weight: 600; color: var(--ink-3); font-size: var(--t-pp);
+    padding: 6px 10px; border-bottom: 1px solid var(--linha); white-space: nowrap;
+  }
+  .bl-estrategias td {
+    padding: 8px 10px; border-bottom: 1px solid var(--linha); color: var(--ink-2); white-space: nowrap;
+  }
+  .bl-estrategias td.num { font-variant-numeric: tabular-nums; }
+  .bl-estrategias td i { font-style: normal; color: var(--ink-3); font-size: var(--t-pp); }
+  .bl-acima { color: var(--bom) !important; font-weight: 700; }
+  .bl-abaixo { color: var(--ruim) !important; font-weight: 700; }
+
+  /* --- os cards: largos, todos da mesma altura, sem quebra de linha --- */
   .bl-lista {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
-    gap: var(--esp-3);
-    align-items: start;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
+    grid-auto-rows: 1fr;
+    gap: var(--esp-4);
   }
   .bl-bilhete {
+    min-width: 0;
+    display: flex; flex-direction: column; gap: 10px;
     background: var(--sup-1);
     border: 1px solid var(--linha);
-    border-left: 3px solid var(--ink-3);
+    border-top: 3px solid var(--ink-3);
     border-radius: var(--r-m);
-    padding: 12px 14px;
-    display: flex; flex-direction: column; gap: 8px;
+    padding: 14px 16px;
   }
-  .bl-bilhete.bateu { border-left-color: var(--bom); }
-  .bl-bilhete.nao_bateu { border-left-color: var(--ruim); }
-  .bl-topo { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
-  .bl-tipo { color: var(--ink-3); font-size: var(--t-pp); flex: 1; }
+  .bl-bilhete.bateu { border-top-color: var(--bom); }
+  .bl-bilhete.nao_bateu { border-top-color: var(--ruim); }
+  .bl-topo { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .bl-nome {
+    font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;
+  }
+  .bl-selo {
+    flex: none;
+    font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em;
+    padding: 2px 7px; border-radius: 999px; background: var(--sup-2); color: var(--ink-2);
+  }
+  .bl-selo.segura { color: var(--bom); }
+  .bl-selo.arriscada { color: var(--alerta); }
   .bl-situacao {
-    font-size: var(--t-pp); font-weight: 700; padding: 2px 8px; border-radius: 999px;
-    background: var(--sup-2); color: var(--ink-2);
+    flex: none; margin-left: auto;
+    font-size: var(--t-pp); font-weight: 700; padding: 2px 9px; border-radius: 999px;
+    background: var(--sup-2); color: var(--ink-2); white-space: nowrap;
   }
   .bl-situacao.bateu { color: var(--bom); }
   .bl-situacao.nao_bateu { color: var(--ruim); }
-  .bl-selecoes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-  .bl-sel { display: grid; grid-template-columns: 18px 1fr auto; gap: 8px; align-items: start; font-size: var(--t-p); }
+  .bl-sub {
+    margin-top: -6px; font-size: var(--t-pp); color: var(--ink-3);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .bl-selecoes {
+    list-style: none; margin: 0; padding: 0;
+    display: flex; flex-direction: column; gap: 8px;
+    flex: 1;
+  }
+  .bl-sel {
+    display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: 10px;
+    align-items: start; font-size: var(--t-p);
+  }
   .bl-marca { font-weight: 800; color: var(--ink-3); text-align: center; }
   .bl-sel.bateu .bl-marca { color: var(--bom); }
   .bl-sel.nao_bateu .bl-marca { color: var(--ruim); }
-  .bl-sel.anulada { opacity: .5; text-decoration: line-through; }
-  .bl-sel-texto { display: flex; flex-direction: column; min-width: 0; }
+  .bl-sel.anulada { opacity: .5; }
+  .bl-sel.anulada .bl-sel-texto { text-decoration: line-through; }
+  .bl-sel-texto { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+  .bl-jogo, .bl-mercado { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .bl-jogo {
-    all: unset; cursor: pointer; color: var(--ink); font-weight: 600; overflow-wrap: anywhere;
+    all: unset; cursor: pointer; color: var(--ink); font-weight: 600;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .bl-jogo:hover { text-decoration: underline; }
   .bl-jogo:focus-visible { outline: 2px solid var(--casa); outline-offset: 2px; }
   .bl-mercado { color: var(--ink-2); }
-  .bl-prob { font-variant-numeric: tabular-nums; color: var(--ink-2); font-weight: 700; }
-  .bl-rodape { font-size: var(--t-pp); color: var(--ink-3); border-top: 1px solid var(--linha); padding-top: 6px; }
-  .bl-rodape b { color: var(--ink); }
-  .bl-motivo { font-size: var(--t-pp); color: var(--ink-3); margin-top: 2px; }
+  .bl-aprox { font-style: normal; color: var(--alerta); }
+  .bl-motivo {
+    font-size: var(--t-pp); color: var(--ink-3); margin-top: 2px;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
   .bl-motivo.azar { color: var(--alerta); }
   .bl-motivo.leitura { color: var(--ruim); }
-  .bl-falhas { margin: 0 0 var(--esp-4); font-size: var(--t-p); color: var(--ink-2); }
-  .bl-azar { color: var(--alerta); }
-  .bl-leitura { color: var(--ruim); }
-  .bl-estrategias { overflow-x: auto; margin-bottom: var(--esp-4); }
-  .bl-estrategias table { width: 100%; border-collapse: collapse; font-size: var(--t-p); }
-  .bl-estrategias th {
-    text-align: left; font-weight: 600; color: var(--ink-3); font-size: var(--t-pp);
-    padding: 4px 8px; border-bottom: 1px solid var(--linha);
+  .bl-prob { font-variant-numeric: tabular-nums; color: var(--ink-2); font-weight: 700; }
+  .bl-comentario {
+    margin: 0; font-size: var(--t-pp); color: var(--ink-3); font-style: italic;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
   }
-  .bl-estrategias td { padding: 6px 8px; border-bottom: 1px solid var(--linha); color: var(--ink-2); }
-  .bl-estrategias td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .bl-estrategias td i { font-style: normal; color: var(--ink-3); font-size: var(--t-pp); }
-  .bl-acima { color: var(--bom) !important; font-weight: 700; }
-  .bl-abaixo { color: var(--ruim) !important; font-weight: 700; }
-  .bl-aprox { font-style: normal; color: var(--ink-3); font-size: var(--t-pp); }
-  .bl-selo {
-    font-size: var(--t-pp); font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
-    padding: 1px 7px; border-radius: 999px; background: var(--sup-2); color: var(--ink-2);
+  .bl-rodape {
+    display: flex; flex-wrap: wrap; gap: 4px 14px;
+    font-size: var(--t-pp); color: var(--ink-3);
+    border-top: 1px solid var(--linha); padding-top: 8px;
   }
-  .bl-selo.segura { color: var(--bom); }
-  .bl-selo.arriscada { color: var(--alerta); }
-  .bl-banca {
-    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-    gap: var(--esp-3); margin-bottom: var(--esp-3);
-    background: var(--sup-1); border: 1px solid var(--linha); border-radius: var(--r-m);
-    padding: var(--esp-3) var(--esp-4);
-  }
-  .bl-banca-numero { display: flex; flex-direction: column; gap: 2px; }
-  .bl-banca-numero span { font-size: var(--t-pp); color: var(--ink-3); text-transform: uppercase; letter-spacing: .06em; }
-  .bl-banca-numero b { font-size: 34px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-  .bl-banca-numero i { font-style: normal; font-size: var(--t-pp); color: var(--ink-3); }
-  .bl-banca-linha { width: min(100%, 260px); height: 56px; }
-  .bl-banca-linha polyline { fill: none; stroke: var(--casa); stroke-width: 2; }
-  .bl-banca-linha circle { fill: var(--casa); stroke: var(--sup-1); stroke-width: 1.5; }
-  .bl-banca-linha line.piso { stroke: var(--ink-3); stroke-dasharray: 3 3; stroke-width: 1; }
-  .bl-piso { font-style: normal; color: var(--ink-3); }
-  .bl-comentario { margin: 0; font-size: var(--t-pp); color: var(--ink-3); font-style: italic; }
+  .bl-rodape > span { white-space: nowrap; }
+  .bl-rodape b { color: var(--ink); }
+  .bl-piso { color: var(--ink-3); }
 
   /* ==================================================================
      MODAL DO JOGO ENCERRADO

@@ -367,6 +367,7 @@ def detalhes_dos_encerrados(resultados, fixture_ids, buscar_ate=40):
         # Sem lances (resumo antigo) ou com lance sem nome ("<TBD>", que o
         # FotMob as vezes preenche depois): busca de novo.
         incompleto = (resumo is None or "lances" not in resumo
+                      or resumo.get("versao", 1) < fotmob.VERSAO_DO_RESUMO
                       or any(not lance["jogador"] for lance in resumo["lances"]))
         if incompleto and buscados < buscar_ate:
             try:
@@ -378,7 +379,9 @@ def detalhes_dos_encerrados(resultados, fixture_ids, buscar_ate=40):
         if resumo and "lances" in resumo:
             saida[fixture_id] = {
                 "lances": resumo["lances"],
-                "estatisticas": resumo.get("estatisticas") or {},
+                # A versao vai junto: o banco sabe quem buscar de novo.
+                "estatisticas": {**(resumo.get("estatisticas") or {}),
+                                 "versao": resumo.get("versao", 1)},
                 "escalacao": resumo.get("escalacao"),
             }
     return saida

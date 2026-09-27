@@ -53,8 +53,11 @@ export interface EstatisticasAoVivo {
   amarelos?: [number, number] | null;
   chutes?: [number, number] | null;
   chutes_no_gol?: [number, number] | null;
+  defesas?: [number, number] | null;
   escanteios?: [number, number] | null;
+  faltas?: [number, number] | null;
   grandes_chances?: [number, number] | null;
+  impedimentos?: [number, number] | null;
   posse?: [number, number] | null;
   vermelhos?: [number, number] | null;
   xg?: [number, number] | null;

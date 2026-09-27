@@ -1409,6 +1409,8 @@ def test_antes_do_jogo_guarda_ate_o_inicio_e_congela(tmp_path):
 def test_jogo_com_lance_sem_nome_volta_para_a_fila(tmp_path):
     from datetime import UTC, datetime, timedelta
 
+    from fontes import fonte_fotmob as fotmob
+
     db = tmp_path / "h.db"
     ontem = (datetime.now(UTC) - timedelta(days=1)).isoformat()[:19] + "Z"
     conexao = banco._abrir(db)
@@ -1421,6 +1423,28 @@ def test_jogo_com_lance_sem_nome_volta_para_a_fila(tmp_path):
     lance = {"tipo": "gol", "lado": "casa", "minuto": "85'", "placar": [1, 0]}
     banco.guardar_depois_do_jogo(db, {
         1: {"lances": [{**lance, "jogador": ""}]},
-        2: {"lances": [{**lance, "jogador": "Tony Kaltack"}]},
+        2: {"lances": [{**lance, "jogador": "Tony Kaltack"}],
+            "estatisticas": {"versao": fotmob.VERSAO_DO_RESUMO}},
+    })
+    assert banco.encerrados_sem_detalhe(db) == [1]
+
+
+def test_resumo_de_versao_velha_volta_para_a_fila(tmp_path):
+    from datetime import UTC, datetime, timedelta
+
+    from fontes import fonte_fotmob as fotmob
+
+    db = tmp_path / "h.db"
+    ontem = (datetime.now(UTC) - timedelta(days=1)).isoformat()[:19] + "Z"
+    conexao = banco._abrir(db)
+    for fid in (1, 2):
+        conexao.execute(
+            "INSERT INTO previsoes (fixture_id, criado_em, atualizado_em, data_jogo,"
+            " gols_casa, gols_fora) VALUES (?, 'x', 'x', ?, 0, 0)", (fid, ontem))
+    conexao.commit()
+    conexao.close()
+    banco.guardar_depois_do_jogo(db, {
+        1: {"lances": [], "estatisticas": {"versao": 1}},
+        2: {"lances": [], "estatisticas": {"versao": fotmob.VERSAO_DO_RESUMO}},
     })
     assert banco.encerrados_sem_detalhe(db) == [1]
