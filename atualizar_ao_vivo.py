@@ -18,7 +18,7 @@ guardar; sem ele, nada sobe para o ramo dados.
 """
 
 import sys
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from pathlib import Path
 
 from fontes import fonte_fotmob as fotmob
@@ -34,16 +34,9 @@ MONTADO = Path("ao_vivo_montado")
 
 def main():
     agora = datetime.now(UTC)
-    # Jogo da noite no Brasil ja e o dia seguinte em UTC: de madrugada (UTC)
-    # le os dois dias.
-    dias = {agora.date()}
-    if agora.hour < 6:
-        dias.add(agora.date() - timedelta(days=1))
-    partidas = []
-    for dia in sorted(dias):
-        partidas += fotmob.jogos_do_dia(
-            dia, fotmob.ler_ligas_escolhidas(), fotmob.ler_competicoes_de_selecoes()
-        )
+    partidas = fotmob.jogos_de_agora(
+        agora, fotmob.ler_ligas_escolhidas(), fotmob.ler_competicoes_de_selecoes()
+    )
     rolando = [p for p in partidas if p.get("status") in bilhetes_automaticos.RODANDO]
     novos = bilhetes_automaticos.montar_ao_vivo_se_der(
         partidas, opcoes.BANCO, agora,

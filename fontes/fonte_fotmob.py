@@ -394,6 +394,21 @@ def jogos_do_dia(dia, ligas, selecoes=()):
     return saida
 
 
+def jogos_de_agora(agora, ligas, selecoes=()):
+    """
+    As partidas do dia de `agora` - e, de madrugada em UTC (antes das 6h), as
+    do dia anterior tambem: jogo da noite no Brasil ja e o dia seguinte em
+    UTC, e continua rolando depois da virada.
+    """
+    dias = {agora.date()}
+    if agora.hour < 6:
+        dias.add(agora.date() - timedelta(days=1))
+    partidas = []
+    for dia in sorted(dias):
+        partidas += jogos_do_dia(dia, ligas, selecoes)
+    return partidas
+
+
 # --------------------------------------------------------------------------
 # O detalhe de um jogo encerrado: intervalo, cartoes, escanteios, arbitro
 # --------------------------------------------------------------------------
@@ -495,6 +510,16 @@ def detalhes(id_fotmob, refazer=False):
         return json.loads(arquivo.read_text(encoding="utf-8"))
     dados = _buscar("/matchDetails", {"matchId": int(id_fotmob)})
     resumo = resumir_detalhes(dados)
+    # Buscado de novo um jogo que a reserva (Flashscore) tinha completado: os
+    # numeros de la continuam, o FotMob segue sem eles.
+    if arquivo.exists() and resumo.get("escanteios") is None:
+        velho = json.loads(arquivo.read_text(encoding="utf-8"))
+        if velho.get("flashscore"):
+            for chave in ("escanteios", "chutes_no_gol", "defesas", "xg", "flashscore"):
+                if velho.get(chave) is not None:
+                    resumo[chave] = velho[chave]
+            resumo["estatisticas"] = {**(velho.get("estatisticas") or {}),
+                                      **(resumo.get("estatisticas") or {})}
     status = ((dados.get("header") or {}).get("status") or {})
     if status.get("finished"):
         arquivo.parent.mkdir(parents=True, exist_ok=True)

@@ -514,7 +514,7 @@ def montar_se_for_a_hora(previsoes, db_path, agora, pasta=bilhetes.PASTA):
 def resumo_para_o_log(novos):
     linhas = []
     for b in novos:
-        chance = math.prod(s["prob"] for s in b["selecoes"])
+        chance = b.get("chance") or math.prod(s["prob"] for s in b["selecoes"])
         linhas.append(f"  {b['nome']} ({b['tipo']}): {len(b['selecoes'])} seleções, "
                       f"{chance:.1%} ({1 / chance:.1f}x)")
     return "\n".join(linhas) or "  nenhum bilhete coube na faixa hoje"

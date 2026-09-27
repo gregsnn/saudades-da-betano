@@ -475,3 +475,30 @@ def test_historico_que_falta_e_completado_aos_poucos_do_mais_novo(monkeypatch):
     linhas = do_fotmob.linhas_de_mercado_do_fotmob(resultados, historico_ate=2)
     assert buscados == [4, 3]          # os dois mais novos, nesta execucao
     assert len(linhas) == 2
+
+
+def test_jogos_de_agora_le_o_dia_anterior_de_madrugada_em_utc(monkeypatch):
+    from datetime import UTC, date, datetime
+
+    lidos = []
+    monkeypatch.setattr(fotmob, "jogos_do_dia",
+                        lambda dia, *_resto: lidos.append(dia) or [])
+    fotmob.jogos_de_agora(datetime(2026, 9, 28, 1, 30, tzinfo=UTC), [])
+    assert lidos == [date(2026, 9, 27), date(2026, 9, 28)]   # 22h30 em Brasilia
+    lidos.clear()
+    fotmob.jogos_de_agora(datetime(2026, 9, 28, 15, 0, tzinfo=UTC), [])
+    assert lidos == [date(2026, 9, 28)]
+
+
+def test_resumo_buscado_de_novo_guarda_os_numeros_do_flashscore(monkeypatch, tmp_path):
+    import json
+
+    monkeypatch.setattr(opcoes, "CACHE_DO_FOTMOB", tmp_path)
+    (tmp_path / "detalhes").mkdir()
+    (tmp_path / "detalhes" / "7.json").write_text(json.dumps({
+        "escanteios": [12, 4], "flashscore": "abc", "estatisticas": {"posse": [59, 41]},
+    }), encoding="utf-8")
+    monkeypatch.setattr(fotmob, "_buscar", lambda *_a, **_k: {})
+    resumo = fotmob.detalhes(7, refazer=True)
+    assert resumo["escanteios"] == [12, 4] and resumo["flashscore"] == "abc"
+    assert resumo["estatisticas"]["posse"] == [59, 41]

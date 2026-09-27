@@ -24,6 +24,7 @@ rodadas depois, responder se o modelo acerta - em vez de so afirmar que sim.
 
 import os
 import sys
+import time
 from datetime import UTC, date, datetime
 
 import pandas as pd
@@ -524,8 +525,8 @@ def prever_os_jogos(times, quadro, resultados, marcados, arbitros,
             print(bilhetes_automaticos.resumo_para_o_log(novos))
         # E os ao vivo dos jogos rolando agora (uma simples por jogo).
         ao_vivos = bilhetes_automaticos.montar_ao_vivo_se_der(
-            fotmob.jogos_do_dia(
-                datetime.now(UTC).date(), fotmob.ler_ligas_escolhidas(),
+            fotmob.jogos_de_agora(
+                datetime.now(UTC), fotmob.ler_ligas_escolhidas(),
                 fotmob.ler_competicoes_de_selecoes(),
             ),
             opcoes.BANCO, datetime.now(UTC),
@@ -668,6 +669,7 @@ def _avisar_se_o_principal_e_o_github():
 
 
 def main():
+    inicio = time.monotonic()
     _avisar_se_o_principal_e_o_github()
     api.exigir_chave()
 
@@ -688,6 +690,8 @@ def main():
         opcoes.PASTA_DADOS, resultado
     )
     contar_o_que_aconteceu(resultado)
+    # Os minutos do GitHub Actions saem daqui: cada execucao conta.
+    print(f"Tempo desta execução: {(time.monotonic() - inicio) / 60:.1f} min")
 
 
 if __name__ == "__main__":
