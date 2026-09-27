@@ -626,7 +626,10 @@ class JogoDetalhado(Modelo):
     chances: ChancesDoJogo
     versao: str | None = None
     arbitro: str | None = None
+    escudos: tuple[str | None, str | None] | None = None
     mercados: list[MercadoDoJogo]
+    # As chaves dos mercados mais provaveis, na ordem do modal.
+    destaques: list[str] = []
     desfalques: Desfalques | None = None
     escalacao_prevista: Escalacao | None = None
     lances: list[Lance] | None = None

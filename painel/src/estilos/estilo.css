@@ -1352,13 +1352,8 @@
     box-shadow: var(--sombra);
   }
   .modal-jogo::backdrop { background: rgba(5, 8, 14, .72); }
-  .mj-caixa {
-    position: relative;
-    padding: var(--esp-5, 24px) var(--esp-4);
-    display: flex;
-    flex-direction: column;
-    gap: var(--esp-3);
-  }
+  .mj-caixa { position: relative; display: flex; flex-direction: column; }
+  .mj-caixa > .mj-aviso { padding: var(--esp-4); }
   .mj-fechar {
     position: absolute; top: 10px; right: 12px;
     width: 36px; height: 36px;
@@ -1367,21 +1362,6 @@
     font-size: 22px; line-height: 1; cursor: pointer;
   }
   .mj-fechar:hover { color: var(--ink); }
-  .mj-topo {
-    display: flex; flex-wrap: wrap; gap: 4px 16px;
-    font-size: var(--t-pp); color: var(--ink-3);
-    padding-right: 44px;
-  }
-  .mj-placar {
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
-    align-items: center;
-    gap: var(--esp-3);
-  }
-  .mj-placar b { font-size: 34px; font-weight: 800; letter-spacing: -.02em; }
-  .mj-time { font-weight: 700; overflow-wrap: anywhere; }
-  .mj-placar .mj-time:first-child { text-align: right; }
-  .mj-previmos { margin: 0; text-align: center; font-size: var(--t-p); color: var(--ink-2); }
   .mj-1x2 {
     display: flex; flex-wrap: wrap; justify-content: center; gap: 6px;
     font-size: var(--t-p); color: var(--ink-3);
@@ -1392,15 +1372,36 @@
   .mj-1x2 span b { color: var(--ink-2); }
   .mj-1x2 .saiu { outline: 1px solid var(--bom); color: var(--ink); }
   .mj-1x2 .saiu b { color: var(--bom); }
-  .mj-resumo { margin: 0; font-size: var(--t-p); color: var(--ink-2); }
-  .mj-mercados { overflow-x: auto; }
-  .mj-mercados table { width: 100%; border-collapse: collapse; font-size: var(--t-p); }
-  .mj-mercados td { padding: 5px 6px; border-bottom: 1px solid var(--linha); color: var(--ink-2); }
-  .mj-mercados td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .mj-marca { width: 24px; text-align: center; font-weight: 800; }
-  .mj-mercados tr.bateu .mj-marca { color: var(--bom); }
-  .mj-mercados tr.nao .mj-marca { color: var(--ruim); }
-  .mj-mercados tr.nao td:first-child { color: var(--ink-3); }
+
+  /* O modal no desenho dos cards (.bt-*): secoes separadas por uma linha. */
+  .mj2-topo { padding-right: 56px; flex-wrap: wrap; row-gap: 2px; }
+  .mj2-quando { flex-basis: 100%; font-size: var(--t-pp); color: var(--ink-3); padding-left: 24px; }
+  .mj2-times > span { font-size: 17px; }
+  .mj2-gols { font-size: 22px; }
+  .mj2-previsto {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 8px 16px; margin: 12px 0 0 28px; font-size: var(--t-p); color: var(--ink-3);
+  }
+  .mj2-previsto b { color: var(--ink); }
+  .mj2-titulo { display: flex; align-items: baseline; gap: 8px; }
+  .mj2-titulo > b { margin-left: auto; color: var(--ink); text-transform: none; letter-spacing: 0; }
+  .mj2-prob { font-size: 14px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .mj2-todos summary { cursor: pointer; font-size: var(--t-p); font-weight: 700; color: var(--ink-2); }
+  .mj2-grupos {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+    gap: 16px 24px; margin-top: 12px;
+  }
+  .mj2-grupo ul { list-style: none; margin: 0; padding: 0; }
+  .mj2-grupo li {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto 18px; gap: 8px;
+    padding: 4px 0; border-bottom: 1px solid var(--linha);
+    font-size: var(--t-p); color: var(--ink-2);
+  }
+  .mj2-grupo li b { font-variant-numeric: tabular-nums; color: var(--ink); font-weight: 600; }
+  .mj2-grupo li i { font-style: normal; text-align: center; font-weight: 800; color: var(--ink-3); }
+  .mj2-grupo li.bateu i { color: var(--bom); }
+  .mj2-grupo li.caiu i { color: var(--ruim); }
+  .mj2-grupo li.caiu span { color: var(--ink-3); text-decoration: line-through; }
   .mj-aviso { margin: 0; font-size: var(--t-p); color: var(--ink-3); }
   .av-ver-jogo {
     align-self: flex-start;

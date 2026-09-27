@@ -12,9 +12,17 @@ import json
 import sqlite3
 from pathlib import Path
 
+from modelo import ao_vivo
+from modelo.acompanhamento import escolher_mercados
+from modelo.escanteios_e_cartoes import MERCADOS_DOS_EXTRAS
 from modelo.gols.entradas import ENTRADAS
 
 FRASE_E_FAMILIA = {chave: (frase, familia) for familia, frase, chave in ENTRADAS}
+
+# Os mercados que podem ir para o destaque do modal: as linhas principais de
+# gols e resultado e as de cartoes, escanteios, chutes, faltas e defesas - a
+# mesma escolha do card do ao vivo (acompanhamento.escolher_mercados).
+DESTACAVEIS = {c for _, _, c in ao_vivo.MERCADOS_AO_VIVO} | set(MERCADOS_DOS_EXTRAS)
 
 
 def _json(texto):
@@ -60,11 +68,14 @@ def jogo(banco, fixture_id):
     try:
         p = _linha(conn, """
             SELECT liga, data_jogo, casa, fora, lambda_casa, lambda_fora,
-                   p_casa, p_empate, p_fora, gols_casa, gols_fora, versao, arbitro
+                   p_casa, p_empate, p_fora, gols_casa, gols_fora, versao, arbitro,
+                   escudo_casa, escudo_fora
             FROM previsoes WHERE fixture_id = ?""", (fixture_id,))
         if not p:
             return None
-        (liga, data, casa, fora, lc, lf, pc, pe, pf, gc, gf, versao, arbitro) = p
+        (liga, data, casa, fora, lc, lf, pc, pe, pf, gc, gf, versao, arbitro,
+         escudo_casa, escudo_fora) = p
+        mercados = _mercados(conn, fixture_id, casa, fora)
         antes = _linha(conn, "SELECT desfalques, escalacao FROM antes_do_jogo "
                              "WHERE fixture_id = ?", (fixture_id,))
         depois = _linha(conn, "SELECT lances, estatisticas, escalacao "
@@ -80,7 +91,11 @@ def jogo(banco, fixture_id):
             "chances": {"casa": pc, "empate": pe, "fora": pf},
             "versao": versao,
             "arbitro": arbitro,
-            "mercados": _mercados(conn, fixture_id, casa, fora),
+            "escudos": [escudo_casa, escudo_fora],
+            "mercados": mercados,
+            "destaques": escolher_mercados(
+                {m["chave"]: m["prob"] for m in mercados if m["chave"] in DESTACAVEIS}
+            ),
             "desfalques": _json(antes[0]) if antes else None,
             "escalacao_prevista": _json(antes[1]) if antes else None,
             "lances": _json(depois[0]) if depois else None,

@@ -1798,6 +1798,13 @@
           ],
           "default": null
         },
+        "destaques": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "escalacao": {
           "anyOf": [
             {
@@ -1813,6 +1820,29 @@
           "anyOf": [
             {
               "$ref": "#/$defs/Escalacao"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "escudos": {
+          "anyOf": [
+            {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
             },
             {
               "type": "null"

@@ -429,8 +429,10 @@ export interface JogoDetalhado {
   chances: ChancesDoJogo;
   data: string;
   desfalques?: Desfalques | null;
+  destaques?: string[];
   escalacao?: Escalacao | null;
   escalacao_prevista?: Escalacao | null;
+  escudos?: [string | null, string | null] | null;
   estatisticas?: EstatisticasAoVivo | null;
   fixture_id: number;
   fora?: string | null;
