@@ -121,17 +121,21 @@ def test_cada_bilhete_fica_na_faixa_e_nenhum_jogo_se_repete():
     # Chances variadas, como nos jogos de verdade: com todas iguais (0,6),
     # nenhuma combinacao cai na faixa (0,6^4 = 13%, 0,6^5 = 7,8%).
     jogos = [_jogo(i, home_win=0.52 + i / 50, under_2_5=0.55 + i / 60,
-                   btts=0.45 + i / 80, home_or_draw=0.64 + i / 60, away_win=0.2)
-             for i in range(16)]
+                   btts=0.45 + i / 80, home_or_draw=0.64 + i / 60, away_win=0.2,
+                   under_4_5=0.76 + i / 100, lambda_home=1.3, lambda_away=1.0)
+             for i in range(20)]
     agora = datetime(2026, 9, 27, 6, 10, tzinfo=BRASILIA)
     montados = auto.montar(jogos, agora)
     assert 3 <= len(montados) <= 5
     vistos = [s["fixture_id"] for b in montados for s in b["selecoes"]]
     assert len(vistos) == len(set(vistos))
+    faixas = {"segura": auto.SEGURA, "arriscada": auto.ARRISCADA}
     for b in montados:
         chance = math.prod(s["prob"] for s in b["selecoes"])
-        assert auto.CHANCE_MINIMA <= chance <= auto.CHANCE_MAXIMA
+        faixa = faixas[b["tipo"]]
+        assert faixa.minima <= chance <= faixa.maxima
         assert b["valor"] == auto.VALOR and b["origem"] == "automatico"
+    assert {b["tipo"] for b in montados} == {"segura", "arriscada"}
 
 
 def test_fica_de_fora_jogo_que_ja_vai_comecar_e_confianca_baixa():
@@ -185,3 +189,79 @@ def test_selecao_que_falhou_leva_o_porque(db):
     assert b["selecoes"][0]["motivo_tipo"] == "azar"
     r = bilhetes.resumo([b])
     assert r["falhas"]["azar"] == 1
+
+
+# --------------------------------------------------------------------------
+# Cartoes e selecoes do mesmo jogo
+# --------------------------------------------------------------------------
+
+from modelo import escanteios_e_cartoes as ec  # noqa: E402
+
+
+def test_linhas_de_cartao_saem_das_medias():
+    c = ec.chances_de_cartoes({"total": 4.5, "casa": 2.0, "fora": 2.5})
+    assert c["cartoes_over_4_5"] + c["cartoes_under_4_5"] == pytest.approx(1)
+    assert c["cartoes_over_1_5"] > c["cartoes_over_3_5"] > c["cartoes_over_5_5"]
+    assert c["cartoes_fora_over_1_5"] > c["cartoes_casa_over_1_5"]
+    assert ec.cartao_bateu("cartoes_over_4_5", 3, 2)
+    assert not ec.cartao_bateu("cartoes_casa_over_1_5", 1, 4)
+
+
+def test_conjunta_de_gols_nao_e_multiplicada():
+    jogo = {"lambda_home": 1.6, "lambda_away": 1.3}
+    juntas = bilhetes.chance_conjunta(jogo, ["over_2_5", "btts"])
+    so_mais = bilhetes.chance_conjunta(jogo, ["over_2_5"])
+    so_ambas = bilhetes.chance_conjunta(jogo, ["btts"])
+    # Andam juntas: a conjunta passa do produto.
+    assert juntas > so_mais * so_ambas
+    assert bilhetes.chance_conjunta(jogo, ["home_win", "away_clean_sheet"]) == 0
+
+
+def test_cartao_na_composta_multiplica_e_fica_marcado():
+    jogo = {"fixture_id": 1, "home": "A", "away": "B", "league": "L",
+            "utc_date": "2026-09-27T18:00:00Z", "lambda_home": 1.6,
+            "lambda_away": 1.3, "cartoes_over_1_5": 0.9}
+    s = bilhetes.selecao_de(jogo, "over_2_5+btts+cartoes_over_1_5")
+    gols = bilhetes.chance_conjunta(jogo, ["over_2_5", "btts"])
+    assert s["prob"] == pytest.approx(gols * 0.9, abs=1e-4)
+    assert s["aproximada"] is True
+    assert s["mercado"].endswith("2 ou mais cartões amarelos")
+
+
+def test_composta_cai_quando_uma_parte_cai(db):
+    banco.guardar_mercados(db, [{"fixture_id": 5, "over_2_5": 0.5,
+                                 "cartoes_over_1_5": 0.9}])
+    conn = banco._abrir(db)
+    conn.execute(
+        "UPDATE mercados SET bateu = 1 WHERE fixture_id = 5 AND chave = 'over_2_5'"
+    )
+    conn.commit()
+    conn.close()
+    s = {**_selecao(5, "over_2_5+cartoes_over_1_5", 0.45),
+         "partes": [{"chave": "over_2_5", "mercado": "Mais de 2.5"},
+                    {"chave": "cartoes_over_1_5", "mercado": "2+ cartões"}]}
+    [b] = bilhetes.conferir([_bilhete(s)], db)
+    assert b["situacao"] == "aguardando"
+    banco.conferir_cartoes(db, {5: (1, 0)})
+    [b] = bilhetes.conferir([_bilhete(s)], db)
+    assert b["situacao"] == "nao_bateu"
+    assert "Caiu em «2+ cartões»" in b["selecoes"][0]["motivo"]
+
+
+def test_amarelos_dos_lances_so_quando_os_gols_conferem(tmp_path):
+    db = tmp_path / "h.db"
+    conn = banco._abrir(db)
+    for fid, gc in ((1, 1), (2, 2)):
+        conn.execute(
+            "INSERT INTO previsoes (fixture_id, criado_em, atualizado_em, data_jogo,"
+            " gols_casa, gols_fora) VALUES (?, 'x', 'x', 'x', ?, 0)", (fid, gc),
+        )
+    conn.commit()
+    conn.close()
+    gol = {"tipo": "gol", "lado": "casa", "minuto": "1'", "jogador": "",
+           "placar": [1, 0]}
+    amarelo = {**gol, "tipo": "amarelo", "lado": "fora"}
+    banco.guardar_depois_do_jogo(db, {1: {"lances": [gol, amarelo, amarelo]},
+                                      2: {"lances": [gol, amarelo]}})
+    # O jogo 2 teve 2 gols e so 1 esta nos lances: a lista esta incompleta.
+    assert banco.amarelos_dos_lances(db, [1, 2]) == {1: (0, 2)}

@@ -409,6 +409,11 @@ class Desempenho(Modelo):
 # -------------------------------------------------------------- bilhetes.json
 
 
+class ParteDaSelecao(Modelo):
+    chave: str
+    mercado: str
+
+
 class Selecao(Modelo):
     fixture_id: int
     chave: str
@@ -418,6 +423,10 @@ class Selecao(Modelo):
     mercado: str
     prob: float
     situacao: Literal["aguardando", "bateu", "nao_bateu", "anulada"]
+    # Varias condicoes do mesmo jogo; `aproximada` quando junta cartao e gol
+    # (chance multiplicada, nao conjunta - modelo/bilhetes.chance_conjunta).
+    partes: list[ParteDaSelecao] | None = None
+    aproximada: bool = False
     # So nas que falharam (modelo/bilhetes.por_que_falhou).
     motivo_tipo: Literal["azar", "leitura", "indefinido", "sem_xg"] | None = None
     motivo: str | None = None
@@ -426,6 +435,7 @@ class Selecao(Modelo):
 class Bilhete(Modelo):
     nome: str
     estrategia: str | None = None
+    tipo: Literal["segura", "arriscada"] | None = None
     origem: Literal["manual", "automatico"] = "manual"
     falharam: int = 0
     valor: float

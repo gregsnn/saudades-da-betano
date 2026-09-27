@@ -279,6 +279,25 @@ def anexar_classificacao(previsoes, resultados):
     return previsoes
 
 
+def amarelos_dos_jogos(historico_das_planilhas):
+    """
+    fixture_id -> (amarelos da casa, do visitante) dos jogos com mercado de
+    cartao esperando conferencia. Os lances do FotMob primeiro; o que
+    faltar, das planilhas (as europeias), casado por liga, data e nomes.
+    """
+    pendentes = banco.jogos_com_cartao_pendente(opcoes.BANCO)
+    contagens = banco.amarelos_dos_lances(
+        opcoes.BANCO, [p["fixture_id"] for p in pendentes]
+    )
+    faltam = [p for p in pendentes if p["fixture_id"] not in contagens]
+    achados = planilhas_publicas.casar_com_previsoes(faltam, historico_das_planilhas)
+    for fixture_id, linha in achados.items():
+        casa, fora = linha.get("amarelos_casa"), linha.get("amarelos_fora")
+        if casa is not None and fora is not None:
+            contagens[fixture_id] = (casa, fora)
+    return contagens
+
+
 def anexar_escanteios_e_cartoes(previsoes, historico_das_planilhas):
     """
     Poe escanteios e cartoes esperados em cada jogo que tiver historico.
@@ -327,6 +346,11 @@ def anexar_escanteios_e_cartoes(previsoes, historico_das_planilhas):
         )
         if achado:
             jogo["extras"] = achado
+            # As linhas de cartao (mais de 1.5 a 5.5, de cada time...), para
+            # o banco conferir e os bilhetes usarem.
+            jogo.update(
+                escanteios_e_cartoes.chances_de_cartoes(achado.get("cartoes"))
+            )
             com_numero += 1
 
     if com_numero:
@@ -450,6 +474,13 @@ def prever_os_jogos(times, quadro, resultados, marcados, arbitros,
         ajuste_de_calibracao=ajuste_de_calibracao,
         lambdas_externos=gols_esperados_das_selecoes(proximos),
     )
+    # Escanteios e cartoes ganham pouco da media do campeonato, mas o numero
+    # esperado em si ja diz coisa que o placar nao diz. Antes de guardar os
+    # mercados: as linhas de cartao vao para o banco e para os bilhetes.
+    try:
+        anexar_escanteios_e_cartoes(previsoes, historico_das_planilhas)
+    except Exception as erro:
+        print(f"  (sem escanteios/cartões desta vez: {erro})")
     banco.guardar_previsoes(opcoes.BANCO, previsoes)
     try:
         completar_escudos(previsoes)
@@ -470,6 +501,14 @@ def prever_os_jogos(times, quadro, resultados, marcados, arbitros,
     banco.guardar_depois_do_jogo(opcoes.BANCO, detalhes_dos_encerrados(
         todos_os_resultados, banco.encerrados_sem_detalhe(opcoes.BANCO)
     ))
+    # Os mercados de cartao, com os amarelos de cada jogo: dos lances do
+    # FotMob (depois_do_jogo) e, nas europeias, das planilhas.
+    try:
+        banco.conferir_cartoes(
+            opcoes.BANCO, amarelos_dos_jogos(historico_das_planilhas)
+        )
+    except Exception as erro:
+        print(f"  (sem conferir cartões desta vez: {erro})")
     # Os bilhetes do dia, uma vez por dia depois das 6h (modelo.
     # bilhetes_automaticos). Falha aqui nao derruba a previsao.
     try:
@@ -504,13 +543,6 @@ def prever_os_jogos(times, quadro, resultados, marcados, arbitros,
         anexar_classificacao(previsoes, resultados)
     except Exception as erro:
         print(f"  (sem colocação/forma desta vez: {erro})")
-
-    # Escanteios e cartoes ganham pouco da media do campeonato, mas o numero
-    # esperado em si ja diz coisa que o placar nao diz.
-    try:
-        anexar_escanteios_e_cartoes(previsoes, historico_das_planilhas)
-    except Exception as erro:
-        print(f"  (sem escanteios/cartões desta vez: {erro})")
 
     anexar_odds_do_mercado(previsoes, entradas)
 

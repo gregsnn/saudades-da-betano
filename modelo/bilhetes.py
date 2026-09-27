@@ -35,10 +35,13 @@ import math
 import sqlite3
 from pathlib import Path
 
+from modelo.escanteios_e_cartoes import MERCADOS_DE_CARTOES, ROTULOS_DE_CARTOES
+from modelo.gols.conferencia import VERIFICADORES
 from modelo.gols.entradas import ENTRADAS
+from nucleo import poisson
 
 PASTA = Path(__file__).resolve().parent.parent / "bilhetes"
-FRASES = {chave: frase for _, frase, chave in ENTRADAS}
+FRASES = {chave: frase for _, frase, chave in ENTRADAS} | ROTULOS_DE_CARTOES
 
 ESTRUTURA = """
 CREATE TABLE IF NOT EXISTS bilhetes_automaticos (
@@ -51,20 +54,79 @@ CREATE TABLE IF NOT EXISTS bilhetes_automaticos (
 
 MONTADOS_A_MAO = "Montados à mão"
 
+# Varias condicoes do mesmo jogo numa selecao so ("criar aposta"): as chaves
+# juntas por "+", como "home_win+over_2_5". Ela bate quando todas batem.
+SEPARADOR = "+"
+
+# As condicoes que o placar final decide sozinho: e o que a tabela de
+# placares sabe juntar. As de primeiro tempo ficam fora das combinacoes.
+DO_PLACAR_FINAL = frozenset(
+    chave for chave in VERIFICADORES
+    if not chave.startswith(("ht_", "sh_")) and chave != "gol_nos_dois_tempos"
+)
+
+
+def partes(chave):
+    return chave.split(SEPARADOR)
+
+
+def _rotulo(jogo, chave):
+    return FRASES.get(chave, chave).format(
+        casa=jogo.get("home_short") or jogo["home"],
+        fora=jogo.get("away_short") or jogo["away"],
+    )
+
+
+def chance_conjunta(jogo, chaves):
+    """
+    A chance de todas as condicoes baterem juntas. As de gols somam as
+    celulas da tabela de placares - e nao multiplicam, porque no mesmo jogo
+    andam juntas (mais de 2.5 e ambas marcam, por exemplo). As de cartao
+    multiplicam: o modelo nao sabe quanto cartao e gol andam juntos, entao
+    trata como independentes - uma aproximacao, marcada na selecao
+    (`aproximada`), que os proprios bilhetes vao medir.
+    """
+    de_gol = [c for c in chaves if c not in MERCADOS_DE_CARTOES]
+    de_cartao = [c for c in chaves if c in MERCADOS_DE_CARTOES]
+    if any(not isinstance(jogo.get(c), float) for c in de_cartao):
+        return 0.0
+    chance = math.prod(jogo[c] for c in de_cartao)
+    if de_gol:
+        matriz = poisson.matriz_de_placares(jogo["lambda_home"], jogo["lambda_away"])
+        chance *= sum(
+            celula
+            for gc, linha in enumerate(matriz)
+            for gf, celula in enumerate(linha)
+            if all(VERIFICADORES[c](gc, gf, None, None) for c in de_gol)
+        )
+    return chance
+
 
 def selecao_de(jogo, chave):
-    """Uma selecao de um jogo previsto, com a chance de agora."""
-    return {
+    """
+    Uma selecao de um jogo previsto, com a chance de agora. Chave composta
+    ("home_win+over_2_5") vira uma selecao do mesmo jogo, com a chance
+    conjunta da tabela de placares e o nome de cada parte.
+    """
+    selecao = {
         "fixture_id": int(jogo["fixture_id"]),
         "chave": chave,
         "jogo": f"{jogo['home']} x {jogo['away']}",
         "liga": jogo["league"],
         "inicio": jogo["utc_date"],
-        "mercado": FRASES.get(chave, chave).format(
-            casa=jogo.get("home_short") or jogo["home"],
-            fora=jogo.get("away_short") or jogo["away"],
-        ),
-        "prob": round(float(jogo[chave]), 4),
+    }
+    if SEPARADOR not in chave:
+        return {**selecao, "mercado": _rotulo(jogo, chave),
+                "prob": round(float(jogo[chave]), 4)}
+    pedacos = partes(chave)
+    de_cartao = [c for c in pedacos if c in MERCADOS_DE_CARTOES]
+    return {
+        **selecao,
+        "mercado": " + ".join(_rotulo(jogo, c) for c in pedacos),
+        "prob": round(chance_conjunta(jogo, pedacos), 4),
+        "partes": [{"chave": c, "mercado": _rotulo(jogo, c)} for c in pedacos],
+        # Cartao junto com gol: chance multiplicada, nao conjunta de verdade.
+        "aproximada": bool(de_cartao) and len(de_cartao) < len(pedacos),
     }
 
 
@@ -128,7 +190,8 @@ def _do_banco(db_path, pares):
     conn = sqlite3.connect(db_path)
     try:
         resultados = {}
-        for fixture_id, chave in pares:
+        simples = {(f, parte) for f, chave in pares for parte in partes(chave)}
+        for fixture_id, chave in simples:
             linha = _uma(
                 conn, "SELECT bateu FROM mercados WHERE fixture_id = ? AND chave = ?",
                 (fixture_id, chave),
@@ -147,6 +210,16 @@ def _do_banco(db_path, pares):
         return resultados, jogos
     finally:
         conn.close()
+
+
+def _bateu(resultados, fixture_id, chave):
+    """Uma composta bate se todas as partes batem; cai se uma cai."""
+    lidos = [resultados.get((fixture_id, parte)) for parte in partes(chave)]
+    if any(r is False for r in lidos):
+        return False
+    if all(r is True for r in lidos):
+        return True
+    return None
 
 
 def _situacao(selecao, criado_em, bateu):
@@ -221,12 +294,22 @@ def conferir(bilhetes, db_path):
         selecoes = []
         for s in b["selecoes"]:
             situacao = _situacao(
-                s, b["criado_em"], resultados.get((s["fixture_id"], s["chave"]))
+                s, b["criado_em"], _bateu(resultados, s["fixture_id"], s["chave"])
             )
             selecao = {**s, "situacao": situacao}
             if situacao == "nao_bateu":
                 placar, xg = jogos.get(s["fixture_id"], (None, None))
-                tipo, texto = por_que_falhou(s, placar, xg)
+                # Na composta, o porque e o da primeira parte que caiu.
+                caiu = next(
+                    (p for p in s.get("partes") or []
+                     if resultados.get((s["fixture_id"], p["chave"])) is False),
+                    None,
+                )
+                tipo, texto = por_que_falhou(
+                    {**s, "chave": caiu["chave"]} if caiu else s, placar, xg
+                )
+                if caiu:
+                    texto = f"Caiu em «{caiu['mercado']}». {texto}"
                 selecao["motivo_tipo"], selecao["motivo"] = tipo, texto
             selecoes.append(selecao)
         validas = [s for s in selecoes if s["situacao"] != "anulada"]
@@ -244,6 +327,7 @@ def conferir(bilhetes, db_path):
         conferidos.append({
             "nome": b["nome"],
             "estrategia": b.get("estrategia"),
+            "tipo": b.get("tipo"),
             "origem": b.get("origem", "manual"),
             "valor": valor,
             "dia": b["dia"],

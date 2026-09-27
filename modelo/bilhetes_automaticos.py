@@ -2,28 +2,36 @@
 Os bilhetes do dia, montados sozinhos pelo pipeline.
 
 Uma vez por dia, na primeira execucao depois das 6h de Brasilia, se o dia
-ainda nao tem bilhete nenhum (nem montado a mao), sai um bilhete por
-estrategia - de 3 a 5 -, cada um com VALOR pontos e pagando de 8x a 10x
-(chance combinada de 10% a 12,5%). Ficam no banco (tabela
-bilhetes_automaticos), com a hora; a conferencia e a revisao sao as mesmas
-dos montados a mao (modelo/bilhetes.py).
+ainda nao tem bilhete nenhum (nem montado a mao), saem dois tipos:
 
-Cada estrategia e uma pergunta diferente para o modelo - favoritos, jogo
-travado, chuva de gols, dupla chance, contra a corrente. Com meses de
-bilhetes, o retorno de cada uma contra o esperado diz onde as chances do
-modelo se sustentam e onde nao: e dai que sai o que ajustar.
+  * SEGURAS (1 ou 2): selecoes de 75% a 88%, chance combinada de 45% a
+    60% - pagam perto de 2x e batem com frequencia. Testam a faixa de
+    chance alta, onde um erro de calibracao passa despercebido.
+  * ARRISCADAS (2 ou 3): de 8x a 10x (chance de 10% a 12,5%), uma
+    estrategia cada - favoritos, jogo travado, chuva de gols, dupla chance,
+    contra a corrente, criar aposta. Elas se revezam dia a dia, para todas
+    serem testadas.
+
+De 3 a 5 no total, VALOR pontos cada. Ficam no banco (tabela
+bilhetes_automaticos), com a hora; a conferencia, a revisao e a banca sao
+as mesmas dos montados a mao (modelo/bilhetes.py).
+
+A escolha NAO olha a banca: a mistura de seguras e arriscadas e fixa. Um
+gerador que perseguisse a banca fugiria das arriscadas (perder custa o
+dobro), e o aprendizado das pontas acabaria.
 
 Regras:
   * so jogos que comecam depois de 30 minutos da montagem, no dia;
   * so confianca alta ou media (a baixa e amostra pequena demais);
   * cada jogo entra em um bilhete so no dia: nada de um bilhete torcer
     contra o outro, e os bilhetes ficam independentes entre si;
-  * de 2 a 6 selecoes; entre as combinacoes que caem na faixa, a com mais
-    jogos de confianca alta e mais perto de 9x.
+  * entre as combinacoes que caem na faixa, a com mais jogos de confianca
+    alta e mais perto do alvo.
 """
 
 import itertools
 import math
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -32,25 +40,84 @@ from modelo import bilhetes
 BRASILIA = ZoneInfo("America/Sao_Paulo")
 HORA_DE_MONTAR = 6
 VALOR = 10.0
-CHANCE_MINIMA, CHANCE_MAXIMA = 0.10, 0.125
-ALVO = 1 / 9
-MAXIMO_DE_BILHETES = 5
 FOLGA_ANTES_DO_JOGO = timedelta(minutes=30)
-# Ate 6 selecoes: a dupla chance (65% a 80% cada) precisa de 6 para chegar
-# a 8x. Quantos candidatos entram na busca: C(12, 6) = 924 combinacoes.
-MAXIMO_DE_SELECOES = 6
+SEGURAS, ARRISCADAS = 2, 3
+# Quantos candidatos entram na busca: C(12, 6) = 924 combinacoes.
 CANDIDATOS = 12
 
 
-def _entre(minimo, maximo, *chaves):
+@dataclass(frozen=True)
+class Faixa:
+    minima: float
+    maxima: float
+    alvo: float
+    selecoes: int  # no maximo
+
+
+# Selecoes de 75% a 88%: as de 90% ou mais (mais de 0.5 gol...) sao quase
+# certas e ensinam pouco - e quatro delas ainda passariam de 60% juntas.
+SEGURA = Faixa(0.45, 0.60, 0.52, 5)
+# Ate 6 selecoes: a dupla chance (65% a 80% cada) precisa de 6 para 8x.
+ARRISCADA = Faixa(0.10, 0.125, 1 / 9, 6)
+
+
+def _entre(minimo, maximo, *chaves, preferida=None):
+    """
+    Os mercados do jogo entre `minimo` e `maximo`. Com `preferida`, so o mais
+    perto dela (senao a busca pega o mais provavel de cada jogo).
+    """
     def escolher(jogo):
-        return [(c, jogo[c]) for c in chaves
-                if isinstance(jogo.get(c), float) and minimo <= jogo[c] <= maximo]
+        opcoes = [(c, jogo[c]) for c in chaves
+                  if isinstance(jogo.get(c), float) and minimo <= jogo[c] <= maximo]
+        if preferida is not None and opcoes:
+            return [min(opcoes, key=lambda o: abs(o[1] - preferida))]
+        return opcoes
+    return escolher
+
+
+# As combinacoes do mesmo jogo que a "Criar aposta" tenta, todas decididas
+# pelo placar final (a chance sai da tabela de placares, junta).
+COMBINACOES_DO_JOGO = [
+    ("home_win", "over_2_5"), ("away_win", "over_2_5"),
+    ("home_win", "btts"), ("away_win", "btts"),
+    ("home_win", "home_clean_sheet"), ("away_win", "away_clean_sheet"),
+    ("over_2_5", "btts"), ("under_2_5", "btts_nao"),
+    ("home_or_draw", "under_3_5"), ("draw_or_away", "under_3_5"),
+    ("home_or_draw", "btts"), ("draw_or_away", "btts"),
+    # Com cartao (chance multiplicada: aproximacao, ver bilhetes.chance_conjunta).
+    ("over_2_5", "btts", "cartoes_over_1_5"),
+    ("over_2_5", "cartoes_over_3_5"), ("btts", "cartoes_over_3_5"),
+    ("home_win", "cartoes_over_2_5"), ("away_win", "cartoes_over_2_5"),
+    ("over_3_5", "cartoes_over_4_5"), ("under_2_5", "cartoes_under_4_5"),
+    ("home_win", "home_clean_sheet", "cartoes_over_4_5"),
+]
+
+
+def _combinacoes(minimo, maximo, preferida=0.48):
+    """
+    Em cada jogo, a combinacao mais perto de `preferida` (tres delas dao uns
+    11%): pegar a mais provavel repetiria sempre "nao perde + menos de 3.5".
+    """
+    def escolher(jogo):
+        if not jogo.get("lambda_home") or not jogo.get("lambda_away"):
+            return []
+        opcoes = []
+        for pedacos in COMBINACOES_DO_JOGO:
+            chance = bilhetes.chance_conjunta(jogo, pedacos)
+            if minimo <= chance <= maximo:
+                opcoes.append((bilhetes.SEPARADOR.join(pedacos), chance))
+        return [min(opcoes, key=lambda o: abs(o[1] - preferida))] if opcoes else []
     return escolher
 
 
 # (nome, o que ela testa, quais mercados de um jogo servem)
-ESTRATEGIAS = [
+BASE_FIRME = ("Segura", "Seleções de 75% ou mais: a faixa de chance alta, "
+              "onde um erro de calibração passa despercebido.",
+              _entre(0.75, 0.88, "over_0_5", "over_1_5", "under_3_5", "under_4_5",
+                     "home_or_draw", "draw_or_away", "no_draw",
+                     "home_scores", "away_scores"))
+
+ESTRATEGIAS_ARRISCADAS = [
     ("Favoritos", "Quem o modelo vê vencendo, em casa ou fora.",
      _entre(0.5, 0.9, "home_win", "away_win")),
     ("Jogo travado", "Poucos gols: menos de 2.5 ou um time sem marcar.",
@@ -61,6 +128,14 @@ ESTRATEGIAS = [
      _entre(0.62, 0.85, "home_or_draw", "draw_or_away")),
     ("Contra a corrente", "Vitórias possíveis, mas não favoritas.",
      _entre(0.38, 0.5, "home_win", "away_win")),
+    ("Criar aposta", "Condições do mesmo jogo: gols com a chance conjunta da "
+     "tabela de placares; cartão multiplicado (aproximação, marcada).",
+     _combinacoes(0.28, 0.6)),
+    ("Cartões", "Linhas de cartão amarelo, do jogo ou de um time. Estimativa "
+     "mais fraca que a de gols: é aqui que os bilhetes medem o modelo de cartões.",
+     _entre(0.45, 0.8, "cartoes_over_2_5", "cartoes_over_3_5", "cartoes_over_4_5",
+            "cartoes_under_3_5", "cartoes_under_4_5",
+            "cartoes_casa_over_1_5", "cartoes_fora_over_1_5", preferida=0.58)),
 ]
 
 
@@ -77,57 +152,79 @@ def _jogos_do_dia(previsoes, dia, agora):
     ]
 
 
-def _melhor_combinacao(candidatos):
+def _melhor_combinacao(candidatos, faixa):
     """
-    candidatos: (jogo, chave, chance). A combinacao de 2 a 6, um por jogo,
-    com a chance na faixa; entre elas, mais confianca alta e mais perto do
-    alvo. None se nenhuma cai na faixa.
+    candidatos: (jogo, chave, chance). A combinacao, um por jogo, com a
+    chance na faixa; entre elas, mais confianca alta e mais perto do alvo.
+    None se nenhuma cai na faixa.
     """
     melhor, nota_melhor = None, None
-    for tamanho in range(2, MAXIMO_DE_SELECOES + 1):
+    for tamanho in range(2, faixa.selecoes + 1):
         for combo in itertools.combinations(candidatos, tamanho):
             chance = math.prod(c[2] for c in combo)
-            if not CHANCE_MINIMA <= chance <= CHANCE_MAXIMA:
+            if not faixa.minima <= chance <= faixa.maxima:
                 continue
             altas = sum(c[0]["confidence"] == "alta" for c in combo)
-            nota = (altas, -abs(chance - ALVO))
+            nota = (altas, -abs(chance - faixa.alvo))
             if nota_melhor is None or nota > nota_melhor:
                 melhor, nota_melhor = combo, nota
     return melhor
+
+
+def _um_bilhete(jogos, usados, estrategia, faixa, tipo, nome, agora):
+    titulo, descricao, escolher = estrategia
+    candidatos = []
+    for jogo in jogos:
+        if jogo["fixture_id"] in usados:
+            continue
+        opcoes = escolher(jogo)
+        if opcoes:
+            chave, chance = max(opcoes, key=lambda o: o[1])
+            candidatos.append((jogo, chave, chance))
+    candidatos.sort(key=lambda c: (-c[2], c[0]["fixture_id"]))
+    combo = _melhor_combinacao(candidatos[:CANDIDATOS], faixa)
+    if not combo:
+        return None
+    usados.update(c[0]["fixture_id"] for c in combo)
+    return {
+        "nome": nome,
+        "estrategia": titulo,
+        "tipo": tipo,
+        "origem": "automatico",
+        "criado_em": agora.astimezone(ZoneInfo("UTC")).isoformat(
+            timespec="seconds").replace("+00:00", "Z"),
+        "comentario": descricao,
+        "valor": VALOR,
+        "selecoes": [bilhetes.selecao_de(j, chave) for j, chave, _ in combo],
+    }
+
+
+def _em_rodizio(dia):
+    """As arriscadas numa ordem que gira a cada dia: todas acabam testadas."""
+    giro = dia.toordinal() % len(ESTRATEGIAS_ARRISCADAS)
+    return ESTRATEGIAS_ARRISCADAS[giro:] + ESTRATEGIAS_ARRISCADAS[:giro]
 
 
 def montar(previsoes, agora):
     """Os bilhetes do dia de `agora` (Brasilia), sem gravar nada."""
     dia = agora.astimezone(BRASILIA).date()
     jogos = _jogos_do_dia(previsoes, dia, agora)
-    usados, saida = set(), []
-    for nome, descricao, escolher in ESTRATEGIAS:
-        if len(saida) >= MAXIMO_DE_BILHETES:
+    usados, seguras, arriscadas = set(), [], []
+    for i in range(SEGURAS):
+        nome = "Segura" if SEGURAS == 1 else f"Segura {i + 1}"
+        b = _um_bilhete(jogos, usados, BASE_FIRME, SEGURA, "segura", nome, agora)
+        if b:
+            seguras.append(b)
+    for estrategia in _em_rodizio(dia):
+        if len(arriscadas) >= ARRISCADAS:
             break
-        candidatos = []
-        for jogo in jogos:
-            if jogo["fixture_id"] in usados:
-                continue
-            opcoes = escolher(jogo)
-            if opcoes:
-                chave, chance = max(opcoes, key=lambda o: o[1])
-                candidatos.append((jogo, chave, chance))
-        candidatos.sort(key=lambda c: (-c[2], c[0]["fixture_id"]))
-        combo = _melhor_combinacao(candidatos[:CANDIDATOS])
-        if not combo:
-            continue
-        usados.update(c[0]["fixture_id"] for c in combo)
-        saida.append({
-            "nome": nome,
-            "estrategia": nome,
-            "origem": "automatico",
-            "criado_em": agora.astimezone(ZoneInfo("UTC")).isoformat(
-                timespec="seconds").replace("+00:00", "Z"),
-            "comentario": descricao,
-            "valor": VALOR,
-            "selecoes": [bilhetes.selecao_de(j, chave) for j, chave, _ in combo],
-        })
-    return saida
+        b = _um_bilhete(jogos, usados, estrategia, ARRISCADA, "arriscada",
+                        estrategia[0], agora)
+        if b:
+            arriscadas.append(b)
+    if len(seguras) == 1:
+        seguras[0]["nome"] = "Segura"
+    return seguras + arriscadas
 
 
 def montar_se_for_a_hora(previsoes, db_path, agora, pasta=bilhetes.PASTA):
@@ -150,7 +247,6 @@ def resumo_para_o_log(novos):
     linhas = []
     for b in novos:
         chance = math.prod(s["prob"] for s in b["selecoes"])
-        linhas.append(f"  {b['nome']}: {len(b['selecoes'])} seleções, "
+        linhas.append(f"  {b['nome']} ({b['tipo']}): {len(b['selecoes'])} seleções, "
                       f"{chance:.1%} ({1 / chance:.1f}x)")
     return "\n".join(linhas) or "  nenhum bilhete coube na faixa hoje"
-

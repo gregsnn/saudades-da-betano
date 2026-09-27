@@ -108,9 +108,11 @@ export interface Bilhete {
   pontos?: number | null;
   selecoes: Selecao[];
   situacao: "aguardando" | "bateu" | "nao_bateu" | "anulado";
+  tipo?: ("segura" | "arriscada") | null;
   valor: number;
 }
 export interface Selecao {
+  aproximada?: boolean;
   chave: string;
   fixture_id: number;
   inicio: string;
@@ -119,8 +121,13 @@ export interface Selecao {
   mercado: string;
   motivo?: string | null;
   motivo_tipo?: ("azar" | "leitura" | "indefinido" | "sem_xg") | null;
+  partes?: ParteDaSelecao[] | null;
   prob: number;
   situacao: "aguardando" | "bateu" | "nao_bateu" | "anulada";
+}
+export interface ParteDaSelecao {
+  chave: string;
+  mercado: string;
 }
 export interface PlacarDaEstrategia {
   bateram: number;

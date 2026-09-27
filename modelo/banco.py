@@ -28,6 +28,7 @@ import sqlite3
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+from modelo.escanteios_e_cartoes import MERCADOS_DE_CARTOES, cartao_bateu
 from modelo.modelo_de_gols import MODEL_VERSION, VERIFICADORES
 
 # --------------------------------------------------------------------------
@@ -719,6 +720,11 @@ def _mercados_da_previsao(p):
     for rotulo, valor in (p.get("combinadas") or {}).items():
         if rotulo in VERIFICADORES and isinstance(valor, float):
             saida.append((rotulo, valor))
+    # Os de cartao (escanteios_e_cartoes.MERCADOS_DE_CARTOES), conferidos a
+    # parte, pela contagem de amarelos (conferir_cartoes).
+    for chave in MERCADOS_DE_CARTOES:
+        if isinstance(p.get(chave), float):
+            saida.append((chave, p[chave]))
     return saida
 
 
@@ -978,3 +984,83 @@ def guardar_depois_do_jogo(db_path, detalhes):
                  json.dumps(d.get("escalacao"), ensure_ascii=False)),
             )
     conn.close()
+
+
+# --------------------------------------------------------------------------
+# Os mercados de cartao: conferidos pela contagem de amarelos
+# --------------------------------------------------------------------------
+
+
+def jogos_com_cartao_pendente(db_path):
+    """Jogos ja com placar e mercado de cartao sem conferir, como previsao."""
+    conn = _abrir(db_path)
+    conn.executescript(ESTRUTURA_DOS_MERCADOS)
+    try:
+        linhas = conn.execute(
+            """
+            SELECT DISTINCT p.fixture_id, p.liga, p.data_jogo, p.casa, p.fora
+            FROM mercados m JOIN previsoes p ON p.fixture_id = m.fixture_id
+            WHERE m.chave LIKE 'cartoes_%' AND m.bateu IS NULL
+              AND p.gols_casa IS NOT NULL
+            """
+        ).fetchall()
+    finally:
+        conn.close()
+    return [{"fixture_id": f, "league": liga, "utc_date": data, "home": casa,
+             "away": fora} for f, liga, data, casa, fora in linhas]
+
+
+def amarelos_dos_lances(db_path, fixture_ids):
+    """
+    fixture_id -> (amarelos da casa, do visitante), contados nos lances do
+    FotMob guardados em depois_do_jogo. So quando os lances conferem com o
+    placar (os gols todos la): senao a lista pode estar incompleta.
+    """
+    if not fixture_ids:
+        return {}
+    conn = _abrir(db_path)
+    conn.executescript(ESTRUTURA_DO_DEPOIS_DO_JOGO)
+    saida = {}
+    try:
+        for fixture_id in fixture_ids:
+            linha = conn.execute(
+                "SELECT d.lances, p.gols_casa, p.gols_fora FROM depois_do_jogo d "
+                "JOIN previsoes p ON p.fixture_id = d.fixture_id "
+                "WHERE d.fixture_id = ?", (fixture_id,),
+            ).fetchone()
+            if not linha or linha[0] is None:
+                continue
+            lances = json.loads(linha[0]) or []
+            gols = sum(x["tipo"].startswith("gol") for x in lances)
+            if gols != (linha[1] or 0) + (linha[2] or 0):
+                continue
+            saida[fixture_id] = tuple(
+                sum(x["tipo"] == "amarelo" and x["lado"] == lado for x in lances)
+                for lado in ("casa", "fora")
+            )
+    finally:
+        conn.close()
+    return saida
+
+
+def conferir_cartoes(db_path, contagens):
+    """Confere os mercados de cartao pendentes com a contagem de amarelos."""
+    conn = _abrir(db_path)
+    conn.executescript(ESTRUTURA_DOS_MERCADOS)
+    conferidos = 0
+    with conn:
+        pendentes = conn.execute(
+            "SELECT fixture_id, chave FROM mercados "
+            "WHERE chave LIKE 'cartoes_%' AND bateu IS NULL"
+        ).fetchall()
+        for fixture_id, chave in pendentes:
+            if fixture_id not in contagens or chave not in MERCADOS_DE_CARTOES:
+                continue
+            bateu = cartao_bateu(chave, *contagens[fixture_id])
+            conn.execute(
+                "UPDATE mercados SET bateu = ? WHERE fixture_id = ? AND chave = ?",
+                (1 if bateu else 0, fixture_id, chave),
+            )
+            conferidos += 1
+    conn.close()
+    return conferidos

@@ -97,7 +97,8 @@ function LinhaDaSelecao({ s }: { s: Selecao }) {
       <span className="bl-marca">{MARCA[s.situacao]}</span>
       <span className="bl-sel-texto">
         <button className="bl-jogo" onClick={() => abrirJogo(s.fixture_id)}>{s.jogo}</button>
-        <span className="bl-mercado">{s.mercado}</span>
+        <span className="bl-mercado">{s.mercado}
+          {s.aproximada && <i className="bl-aprox" title="Cartão junto com gol: a chance foi multiplicada, não calculada junta"> ~aproximada</i>}</span>
         {s.motivo && <span className={`bl-motivo ${s.motivo_tipo ?? ""}`}>{s.motivo}</span>}
       </span>
       <span className="bl-prob">{pct(s.prob)}</span>
@@ -111,6 +112,7 @@ function CartaoDoBilhete({ b }: { b: Bilhete }) {
     <div className={`bl-bilhete ${b.situacao}`}>
       <div className="bl-topo">
         <b>{b.nome}</b>
+        {b.tipo && <span className={`bl-selo ${b.tipo}`}>{b.tipo}</span>}
         <span className="bl-tipo">{tipo} · {b.origem === "automatico" ? "automático" : "à mão"} · {quando(b.criado_em)}</span>
         <span className={`bl-situacao ${b.situacao}`}>{NOME_DA_SITUACAO[b.situacao]}</span>
       </div>

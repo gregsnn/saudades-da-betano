@@ -1217,6 +1217,13 @@
   .bl-estrategias td i { font-style: normal; color: var(--ink-3); font-size: var(--t-pp); }
   .bl-acima { color: var(--bom) !important; font-weight: 700; }
   .bl-abaixo { color: var(--ruim) !important; font-weight: 700; }
+  .bl-aprox { font-style: normal; color: var(--ink-3); font-size: var(--t-pp); }
+  .bl-selo {
+    font-size: var(--t-pp); font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
+    padding: 1px 7px; border-radius: 999px; background: var(--sup-2); color: var(--ink-2);
+  }
+  .bl-selo.segura { color: var(--bom); }
+  .bl-selo.arriscada { color: var(--alerta); }
   .bl-comentario { margin: 0; font-size: var(--t-pp); color: var(--ink-3); font-style: italic; }
 
   /* ==================================================================

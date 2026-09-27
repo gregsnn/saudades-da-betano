@@ -227,6 +227,21 @@
           ],
           "type": "string"
         },
+        "tipo": {
+          "anyOf": [
+            {
+              "enum": [
+                "segura",
+                "arriscada"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "valor": {
           "type": "number"
         }
@@ -2205,6 +2220,22 @@
       "title": "Metrica",
       "type": "object"
     },
+    "ParteDaSelecao": {
+      "properties": {
+        "chave": {
+          "type": "string"
+        },
+        "mercado": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "chave",
+        "mercado"
+      ],
+      "title": "ParteDaSelecao",
+      "type": "object"
+    },
     "PlacarDaEstrategia": {
       "properties": {
         "bateram": {
@@ -2566,6 +2597,10 @@
     },
     "Selecao": {
       "properties": {
+        "aproximada": {
+          "default": false,
+          "type": "boolean"
+        },
         "chave": {
           "type": "string"
         },
@@ -2605,6 +2640,20 @@
                 "sem_xg"
               ],
               "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "partes": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/ParteDaSelecao"
+              },
+              "type": "array"
             },
             {
               "type": "null"
