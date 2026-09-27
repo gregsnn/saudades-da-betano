@@ -82,7 +82,10 @@
 .menu-regiao {
   display: block;
   padding: var(--esp-3) 8px 4px;
-  color: var(--ink-3);
+  /* Titulo do grupo (Brasil, Europa...): lavanda clara. O cinza de antes
+     era o mesmo dos numeros ao lado; o azul do painel ja marca o mandante
+     e o item aberto, e competiria com eles. */
+  color: #a9b8ec;
   font-size: 10.5px;
   font-weight: 800;
   letter-spacing: .08em;
