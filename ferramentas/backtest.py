@@ -324,6 +324,10 @@ def carregar_do_cache(pasta="cache"):
     linhas = []
     for arquivo in sorted(Path(pasta).glob("*.json")):
         payload = json.loads(arquivo.read_text(encoding="utf-8"))
+        # A pasta tambem guarda o que nao e temporada: os nomes da reserva
+        # do FotMob (nomes_*.json, listas) e o estado do ao vivo.
+        if not isinstance(payload, dict) or "matches" not in payload:
+            continue
         competicao = (payload.get("competition") or {}).get("name") or arquivo.stem
         for m in payload.get("matches", []):
             if m.get("status") != "FINISHED":

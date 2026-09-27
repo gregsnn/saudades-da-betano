@@ -1365,7 +1365,10 @@ fontes/                 tudo que fala com o mundo lá fora
 
 modelo/                 de estatística para probabilidade
   tabela_de_times.py    de jogos para uma linha por time
-  modelo_de_gols.py     Poisson calibrado, mercados, entradas, textos
+  modelo_de_gols.py     o núcleo: bases das ligas, força dos times, previsões
+  gols/                 as partes do modelo de gols, uma por arquivo:
+                        probabilidades, tempos, combinadas, incerteza,
+                        entradas, conferencia, calibracao, arbitros, nomes
   ajustes_de_estilo.py  chute a gol e deep completions ajustando o lambda
   escanteios_e_cartoes.py
   resultados_recentes.py  as duas últimas rodadas de cada campeonato
