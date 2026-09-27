@@ -1280,6 +1280,18 @@
   .bl-motivo.azar { color: var(--alerta); }
   .bl-motivo.leitura { color: var(--ruim); }
   .bl-prob { font-variant-numeric: tabular-nums; color: var(--ink-2); font-weight: 700; }
+  /* A conferencia provisoria, pelo ao vivo. */
+  .bl-sel.prov-bateu .bl-marca { color: var(--bom); }
+  .bl-sel.prov-caiu .bl-marca { color: var(--ruim); }
+  .bl-sel.prov-batendo .bl-marca { color: var(--bom); opacity: .7; }
+  .bl-sel.prov-faltando .bl-marca { color: var(--alerta); }
+  .bl-vivo {
+    font-size: var(--t-pp); color: var(--ink-3); margin-top: 2px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .bl-vivo.bateu, .bl-vivo.batendo { color: var(--bom); }
+  .bl-vivo.caiu { color: var(--ruim); }
+  .bl-vivo.faltando { color: var(--alerta); }
   .bl-comentario {
     margin: 0; font-size: var(--t-pp); color: var(--ink-3); font-style: italic;
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;

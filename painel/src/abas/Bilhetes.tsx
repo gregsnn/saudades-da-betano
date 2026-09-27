@@ -4,8 +4,11 @@
 // devolve em media o que foi colocado. Os do dia saem sozinhos do pipeline
 // (modelo/bilhetes_automaticos.py), uma estrategia por bilhete.
 
-import { useBilhetes } from "../api/consultas";
-import type { Bilhete, Bilhetes, FamiliaDeMercado, PlacarDaEstrategia, Selecao } from "../api/tipos";
+import { useAoVivo, useBilhetes } from "../api/consultas";
+import type {
+  Bilhete, Bilhetes, FamiliaDeMercado, JogoAoVivo, PlacarDaEstrategia, Selecao,
+} from "../api/tipos";
+import { type Avaliacao, avaliar } from "../util/conferir";
 import { Carregando } from "../componentes/basicos";
 import { abrirJogo } from "../componentes/ModalDoJogo";
 import { pct, quando } from "../util/numeros";
@@ -160,10 +163,26 @@ function Estrategias({ lista }: { lista?: PlacarDaEstrategia[] }) {
   );
 }
 
-function LinhaDaSelecao({ s }: { s: Selecao }) {
+// Os jogos de hoje do ao vivo, por fixture_id: o que a conferencia
+// provisoria le (o mesmo retrato da aba Ao vivo, relido a cada 30 s).
+type JogosAoVivo = Map<number, JogoAoVivo>;
+
+const MARCA_PROVISORIA = { bateu: "✓", caiu: "✗", batendo: "●", faltando: "○", sem_dado: "…" } as const;
+
+// A selecao ainda sem conferencia oficial, com o jogo no ao vivo: como esta.
+function provisoria(s: Selecao, jogos: JogosAoVivo): [Avaliacao, JogoAoVivo] | null {
+  if (s.situacao !== "aguardando") return null;
+  const jogo = jogos.get(s.fixture_id);
+  const av = jogo && avaliar(s.chave, jogo);
+  return jogo && av ? [av, jogo] : null;
+}
+
+function LinhaDaSelecao({ s, jogos }: { s: Selecao; jogos: JogosAoVivo }) {
+  const agora = provisoria(s, jogos);
+  const [av, jogo] = agora ?? [null, null];
   return (
-    <li className={`bl-sel ${s.situacao}`}>
-      <span className="bl-marca">{MARCA[s.situacao]}</span>
+    <li className={`bl-sel ${av ? `prov-${av.estado}` : s.situacao}`}>
+      <span className="bl-marca">{av ? MARCA_PROVISORIA[av.estado] : MARCA[s.situacao]}</span>
       {/* Jogo e mercado numa linha so, com "..." e o texto inteiro no title:
           todos os cards ficam do mesmo jeito, sem um virar paredao. */}
       <span className="bl-sel-texto">
@@ -173,23 +192,47 @@ function LinhaDaSelecao({ s }: { s: Selecao }) {
           {s.roteiro && <b className="bl-roteiro">{s.roteiro}: </b>}
           {s.aproximada && <i className="bl-aprox">~ </i>}{s.mercado}</span>
         {s.motivo && <span className={`bl-motivo ${s.motivo_tipo ?? ""}`} title={s.motivo}>{s.motivo}</span>}
+        {av && jogo && (
+          <span className={`bl-vivo ${av.estado}`}
+            title="Provisório, pelo ao vivo: a conferência oficial vem com o pipeline">
+            {jogo.fase === "fim" ? "fim" : jogo.minuto} · {jogo.placar[0]}x{jogo.placar[1]} · {av.texto}
+          </span>
+        )}
       </span>
       <span className="bl-prob">{pct(s.prob)}</span>
     </li>
   );
 }
 
-function CartaoDoBilhete({ b }: { b: Bilhete }) {
+// O bilhete ainda sem conferencia oficial: ja caiu ou ja bateu pelo ao vivo?
+function situacaoProvisoria(b: Bilhete, jogos: JogosAoVivo) {
+  if (b.situacao !== "aguardando") return null;
+  const estados = b.selecoes.map(s =>
+    s.situacao === "anulada" ? "bateu"
+      : s.situacao === "bateu" ? "bateu"
+        : s.situacao === "nao_bateu" ? "caiu"
+          : provisoria(s, jogos)?.[0].estado ?? "esperando");
+  if (estados.includes("caiu")) return "caiu";
+  if (estados.every(e => e === "bateu")) return "bateu";
+  return null;
+}
+
+function CartaoDoBilhete({ b, jogos }: { b: Bilhete; jogos: JogosAoVivo }) {
   const tipo = b.selecoes.length === 1 ? "simples" : `múltipla de ${b.selecoes.length}`;
+  const provisorio = situacaoProvisoria(b, jogos);
   return (
-    <div className={`bl-bilhete ${b.situacao}`}>
+    <div className={`bl-bilhete ${provisorio ? (provisorio === "bateu" ? "bateu" : "nao_bateu") : b.situacao}`}>
       <div className="bl-topo">
         <b className="bl-nome" title={b.nome}>{b.nome}</b>
         {b.tipo && <span className={`bl-selo ${b.tipo}`}>{b.tipo === "ao_vivo" ? "ao vivo" : b.tipo}</span>}
-        <span className={`bl-situacao ${b.situacao}`}>{NOME_DA_SITUACAO[b.situacao]}</span>
+        {provisorio
+          ? <span className={`bl-situacao ${provisorio === "bateu" ? "bateu" : "nao_bateu"}`}
+              title="Pelo ao vivo; a conferência oficial vem com o pipeline">
+              {provisorio === "bateu" ? "bateu" : "caiu"} (provisório)</span>
+          : <span className={`bl-situacao ${b.situacao}`}>{NOME_DA_SITUACAO[b.situacao]}</span>}
       </div>
       <div className="bl-sub">{tipo} · {b.origem === "automatico" ? "automático" : "à mão"} · {quando(b.criado_em)}</div>
-      <ul className="bl-selecoes">{b.selecoes.map((s, i) => <LinhaDaSelecao key={i} s={s} />)}</ul>
+      <ul className="bl-selecoes">{b.selecoes.map((s, i) => <LinhaDaSelecao key={i} s={s} jogos={jogos} />)}</ul>
       {b.comentario && <p className="bl-comentario" title={b.comentario}>{b.comentario}</p>}
       {/* Cada informacao do rodape e um bloco que nao quebra no meio. */}
       <div className="bl-rodape">
@@ -212,6 +255,9 @@ function CartaoDoBilhete({ b }: { b: Bilhete }) {
 
 export function TelaBilhetes() {
   const { data, error } = useBilhetes();
+  // O mesmo retrato da aba Ao vivo (ja relido a cada 30 s pelo App).
+  const aoVivo = useAoVivo();
+  const jogos: JogosAoVivo = new Map((aoVivo.data?.jogos ?? []).map(j => [j.id, j]));
   if (!data) return <section><Carregando erro={error} /></section>;
   // Dentro de <section>: a mesma largura (ate 1180px) e margem das outras abas.
   return (
@@ -222,7 +268,7 @@ export function TelaBilhetes() {
       <Estrategias lista={data.estrategias} />
       <Familias lista={data.familias} />
       <div className="bl-lista">
-        {data.bilhetes.map((b, i) => <CartaoDoBilhete key={`${b.criado_em}-${i}`} b={b} />)}
+        {data.bilhetes.map((b, i) => <CartaoDoBilhete key={`${b.criado_em}-${i}`} b={b} jogos={jogos} />)}
       </div>
     </section>
   );

@@ -967,6 +967,17 @@ nenhum**: um jogo de pontos que também testa se as chances se sustentam.
   sorte explica (um desvio).
 - A conferência é a do banco (tabela `mercados`, a mesma da aba
   Desempenho), feita pelo pipeline a cada execução.
+- **Enquanto o pipeline não confere, a aba confere provisoriamente** pelo
+  mesmo retrato da aba Ao vivo, relido a cada 30 segundos
+  (`painel/src/util/conferir.ts`, as mesmas regras do Python): cada seleção
+  mostra minuto, placar e "já bateu", "já caiu", "batendo agora" ou "falta
+  1". O que já aconteceu não desacontece (gol feito, linha de "mais de"
+  passada, linha de "no máximo" estourada), então essas saem como
+  definitivas antes do fim; resultado e margem, só no apito. O bilhete
+  inteiro ganha "bateu (provisório)" ou "caiu (provisório)" até a
+  conferência oficial, que é a que conta na banca e no placar das
+  estratégias. Cartões, escanteios, chutes, faltas e defesas só onde o
+  FotMob tem o número ao vivo.
 
 **Os bilhetes do dia saem sozinhos** (`modelo/bilhetes_automaticos.py`). Na
 primeira execução depois das 6h de Brasília, se o dia ainda não tem bilhete
