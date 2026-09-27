@@ -1,0 +1,96 @@
+# O pipeline leve do ao vivo (atualizar_ao_vivo.py): so o bilhete ao vivo.
+#
+# O completo (atualizar.yml) roda de 2 em 2 horas; o bilhete ao vivo so vale
+# com o jogo entre os minutos 35 e 80, e 2 em 2 horas pega pouco disso. Este
+# roda de 30 em 30 minutos das 11h a meia-noite de Brasilia, e:
+#   * pergunta primeiro, so com Python puro, se o dia ja tem bilhete ao vivo
+#     - se tem, acaba em segundos, sem instalar nada;
+#   * senao le os jogos rolando no FotMob e monta, se der;
+#   * so grava o ramo dados quando montou.
+# Custo: cerca de 1 minuto quando precisa ler, segundos quando nao - uns
+# 800 minutos por mes no pior caso, dentro dos 2.000 do plano gratuito
+# junto com o completo.
+name: Ao vivo
+
+on:
+  workflow_dispatch:
+  schedule:
+    # UTC. 14h a 23h30 e 0h a 2h30 UTC = 11h a 23h30 de Brasilia.
+    - cron: "*/30 14-23 * * *"
+    - cron: "*/30 0-2 * * *"
+
+# A mesma fila do completo: nunca os dois escrevendo o banco ao mesmo tempo.
+concurrency:
+  group: atualizar
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  ao-vivo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      TZ: America/Sao_Paulo
+      PYTHONIOENCODING: utf-8
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Estado da última execução (ramo dados)
+        run: |
+          git fetch --depth 1 origin dados
+          git archive FETCH_HEAD | tar -x
+
+      - name: O dia já tem bilhete ao vivo?
+        id: precisa
+        run: |
+          if [ "$(python3 ferramentas/ja_tem_ao_vivo.py)" = "sim" ]; then
+            echo "Já tem: nada a fazer."
+            echo "ler=nao" >> "$GITHUB_OUTPUT"
+          else
+            echo "ler=sim" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-python@v7
+        if: steps.precisa.outputs.ler == 'sim'
+        id: python
+        with:
+          python-version: "3.13"
+
+      # O mesmo ambiente do pipeline completo, so lido (quem guarda e ele).
+      - uses: actions/cache/restore@v6
+        if: steps.precisa.outputs.ler == 'sim'
+        id: ambiente
+        with:
+          path: .venv-ci
+          key: ambiente-${{ steps.python.outputs.python-version }}-${{ hashFiles('requirements.txt') }}
+
+      - name: Montar o bilhete ao vivo
+        if: steps.precisa.outputs.ler == 'sim'
+        run: |
+          if [ "${{ steps.ambiente.outputs.cache-hit }}" != "true" ]; then
+            python -m venv .venv-ci
+            .venv-ci/bin/pip install -q -r requirements.txt
+          fi
+          .venv-ci/bin/python atualizar_ao_vivo.py | tee ao_vivo.log
+
+      - name: Guardar no ramo dados
+        if: steps.precisa.outputs.ler == 'sim' && hashFiles('ao_vivo_montado') != ''
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          { echo; echo "=== Ao vivo: $(date '+%d/%m/%Y %H:%M') ==="; cat ao_vivo.log; } \
+            >> log_atualizar.txt
+          mkdir -p /tmp/dados
+          cp historico.db log_atualizar.txt /tmp/dados/
+          cp calibracao_ajustada.json detalhes_fotmob.tar.gz /tmp/dados/ 2>/dev/null || true
+          cp -r dados /tmp/dados/dados
+          cd /tmp/dados
+          git init -q -b dados
+          git add .
+          git -c user.name="github-actions" \
+              -c user.email="github-actions@users.noreply.github.com" \
+              commit -q -m "Ao vivo de $(date '+%d/%m/%Y %H:%M')"
+          git push -q -f \
+            "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" dados

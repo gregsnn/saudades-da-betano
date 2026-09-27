@@ -30,3 +30,7 @@ exportacoes/
 log_atualizar.txt
 log_acompanhar.txt
 log_baixar_do_github.txt
+
+# Do pipeline leve do ao vivo (.github/workflows/ao_vivo.yml)
+ao_vivo_montado
+ao_vivo.log

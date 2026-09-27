@@ -1038,7 +1038,16 @@ previsto (e fora dos bilhetes do dia) está rolando entre os minutos 35 e
 80. Antes dos 35' o jogo contou quase nada, e o bilhete testaria só a
 previsão de antes; o empate, o mercado mais frágil, só entra depois dos 60'
 (o primeiro, em 27/09/2026, foi um empate aos 17' com 0x0, e o gol saiu no
-minuto seguinte). A chance é a daquele minuto e daquele placar, a mesma
+minuto seguinte).
+
+Para a janela de 35' a 80' ser pega de verdade, o ao vivo tem um **pipeline
+leve próprio** (`atualizar_ao_vivo.py`, `.github/workflows/ao_vivo.yml`): de
+30 em 30 minutos, das 11h à meia-noite de Brasília, na mesma fila do
+completo. Primeiro pergunta, só com Python puro
+(`ferramentas/ja_tem_ao_vivo.py`), se o dia já tem bilhete ao vivo; se tem,
+acaba em segundos. Senão lê os jogos rolando, monta se der e só grava o ramo
+dados quando montou. Custa uns 800 minutos por mês no pior caso, dentro dos
+2.000 do plano gratuito junto com o completo. A chance é a daquele minuto e daquele placar, a mesma
 conta da aba Ao vivo, e o mercado é de placar final, então a conferência é a
 de sempre. Paga de 3x a 5x. É o único bilhete que testa o modelo com o jogo
 andando. Com a janela larga e um jogo bastando, sai quase todo dia que tem

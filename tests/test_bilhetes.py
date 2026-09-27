@@ -103,7 +103,7 @@ def test_le_os_arquivos_de_cada_dia(tmp_path):
 # Os automaticos e o porque de cada falha
 # --------------------------------------------------------------------------
 
-from datetime import datetime  # noqa: E402
+from datetime import UTC, datetime  # noqa: E402
 from zoneinfo import ZoneInfo  # noqa: E402
 
 from modelo import bilhetes_automaticos as auto  # noqa: E402
@@ -504,3 +504,18 @@ def test_ao_vivo_sai_com_um_jogo_so(tmp_path):
     assert b and len(b["selecoes"]) == 1
     # Empate so depois dos 60'.
     assert b["selecoes"][0]["chave"] != "draw"
+
+
+def test_ja_tem_ao_vivo_so_com_biblioteca_padrao(tmp_path):
+    from ferramentas import ja_tem_ao_vivo
+
+    db = tmp_path / "h.db"
+    agora = datetime(2026, 9, 27, 16, 0, tzinfo=BRASILIA)
+    assert not ja_tem_ao_vivo.ja_tem(db, agora)
+    bilhetes.gravar_no_banco(db, "2026-09-27", [{"tipo": "arriscada", "selecoes": []}])
+    assert not ja_tem_ao_vivo.ja_tem(db, agora)
+    bilhetes.gravar_no_banco(db, "2026-09-27", [{"tipo": "ao_vivo", "selecoes": []}],
+                             acrescentar=True)
+    assert ja_tem_ao_vivo.ja_tem(db, agora)
+    # 23h de Brasilia ja e o dia seguinte em UTC: o dia continua o de Brasilia.
+    assert ja_tem_ao_vivo.ja_tem(db, datetime(2026, 9, 28, 2, 0, tzinfo=UTC))
