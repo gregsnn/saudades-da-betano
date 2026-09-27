@@ -53,6 +53,10 @@ const NOME_DO_LANCE: Record<Lance["tipo"], string> = {
   gol: "Gol", gol_contra: "Gol contra", amarelo: "Amarelo", vermelho: "Vermelho",
 };
 
+// O FotMob manda "<TBD>" quando nao sabe quem fez (selecoes pequenas); o
+// servidor ja limpa, isto cobre o que estiver guardado de antes.
+const semNome = (nome: string) => !nome || /^\W*(tbd|unknown)?\W*$/i.test(nome.trim());
+
 // A chance calculada no momento do gol, quando o servidor viu o gol
 // acontecer (o evento dele tem o mesmo placar).
 function chanceNoGol(lance: Lance, eventos: EventoAoVivo[]) {
@@ -75,7 +79,7 @@ export function LinhaDoTempo({ lances, eventos = [] }: {
             <span className="av-lance-minuto">{l.minuto}</span>
             <span className="av-lance-marca" aria-label={NOME_DO_LANCE[l.tipo]} />
             <span className="av-lance-texto">
-              <b>{l.jogador || NOME_DO_LANCE[l.tipo]}</b>
+              <b>{semNome(l.jogador) ? NOME_DO_LANCE[l.tipo] : l.jogador}</b>
               {l.tipo.startsWith("gol") && <> · {l.placar[0]}x{l.placar[1]}</>}
               {l.tipo === "gol_contra" && " (contra)"}
               {chance && <span className="av-lance-chance">{chance}</span>}

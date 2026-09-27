@@ -364,7 +364,11 @@ def detalhes_dos_encerrados(resultados, fixture_ids, buscar_ate=40):
         else:
             continue
         resumo = fotmob.detalhes_em_cache(id_fotmob)
-        if (resumo is None or "lances" not in resumo) and buscados < buscar_ate:
+        # Sem lances (resumo antigo) ou com lance sem nome ("<TBD>", que o
+        # FotMob as vezes preenche depois): busca de novo.
+        incompleto = (resumo is None or "lances" not in resumo
+                      or any(not lance["jogador"] for lance in resumo["lances"]))
+        if incompleto and buscados < buscar_ate:
             try:
                 resumo = fotmob.detalhes(id_fotmob, refazer=True)
                 buscados += 1

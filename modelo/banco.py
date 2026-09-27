@@ -936,9 +936,14 @@ CREATE TABLE IF NOT EXISTS depois_do_jogo (
 """
 
 
-def encerrados_sem_detalhe(db_path, dias=10):
-    """Jogos previstos, ja com placar, dos ultimos `dias`, ainda sem detalhe."""
+def encerrados_sem_detalhe(db_path, dias=10, dias_para_nome=3):
+    """
+    Jogos previstos, ja com placar, dos ultimos `dias`, ainda sem detalhe -
+    e os dos ultimos `dias_para_nome` com lance sem nome de jogador: o
+    FotMob manda "<TBD>" e as vezes preenche horas depois.
+    """
     desde = (datetime.now(UTC) - timedelta(days=dias)).isoformat()[:19]
+    desde_nome = (datetime.now(UTC) - timedelta(days=dias_para_nome)).isoformat()[:19]
     conn = _abrir(db_path)
     conn.executescript(ESTRUTURA_DO_DEPOIS_DO_JOGO)
     ids = [
@@ -946,10 +951,12 @@ def encerrados_sem_detalhe(db_path, dias=10):
             """
             SELECT p.fixture_id FROM previsoes p
             LEFT JOIN depois_do_jogo d ON d.fixture_id = p.fixture_id
-            WHERE p.gols_casa IS NOT NULL AND d.fixture_id IS NULL
-              AND substr(p.data_jogo, 1, 19) >= ?
+            WHERE p.gols_casa IS NOT NULL
+              AND ((d.fixture_id IS NULL AND substr(p.data_jogo, 1, 19) >= ?)
+                   OR (d.lances LIKE '%"jogador": ""%'
+                       AND substr(p.data_jogo, 1, 19) >= ?))
             """,
-            (desde,),
+            (desde, desde_nome),
         )
     ]
     conn.close()

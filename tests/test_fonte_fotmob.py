@@ -443,3 +443,13 @@ def test_pagina_sem_escalacao_nenhuma():
 ])
 def test_previsao_de_volta_em_portugues(ingles, portugues):
     assert fotmob._previsao_de_volta(ingles) == portugues
+
+
+@pytest.mark.parametrize("bruto, esperado", [
+    ({"nameStr": "<TBD>", "player": {"name": "<TBD>"}}, ""),
+    ({"nameStr": "TBD", "fullName": "Tony Kaltack"}, "Tony Kaltack"),
+    ({"nameStr": "Maitere Tanerii"}, "Maitere Tanerii"),
+    ({}, ""),
+])
+def test_nome_do_jogador_ignora_o_a_definir(bruto, esperado):
+    assert fotmob._nome_do_jogador(bruto) == esperado

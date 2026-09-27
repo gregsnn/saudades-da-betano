@@ -710,6 +710,20 @@ def _placar_oficial(dados):
     return None
 
 
+# O que o FotMob poe no lugar do nome quando nao sabe quem fez (comum nas
+# selecoes pequenas: Ilhas Cook, Vanuatu...). Nao e preenchido depois.
+_SEM_NOME = re.compile(r"^\W*(tbd|unknown|n/?a)?\W*$", re.IGNORECASE)
+
+
+def _nome_do_jogador(evento):
+    """O primeiro nome de verdade entre os campos do evento; senao ""."""
+    for nome in (evento.get("nameStr"), (evento.get("player") or {}).get("name"),
+                 evento.get("fullName")):
+        if nome and not _SEM_NOME.match(nome.strip()):
+            return nome.strip()
+    return ""
+
+
 def _montar_lances(brutos, inverter_contra):
     """Os lances em ordem, com o placar depois de cada um. `lado` e sempre o
     lado que ganhou o gol (ou que levou o cartao)."""
@@ -728,7 +742,7 @@ def _montar_lances(brutos, inverter_contra):
             tipo = _CARTOES.get(cartao, "amarelo")
         lances.append({
             "tipo": tipo, "lado": lado, "minuto": minuto,
-            "jogador": e.get("nameStr") or (e.get("player") or {}).get("name") or "",
+            "jogador": _nome_do_jogador(e),
             "placar": list(placar),
         })
     return lances

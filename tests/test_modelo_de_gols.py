@@ -1404,3 +1404,23 @@ def test_antes_do_jogo_guarda_ate_o_inicio_e_congela(tmp_path):
     conexao = banco._abrir(db)
     assert "B" in conexao.execute("SELECT desfalques FROM antes_do_jogo").fetchone()[0]
     conexao.close()
+
+
+def test_jogo_com_lance_sem_nome_volta_para_a_fila(tmp_path):
+    from datetime import UTC, datetime, timedelta
+
+    db = tmp_path / "h.db"
+    ontem = (datetime.now(UTC) - timedelta(days=1)).isoformat()[:19] + "Z"
+    conexao = banco._abrir(db)
+    for fid in (1, 2):
+        conexao.execute(
+            "INSERT INTO previsoes (fixture_id, criado_em, atualizado_em, data_jogo,"
+            " gols_casa, gols_fora) VALUES (?, 'x', 'x', ?, 1, 0)", (fid, ontem))
+    conexao.commit()
+    conexao.close()
+    lance = {"tipo": "gol", "lado": "casa", "minuto": "85'", "placar": [1, 0]}
+    banco.guardar_depois_do_jogo(db, {
+        1: {"lances": [{**lance, "jogador": ""}]},
+        2: {"lances": [{**lance, "jogador": "Tony Kaltack"}]},
+    })
+    assert banco.encerrados_sem_detalhe(db) == [1]
