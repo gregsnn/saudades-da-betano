@@ -434,6 +434,9 @@ class Selecao(Modelo):
     aproximada: bool = False
     # O nome da historia, quando a selecao e um roteiro (Massacre, Jogo pegado...).
     roteiro: str | None = None
+    # [casa, fora]: guardados com a selecao, para o bilhete mostrar o escudo
+    # mesmo depois que o jogo sai da lista dos proximos.
+    escudos: tuple[str | None, str | None] | None = None
     # Montada com o jogo rolando: o minuto e o placar daquele momento.
     ao_vivo: MomentoAoVivo | None = None
     # So nas que falharam (modelo/bilhetes.por_que_falhou).

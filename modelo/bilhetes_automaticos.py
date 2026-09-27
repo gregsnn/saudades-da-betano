@@ -586,6 +586,12 @@ def _selecao_ao_vivo(fixture_id, previsto, partida, chave, chance, contagens):
         "inicio": previsto["data"],
         "mercado": f"{rotulo} ({momento})",
         "prob": round(chance, 4),
+        "escudos": [
+            (previsto.get("escudos") or [None, None])[0]
+            or (partida.get("homeTeam") or {}).get("crest") or None,
+            (previsto.get("escudos") or [None, None])[1]
+            or (partida.get("awayTeam") or {}).get("crest") or None,
+        ],
         # Montada com o jogo rolando: nao e anulada por ser depois do inicio.
         "ao_vivo": {"minuto": minuto, "placar": placar},
     }

@@ -73,7 +73,8 @@ def _abrir(db_path):
 
     # Banco criado por uma versao anterior nao tem a coluna de versao.
     colunas = {linha[1] for linha in conn.execute("PRAGMA table_info(previsoes)")}
-    for coluna, tipo in (("versao", "TEXT"), ("arbitro", "TEXT"), ("extras", "TEXT")):
+    for coluna, tipo in (("versao", "TEXT"), ("arbitro", "TEXT"), ("extras", "TEXT"),
+                         ("escudo_casa", "TEXT"), ("escudo_fora", "TEXT")):
         if coluna not in colunas:
             conn.execute(f"ALTER TABLE previsoes ADD COLUMN {coluna} {tipo}")
     conn.commit()
@@ -107,8 +108,8 @@ def guardar_previsoes(db_path, previsoes):
                     casa, fora, lambda_casa, lambda_fora, jogos_casa,
                     jogos_fora, p_casa, p_empate, p_fora, p_over_1_5,
                     p_over_2_5, p_over_3_5, p_btts, p_casa_marca, p_fora_marca,
-                    versao, extras
-                ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                    versao, extras, escudo_casa, escudo_fora
+                ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
                 ON CONFLICT(fixture_id) DO UPDATE SET
                     atualizado_em = excluded.atualizado_em,
                     lambda_casa   = excluded.lambda_casa,
@@ -125,7 +126,11 @@ def guardar_previsoes(db_path, previsoes):
                     p_casa_marca  = excluded.p_casa_marca,
                     p_fora_marca  = excluded.p_fora_marca,
                     versao        = excluded.versao,
-                    extras        = excluded.extras
+                    extras        = excluded.extras,
+                    escudo_casa   = COALESCE(excluded.escudo_casa,
+                                             previsoes.escudo_casa),
+                    escudo_fora   = COALESCE(excluded.escudo_fora,
+                                             previsoes.escudo_fora)
                 -- Depois que o resultado entrou, a previsao nao se mexe mais:
                 -- senao a calibracao vira autoelogio.
                 WHERE previsoes.gols_casa IS NULL
@@ -139,6 +144,7 @@ def guardar_previsoes(db_path, previsoes):
                     p["over_3_5"], p["btts"], p["home_scores"],
                     p["away_scores"], p.get("versao", MODEL_VERSION),
                     _medias_dos_extras(p.get("extras")),
+                    p.get("home_crest") or None, p.get("away_crest") or None,
                 ),
             )
     conn.close()
@@ -559,7 +565,8 @@ def previsoes_dos_jogos(db_path, fixture_ids):
         marcadores = ",".join("?" * len(ids))
         linhas = conexao.execute(
             "SELECT fixture_id, casa, fora, liga, data_jogo, lambda_casa, "
-            f"lambda_fora, extras FROM previsoes WHERE fixture_id IN ({marcadores})",
+            f"lambda_fora, extras, escudo_casa, escudo_fora FROM previsoes "
+            f"WHERE fixture_id IN ({marcadores})",
             ids,
         ).fetchall()
     finally:
@@ -569,9 +576,10 @@ def previsoes_dos_jogos(db_path, fixture_ids):
             "casa": casa, "fora": fora, "liga": liga, "data": data_jogo,
             "lambda_casa": lambda_casa, "lambda_fora": lambda_fora,
             "extras": json.loads(extras) if extras else {},
+            "escudos": [escudo_casa, escudo_fora],
         }
-        for fixture_id, casa, fora, liga, data_jogo, lambda_casa, lambda_fora, extras
-        in linhas
+        for (fixture_id, casa, fora, liga, data_jogo, lambda_casa, lambda_fora, extras,
+             escudo_casa, escudo_fora) in linhas
     }
 
 
@@ -1205,5 +1213,23 @@ def enxugar_arquivo(db_path, fracao_vazia=0.2):
             return False
         conn.execute("VACUUM")
         return True
+    finally:
+        conn.close()
+
+
+def escudos_dos_jogos(db_path, fixture_ids):
+    """fixture_id -> [escudo da casa, do visitante], dos que a previsao guardou."""
+    ids = [int(i) for i in fixture_ids]
+    if not ids:
+        return {}
+    conn = _abrir(db_path)
+    try:
+        marcadores = ",".join("?" * len(ids))
+        return {
+            f: [c, v] for f, c, v in conn.execute(
+                "SELECT fixture_id, escudo_casa, escudo_fora FROM previsoes "
+                f"WHERE fixture_id IN ({marcadores})", ids)
+            if c or v
+        }
     finally:
         conn.close()

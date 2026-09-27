@@ -137,6 +137,9 @@ def selecao_de(jogo, chave):
         "liga": jogo["league"],
         "inicio": jogo["utc_date"],
     }
+    if jogo.get("home_crest") or jogo.get("away_crest"):
+        selecao["escudos"] = [jogo.get("home_crest") or None,
+                              jogo.get("away_crest") or None]
     if SEPARADOR not in chave:
         return {**selecao, "mercado": _rotulo(jogo, chave),
                 "prob": round(float(jogo[chave]), 4)}
@@ -623,12 +626,26 @@ def jogos_em_bilhetes(db_path, pasta=PASTA):
             for s in b["selecoes"]}
 
 
+def _completar_escudos(conferidos, db_path):
+    """O escudo que a selecao nao guardou (bilhete antigo), da previsao."""
+    from modelo import banco
+
+    faltando = {s["fixture_id"] for b in conferidos for s in b["selecoes"]
+                if not s.get("escudos")}
+    escudos = banco.escudos_dos_jogos(db_path, faltando) if faltando else {}
+    for b in conferidos:
+        for s in b["selecoes"]:
+            if not s.get("escudos") and s["fixture_id"] in escudos:
+                s["escudos"] = escudos[s["fixture_id"]]
+
+
 def montar_arquivo(db_path=None, pasta=PASTA):
     """O conteudo de dados/bilhetes.json: o resumo e os bilhetes, do mais novo."""
     from nucleo import opcoes
 
     db_path = db_path or opcoes.BANCO
     conferidos = conferir(ler(pasta) + ler_do_banco(db_path), db_path)
+    _completar_escudos(conferidos, db_path)
     banca = aplicar_banca(conferidos)
     return {
         "banca": banca,

@@ -455,11 +455,13 @@ def prever_os_jogos(times, quadro, resultados, marcados, arbitros,
         anexar_escanteios_e_cartoes(previsoes, historico_das_planilhas)
     except Exception as erro:
         print(f"  (sem escanteios/cartões desta vez: {erro})")
-    banco.guardar_previsoes(opcoes.BANCO, previsoes)
+    # Os escudos antes de gravar: a previsao guarda os dois (e os bilhetes
+    # mostram o escudo mesmo depois que o jogo sai da lista dos proximos).
     try:
         completar_escudos(previsoes)
     except Exception as erro:
         print(f"  (sem escudos extras desta vez: {erro})")
+    banco.guardar_previsoes(opcoes.BANCO, previsoes)
     # Todos os mercados, com qualquer chance - nao so o que vira entrada.
     banco.guardar_mercados(opcoes.BANCO, previsoes)
     # Desfalques e escalacao: o FotMob apaga depois do jogo.

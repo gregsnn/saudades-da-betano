@@ -9,7 +9,6 @@ import type { Bilhete, Jogo, JogoAoVivo, Selecao } from "../api/tipos";
 import { type Estado, avaliar, contagem, umaParte } from "../util/conferir";
 import { hora, pct } from "../util/numeros";
 import { type Passo, passos } from "../util/passos";
-import { Escudo } from "./basicos";
 import { abrirJogo } from "./ModalDoJogo";
 
 export type JogosAoVivo = Map<number, JogoAoVivo>;
@@ -67,6 +66,21 @@ function PassoDoBilhete({ s, p, jogo }: { s: Selecao; p: Passo; jogo?: JogoAoViv
   );
 }
 
+// O escudo, ou a inicial do time num circulo quando nao ha escudo (ou ele
+// nao carrega): a coluna tem sempre o mesmo tamanho, e os nomes alinham.
+function Brasao({ url, nome }: { url?: string | null; nome: string }) {
+  if (!url) return <span className="bt-brasao vazio" aria-hidden="true">{nome.slice(0, 1)}</span>;
+  return (
+    <img className="bt-brasao" src={url} alt="" loading="lazy"
+      onError={e => {
+        const vazio = document.createElement("span");
+        vazio.className = "bt-brasao vazio";
+        vazio.textContent = nome.slice(0, 1);
+        e.currentTarget.replaceWith(vazio);
+      }} />
+  );
+}
+
 function Relogio({ jogo, inicio }: { jogo?: JogoAoVivo; inicio: string }) {
   if (!jogo || jogo.fase === "antes") return <span className="bt-hora">{hora(inicio)}</span>;
   if (jogo.fase === "fim") return <span className="bt-hora">Fim</span>;
@@ -80,6 +94,8 @@ function JogoDoBilhete({ s, jogo, previsto }: {
   const [casaNome, foraNome] = s.jogo.split(" x ");
   const casa = previsto?.home_short ?? casaNome ?? s.jogo;
   const fora = previsto?.away_short ?? foraNome ?? "";
+  const [escudoCasa, escudoFora] = s.escudos
+    ?? [previsto?.home_crest ?? null, previsto?.away_crest ?? null];
   const lista = passos(s.chave, casa, fora);
   const placar = jogo && jogo.fase !== "antes" ? jogo.placar : null;
   return (
@@ -87,8 +103,8 @@ function JogoDoBilhete({ s, jogo, previsto }: {
       <button className="bt-confronto" onClick={() => abrirJogo(s.fixture_id)}
         title="Ver o jogo">
         <span className="bt-times">
-          <span><Escudo url={previsto?.home_crest} />{casa}</span>
-          <span><Escudo url={previsto?.away_crest} />{fora}</span>
+          <span><Brasao url={escudoCasa} nome={casa} />{casa}</span>
+          <span><Brasao url={escudoFora} nome={fora} />{fora}</span>
         </span>
         <span className="bt-placar">
           <Relogio jogo={jogo} inicio={s.inicio} />

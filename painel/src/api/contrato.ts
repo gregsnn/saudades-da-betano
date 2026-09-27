@@ -133,6 +133,7 @@ export interface Selecao {
   ao_vivo?: MomentoAoVivo | null;
   aproximada?: boolean;
   chave: string;
+  escudos?: [string | null, string | null] | null;
   fixture_id: number;
   inicio: string;
   jogo: string;
