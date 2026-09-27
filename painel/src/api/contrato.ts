@@ -30,6 +30,7 @@ export interface JogoAoVivo {
     [k: string]: number;
   };
   casa: string;
+  escudos?: [string | null, string | null] | null;
   estatisticas?: EstatisticasAoVivo | null;
   eventos: EventoAoVivo[];
   fase: "antes" | "1t" | "intervalo" | "2t" | "fim" | "adiado";

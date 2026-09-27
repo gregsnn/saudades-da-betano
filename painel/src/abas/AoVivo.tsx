@@ -4,88 +4,11 @@
 
 import type { AoVivo, JogoAoVivo } from "../api/tipos";
 import { Aviso } from "../componentes/basicos";
-import { Estatisticas, LinhaDoTempo } from "../componentes/LancesAoVivo";
-import { abrirJogo } from "../componentes/ModalDoJogo";
+import { CartaoAoVivo } from "../componentes/CartaoAoVivo";
 import { slug } from "../util/ligas";
-import { hora, pct, sinal } from "../util/numeros";
+import { hora } from "../util/numeros";
 
 const RODANDO = new Set(["1t", "intervalo", "2t"]);
-
-function Diferenca({ antes, agora }: { antes: number; agora: number }) {
-  const pontos = Math.round((agora - antes) * 100);
-  if (Math.abs(pontos) < 1) return <span className="av-igual">=</span>;
-  return <span className={pontos > 0 ? "av-sobe" : "av-desce"}>{sinal(pontos)}</span>;
-}
-
-function Mercados({ jogo, mercados }: { jogo: JogoAoVivo; mercados: NonNullable<AoVivo["mercados"]> }) {
-  const fim = jogo.fase === "fim";
-  return (
-    <table className="av-mercados">
-      <thead><tr><th>mercado</th><th>antes</th><th>agora</th></tr></thead>
-      <tbody>
-        {mercados.map(m => {
-          const antes = jogo.antes[m.chave] ?? 0;
-          const agora = jogo.agora[m.chave] ?? 0;
-          return (
-            <tr key={m.chave}>
-              <td>{m.rotulo.replace("{casa}", jogo.casa).replace("{fora}", jogo.fora)}</td>
-              <td>{pct(antes)}</td>
-              <td className="agora">{fim ? (agora ? "bateu" : "não") : pct(agora)}
-                {!fim && <Diferenca antes={antes} agora={agora} />}</td>
-            </tr>
-          );
-        })}
-      </tbody>
-    </table>
-  );
-}
-
-function Eventos({ jogo }: { jogo: JogoAoVivo }) {
-  if (!jogo.eventos.length) return null;
-  return (
-    <ul className="av-eventos">
-      {[...jogo.eventos].reverse().map((e, i) => (
-        <li key={i}>
-          <span className="quando">{e.minuto || hora(e.quando)}</span>
-          <span className={e.tipo.startsWith("gol") ? "gol" : ""}>{e.texto} · {e.placar[0]}x{e.placar[1]}</span>
-          <span className="numeros">{e.tipo === "fim" ? ""
-            : `+2.5 ${pct(e.chances.over_2_5 ?? 0)} · ambas ${pct(e.chances.btts ?? 0)}`}</span>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function Card({ jogo, mercados }: { jogo: JogoAoVivo; mercados: NonNullable<AoVivo["mercados"]> }) {
-  const rolando = RODANDO.has(jogo.fase);
-  const a = jogo.agora;
-  return (
-    <div className={`av-card${rolando ? " rolando" : ""}`}>
-      <div className="av-topo">
-        <span>{jogo.liga}{jogo.placar_1t && ` · 1º tempo ${jogo.placar_1t[0]}x${jogo.placar_1t[1]}`}</span>
-        <span className="av-minuto">{jogo.fase === "antes" ? `começa às ${hora(jogo.inicio)}` : jogo.minuto}</span>
-      </div>
-      <div className="av-placar">
-        <span className="av-time">{jogo.casa}</span>
-        <span className="av-gols">{jogo.placar[0]} – {jogo.placar[1]}</span>
-        <span className="av-time fora">{jogo.fora}</span>
-      </div>
-      {rolando && (
-        <div className="av-resumo">Ainda devem sair <b>{(a.gols_restantes ?? 0).toFixed(1)}</b> gols ·
-          próximo gol: {jogo.casa} <b>{pct(a.proximo_gol_casa ?? 0)}</b>, {jogo.fora}{" "}
-          <b>{pct(a.proximo_gol_fora ?? 0)}</b>, nenhum <b>{pct(a.sem_mais_gols ?? 0)}</b></div>
-      )}
-      <Mercados jogo={jogo} mercados={mercados} />
-      <Estatisticas e={jogo.estatisticas} />
-      {/* A linha do tempo do FotMob e inteira; sem ela (jogo sem par no
-          FotMob, ou ainda chegando), a dos eventos que o servidor viu. */}
-      {jogo.lances?.length ? <LinhaDoTempo lances={jogo.lances} eventos={jogo.eventos} /> : <Eventos jogo={jogo} />}
-      {jogo.fase === "fim" && (
-        <button className="av-ver-jogo" onClick={() => abrirJogo(jogo.id)}>ver o jogo completo ›</button>
-      )}
-    </div>
-  );
-}
 
 function Situacao({ dados, erro }: { dados?: AoVivo; erro?: Error | null }) {
   if (erro) return <div className="av-status alerta">O ao vivo não respondeu: {erro.message}</div>;
@@ -139,7 +62,7 @@ export function TelaAoVivo({ dados, erro, campeonato }: {
             <div key={titulo}>
               <div className="av-grupo">{titulo} · {lista.length}</div>
               <div className="av-grade">
-                {lista.map(j => <Card key={j.id} jogo={j} mercados={dados.mercados ?? []} />)}
+                {lista.map(j => <CartaoAoVivo key={j.id} jogo={j} mercados={dados.mercados ?? []} />)}
               </div>
             </div>
           ))

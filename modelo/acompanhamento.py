@@ -78,6 +78,12 @@ def _instante(texto):
     return datetime.fromisoformat(str(texto).replace("Z", "+00:00"))
 
 
+def _escudos(partida):
+    """[casa, fora] do escudo de cada time, quando a fonte manda."""
+    return [(partida.get("homeTeam") or {}).get("crest") or None,
+            (partida.get("awayTeam") or {}).get("crest") or None]
+
+
 def _placar(partida):
     """O placar de agora. Na v4 da API, `fullTime` e atualizado ao vivo."""
     placar = (partida.get("score") or {}).get("fullTime") or {}
@@ -175,6 +181,10 @@ class Acompanhamento:
                     self._recalcular_agora(estado, partida, agora)
                     continue
             estado = self.jogos[chave]
+            # Estado guardado antes de haver escudo (ou que veio sem): a
+            # partida de agora pode trazer.
+            if not any(estado.get("escudos") or []):
+                estado["escudos"] = _escudos(partida)
             for evento in self._comparar(estado, partida, agora):
                 novos.append((estado, evento))
             self._recalcular_agora(estado, partida, agora)
@@ -195,6 +205,7 @@ class Acompanhamento:
             "placar_1t": None,
             "inicio_2t": None,
             "eventos": [],
+            "escudos": _escudos(partida),
         }
         # A referencia de "antes do jogo": o mesmo calculo ao vivo aos 0' e
         # 0x0, para que a diferenca entre antes e agora seja so o que
@@ -363,6 +374,7 @@ class Acompanhamento:
                     "minuto": e.get("minuto", ""), "placar": e["placar"],
                     "placar_1t": e["placar_1t"], "antes": e["antes"],
                     "agora": e["agora"], "eventos": e["eventos"],
+                    "escudos": e.get("escudos"),
                 }
                 for e in jogos
             ],

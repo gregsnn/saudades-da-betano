@@ -68,7 +68,7 @@ function PassoDoBilhete({ s, p, jogo }: { s: Selecao; p: Passo; jogo?: JogoAoViv
 
 // O escudo, ou a inicial do time num circulo quando nao ha escudo (ou ele
 // nao carrega): a coluna tem sempre o mesmo tamanho, e os nomes alinham.
-function Brasao({ url, nome }: { url?: string | null; nome: string }) {
+export function Brasao({ url, nome }: { url?: string | null; nome: string }) {
   if (!url) return <span className="bt-brasao vazio" aria-hidden="true">{nome.slice(0, 1)}</span>;
   return (
     <img className="bt-brasao" src={url} alt="" loading="lazy"
@@ -81,7 +81,7 @@ function Brasao({ url, nome }: { url?: string | null; nome: string }) {
   );
 }
 
-function Relogio({ jogo, inicio }: { jogo?: JogoAoVivo; inicio: string }) {
+export function Relogio({ jogo, inicio }: { jogo?: JogoAoVivo; inicio: string }) {
   if (!jogo || jogo.fase === "antes") return <span className="bt-hora">{hora(inicio)}</span>;
   if (jogo.fase === "fim") return <span className="bt-hora">Fim</span>;
   if (jogo.fase === "intervalo") return <span className="bt-vivo">Intervalo</span>;

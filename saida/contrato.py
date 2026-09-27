@@ -594,6 +594,7 @@ class JogoAoVivo(Modelo):
     eventos: list[EventoAoVivo]
     lances: list[Lance] | None = None
     estatisticas: EstatisticasAoVivo | None = None
+    escudos: tuple[str | None, str | None] | None = None
 
 
 class MercadoDoJogo(Modelo):
