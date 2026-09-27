@@ -1325,7 +1325,7 @@ Israel, Suécia...). Andorra e Gibraltar não entram: o FotMob não tem a
 liga deles.
 
 O histórico de cartões, escanteios e chutes de uma liga nova vem aos
-poucos, pelo próprio pipeline: 150 jogos antigos por execução, do mais novo
+poucos, pelo próprio pipeline: 400 jogos antigos por execução, do mais novo
 para o mais velho (`HISTORICO_POR_EXECUCAO` em `coleta/do_fotmob.py`).
 
 Dois cuidados que as copas pediram:

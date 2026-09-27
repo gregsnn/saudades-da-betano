@@ -325,10 +325,10 @@ def completar_com_flashscore(resultado, resumo, id_fotmob):
 
 # O historico de uma liga nova do FotMob, sem ferramentas/baixar_detalhes_
 # fotmob.py rodado para ela: tantos jogos antigos por execucao, do mais novo
-# para o mais velho. Com o pipeline de 2 em 2 horas sao ~1.800 por dia (as
-# dez ligas das copas, 27/09/2026, tem ~7 mil): uns 2 minutos a mais por
-# execucao enquanto falta, nada depois que o cache enche.
-HISTORICO_POR_EXECUCAO = 150
+# para o mais velho. Com o pipeline de 2 em 2 horas sao ~4.800 por dia (as
+# dez ligas das copas, 27/09/2026, tem ~5.700 a baixar): uns 7 minutos a
+# mais por execucao enquanto falta, nada depois que o cache enche.
+HISTORICO_POR_EXECUCAO = 400
 
 
 def linhas_de_mercado_do_fotmob(resultados, buscar_ate=60, dias_recentes=30,
