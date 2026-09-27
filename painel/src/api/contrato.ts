@@ -104,6 +104,7 @@ export interface Bilhete {
   pontos?: number | null;
   selecoes: Selecao[];
   situacao: "aguardando" | "bateu" | "nao_bateu" | "anulado";
+  valor: number;
 }
 export interface Selecao {
   chave: string;

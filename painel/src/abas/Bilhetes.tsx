@@ -37,16 +37,17 @@ function Placar({ r }: { r: Bilhetes["resumo"] }) {
   return (
     <div className="bl-placar">
       <div className="bl-numeros">
-        <div><b>{num(r.pontos)}</b><span>pontos em {r.conferidos} bilhetes</span>
+        <div><b>{num(r.pontos)}</b><span>pontos de volta, de {num(r.pontos_esperados, 0)} colocados em {r.conferidos} bilhetes</span>
           <i>esperado {num(r.pontos_esperados)} ± {num(r.desvio)} · {leitura}</i></div>
         <div><b>{r.bateram}</b><span>bilhetes bateram</span>
           <i>esperado {num(r.bateram_esperado)}</i></div>
         <div><b>{r.selecoes_bateram}/{r.selecoes}</b><span>seleções bateram</span>
           <i>esperado {num(r.selecoes_esperado)}</i></div>
       </div>
-      <p className="bl-explica">Bilhete que bate vale 1 ÷ a chance combinada (uma múltipla
-        de 25% vale 4 pontos). Se as chances do modelo estiverem certas, cada bilhete
-        rende em média 1 ponto, então os pontos tendem ao número de bilhetes.</p>
+      <p className="bl-explica">Bilhete que bate devolve os pontos colocados ÷ a chance
+        combinada (10 pontos numa múltipla de 10% devolvem 100). Se as chances do modelo
+        estiverem certas, cada bilhete devolve em média o que foi colocado, então o
+        retorno tende ao total colocado.</p>
     </div>
   );
 }
@@ -75,7 +76,8 @@ function CartaoDoBilhete({ b }: { b: Bilhete }) {
       </div>
       <ul className="bl-selecoes">{b.selecoes.map((s, i) => <LinhaDaSelecao key={i} s={s} />)}</ul>
       <div className="bl-rodape">
-        {b.chance != null && <>chance {pct(b.chance)} · vale {num(1 / b.chance, 2)} pontos</>}
+        {b.chance != null && <>{num(b.valor, 0)} pontos · chance {pct(b.chance)} ·
+          paga {num(1 / b.chance, 1)}x ({num(b.valor / b.chance, 1)})</>}
         {b.pontos != null && <b> · fez {num(b.pontos, 2)}</b>}
       </div>
       {b.comentario && <p className="bl-comentario">{b.comentario}</p>}

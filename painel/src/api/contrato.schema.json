@@ -203,10 +203,14 @@
             "anulado"
           ],
           "type": "string"
+        },
+        "valor": {
+          "type": "number"
         }
       },
       "required": [
         "nome",
+        "valor",
         "dia",
         "criado_em",
         "selecoes",

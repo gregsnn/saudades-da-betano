@@ -82,6 +82,16 @@ def test_resumo_espera_um_ponto_por_bilhete(db):
     assert r["desvio"] == pytest.approx(math.sqrt(0.2 / 0.8 + 0.4 / 0.6))
 
 
+def test_valor_multiplica_o_retorno_e_o_esperado(db):
+    b = {**_bilhete(_selecao(1, "over_1_5", 0.8), _selecao(2, "btts", 0.5)),
+         "valor": 10}
+    conferidos = bilhetes.conferir([b], db)
+    assert conferidos[0]["pontos"] == pytest.approx(25)
+    r = bilhetes.resumo(conferidos)
+    assert r["pontos_esperados"] == 10
+    assert r["desvio"] == pytest.approx(10 * math.sqrt(0.6 / 0.4))
+
+
 def test_le_os_arquivos_de_cada_dia(tmp_path):
     (tmp_path / "2026-09-27.json").write_text(json.dumps([
         {"nome": "Simples", "criado_em": "x", "selecoes": []},

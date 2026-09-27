@@ -6,12 +6,13 @@ Cada bilhete mora num arquivo do repositorio (bilhetes/AAAA-MM-DD.json),
 escrito por ferramentas/bilhete.py com a hora em que foi montado. O Git
 guarda quando cada um entrou: da para provar que foi antes dos jogos.
 
-Os pontos: bilhete que bate vale 1 / (chance combinada); o que nao bate, 0.
-Uma multipla de 25% vale 4 pontos. Se as chances do modelo estiverem
-certas, cada bilhete rende em media 1 ponto - a soma dos pontos tende ao
-numero de bilhetes. Bem acima disso, o modelo esta sendo pessimista; bem
-abaixo, otimista. E a mesma pergunta da calibracao, feita do jeito que a
-gente usaria os numeros.
+Os pontos: cada bilhete leva um valor em pontos (1, se o arquivo nao
+disser); o que bate devolve valor / (chance combinada), o que nao bate, 0.
+Uma multipla de 25% com 10 pontos devolve 40. Se as chances do modelo
+estiverem certas, cada bilhete devolve em media o proprio valor - o
+retorno somado tende ao total colocado. Bem acima disso, o modelo esta
+sendo pessimista; bem abaixo, otimista. E a mesma pergunta da
+calibracao, feita do jeito que a gente usaria os numeros.
 
 Regras:
   * uma selecao por jogo em cada bilhete (duas do mesmo jogo andam juntas,
@@ -95,15 +96,17 @@ def conferir(bilhetes, db_path):
             situacao = "aguardando"
         else:
             situacao = "bateu"
+        valor = float(b.get("valor", 1))
         conferidos.append({
             "nome": b["nome"],
+            "valor": valor,
             "dia": b["dia"],
             "criado_em": b["criado_em"],
             "comentario": b.get("comentario"),
             "selecoes": selecoes,
             "chance": chance,
             "situacao": situacao,
-            "pontos": (1 / chance if situacao == "bateu" else 0.0)
+            "pontos": (valor / chance if situacao == "bateu" else 0.0)
             if situacao in ("bateu", "nao_bateu") else None,
         })
     return conferidos
@@ -120,15 +123,18 @@ def resumo(conferidos):
         s for b in conferidos for s in b["selecoes"]
         if s["situacao"] in ("bateu", "nao_bateu")
     ]
-    # Variancia dos pontos de um bilhete com chance p: (1 - p) / p.
-    variancia = sum((1 - b["chance"]) / b["chance"] for b in fechados)
+    # Variancia do retorno de um bilhete de valor v e chance p: v^2 (1-p)/p.
+    variancia = sum(
+        b["valor"] ** 2 * (1 - b["chance"]) / b["chance"] for b in fechados
+    )
     return {
         "bilhetes": len(conferidos),
         "conferidos": len(fechados),
         "bateram": sum(b["situacao"] == "bateu" for b in fechados),
         "bateram_esperado": sum(b["chance"] for b in fechados),
         "pontos": sum(b["pontos"] for b in fechados),
-        "pontos_esperados": float(len(fechados)),
+        # Com as chances certas, cada bilhete devolve o proprio valor.
+        "pontos_esperados": sum(b["valor"] for b in fechados),
         "desvio": math.sqrt(variancia),
         "selecoes": len(selecoes),
         "selecoes_bateram": sum(s["situacao"] == "bateu" for s in selecoes),

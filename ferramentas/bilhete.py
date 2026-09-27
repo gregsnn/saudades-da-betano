@@ -80,7 +80,7 @@ def candidatos(dia, minimo, maximo, liga):
     print(f"\n{len(jogos)} jogos ainda por começar em {dia}.")
 
 
-def montar(nome, comentario, pedidos):
+def montar(nome, comentario, pedidos, valor=1.0):
     jogos = _jogos()
     agora = datetime.now(BRASILIA)
     selecoes, vistos = [], set()
@@ -108,6 +108,7 @@ def montar(nome, comentario, pedidos):
         "criado_em": datetime.now(ZoneInfo("UTC")).isoformat(timespec="seconds")
         .replace("+00:00", "Z"),
         "comentario": comentario,
+        "valor": valor,
         "selecoes": selecoes,
     }
     arquivo = bilhetes.PASTA / f"{agora.date().isoformat()}.json"
@@ -120,7 +121,8 @@ def montar(nome, comentario, pedidos):
     for s in selecoes:
         chance *= s["prob"]
         print(f"  {s['prob']:5.1%}  {s['jogo']}: {s['mercado']}")
-    print(f"{nome}: chance {chance:.1%}, vale {1 / chance:.2f} pontos se bater "
+    print(f"{nome}: chance {chance:.1%}, {valor:g} pontos devolvem "
+          f"{valor / chance:.1f} se bater ({1 / chance:.1f}x) "
           f"-> {arquivo.name}")
 
 
@@ -135,12 +137,13 @@ def main():
     m = sub.add_parser("montar")
     m.add_argument("--nome", required=True)
     m.add_argument("--comentario")
+    m.add_argument("--valor", type=float, default=1.0, help="pontos no bilhete")
     m.add_argument("selecoes", nargs="+", help="fixture_id:chave")
     a = args.parse_args()
     if a.comando == "candidatos":
         candidatos(a.dia, a.min, a.max, a.liga)
     else:
-        montar(a.nome, a.comentario, a.selecoes)
+        montar(a.nome, a.comentario, a.selecoes, a.valor)
 
 
 if __name__ == "__main__":

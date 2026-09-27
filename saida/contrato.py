@@ -422,6 +422,7 @@ class Selecao(Modelo):
 
 class Bilhete(Modelo):
     nome: str
+    valor: float
     dia: str
     criado_em: str
     comentario: str | None = None
