@@ -36,7 +36,7 @@ ARQUIVOS = ("historico.db",)
 # parado. O GitHub manda e-mail quando falha, mas e-mail se perde - aqui
 # fica no log do PC também.
 HORAS_ATE_FICAR_VELHO = 7
-LOG = RAIZ / "log_atualizar.txt"
+LOG = RAIZ / "logs" / "log_atualizar.txt"
 
 
 def _git(*argumentos):
@@ -87,7 +87,7 @@ def main():
         print("  log_atualizar.txt: execução acrescentada no fim")
 
     if "detalhes_fotmob.tar.gz" in presentes:
-        destino = RAIZ / "cache_fotmob"
+        destino = RAIZ / "cache" / "fotmob"
         compactado = io.BytesIO(_git("show", f"{RAMO}:detalhes_fotmob.tar.gz"))
         with tarfile.open(fileobj=compactado) as pacote:
             novos = [

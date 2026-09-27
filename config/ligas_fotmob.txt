@@ -1,13 +1,13 @@
 # Ligas da terceira fonte: FotMob. Uma por linha: ID  Nome da liga
 # Linhas iniciadas com # sao ignoradas.
 #
-# Sao as ligas que a football-data.org gratuita (leagues.txt) e as
+# Sao as ligas que a football-data.org gratuita (config/ligas_football_data.txt) e as
 # planilhas da football-data.co.uk nao cobrem. O ID e o numero que aparece
 # no endereco da liga no site: fotmob.com/leagues/8814/overview/serie-b.
 #
 # A API do FotMob nao e oficial: pode mudar ou bloquear sem aviso. Se isso
 # acontecer, o resto do painel segue funcionando e as temporadas encerradas
-# continuam no cache (cache_fotmob/).
+# continuam no cache (cache/fotmob/).
 #
 # Cada liga custa 1 requisicao por dia, mais as temporadas antigas na
 # primeira vez.

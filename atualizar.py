@@ -138,7 +138,7 @@ def coletar_tudo():
     if not jogos:
         raise SystemExit(
             "Nenhum dado coletado. Verifique os códigos das competições e a "
-            "temporada em leagues.txt."
+            "temporada em config/ligas_football_data.txt."
         )
     return jogos, resultados, marcados, resultados_de_selecoes
 

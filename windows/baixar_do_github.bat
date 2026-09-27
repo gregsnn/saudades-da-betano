@@ -4,7 +4,9 @@ REM (que roda la, as 10h e as 22h: .github/workflows/atualizar.yml).
 REM Chamado pelo Agendador de Tarefas uns 45 minutos depois de cada horario.
 REM Mesma ideia do atualizar.bat: pasta certa e o que foi dito vai para o log.
 
-cd /d "%~dp0"
+REM Mora em windows\: roda a partir da raiz do projeto (a pasta de cima).
+cd /d "%~dp0.."
+if not exist logs mkdir logs
 
-".venv\Scripts\python.exe" ferramentas\baixar_do_github.py >> log_baixar_do_github.txt 2>&1
-echo (%date% %time%, codigo %errorlevel%) >> log_baixar_do_github.txt
+".venv\Scripts\python.exe" ferramentas\baixar_do_github.py >> logs\log_baixar_do_github.txt 2>&1
+echo (%date% %time%, codigo %errorlevel%) >> logs\log_baixar_do_github.txt

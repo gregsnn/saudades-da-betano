@@ -312,7 +312,7 @@ def entradas_destacadas(avaliados, minimo=ENTRADA_MIN_PROB,
     }
 
 
-def carregar_do_cache(pasta="cache"):
+def carregar_do_cache(pasta=opcoes.CACHE_DA_API):
     """
     Monta a lista de jogos a partir das temporadas guardadas em disco.
 

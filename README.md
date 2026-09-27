@@ -35,7 +35,7 @@ As demais variáveis são opcionais — veja `.env.example`. A temporada padrão
 
 ## Escolher as ligas
 
-Edite `leagues.txt`. O formato é `CODIGO:TEMPORADA`, um por linha:
+Edite `config/ligas_football_data.txt`. O formato é `CODIGO:TEMPORADA`, um por linha:
 
 ```
 PL:2026     # Premier League (temporada 2026/27)
@@ -81,7 +81,7 @@ chave.** As competições dessas 25 áreas voltam vazias, e pedir MLS ou
 A-League diretamente devolve `403 - restricted`. Elas existem na
 football-data, mas só em plano pago. O script avisa na leitura do arquivo
 quando o código não está na lista coberta. A **Série B** (e o que mais for
-posto em `ligas_fotmob.txt`) vem da terceira fonte, o FotMob: ver *A
+posto em `config/ligas_fotmob.txt`) vem da terceira fonte, o FotMob: ver *A
 terceira fonte: FotMob*.
 
 Informe sempre a temporada. Ligas europeias usam o ano de início da temporada;
@@ -96,7 +96,7 @@ coisas erra metade dos casos entre janeiro e julho.
 
 Grava os dados do painel em `dados/` (um JSON por aba) e as previsões no
 `historico.db`. Quem mostra é o servidor (seção **Servidor e tela nova**):
-`servidor.bat` no PC, ou o endereço no Render.
+`windows\servidor.bat` no PC, ou o endereço no Render.
 
 Até 26/09/2026 o pipeline também montava o `jogos.html`, um arquivo único
 com tudo embutido. Saiu quando a tela nova (hoje `painel/`) passou a cobrir as seis
@@ -231,7 +231,7 @@ Meia-vida curta anula o ganho: com 60 dias, um jogo da temporada passada pesa
 0.0002 e buscar o histórico não serviria para nada. Por isso o padrão é um
 ano, na linha do que a literatura de Dixon-Coles usa.
 
-Temporadas encerradas vão para `cache/` e não gastam cota de novo - inclusive
+Temporadas encerradas vão para `cache/football_data/` e não gastam cota de novo - inclusive
 quando a resposta é 404: torneio de seleção (Copa do Mundo, Eurocopa) só
 acontece de 4 em 4 anos, e sem cachear o 404 `SEASONS_BACK` fazia toda
 execução pagar de novo a mesma requisição fadada a falhar (4 das ~17 de cada
@@ -341,7 +341,7 @@ Entra só nas competições que juntam times de ligas diferentes
 (`COMPETICOES_CONTINENTAIS` em `modelo_de_gols.py`: Champions, Europa
 League, Conference League, Libertadores, Sul-Americana e Copa do Brasil) e
 só quando as duas ligas têm fator. As quatro últimas vêm do FotMob (C em
-`ligas_fotmob.txt`), com o nome de cada time trocado pelo das nossas ligas,
+`config/ligas_fotmob.txt`), com o nome de cada time trocado pelo das nossas ligas,
 pelo id do time no FotMob, para ele levar a força da liga nacional dele.
 
 Para a Libertadores e a Sul-Americana, vêm também do FotMob as ligas dos
@@ -450,7 +450,7 @@ O mais de 2.5 e o ambas marcam também melhoram em todos os anos. Para
 Austrália x Brasil, o modelo teria dito Brasil 46%, empate 28%, Austrália
 26% (o de clubes dizia 37% para o Brasil). Terminou 1x1.
 
-Os jogos vêm do FotMob: as linhas com **S** em `ligas_fotmob.txt` (`S114
+Os jogos vêm do FotMob: as linhas com **S** em `config/ligas_fotmob.txt` (`S114
 Amistosos de seleções`, Liga das Nações...). Os marcados viram previsão
 pelo Elo; os encerrados entram só na conferência, fora das médias de liga
 que calibram os clubes. O nome do FotMob casa com a seleção do eloratings
@@ -1291,7 +1291,7 @@ contrato.
 
 O FotMob cobre o que as outras duas não cobrem (Série B, Série C, MLS e
 quase todo o resto do mundo), com calendário, placar e temporadas antigas,
-e responde ao Python sem chave. As ligas ficam em `ligas_fotmob.txt`, uma
+e responde ao Python sem chave. As ligas ficam em `config/ligas_fotmob.txt`, uma
 por linha (`8814  Brasileirão Série B`); o ID é o número que aparece no
 endereço da liga no site. Vem só a Série B ligada.
 
@@ -1299,7 +1299,7 @@ A ressalva: a API do FotMob **não é oficial**. É a que o próprio site usa,
 sem documentação nem promessa, e pode mudar de formato ou passar a
 bloquear sem aviso. Por isso ela é opcional em tudo: arquivo de ligas
 vazio desliga a fonte; qualquer erro vira aviso, nunca queda do pipeline; e
-as temporadas encerradas ficam em `cache_fotmob/`, para um bloqueio futuro
+as temporadas encerradas ficam em `cache/fotmob/`, para um bloqueio futuro
 não apagar o histórico já baixado. As requisições saem com um segundo de
 intervalo, uma por liga por dia (mais as temporadas antigas na primeira
 vez).
@@ -1583,7 +1583,7 @@ agora, que já está garantido.
 .venv\Scripts\python.exe acompanhar.py
 ```
 
-(ou dois cliques no `acompanhar.bat`). O monitor consulta a API uma vez por
+(ou dois cliques no `windows\acompanhar.bat`). O monitor consulta a API uma vez por
 minuto enquanto houver jogo rolando e compara cada leitura com a anterior.
 Saiu gol, apitou o intervalo, começou o segundo tempo, acabou: a cada
 evento, recalcula a chance de cada mercado a partir daquele minuto e
@@ -1602,12 +1602,12 @@ Como ele se comporta:
 - **Fora do horário de jogo, dorme** até 3 minutos antes do próximo início,
   sem gastar requisição (acorda no máximo a cada 30 minutos, porque horário
   muda). Depois do último jogo do dia, grava o retrato final e sai sozinho.
-  Dá para agendar para de manhã, depois do `atualizar.bat`, sem se
+  Dá para agendar para de manhã, depois do `windows\atualizar.bat`, sem se
   preocupar com o horário dos jogos.
 - **Uma requisição por minuto**, das 10 do plano gratuito. O `atualizar.py`
   pode rodar ao mesmo tempo sem estourar a cota.
 - **Pode ser reiniciado no meio do jogo.** O estado fica em
-  `cache/ao_vivo_estado.json`. Ligado com o jogo já rolando, ele não inventa
+  `cache/football_data/ao_vivo_estado.json`. Ligado com o jogo já rolando, ele não inventa
   eventos para os gols que já saíram, porque o minuto deles seria chute:
   registra "acompanhando a partir daqui" e segue.
 - **O minuto sai do relógio** quando a API não manda: no primeiro tempo, a
@@ -1725,12 +1725,21 @@ ferramentas/
   backtest_mando_copas.py  o mando de campo nas copas
 
 tests/                  um arquivo por módulo, sem rede
+config/                 as ligas de cada fonte (ligas_football_data.txt,
+                        ligas_fotmob.txt)
+windows/                os .bat do PC: servidor, atualizar, acompanhar,
+                        baixar_do_github (rodam a partir da raiz)
+logs/                   o que os .bat e o baixar_do_github disseram
 dados/                  os dados do painel, um JSON por aba
+bilhetes/               os bilhetes feitos à mão, um JSON por dia
 exportacoes/            o banco exportado, quando você pediu
-cache/                  respostas da API (temporadas passadas e a em
-                        andamento, enquanto nenhum jogo dela mudou)
-cache_mercado/          planilhas da segunda fonte
-cache_xg/               JSON de xG
+cache/                  o que se baixa uma vez, uma pasta por fonte:
+  football_data/          respostas da API (temporadas passadas e a em
+                          andamento, enquanto nenhum jogo dela mudou)
+  fotmob/                 temporadas e o resumo de cada jogo encerrado
+  mercado/                planilhas da segunda fonte
+  xg/                     JSON de xG
+  elo/                    ratings das seleções
 historico.db            previsões feitas e resultados conferidos
 ```
 
@@ -1754,7 +1763,7 @@ projeto sabe que existem duas fontes.
 
 ## Servidor e tela nova
 
-`servidor.bat` abre o painel num servidor no PC: **http://localhost:8000**,
+`windows\servidor.bat` abre o painel num servidor no PC: **http://localhost:8000**,
 e no celular, no mesmo wifi, pelo IP do PC na porta 8000. Na primeira vez o
 Windows pergunta se libera a porta; "Redes privadas" basta.
 
@@ -1762,7 +1771,7 @@ O servidor (`servidor/app.py`, FastAPI) não calcula nada: entrega o que o
 pipeline gravou em `dados/` (um JSON por aba: `meta`, `jogos`,
 `resultados`, `revisao`, `desempenho`, `bilhetes`), o que o monitor ao vivo escreveu
 (`/api/ao-vivo`) e a tela. Pode ficar aberto o dia todo: o
-`baixar_do_github.bat` troca os arquivos por baixo e a próxima visita já vê
+`windows\baixar_do_github.bat` troca os arquivos por baixo e a próxima visita já vê
 os novos. `/api/docs` lista tudo.
 
 A tela (`painel/`) é **React + TypeScript**, compilada pelo **Vite**.
@@ -1787,9 +1796,9 @@ O visual é o do antigo `jogos.html` (`src/estilos/estilo.css`).
 ```
 cd painel
 npm ci              # uma vez
-npm run dev         # a tela em http://localhost:5173, com o servidor.bat aberto
+npm run dev         # a tela em http://localhost:5173, com o windows\servidor.bat aberto
 npm test            # os testes da tela
-npm run build       # compila em dist/ (o servidor.bat e o Render fazem isto)
+npm run build       # compila em dist/ (o windows\servidor.bat e o Render fazem isto)
 ```
 
 O servidor entrega `painel/dist`. Os arquivos de `dist/assets` têm o hash
@@ -1802,7 +1811,7 @@ React + TypeScript no mesmo dia, com o mesmo visual.
 O **ao vivo** é calculado pelo próprio servidor quando alguém abre a aba
 (`servidor/ao_vivo.py`): a cada pedido, ele vê se já passou a hora da
 próxima leitura (a cada minuto com jogo rolando) e, se passou, lê o placar.
-Ninguém olhando, nenhuma requisição. O `acompanhar.bat` deixou de ser
+Ninguém olhando, nenhuma requisição. O `windows\acompanhar.bat` deixou de ser
 necessário; se estiver rodando, o servidor repassa o que ele escreve (ele
 não perde evento nenhum, e o servidor só vê os eventos de quando alguém
 estava olhando).
@@ -1873,9 +1882,9 @@ acesso às fontes") confere se cada fonte responde a partir de lá.
 
 ### No PC
 
-`baixar_do_github.bat` traz o resultado da última execução para a pasta do
+`windows\baixar_do_github.bat` traz o resultado da última execução para a pasta do
 projeto: painel, banco (o monitor ao vivo lê as previsões dele), o log -
-acrescentado ao `log_atualizar.txt`, que guarda o histórico de todas - e os
+acrescentado ao `logs/log_atualizar.txt`, que guarda o histórico de todas - e os
 detalhes do FotMob. O Agendador de Tarefas chama o `.bat` 45 minutos depois
 de cada horário, de 3 em 3 horas:
 
@@ -1888,9 +1897,9 @@ o `.bat` rodar (ou for chamado a mão) traz a execução mais recente.
 
 As tarefas antigas, que rodavam o pipeline no próprio PC
 (`FutebolGols_AtualizarDiario` e `FutebolGols_AtualizarNoite`, chamando o
-`atualizar.bat`), estão **desabilitadas**, não apagadas. Rodar os dois ao
+`windows\atualizar.bat`), estão **desabilitadas**, não apagadas. Rodar os dois ao
 mesmo tempo dividiria o banco em dois. Para voltar ao PC: desabilitar o
-horário no workflow, rodar `baixar_do_github.bat` uma última vez e
+horário no workflow, rodar `windows\baixar_do_github.bat` uma última vez e
 reabilitar as duas:
 
 ```
@@ -1898,9 +1907,9 @@ schtasks /change /tn "FutebolGols_AtualizarDiario" /enable
 schtasks /change /tn "FutebolGols_AtualizarNoite" /enable
 ```
 
-`atualizar.bat` continua servindo para rodar no PC a mão: entra na pasta
+`windows\atualizar.bat` continua servindo para rodar no PC a mão: entra na pasta
 certa (o `.env` com a chave é lido da pasta atual) e guarda tudo em
-`log_atualizar.txt`.
+`logs/log_atualizar.txt`.
 
 O monitor da aba Ao vivo (opcional: o servidor calcula o ao vivo sozinho)
 dorme até perto do primeiro jogo e sai sozinho depois do último:

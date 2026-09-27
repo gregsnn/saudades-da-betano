@@ -157,7 +157,10 @@ def avisar_codigo_desconhecido(codigo):
 
 
 def ler_competicoes_escolhidas():
-    """Le leagues.txt. Aceita "PL" ou "PL:2026" (codigo:temporada)."""
+    """
+    Le config/ligas_football_data.txt. Aceita "PL" ou "PL:2026"
+    (codigo:temporada).
+    """
     if not opcoes.ARQUIVO_DE_LIGAS.exists():
         raise SystemExit(
             f"{opcoes.ARQUIVO_DE_LIGAS} nao encontrado. Crie-o com os IDs das ligas."
@@ -241,7 +244,8 @@ def buscar_temporada(codigo, temporada, pode_ficar_em_cache):
     em 4 anos: sem isto, `SEASONS_BACK` faz toda execucao pagar de novo a
     mesma requisicao fadada a falhar, para sempre. A temporada corrente
     segue sem essa rede de protecao de proposito - um 404 nela costuma ser
-    codigo errado em leagues.txt, e essa falha deve continuar aparecendo.
+    codigo errado em config/ligas_football_data.txt, e essa falha deve
+    continuar aparecendo.
     """
     destino = opcoes.CACHE_DA_API / f"{codigo}_{temporada}.json"
     atual = opcoes.CACHE_DA_API / f"{codigo}_{temporada}_em_andamento.json"

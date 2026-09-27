@@ -9,7 +9,7 @@ com calendario, placar e temporadas antigas, e responde ao Python sem chave.
 A ressalva que importa: a API do FotMob **nao e oficial**. E a que o proprio
 site usa, sem documentacao e sem promessa - pode mudar de formato ou passar
 a bloquear sem aviso. Por isso ela e opcional em tudo: as ligas vem de um
-arquivo (ligas_fotmob.txt) que pode ficar vazio; qualquer erro aqui vira
+arquivo (config/ligas_fotmob.txt) que pode ficar vazio; qualquer erro aqui vira
 aviso, nunca queda do pipeline; e as temporadas encerradas ficam em cache,
 para que um bloqueio futuro nao apague o historico ja baixado. E educada:
 um segundo entre uma requisicao e outra, e poucas por dia (uma por liga,
@@ -162,7 +162,7 @@ def _arquivo_de_cache(liga, temporada):
 
 # O que o projeto usa da pagina de uma temporada. O resto (visao geral,
 # estatisticas, tabela) era 75% dos 870 KB de cada arquivo em cache - 107 MB
-# de cache_fotmob/ sem uso nenhum.
+# de cache/fotmob/ sem uso nenhum.
 PARTES_USADAS = ("details", "allAvailableSeasons", "fixtures")
 
 # Dentro de uma execucao, a temporada atual de uma liga e pedida por mais de

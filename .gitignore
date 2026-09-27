@@ -16,20 +16,16 @@ ao_vivo.tmp
 historico.db
 calibracao_ajustada.json
 
-# Baixados uma vez e reaproveitados
+# Baixados uma vez e reaproveitados (uma pasta por fonte dentro de cache/)
 cache/
-cache_mercado/
-cache_xg/
-cache_fotmob/
-cache_elo/
 
 # Exportações do banco, feitas sob demanda
 exportacoes/
 
-# Log da execução agendada (atualizar.bat)
+# Logs de quem roda no PC (windows/*.bat) - e o do GitHub, que o pipeline
+# escreve na raiz e leva para o ramo dados
+logs/
 log_atualizar.txt
-log_acompanhar.txt
-log_baixar_do_github.txt
 
 # Do pipeline leve do ao vivo (.github/workflows/ao_vivo.yml)
 ao_vivo_montado

@@ -52,7 +52,7 @@ jobs:
       - uses: actions/checkout@v7
 
       # Primeiro o cache dos downloads, DEPOIS o ramo dados: o cache tambem
-      # tem cache_fotmob/detalhes, e restaurado por ultimo ele sobrescrevia os
+      # tem cache/fotmob/detalhes, e restaurado por ultimo ele sobrescrevia os
       # detalhes do ramo com versoes velhas (sem xG) - foi o que aconteceu em
       # 26/09/2026. O ramo dados e a fonte certa dos detalhes; o cache, so
       # atalho para o resto.
@@ -60,10 +60,6 @@ jobs:
         with:
           path: |
             cache
-            cache_mercado
-            cache_xg
-            cache_fotmob
-            cache_elo
           key: downloads-${{ github.run_id }}
           restore-keys: downloads-
 
@@ -73,9 +69,9 @@ jobs:
             git archive FETCH_HEAD | tar -x
             ls -la historico.db
             if [ -f detalhes_fotmob.tar.gz ]; then
-              mkdir -p cache_fotmob
-              tar -xzf detalhes_fotmob.tar.gz -C cache_fotmob
-              echo "detalhes do FotMob: $(ls cache_fotmob/detalhes | wc -l) jogos"
+              mkdir -p cache/fotmob
+              tar -xzf detalhes_fotmob.tar.gz -C cache/fotmob
+              echo "detalhes do FotMob: $(ls cache/fotmob/detalhes | wc -l) jogos"
             fi
           else
             echo "Sem ramo dados ainda: o banco começa vazio."
@@ -117,10 +113,6 @@ jobs:
         with:
           path: |
             cache
-            cache_mercado
-            cache_xg
-            cache_fotmob
-            cache_elo
           key: downloads-${{ github.run_id }}
 
       - name: Guardar o estado no ramo dados
@@ -131,8 +123,8 @@ jobs:
           cp historico.db log_atualizar.txt /tmp/dados/
           cp calibracao_ajustada.json /tmp/dados/ 2>/dev/null || true
           cp -r dados /tmp/dados/dados
-          if [ -d cache_fotmob/detalhes ]; then
-            tar -czf /tmp/dados/detalhes_fotmob.tar.gz -C cache_fotmob detalhes
+          if [ -d cache/fotmob/detalhes ]; then
+            tar -czf /tmp/dados/detalhes_fotmob.tar.gz -C cache/fotmob detalhes
           fi
           cd /tmp/dados
           git init -q -b dados

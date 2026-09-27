@@ -9,7 +9,7 @@ temporadas de Série B, a uma por segundo.
 
 Pode ser interrompido e rodado de novo: o que já está em cache é pulado.
 
-Rodar (as ligas de ligas_fotmob.txt; ou os ids do FotMob na linha de
+Rodar (as ligas de config/ligas_fotmob.txt; ou os ids do FotMob na linha de
 comando - 268 é o Brasileirão Série A):
     .venv\Scripts\python.exe ferramentas\baixar_detalhes_fotmob.py
     .venv\Scripts\python.exe ferramentas\baixar_detalhes_fotmob.py 268

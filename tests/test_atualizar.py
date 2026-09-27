@@ -152,7 +152,11 @@ def test_pipeline_inteiro_nao_quebra(sem_rede):
     De ponta a ponta, com dado sintetico: se a fiacao estiver certa, saem
     os dados do painel e o banco - sem gastar uma requisicao sequer.
     """
+    # O arquivo de uma aba que saiu, vindo do ramo dados: tem que sumir.
+    (sem_rede / "dados").mkdir(exist_ok=True)
+    (sem_rede / "dados" / "destaques.json").write_text("{}", encoding="utf-8")
     atualizar.main()
+    assert not (sem_rede / "dados" / "destaques.json").exists()
 
     assert (sem_rede / "historico.db").exists()
     # Nem pagina HTML nem CSV: desde 26/09/2026 so os JSON do painel.

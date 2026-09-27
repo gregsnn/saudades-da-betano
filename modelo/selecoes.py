@@ -158,7 +158,7 @@ def codigo_da_selecao(nome, por_nome):
 
 
 # Fase final de Copa e Eurocopa: campo neutro, menos para quem sedia. Os
-# codigos sao os da football-data.org (leagues.txt).
+# codigos sao os da football-data.org (config/ligas_football_data.txt).
 TORNEIOS_EM_CAMPO_NEUTRO = frozenset({"WC", "EC"})
 ANFITRIOES = {
     ("WC", 2026): {"United States", "USA", "Canada", "Mexico"},

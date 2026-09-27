@@ -25,10 +25,8 @@ mais atualizar, mesmo rodando todo dia.
 """
 
 import json
-import os
 import time
 from datetime import datetime
-from pathlib import Path
 
 import requests
 
@@ -45,7 +43,7 @@ LIGAS = {
 }
 
 URL = "https://understat.com/getLeagueData/{liga}/{ano}"
-CACHE = Path(os.getenv("CACHE_XG", "cache_xg"))
+CACHE = opcoes.CACHE_DO_XG
 PAUSA = 1.5
 
 # Mesma validade das outras fontes: um pouco menos que o intervalo entre
@@ -73,7 +71,7 @@ def baixar(liga, ano):
     A temporada atual revalida se o cache tiver passado da idade maxima; as
     demais, uma vez encerradas, nao mudam mais e ficam em cache para sempre.
     """
-    CACHE.mkdir(exist_ok=True)
+    CACHE.mkdir(parents=True, exist_ok=True)
     arquivo = CACHE / f"{liga}_{ano}.json"
     revalidar = ano == opcoes.TEMPORADA_ATUAL
     if arquivo.exists() and not (

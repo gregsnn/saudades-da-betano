@@ -120,17 +120,25 @@ JOGOS_MINIMOS_POR_MANDO = _inteiro("MIN_SPLIT_GAMES", 1)
 # Onde as coisas ficam
 # --------------------------------------------------------------------------
 
-ARQUIVO_DE_LIGAS = _caminho("LEAGUES_FILE", "leagues.txt")
-# As ligas da terceira fonte (FotMob), que as outras duas nao cobrem.
-ARQUIVO_LIGAS_FOTMOB = _caminho("FOTMOB_LEAGUES_FILE", "ligas_fotmob.txt")
+# As ligas de cada fonte moram em config/: as da football-data.org e as do
+# FotMob (as que as outras duas nao cobrem).
+ARQUIVO_DE_LIGAS = _caminho("LEAGUES_FILE", "config/ligas_football_data.txt")
+ARQUIVO_LIGAS_FOTMOB = _caminho("FOTMOB_LEAGUES_FILE", "config/ligas_fotmob.txt")
 BANCO = _caminho("HISTORICO_DB", "historico.db")
 # CSV de previsoes e entradas, para olhar o historico sem abrir o SQLite:
 # ferramentas/exportar_banco.py grava aqui, quando alguem pede.
 PASTA_EXPORTACOES = _caminho("EXPORT_DIR", "exportacoes")
 
-CACHE_DA_API = _caminho("CACHE_DIR", "cache")
-CACHE_DO_FOTMOB = _caminho("CACHE_FOTMOB", "cache_fotmob")
-CACHE_DO_ELO = _caminho("CACHE_ELO", "cache_elo")
+# O que se baixa uma vez e se reaproveita: tudo dentro de cache/, uma pasta
+# por fonte (ate 27/09/2026 eram cinco pastas cache_* na raiz).
+CACHE_DA_API = _caminho("CACHE_DIR", "cache/football_data")
+CACHE_DO_FOTMOB = _caminho("CACHE_FOTMOB", "cache/fotmob")
+CACHE_DO_ELO = _caminho("CACHE_ELO", "cache/elo")
+CACHE_DO_MERCADO = _caminho("CACHE_MERCADO", "cache/mercado")
+CACHE_DO_XG = _caminho("CACHE_XG", "cache/xg")
+
+# Os logs de quem roda no PC (windows/*.bat e ferramentas/baixar_do_github.py).
+PASTA_DE_LOGS = _caminho("PASTA_DE_LOGS", "logs")
 
 # O que o acompanhar.py escreve a cada leitura, quando esta rodando no PC.
 # O servidor repassa este arquivo se ele for recente; senao, calcula o ao

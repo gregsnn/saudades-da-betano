@@ -169,7 +169,7 @@ MIN_AMOSTRA_PROPRIA = 8
 COMPETICOES_CONTINENTAIS = frozenset({
     "UEFA Champions League",
     "Copa Libertadores",
-    # As do FotMob (C em ligas_fotmob.txt): o nome tem que ser este la.
+    # As do FotMob (C em config/ligas_fotmob.txt): o nome tem que ser este la.
     "Europa League",
     "Conference League",
     "Copa Sul-Americana",

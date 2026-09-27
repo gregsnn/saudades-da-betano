@@ -27,16 +27,14 @@ import collections
 import csv
 import hashlib
 import io
-import os
 from datetime import datetime, timedelta
-from pathlib import Path
 
 import requests
 
 from nucleo import nomes_de_times as nomes
 from nucleo import opcoes
 
-CACHE = Path(os.getenv("CACHE_MERCADO", "cache_mercado"))
+CACHE = opcoes.CACHE_DO_MERCADO
 TEMPO_LIMITE = 30
 
 # Quanto a temporada em andamento vale em cache: um pouco menos que o

@@ -7,7 +7,8 @@ REM
 REM A tela (painel/, React + TypeScript) precisa estar compilada em
 REM painel\dist: se nao estiver, compila antes (precisa do Node instalado).
 
-cd /d "%~dp0"
+REM Mora em windows\: roda a partir da raiz do projeto (a pasta de cima).
+cd /d "%~dp0.."
 if not exist "painel\dist\index.html" (
   echo Compilando a tela...
   pushd painel

@@ -124,4 +124,9 @@ def escrever(pasta, resultado):
         "recalibracao": resultado["recalibracao"],
         "regua": resultado.get("regua"),
     })
+    # O arquivo de uma aba que saiu (destaques.json, 27/09/2026): fora daqui,
+    # senao o ramo dados o carrega para sempre - cada execucao comeca dele.
+    for velho in pasta.glob("*.json"):
+        if velho.stem not in ARQUIVOS:
+            velho.unlink()
     return pasta

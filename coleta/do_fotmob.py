@@ -1,7 +1,7 @@
 """
 Tudo o que vem do FotMob (fonte nao oficial; ver fontes/fonte_fotmob.py).
 
-    coletar_do_fotmob()                ligas e copas de ligas_fotmob.txt
+    coletar_do_fotmob()                ligas e copas de config/ligas_fotmob.txt
     coletar_selecoes_do_fotmob()       jogos de selecao (S no arquivo)
     gols_esperados_das_selecoes()      os lambdas deles, pelo Elo
     escalar_arbitros_da_football_data  arbitro e desfalques dos proximos jogos
@@ -70,7 +70,7 @@ def _traduzir_times(partidas, nosso_por_id):
 
 def coletar_do_fotmob(nomes_por_liga=None):
     """
-    As ligas de ligas_fotmob.txt, que nenhuma das outras duas fontes cobre.
+    As ligas de config/ligas_fotmob.txt, que nenhuma das outras duas fontes cobre.
 
     Fonte nao oficial (ver fontes/fonte_fotmob.py): cada liga que falhar
     vira aviso e as outras seguem. As temporadas encerradas vem do cache
@@ -175,7 +175,7 @@ def _onde_vai_ser(partidas, dias=3, teto=60):
 
 def coletar_selecoes_do_fotmob():
     """
-    Os jogos de selecao das competicoes com S em ligas_fotmob.txt: os
+    Os jogos de selecao das competicoes com S em config/ligas_fotmob.txt: os
     marcados (para prever) e os encerrados da temporada (so para conferir).
 
     Nao viram tabela de time: a forca de uma selecao vem do Elo
