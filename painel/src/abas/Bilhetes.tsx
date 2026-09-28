@@ -225,7 +225,14 @@ const inicios = (b: Bilhete) => b.selecoes.map(s => Date.parse(s.inicio));
 function ordem(fase: FaseDoBilhete, jogos: JogosAoVivo) {
   return (x: Bilhete, y: Bilhete) => {
     if (fase === "esperando") return Math.min(...inicios(x)) - Math.min(...inicios(y));
-    if (fase === "rolando") return Math.max(...inicios(y)) - Math.max(...inicios(x));
+    if (fase === "rolando") {
+      // Os ao vivo primeiro: decidem em minutos (batem ou caem rapido) e
+      // precisam estar a vista; entre eles, o montado por ultimo em cima.
+      const vivo = (b: Bilhete) => (b.tipo === "ao_vivo" ? 0 : 1);
+      return vivo(x) - vivo(y)
+        || (vivo(x) === 0 ? y.criado_em.localeCompare(x.criado_em) : 0)
+        || Math.max(...inicios(y)) - Math.max(...inicios(x));
+    }
     return quandoSeDecidiu(y, jogos) - quandoSeDecidiu(x, jogos)
       || y.criado_em.localeCompare(x.criado_em);
   };
