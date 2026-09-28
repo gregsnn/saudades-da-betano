@@ -194,7 +194,7 @@ export function CartaoDoBilhete({ b, jogos, previstos }: {
     : { aguardando: "Aguardando", bateu: "Bateu", nao_bateu: "Não bateu", anulado: "Anulado" }[b.situacao];
   const paga = b.chance ? 1 / b.chance : null;
   return (
-    <article className={`bt ${classe}`}>
+    <article className={`bt ${classe}${faseDoBilhete(b, jogos) === "rolando" ? " rolando" : ""}`}>
       <header className="bt-topo">
         <span className="bt-bola" aria-hidden="true">⚽</span>
         <b className="bt-nome">{b.estrategia ?? b.nome}</b>

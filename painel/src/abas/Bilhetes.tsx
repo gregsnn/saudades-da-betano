@@ -10,6 +10,7 @@ import type { Bilhete, Bilhetes, FamiliaDeMercado, PlacarDaEstrategia } from "..
 import { Carregando, Escolha } from "../componentes/basicos";
 import { CartaoDoBilhete, type JogosAoVivo, type JogosPrevistos, faseDoBilhete, type FaseDoBilhete } from "../componentes/CartaoDoBilhete";
 import { GraficoDeCalibracao } from "../componentes/GraficoDeCalibracao";
+import { Mosaico } from "../componentes/Mosaico";
 import { pct } from "../util/numeros";
 
 const num = (v: number, casas = 1) => v.toFixed(casas).replace(".", ",");
@@ -199,6 +200,13 @@ const TIPOS = [
   ["arriscada", "Múltiplas bingo"], ["ao_vivo", "Ao vivo"], ["manual", "À mão"],
 ] as const;
 
+// A altura de um card de bilhete, estimada pelo que ele mostra: cada jogo,
+// cada passo, o roteiro e o motivo da falha (Mosaico so precisa da proporcao).
+function pesoDoBilhete(b: Bilhete) {
+  return 140 + b.selecoes.reduce((soma, s) => soma + 110
+    + 52 * s.chave.split("+").length + (s.roteiro ? 24 : 0) + (s.motivo ? 48 : 0), 0);
+}
+
 // As secoes da lista, como as da aba Ao vivo.
 const SECOES: [FaseDoBilhete, string][] = [
   ["rolando", "Em andamento"],
@@ -256,10 +264,9 @@ export function TelaBilhetes() {
         return (
           <div key={fase}>
             <div className="av-grupo">{titulo} · {lista.length}</div>
-            <div className="bl-lista">
-              {lista.map(b => <CartaoDoBilhete key={`${b.criado_em}-${visiveis.indexOf(b)}`} b={b}
-                jogos={jogos} previstos={previstos} />)}
-            </div>
+            <Mosaico itens={lista} chave={b => `${b.criado_em}-${visiveis.indexOf(b)}`}
+              peso={pesoDoBilhete}
+              render={b => <CartaoDoBilhete b={b} jogos={jogos} previstos={previstos} />} />
           </div>
         );
       })}

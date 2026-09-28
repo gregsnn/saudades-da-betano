@@ -5,10 +5,20 @@
 import type { AoVivo, JogoAoVivo } from "../api/tipos";
 import { Aviso } from "../componentes/basicos";
 import { CartaoAoVivo } from "../componentes/CartaoAoVivo";
+import { Mosaico } from "../componentes/Mosaico";
 import { slug } from "../util/ligas";
 import { hora } from "../util/numeros";
 
 const RODANDO = new Set(["1t", "intervalo", "2t"]);
+
+// A altura de um card do ao vivo, estimada pelo que ele mostra (Mosaico so
+// precisa da proporcao): mercados, numeros e lances.
+function pesoDoJogo(j: JogoAoVivo) {
+  const numeros = j.estatisticas ? Object.keys(j.estatisticas).length : 0;
+  const lances = j.lances?.length ?? j.eventos.length;
+  return 190 + (RODANDO.has(j.fase) ? 90 : 0) + 50 * (j.mercados?.length ?? 0)
+    + (numeros ? 40 + 32 * numeros : 0) + (lances ? 50 + 40 * lances : 0);
+}
 
 function Situacao({ dados, erro }: { dados?: AoVivo; erro?: Error | null }) {
   if (erro) return <div className="av-status alerta">O ao vivo não respondeu: {erro.message}</div>;
@@ -61,9 +71,8 @@ export function TelaAoVivo({ dados, erro, campeonato }: {
         ? grupos.map(([titulo, lista]) => (
             <div key={titulo}>
               <div className="av-grupo">{titulo} · {lista.length}</div>
-              <div className="av-grade">
-                {lista.map(j => <CartaoAoVivo key={j.id} jogo={j} />)}
-              </div>
+              <Mosaico itens={[...lista]} chave={j => j.id} peso={pesoDoJogo}
+                render={j => <CartaoAoVivo jogo={j} />} />
             </div>
           ))
         : <div className="empty">{campeonato

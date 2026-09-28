@@ -1065,13 +1065,10 @@
   .bl-filtros { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2); }
   .bl-contagem { color: var(--ink-3); font-size: var(--t-p); margin-left: auto; }
 
-  /* --- os cards: 3 por linha, cada linha na altura do seu maior card --- */
-  .bl-lista {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(max(300px, calc((100% - 2 * var(--esp-4)) / 3)), 1fr));
-    gap: var(--esp-4);
-    align-items: start;
-  }
+  /* --- os cards: colunas independentes (componentes/Mosaico), sem o
+     buraco que a linha deixava embaixo do card mais baixo --- */
+  .mosaico { display: grid; gap: var(--esp-4); align-items: start; }
+  .mosaico-coluna { display: flex; flex-direction: column; gap: var(--esp-4); min-width: 0; }
 
   /* O card no formato de um "criar aposta": topo com o nome e quanto paga,
      cada jogo com escudos e placar, cada condicao como um passo. */
@@ -1299,17 +1296,11 @@
     color: var(--ink-3);
     margin: var(--esp-5) 0 var(--esp-3);
   }
-  /* Ate 3 por linha, como os bilhetes; com menos jogos, os cards esticam e
-     ocupam a largura toda. */
-  .av-grade {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(max(300px, calc((100% - 2 * var(--esp-4)) / 3)), 1fr));
-    gap: var(--esp-4);
-    align-items: start;
-  }
 
   /* O card do ao vivo reaproveita o do bilhete (.bt); o que muda: */
-  .av2.rolando { border-color: color-mix(in srgb, var(--alerta) 45%, var(--linha)); }
+  /* Jogo rolando (o card do ao vivo, e o bilhete com jogo em andamento): a
+     borda ambar. */
+  .av2.rolando, .bt.rolando { border-color: color-mix(in srgb, var(--alerta) 45%, var(--linha)); }
   .av2-relogio { font-weight: 700; }
   .av2-times > span { font-size: 15px; }
   .av2-gols { font-size: 18px; }
