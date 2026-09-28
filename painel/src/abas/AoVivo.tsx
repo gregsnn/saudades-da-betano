@@ -74,6 +74,7 @@ export function TelaAoVivo({ dados, erro, campeonato }: {
             <div key={titulo}>
               <div className="av-grupo">{titulo} · {lista.length}</div>
               <Mosaico itens={[...lista]} chave={j => j.id} peso={pesoDoJogo}
+                recomeco={campeonato ?? ""}
                 render={j => <CartaoAoVivo jogo={j} />} />
             </div>
           ))

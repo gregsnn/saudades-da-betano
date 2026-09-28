@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useJogoInteiro, useJogos } from "../api/consultas";
 import type { Extra, Jogo, JogoDaForma, JogoDaLista, Sequencia } from "../api/tipos";
+import { useAosPoucos } from "../componentes/AosPoucos";
 import { Elenco } from "../componentes/Elenco";
 import { EsqueletoDeJogos, EsqueletoDoCorpo } from "../componentes/Esqueletos";
 import { Busca, Carregando, Escolha, Escudo } from "../componentes/basicos";
@@ -382,6 +383,9 @@ export function TelaJogos({ campeonato }: { campeonato: string | null }) {
       .sort((a, b) => (chave(a) > chave(b) ? 1 : -1));
   }, [doEscolhido, diaAtivo, busca, ordem]);
 
+  const { visiveis, fimDaLista } = useAosPoucos(
+    lista, `${campeonato}|${diaAtivo}|${busca}|${ordem}`);
+
   if (!jogos) return <Carregando erro={error} esqueleto={<EsqueletoDeJogos />} />;
 
   return (
@@ -396,7 +400,10 @@ export function TelaJogos({ campeonato }: { campeonato: string | null }) {
         </div>
       </div>
       {lista.length
-        ? <div className="grid">{lista.map(j => <Card key={j.fixture_id} j={j} />)}</div>
+        ? <>
+            <div className="grid">{visiveis.map(j => <Card key={j.fixture_id} j={j} />)}</div>
+            {fimDaLista}
+          </>
         : <div className="empty">{jogos.length
             ? "Nenhum jogo nesse dia. Tente outro filtro."
             : "Nenhum jogo marcado para os próximos dias."}</div>}

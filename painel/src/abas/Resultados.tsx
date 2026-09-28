@@ -1,6 +1,7 @@
 // Aba Ja aconteceram: as duas ultimas rodadas de cada campeonato, quanto
 // saiu de gol, contra a media da propria temporada.
 
+import { useAosPoucos } from "../componentes/AosPoucos";
 import { useMemo, useState } from "react";
 import { useResultados } from "../api/consultas";
 import { propsDeAbrir } from "../componentes/ModalDoJogo";
@@ -144,6 +145,9 @@ export function TelaResultados({ campeonato }: { campeonato: string | null }) {
     return ordem === "recente" ? ordenados.reverse() : ordenados;
   }, [data, busca, ordem, campeonato]);
 
+  // Um campeonato tem duas rodadas de placares: 6 por lote.
+  const { visiveis, fimDaLista } = useAosPoucos(lista, `${campeonato}|${busca}|${ordem}`, 6);
+
   if (!data) return <Carregando erro={error} esqueleto={<EsqueletoDeTabela blocos={2} />} />;
 
   return (
@@ -167,7 +171,7 @@ export function TelaResultados({ campeonato }: { campeonato: string | null }) {
         </div>
       </div>
       {lista.length
-        ? lista.map(c => <CampeonatoEncerrado key={c.liga} c={c} />)
+        ? <>{visiveis.map(c => <CampeonatoEncerrado key={c.liga} c={c} />)}{fimDaLista}</>
         : <div className="empty">Nenhum campeonato encontrado.</div>}
     </section>
   );

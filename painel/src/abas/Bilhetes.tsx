@@ -286,7 +286,7 @@ export function TelaBilhetes() {
           <div key={fase}>
             <div className="av-grupo">{titulo} · {lista.length}</div>
             <Mosaico itens={lista} chave={b => `${b.criado_em}-${visiveis.indexOf(b)}`}
-              peso={pesoDoBilhete}
+              peso={pesoDoBilhete} recomeco={`${diaEscolhido}|${tipo}`}
               render={b => <CartaoDoBilhete b={b} jogos={jogos} previstos={previstos} />} />
           </div>
         );

@@ -10,17 +10,24 @@
 // largura, entao trocar de coluna nao muda a altura de ninguem).
 
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import { useAosPoucos } from "./AosPoucos";
 
 const LARGURA_MINIMA = 300;
 const MAXIMO_DE_COLUNAS = 3;
 const VAO = 16;
 
-export function Mosaico<T>({ itens, chave, peso, render }: {
+// Com `recomeco` (o filtro da lista), os cards entram aos poucos
+// (AosPoucos): um card novo so entra embaixo, entao os ja desenhados nao
+// mudam de coluna.
+export function Mosaico<T>({ itens: todos, chave, peso, render, recomeco }: {
   itens: T[];
   chave: (item: T) => string | number;
   peso: (item: T) => number;
   render: (item: T) => ReactNode;
+  recomeco?: string;
 }) {
+  const { visiveis: itens, fimDaLista } = useAosPoucos(
+    todos, recomeco ?? "", recomeco === undefined ? Number.MAX_SAFE_INTEGER : undefined);
   const caixa = useRef<HTMLDivElement>(null);
   const [cabem, setCabem] = useState(MAXIMO_DE_COLUNAS);
   const [medidas, setMedidas] = useState<Map<string, number>>(new Map());
@@ -65,6 +72,7 @@ export function Mosaico<T>({ itens, chave, peso, render }: {
   }
 
   return (
+    <>
     <div ref={caixa} className="mosaico"
       style={{ gridTemplateColumns: `repeat(${quantas}, minmax(0, 1fr))` }}>
       {colunas.map((coluna, i) => (
@@ -75,5 +83,7 @@ export function Mosaico<T>({ itens, chave, peso, render }: {
         </div>
       ))}
     </div>
+    {fimDaLista}
+    </>
   );
 }
