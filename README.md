@@ -1976,6 +1976,11 @@ e é quando chegar a zero:
   resumos guardam desde 27/09/2026.
 - **Ler a banca e a calibração dos bilhetes:** em volta de 1.000 ou
   caindo? E as falhas, mais azar ou mais leitura errada?
+- **Semáforo de confiança por mercado** (o caminho para o app sugerir
+  bilhetes): cada família de mercado, em cada faixa de chance, verde (umas
+  300 seleções conferidas e calibrada dentro de ±3 a 5 pontos), amarela
+  (aprendendo) ou vermelha (fora). As sugestões, nas abas Bilhetes e Ao
+  vivo, só com o que estiver verde.
 
 *Para conferir no GitHub:* os minutos do Actions (Settings → Billing). Se
 estiverem altos, cortar as execuções das 2h e das 4h da madrugada.
