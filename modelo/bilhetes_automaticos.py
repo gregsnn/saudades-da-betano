@@ -790,9 +790,31 @@ MEDIDOS_NO_NORMAL = frozenset({
 })
 
 
+def _base_da_liga(jogo):
+    """
+    A taxa de cada mercado na liga: a completa (a previsao na memoria do
+    pipeline) ou, no jogos.json, a resumida - com os contrarios derivados.
+    """
+    if jogo.get("base_completa"):
+        return jogo["base_completa"]
+    base = dict(jogo.get("base") or {})
+    for chave, valor in list(base.items()):
+        if valor is None:
+            continue
+        if chave.startswith("over_"):
+            base.setdefault("under_" + chave[5:], 1 - valor)
+    if base.get("btts") is not None:
+        base.setdefault("btts_nao", 1 - base["btts"])
+    if base.get("away_scores") is not None:
+        base.setdefault("home_clean_sheet", 1 - base["away_scores"])
+    if base.get("home_scores") is not None:
+        base.setdefault("away_clean_sheet", 1 - base["home_scores"])
+    return base
+
+
 def _exagerada(jogo, chave, chance):
     """A linha promete mais do que entrega: fora do normal para cima, no meio."""
-    base = (jogo.get("base_completa") or {}).get(chave)
+    base = _base_da_liga(jogo).get(chave)
     minima, maxima, desvio = EXAGERO
     return (chave in MEDIDOS_NO_NORMAL and base is not None
             and minima <= chance < maxima and chance - base >= desvio)

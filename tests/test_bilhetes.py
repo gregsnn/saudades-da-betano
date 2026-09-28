@@ -600,3 +600,40 @@ def test_simples_deixa_de_fora_a_linha_exagerada_acima_do_normal():
     assert not ba._exagerada(jogo, "home_win", 0.62)      # familia nao medida
     partes = [c for lista in ba._partes_do_jogo(jogo).values() for c, _ in lista]
     assert "over_2_5" not in partes and "btts" in partes
+
+
+def test_workflow_leve_sabe_quando_faltam_os_bilhetes_do_dia(tmp_path):
+    from ferramentas import ja_tem_ao_vivo
+
+    db = tmp_path / "h.db"
+    cedo = datetime(2026, 9, 28, 5, 0, tzinfo=BRASILIA)
+    depois = datetime(2026, 9, 28, 6, 20, tzinfo=BRASILIA)
+    assert not ja_tem_ao_vivo.faltam_os_do_dia(db, cedo)     # antes das 6h
+    assert ja_tem_ao_vivo.faltam_os_do_dia(db, depois)       # 6h20, nada montado
+    bilhetes.gravar_no_banco(db, "2026-09-28", [{"tipo": "ao_vivo", "selecoes": []}])
+    assert ja_tem_ao_vivo.faltam_os_do_dia(db, depois)       # ao vivo nao conta
+    bilhetes.gravar_no_banco(db, "2026-09-28", [{"tipo": "simples", "selecoes": []}],
+                             acrescentar=True)
+    assert not ja_tem_ao_vivo.faltam_os_do_dia(db, depois)
+
+
+def test_exagero_tambem_com_a_base_resumida_do_jogos_json():
+    # jogos.json nao leva base_completa, so a base dos mercados principais:
+    # "menos de" e "nao leva gol" saem dos contrarios.
+    jogo = {"base": {"over_2_5": 0.52, "away_scores": 0.70}}
+    assert auto._exagerada(jogo, "under_2_5", 0.60)          # 12 pts acima de 48%
+    assert auto._exagerada(jogo, "home_clean_sheet", 0.40) is False  # fora da faixa
+    assert not auto._exagerada(jogo, "over_2_5", 0.54)       # 2 pts: no normal
+
+
+def test_pipeline_leve_monta_os_do_dia_com_o_jogos_json(tmp_path, monkeypatch):
+    import atualizar_ao_vivo
+    from nucleo import opcoes
+
+    monkeypatch.setattr(opcoes, "PASTA_DADOS", tmp_path)
+    monkeypatch.setattr(opcoes, "BANCO", tmp_path / "h.db")
+    (tmp_path / "jogos.json").write_text(json.dumps(_dia_de_jogos(8)), encoding="utf-8")
+    hora = datetime(2026, 9, 27, 6, 20, tzinfo=BRASILIA)
+    monkeypatch.setattr(auto, "montar_se_for_a_hora",
+                        lambda previsoes, *_resto: previsoes[:2])
+    assert len(atualizar_ao_vivo.os_do_dia_se_faltarem(hora)) == 2
