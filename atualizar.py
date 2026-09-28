@@ -419,93 +419,84 @@ def construir_ajustes_de_estilo(times, historico_das_planilhas, partidas_da_unde
     return ajustes
 
 
-def prever_os_jogos(times, quadro, resultados, marcados, arbitros,
-                     partidas_da_understat, resultados_de_selecoes=()):
-    """
-    De estatistica para probabilidade, e da probabilidade para a tela.
-
-    `quadro` (uma linha por time por jogo) alimenta a forca por maxima
-    verossimilhanca, que corrige por forca do adversario onde a amostra da
-    liga sustentar - ver nucleo.forca_mle. Devolve tudo que o painel
-    precisa desenhar, ja com o banco atualizado.
-    """
-    proximos = sorted(marcados, key=lambda p: p["utcDate"])
-
-    # A media real da liga: e contra ela que a probabilidade do jogo informa.
+def _medias_das_ligas(resultados):
+    """A media real de cada liga: e contra ela que a chance do jogo informa."""
     medias = previsao.league_baselines(resultados)
     for liga, valores in previsao.combined_baselines(resultados).items():
         medias.setdefault(liga, {}).update(valores)
+    return medias
 
-    # Buscada uma vez so: alimenta o ajuste de chutes a gol (antes da
-    # previsao) e escanteios/cartoes (depois). Falhar aqui nao pode derrubar
-    # o pipeline - os dois extras sao bonus, a previsao de gol e o produto.
+
+def _historico_de_estatisticas(resultados):
+    """
+    Chutes, escanteios e cartoes jogo a jogo: das planilhas europeias e do
+    FotMob (Serie B e o que mais vier), no mesmo formato. Buscado uma vez so:
+    alimenta o ajuste de chutes a gol (antes da previsao) e escanteios e
+    cartoes (depois). Falhar aqui nao derruba o pipeline - os extras sao
+    bonus, a previsao de gol e o produto.
+    """
     try:
-        historico_das_planilhas = planilhas_publicas.carregar()
+        historico = planilhas_publicas.carregar()
     except Exception as erro:
         print(f"  (sem chutes a gol nem escanteios/cartões desta vez: {erro})")
-        historico_das_planilhas = []
-    # A Serie B (e o que mais vier do FotMob) entra no mesmo historico de
-    # escanteios e cartoes, no mesmo formato.
+        historico = []
     try:
-        historico_das_planilhas = (
-            list(historico_das_planilhas) + linhas_de_mercado_do_fotmob(resultados)
-        )
+        historico = list(historico) + linhas_de_mercado_do_fotmob(resultados)
     except Exception as erro:
         print(f"  (sem escanteios/cartões do FotMob desta vez: {erro})")
+    return historico
 
-    ajustes = construir_ajustes_de_estilo(
-        times, historico_das_planilhas, partidas_da_understat
-    )
 
-    # A calibracao que esta valendo: a do backtest, mais o que a
-    # recalibracao automatica ja ajustou (modelo.recalibracao).
-    ajuste_de_calibracao = recalibracao.ler_ajuste(opcoes.ARQUIVO_CALIBRACAO)
-
-    previsoes, ignorados = previsao.build_predictions(
-        times, proximos, medias, arbitros,
-        ajustes_de_estilo=ajustes, games=quadro,
-        ajuste_de_calibracao=ajuste_de_calibracao,
-        lambdas_externos=gols_esperados_das_selecoes(proximos),
-    )
-    # Escanteios e cartoes ganham pouco da media do campeonato, mas o numero
-    # esperado em si ja diz coisa que o placar nao diz. Antes de guardar os
-    # mercados: as linhas de cartao vao para o banco e para os bilhetes.
+def _completar_e_guardar(previsoes, historico_das_planilhas):
+    """
+    Escanteios e cartoes e os escudos entram antes de gravar (as linhas de
+    cartao vao para o banco e para os bilhetes; o escudo fica na previsao,
+    e os bilhetes o mostram mesmo depois que o jogo sai dos proximos). Depois
+    o banco: a previsao, todos os mercados (com qualquer chance) e o antes do
+    jogo (desfalques e escalacao, que o FotMob apaga depois).
+    """
     try:
         anexar_escanteios_e_cartoes(previsoes, historico_das_planilhas)
     except Exception as erro:
         print(f"  (sem escanteios/cartões desta vez: {erro})")
-    # Os escudos antes de gravar: a previsao guarda os dois (e os bilhetes
-    # mostram o escudo mesmo depois que o jogo sai da lista dos proximos).
     try:
         completar_escudos(previsoes)
     except Exception as erro:
         print(f"  (sem escudos extras desta vez: {erro})")
     banco.guardar_previsoes(opcoes.BANCO, previsoes)
-    # Todos os mercados, com qualquer chance - nao so o que vira entrada.
     banco.guardar_mercados(opcoes.BANCO, previsoes)
-    # Desfalques e escalacao: o FotMob apaga depois do jogo.
     banco.guardar_antes_do_jogo(opcoes.BANCO, previsoes)
 
-    # Jogos que ja terminaram e tinham previsao: e o que permite medir depois
-    # se o modelo acerta, em vez de so afirmar que acerta.
-    todos_os_resultados = list(resultados) + list(resultados_de_selecoes)
+
+def _conferir_o_que_terminou(todos_os_resultados, historico_das_planilhas):
+    """
+    Os jogos que ja terminaram e tinham previsao: e o que permite medir se o
+    modelo acerta, em vez de so afirmar. Previsao, mercados, o depois do
+    jogo (lances, estatisticas, escalacao - o modal da tela) e os mercados
+    de cartao e escanteio (FotMob e, nas europeias, as planilhas). Devolve
+    (previsoes conferidas, mercados conferidos).
+    """
     completar_com_detalhes_do_fotmob(todos_os_resultados)
     conferidos = banco.conferir_previsoes(opcoes.BANCO, todos_os_resultados)
     mercados_conferidos = banco.conferir_mercados(opcoes.BANCO, todos_os_resultados)
-    # Lances, estatisticas e escalacao de quem acabou: o modal da tela.
     banco.guardar_depois_do_jogo(opcoes.BANCO, detalhes_dos_encerrados(
         todos_os_resultados, banco.encerrados_sem_detalhe(opcoes.BANCO)
     ))
-    # Os mercados de cartao e escanteio, com a contagem de cada jogo: do
-    # FotMob (depois_do_jogo) e, nas europeias, das planilhas.
     try:
         banco.conferir_extras(
             opcoes.BANCO, contagens_dos_jogos(historico_das_planilhas)
         )
     except Exception as erro:
         print(f"  (sem conferir cartões e escanteios desta vez: {erro})")
-    # Mercados conferidos ha mais de 60 dias viram somas (o banco para de
-    # crescer); os dos jogos em bilhetes ficam.
+    return conferidos, mercados_conferidos
+
+
+def _compactar_o_banco():
+    """
+    Mercados conferidos ha mais de 60 dias viram somas (o banco para de
+    crescer; os dos jogos em bilhetes ficam), e o espaco vazio volta ao
+    arquivo.
+    """
     try:
         compactados = banco.compactar_mercados(
             opcoes.BANCO, bilhetes.jogos_em_bilhetes(opcoes.BANCO)
@@ -516,8 +507,14 @@ def prever_os_jogos(times, quadro, resultados, marcados, arbitros,
             print("  banco enxugado (espaço vazio devolvido ao arquivo)")
     except Exception as erro:
         print(f"  (sem compactar mercados desta vez: {erro})")
-    # Os bilhetes do dia, uma vez por dia depois das 6h (modelo.
-    # bilhetes_automaticos). Falha aqui nao derruba a previsao.
+
+
+def _montar_os_bilhetes(previsoes):
+    """
+    Os bilhetes do dia, uma vez por dia depois das 6h, e os ao vivo dos
+    jogos rolando agora (modelo.bilhetes_automaticos). Falha aqui nao
+    derruba a previsao.
+    """
     try:
         novos = bilhetes_automaticos.montar_se_for_a_hora(
             previsoes, opcoes.BANCO, datetime.now(UTC)
@@ -525,7 +522,6 @@ def prever_os_jogos(times, quadro, resultados, marcados, arbitros,
         if novos:
             print("Bilhetes do dia:")
             print(bilhetes_automaticos.resumo_para_o_log(novos))
-        # E os ao vivo dos jogos rolando agora (uma simples por jogo).
         agora = datetime.now(UTC)
         ao_vivos = bilhetes_automaticos.montar_ao_vivo_se_der(
             partidas_ao_vivo(agora, opcoes.BANCO), opcoes.BANCO, agora,
@@ -537,9 +533,14 @@ def prever_os_jogos(times, quadro, resultados, marcados, arbitros,
     except Exception as erro:
         print(f"  (sem bilhetes automáticos desta vez: {erro})")
 
-    # Com as conferencias em dia, a calibracao da versao atual e remedida.
-    # Se algum mercado pedir, o ajuste novo vale a partir da proxima
-    # execucao - as previsoes desta ja sairam com o ajuste antigo.
+
+def _recalibrar(ajuste_de_calibracao):
+    """
+    Com as conferencias em dia, a calibracao da versao atual e remedida. Se
+    algum mercado pedir, o ajuste novo vale a partir da proxima execucao -
+    as previsoes desta ja sairam com o ajuste antigo. Devolve (previsoes
+    conferidas, medicao, ajuste novo ou None).
+    """
     conferidas = banco.previsoes_conferidas(opcoes.BANCO)
     medicao = recalibracao.medir(
         conferidas,
@@ -550,6 +551,39 @@ def prever_os_jogos(times, quadro, resultados, marcados, arbitros,
     )
     if novo_ajuste:
         recalibracao.gravar_ajuste(opcoes.ARQUIVO_CALIBRACAO, novo_ajuste)
+    return conferidas, medicao, novo_ajuste
+
+
+def prever_os_jogos(times, quadro, resultados, marcados, arbitros,
+                    partidas_da_understat, resultados_de_selecoes=()):
+    """
+    De estatistica para probabilidade, e da probabilidade para a tela.
+
+    `quadro` (uma linha por time por jogo) alimenta a forca por maxima
+    verossimilhanca, que corrige por forca do adversario onde a amostra da
+    liga sustentar - ver nucleo.forca_mle. Devolve tudo que o painel
+    precisa desenhar, ja com o banco atualizado.
+    """
+    proximos = sorted(marcados, key=lambda p: p["utcDate"])
+    historico_das_planilhas = _historico_de_estatisticas(resultados)
+    # A calibracao que esta valendo: a do backtest, mais o que a
+    # recalibracao automatica ja ajustou (modelo.recalibracao).
+    ajuste_de_calibracao = recalibracao.ler_ajuste(opcoes.ARQUIVO_CALIBRACAO)
+
+    previsoes, ignorados = previsao.build_predictions(
+        times, proximos, _medias_das_ligas(resultados), arbitros,
+        ajustes_de_estilo=construir_ajustes_de_estilo(
+            times, historico_das_planilhas, partidas_da_understat),
+        games=quadro,
+        ajuste_de_calibracao=ajuste_de_calibracao,
+        lambdas_externos=gols_esperados_das_selecoes(proximos),
+    )
+    _completar_e_guardar(previsoes, historico_das_planilhas)
+    conferidos, mercados_conferidos = _conferir_o_que_terminou(
+        list(resultados) + list(resultados_de_selecoes), historico_das_planilhas)
+    _compactar_o_banco()
+    _montar_os_bilhetes(previsoes)
+    conferidas, medicao, novo_ajuste = _recalibrar(ajuste_de_calibracao)
 
     # Colocacao e forma recente: contexto, nao calculo - vem do mesmo
     # `resultados` que o resto do pipeline ja tem, sem requisicao nova.

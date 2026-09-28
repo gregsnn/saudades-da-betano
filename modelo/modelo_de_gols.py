@@ -19,6 +19,8 @@ com vantagem sobre o mercado - para isso faltaria a odd e a margem da casa.
 """
 
 
+from collections import namedtuple
+
 import pandas as pd
 
 from modelo import ajustes_de_estilo as ajustes_de_estilo_mod
@@ -585,10 +587,153 @@ def _linha_de_modelo_externo(nome, competicao):
             "home_games": 0, "away_games": 0}
 
 
+# Os gols esperados de um jogo e o que explica de onde vieram.
+GolsDoJogo = namedtuple(
+    "GolsDoJogo",
+    "home away misturado base_home base_away lambda_home lambda_away "
+    "fator_casa fator_fora",
+)
+
+
+def _gols_de_modelo_externo(home_name, away_name, competicao, externo):
+    """
+    Gols esperados prontos (selecoes, pelo Elo): nada de forca de clube,
+    fator de liga ou ajuste de estilo, que falam de clube.
+    """
+    base_home, base_away = externo["base"]
+    lambda_home, lambda_away = externo["lambdas"]
+    return GolsDoJogo(
+        _linha_de_modelo_externo(home_name, competicao),
+        _linha_de_modelo_externo(away_name, competicao),
+        False, base_home, base_away, lambda_home, lambda_away, None, None,
+    )
+
+
+def _gols_de_clube(home_name, away_name, competicao, por_nome, bases, forcas_mle,
+                   forca_entre_ligas, ajustes_de_estilo):
+    """
+    Os gols esperados de um jogo de clubes, ou None se um dos times nao esta
+    na base: a forca de cada um (a MLE, quando ha), o ambiente de gols da
+    competicao, o fator de liga nos torneios continentais e os ajustes de
+    estilo.
+    """
+    linhas_casa = por_nome.get(home_name)
+    linhas_fora = por_nome.get(away_name)
+    if not linhas_casa or not linhas_fora:
+        return None
+
+    home = melhor_linha(linhas_casa, competicao)
+    away = melhor_linha(linhas_fora, competicao)
+
+    # Jogo em que pelo menos um dos times e descrito por outra
+    # competicao: a comparacao entre ligas e so aproximada.
+    misturado = competicao not in (home.get("league"), away.get("league"))
+
+    # O ambiente de gols e o da competicao onde o jogo acontece; a forca
+    # dos times vem da competicao que melhor os descreve.
+    base_home, base_away = bases_do_jogo(
+        bases, competicao, home["league"], away["league"]
+    )
+    home_com_mle = _com_forca_mle(home, forcas_mle, "home")
+    away_com_mle = _com_forca_mle(away, forcas_mle, "away")
+    lambda_home, lambda_away = expected_goals(
+        home_com_mle, away_com_mle, base_home, base_away
+    )
+    # Times de ligas nacionais diferentes num torneio continental: a
+    # forca de cada um esta na regua da propria liga, e o fator de liga
+    # traz as duas para a mesma regua - so a diferenca muda, a soma de
+    # gols esperados fica.
+    fator_casa = fator_fora = None
+    if (
+        forca_entre_ligas is not None
+        and competicao in COMPETICOES_CONTINENTAIS
+        and home["league"] != away["league"]
+    ):
+        ajustado = forca_entre_ligas.aplicar(
+            lambda_home, lambda_away, home["league"], away["league"]
+        )
+        if ajustado != (lambda_home, lambda_away):
+            lambda_home, lambda_away = ajustado
+            fator_casa = forca_entre_ligas.fator(home["league"])
+            fator_fora = forca_entre_ligas.fator(away["league"])
+    # Chute a gol e profundidade de construcao nao mudam a soma de gols
+    # esperada, so refinam a diferenca entre os dois lados - ver
+    # ajustes_de_estilo para a medicao que justifica isto.
+    lambda_home, lambda_away = ajustes_de_estilo_mod.aplicar_todos(
+        ajustes_de_estilo, competicao or home["league"],
+        home_name, away_name, lambda_home, lambda_away,
+    )
+    return GolsDoJogo(home, away, misturado, base_home, base_away,
+                      lambda_home, lambda_away, fator_casa, fator_fora)
+
+
+def _arbitro(match):
+    """O arbitro, quando ja foi escalado (costuma ser poucos dias antes)."""
+    return next(
+        (
+            pessoa.get("name")
+            for pessoa in (match.get("referees") or [])
+            if pessoa.get("type") == "REFEREE"
+        ),
+        None,
+    )
+
+
+def _probabilidades(gols, baseline, fatores_de_calibracao, erro):
+    """
+    Todas as chances do jogo a partir do par de lambdas: as do placar, com
+    a calibracao (a conviccao reduzida onde o backtest mostrou que ela nao
+    se sustenta - feito aqui, vale para o card, as entradas e o banco), os
+    dois tempos, as combinadas e a faixa de incerteza.
+    """
+    lambda_home, lambda_away = gols.lambda_home, gols.lambda_away
+    probs = aplicar_calibracao(
+        probabilities(lambda_home, lambda_away), baseline, fatores_de_calibracao,
+    )
+    ht_casa, ht_fora = half_time_lambdas(lambda_home, lambda_away, gols.home, gols.away)
+    probs.update(
+        half_time_probabilities(lambda_home, lambda_away, ht_casa, ht_fora)
+    )
+    probs["combinadas"] = combined_probabilities(
+        poisson.matriz_de_placares(lambda_home, lambda_away)
+    )
+    probs["intervals"] = intervals(lambda_home, lambda_away, *erro)
+    return probs
+
+
+def _ajustar_confianca(leitura, externo, gols):
+    """
+    O modelo externo tem a confianca dele; jogo de times de campeonatos
+    diferentes perde um degrau: forca de ataque e sempre relativa a propria
+    liga, e cruzar duas acrescenta uma incerteza que a contagem de jogos nao
+    captura.
+    """
+    if externo:
+        leitura["confidence"] = "media"
+        leitura["confidence_text"] = externo["texto"]
+    elif gols.misturado and leitura["confidence"] != "baixa":
+        leitura["confidence"] = (
+            "media" if leitura["confidence"] == "alta" else "baixa"
+        )
+        leitura["confidence_text"] += " (times de campeonatos diferentes"
+        leitura["confidence_text"] += (
+            ", ajustado pela força de cada liga)" if gols.fator_casa else ")"
+        )
+    return leitura
+
+
+def _versao(ajuste_de_calibracao):
+    """A versao que marca cada previsao: a do modelo, e a recalibracao se houve."""
+    return (
+        f"{MODEL_VERSION}+recal-{ajuste_de_calibracao['quando']}"
+        if ajuste_de_calibracao.get("quando") else MODEL_VERSION
+    )
+
+
 def build_predictions(teams, fixtures, baselines=None, arbitros=None,
-                       ajustes_de_estilo=None, games=None,
-                       forca_entre_ligas=None, ajuste_de_calibracao=None,
-                       lambdas_externos=None):
+                      ajustes_de_estilo=None, games=None,
+                      forca_entre_ligas=None, ajuste_de_calibracao=None,
+                      lambdas_externos=None):
     """
     Uma previsao por jogo agendado cujos dois times estao na base.
 
@@ -606,10 +751,7 @@ def build_predictions(teams, fixtures, baselines=None, arbitros=None,
     # backtest, e a versao que marca cada previsao feita com eles.
     ajuste_de_calibracao = ajuste_de_calibracao or {}
     fatores_de_calibracao = ajuste_de_calibracao.get("fatores") or {}
-    versao = (
-        f"{MODEL_VERSION}+recal-{ajuste_de_calibracao['quando']}"
-        if ajuste_de_calibracao.get("quando") else MODEL_VERSION
-    )
+    versao = _versao(ajuste_de_calibracao)
     # games=None (por exemplo, em teste que nao monta um quadro completo)
     # deixa forcas_mle vazio, e todo mundo segue na razao simples.
     forcas_mle = ajustar_forcas_mle(games, bases) if games is not None else {}
@@ -634,125 +776,32 @@ def build_predictions(teams, fixtures, baselines=None, arbitros=None,
 
         externo = lambdas_externos.get(match["id"])
         if externo:
-            # Gols esperados prontos (selecoes, pelo Elo): nada de forca de
-            # clube, fator de liga ou ajuste de estilo, que falam de clube.
-            home = _linha_de_modelo_externo(home_name, competicao)
-            away = _linha_de_modelo_externo(away_name, competicao)
-            misturado = False
-            base_home, base_away = externo["base"]
-            lambda_home, lambda_away = externo["lambdas"]
-            fator_casa = fator_fora = None
+            gols = _gols_de_modelo_externo(home_name, away_name, competicao, externo)
         else:
-            linhas_casa = por_nome.get(home_name)
-            linhas_fora = por_nome.get(away_name)
-            if not linhas_casa or not linhas_fora:
+            gols = _gols_de_clube(home_name, away_name, competicao, por_nome, bases,
+                                  forcas_mle, forca_entre_ligas, ajustes_de_estilo)
+            if gols is None:
                 ignorados.append(f"{home_name} x {away_name}")
                 continue
-
-            home = melhor_linha(linhas_casa, competicao)
-            away = melhor_linha(linhas_fora, competicao)
-
-            # Jogo em que pelo menos um dos times e descrito por outra
-            # competicao: a comparacao entre ligas e so aproximada.
-            misturado = competicao not in (home.get("league"), away.get("league"))
-
-            # O ambiente de gols e o da competicao onde o jogo acontece; a forca
-            # dos times vem da competicao que melhor os descreve.
-            base_home, base_away = bases_do_jogo(
-                bases, competicao, home["league"], away["league"]
-            )
-            home_com_mle = _com_forca_mle(home, forcas_mle, "home")
-            away_com_mle = _com_forca_mle(away, forcas_mle, "away")
-            lambda_home, lambda_away = expected_goals(
-                home_com_mle, away_com_mle, base_home, base_away
-            )
-            # Times de ligas nacionais diferentes num torneio continental: a
-            # forca de cada um esta na regua da propria liga, e o fator de liga
-            # traz as duas para a mesma regua - so a diferenca muda, a soma de
-            # gols esperados fica.
-            fator_casa = fator_fora = None
-            if (
-                forca_entre_ligas is not None
-                and competicao in COMPETICOES_CONTINENTAIS
-                and home["league"] != away["league"]
-            ):
-                ajustado = forca_entre_ligas.aplicar(
-                    lambda_home, lambda_away, home["league"], away["league"]
-                )
-                if ajustado != (lambda_home, lambda_away):
-                    lambda_home, lambda_away = ajustado
-                    fator_casa = forca_entre_ligas.fator(home["league"])
-                    fator_fora = forca_entre_ligas.fator(away["league"])
-            # Chute a gol e profundidade de construcao nao mudam a soma de gols
-            # esperada, so refinam a diferenca entre os dois lados - ver
-            # ajustes_de_estilo para a medicao que justifica isto.
-            lambda_home, lambda_away = ajustes_de_estilo_mod.aplicar_todos(
-                ajustes_de_estilo, competicao or home["league"],
-                home_name, away_name, lambda_home, lambda_away,
-            )
+        home, away = gols.home, gols.away
         codigo = (match.get("competition") or {}).get("code", "")
         curto, completo = nome_da_liga(codigo, competicao or home["league"])
+        arbitro = _arbitro(match)
+        baseline = baselines.get(competicao, baselines.get(home["league"], {}))
 
-        # O arbitro so aparece quando ja foi escalado, o que costuma
-        # acontecer poucos dias antes do jogo.
-        arbitro = next(
-            (
-                pessoa.get("name")
-                for pessoa in (match.get("referees") or [])
-                if pessoa.get("type") == "REFEREE"
-            ),
-            None,
+        probs = _probabilidades(
+            gols, baseline, fatores_de_calibracao,
+            externo["erro"] if externo else relative_error(home, away),
         )
-
-        probs = probabilities(lambda_home, lambda_away)
-
-        # A conviccao do modelo e reduzida onde o backtest mostrou que ela
-        # nao se sustenta. Feito aqui, vale para o card, para as entradas e
-        # para o que vai ao banco.
-        probs = aplicar_calibracao(
+        leitura = _ajustar_confianca(assess(
             probs,
-            baselines.get(competicao, baselines.get(home["league"], {})),
-            fatores_de_calibracao,
-        )
-
-        # Os dois tempos, as combinadas e a faixa de incerteza saem todos do
-        # mesmo par de lambdas.
-        ht_casa, ht_fora = half_time_lambdas(lambda_home, lambda_away, home, away)
-        probs.update(
-            half_time_probabilities(lambda_home, lambda_away, ht_casa, ht_fora)
-        )
-        probs["combinadas"] = combined_probabilities(
-            poisson.matriz_de_placares(lambda_home, lambda_away)
-        )
-        probs["intervals"] = intervals(
-            lambda_home, lambda_away,
-            *(externo["erro"] if externo else relative_error(home, away)),
-        )
-
-        leitura = assess(
-            probs,
-            baselines.get(competicao, baselines.get(home["league"], {})),
+            baseline,
             home,
             away,
-            (base_home, base_away),
+            (gols.base_home, gols.base_away),
             match["homeTeam"].get("shortName") or home_name,
             match["awayTeam"].get("shortName") or away_name,
-        )
-        if externo:
-            leitura["confidence"] = "media"
-            leitura["confidence_text"] = externo["texto"]
-        elif misturado and leitura["confidence"] != "baixa":
-            # Forca de ataque e sempre relativa a propria liga: cruzar duas
-            # ligas diferentes acrescenta uma incerteza que a contagem de
-            # jogos nao captura.
-            leitura["confidence"] = (
-                "media" if leitura["confidence"] == "alta" else "baixa"
-            )
-            leitura["confidence_text"] += " (times de campeonatos diferentes"
-            leitura["confidence_text"] += (
-                ", ajustado pela força de cada liga)" if fator_casa else ")"
-            )
-
+        ), externo, gols)
         probs = {**probs, **leitura}
 
         previsoes.append({
@@ -760,12 +809,12 @@ def build_predictions(teams, fixtures, baselines=None, arbitros=None,
             "utc_date": match["utcDate"],
             "league": competicao or home["league"],
             "league_code": codigo,
-            "competicao_mista": misturado,
+            "competicao_mista": gols.misturado,
             "liga_da_casa": home.get("league"),
             "liga_do_visitante": away.get("league"),
             # Quanto cada liga vale frente as outras, quando o fator entrou.
-            "fator_liga_casa": fator_casa,
-            "fator_liga_visitante": fator_fora,
+            "fator_liga_casa": gols.fator_casa,
+            "fator_liga_visitante": gols.fator_fora,
             "league_curto": curto,
             "league_nome": completo,
             "home": home_name,
