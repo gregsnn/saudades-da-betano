@@ -24,8 +24,11 @@ async function buscar<T>(caminho: string): Promise<T> {
   return (await resposta.json()) as T;
 }
 
-// Os dados do pipeline mudam de 3 em 3 horas: cinco minutos "frescos" e
-// depois pergunta de novo (o servidor responde 304 se nada mudou).
+// Os dados do pipeline mudam de 2 em 2 horas, e os bilhetes ao vivo de 30
+// em 30 minutos: cinco minutos "frescos" e depois pergunta de novo - ao
+// voltar para a tela E, com ela aberta e visivel, sozinho a cada cinco
+// minutos (o servidor responde 304 se nada mudou). Sem isso, a aba aberta
+// ha horas mostrava bilhetes com os nomes de antes (27/09/2026).
 const CINCO_MINUTOS = 5 * 60 * 1000;
 
 function useAba<T>(aba: string) {
@@ -33,6 +36,8 @@ function useAba<T>(aba: string) {
     queryKey: ["aba", aba],
     queryFn: () => buscar<T>(`/api/${aba}`),
     staleTime: CINCO_MINUTOS,
+    refetchInterval: CINCO_MINUTOS,
+    refetchIntervalInBackground: false,
   });
 }
 
