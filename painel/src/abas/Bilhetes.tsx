@@ -8,7 +8,7 @@ import { useState } from "react";
 import { useAoVivo, useBilhetes, useJogos } from "../api/consultas";
 import type { Bilhete, Bilhetes, FamiliaDeMercado, PlacarDaEstrategia } from "../api/tipos";
 import { Carregando, Escolha } from "../componentes/basicos";
-import { CartaoDoBilhete, type JogosAoVivo, type JogosPrevistos, faseDoBilhete, type FaseDoBilhete } from "../componentes/CartaoDoBilhete";
+import { CartaoDoBilhete, type JogosAoVivo, type JogosPrevistos, faseDoBilhete, type FaseDoBilhete, quandoSeDecidiu } from "../componentes/CartaoDoBilhete";
 import { GraficoDeCalibracao } from "../componentes/GraficoDeCalibracao";
 import { Mosaico } from "../componentes/Mosaico";
 import { pct } from "../util/numeros";
@@ -208,15 +208,28 @@ function pesoDoBilhete(b: Bilhete) {
 }
 
 // As secoes da lista, como as da aba Ao vivo.
+// Os encerrados logo depois dos que estao rolando: o bilhete que acabou de
+// fechar fica a vista, em vez de ir para o fim da pagina.
 const SECOES: [FaseDoBilhete, string][] = [
   ["rolando", "Em andamento"],
-  ["esperando", "Ainda não começaram"],
   ["decidido", "Encerrados"],
+  ["esperando", "Ainda não começaram"],
 ];
 
-// O primeiro jogo do bilhete: dentro de cada secao, o que comeca (ou
-// comecou) antes vem primeiro.
-const primeiroJogo = (b: Bilhete) => Math.min(...b.selecoes.map(s => Date.parse(s.inicio)));
+const inicios = (b: Bilhete) => b.selecoes.map(s => Date.parse(s.inicio));
+
+// A ordem de cada secao - e o mosaico preenche da esquerda para a direita,
+// entao os primeiros ficam na faixa de cima: rolando e encerrados, o mais
+// recente primeiro (o jogo que comecou por ultimo; o bilhete que se decidiu
+// por ultimo); os que nao comecaram, o proximo a comecar primeiro.
+function ordem(fase: FaseDoBilhete, jogos: JogosAoVivo) {
+  return (x: Bilhete, y: Bilhete) => {
+    if (fase === "esperando") return Math.min(...inicios(x)) - Math.min(...inicios(y));
+    if (fase === "rolando") return Math.max(...inicios(y)) - Math.max(...inicios(x));
+    return quandoSeDecidiu(y, jogos) - quandoSeDecidiu(x, jogos)
+      || y.criado_em.localeCompare(x.criado_em);
+  };
+}
 
 function passaNoTipo(b: Bilhete, tipo: string) {
   if (tipo === "todos") return true;
@@ -259,7 +272,7 @@ export function TelaBilhetes() {
       {SECOES.map(([fase, titulo]) => {
         const lista = visiveis
           .filter(b => faseDoBilhete(b, jogos) === fase)
-          .sort((x, y) => primeiroJogo(x) - primeiroJogo(y));
+          .sort(ordem(fase, jogos));
         if (!lista.length) return null;
         return (
           <div key={fase}>

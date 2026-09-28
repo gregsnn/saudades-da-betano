@@ -183,6 +183,18 @@ function movimentoNaTela(b: Bilhete, provisorio: "bateu" | "caiu" | null, paga: 
   return "em jogo";
 }
 
+// Quando o bilhete se decidiu (aproximado pelo horario dos jogos): se caiu,
+// o inicio do primeiro jogo que o derrubou; se bateu, o do ultimo jogo.
+export function quandoSeDecidiu(b: Bilhete, jogos: JogosAoVivo) {
+  const inicios = (lista: Selecao[]) => lista.map(s => Date.parse(s.inicio));
+  const caidas = b.selecoes.filter(s => {
+    if (s.situacao === "nao_bateu") return true;
+    const jogo = jogos.get(s.fixture_id);
+    return !!jogo && avaliar(s.chave, jogo)?.estado === "caiu";
+  });
+  return caidas.length ? Math.min(...inicios(caidas)) : Math.max(...inicios(b.selecoes));
+}
+
 export function CartaoDoBilhete({ b, jogos, previstos }: {
   b: Bilhete; jogos: JogosAoVivo; previstos: JogosPrevistos;
 }) {
