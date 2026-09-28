@@ -32,9 +32,9 @@ Somado por meses, e isso que separa a zebra do calculo errado.
 
 import json
 import math
-import sqlite3
 from pathlib import Path
 
+from modelo import banco
 from modelo.escanteios_e_cartoes import MERCADOS_DOS_EXTRAS, ROTULOS_DOS_EXTRAS
 from modelo.gols.conferencia import VERIFICADORES
 from modelo.gols.do_placar import ROTULOS_DO_PLACAR
@@ -62,15 +62,6 @@ FRASES = (
     # Nos bilhetes, dizer qual time nao marca (e nao "um dos dois").
     | {"home_clean_sheet": "{fora} não marca", "away_clean_sheet": "{casa} não marca"}
 )
-
-ESTRUTURA = """
-CREATE TABLE IF NOT EXISTS bilhetes_automaticos (
-    dia     TEXT NOT NULL,
-    ordem   INTEGER NOT NULL,
-    bilhete TEXT NOT NULL,
-    PRIMARY KEY (dia, ordem)
-);
-"""
 
 MONTADOS_A_MAO = "Montados à mão"
 
@@ -165,12 +156,6 @@ def ler(pasta=PASTA):
     return bilhetes
 
 
-def _conectar(db_path):
-    conn = sqlite3.connect(db_path)
-    conn.executescript(ESTRUTURA)
-    return conn
-
-
 # Os nomes pela escada de nivel, na giria de quem aposta: barbada (60%+),
 # equilibrada (40% a 60%), zebra (15% a 40%), bingo (menos de 15%). Em
 # 27/09/2026 "Segura" (que dizia segura de um bilhete de 50%) virou
@@ -219,76 +204,23 @@ def _com_nome_novo(bilhete):
 
 
 def ler_do_banco(db_path, dia=None):
-    """Os bilhetes automaticos (de um dia, ou todos)."""
-    if not Path(db_path).exists():
-        return []
-    conn = _conectar(db_path)
-    try:
-        if dia:
-            linhas = conn.execute(
-                "SELECT dia, bilhete FROM bilhetes_automaticos WHERE dia = ? "
-                "ORDER BY ordem", (dia,),
-            )
-        else:
-            linhas = conn.execute(
-                "SELECT dia, bilhete FROM bilhetes_automaticos ORDER BY dia, ordem"
-            )
-        return [_com_nome_novo({**json.loads(b), "dia": d}) for d, b in linhas]
-    finally:
-        conn.close()
+    """Os bilhetes automaticos (de um dia, ou todos), com os nomes de hoje."""
+    return [_com_nome_novo({**b, "dia": d})
+            for d, b in banco.bilhetes_gravados(db_path, dia)]
 
 
 def gravar_no_banco(db_path, dia, bilhetes, acrescentar=False):
     """Grava os bilhetes do dia; `acrescentar` poe depois dos que ja estao la."""
-    conn = _conectar(db_path)
-    inicio = 0
-    if acrescentar:
-        inicio = conn.execute(
-            "SELECT COUNT(*) FROM bilhetes_automaticos WHERE dia = ?", (dia,)
-        ).fetchone()[0]
-    with conn:
-        for ordem, b in enumerate(bilhetes, start=inicio):
-            conn.execute(
-                "INSERT OR REPLACE INTO bilhetes_automaticos VALUES (?, ?, ?)",
-                (dia, ordem, json.dumps(b, ensure_ascii=False)),
-            )
-    conn.close()
-
-
-def _uma(conn, sql, parametros):
-    try:
-        return conn.execute(sql, parametros).fetchone()
-    except sqlite3.OperationalError:  # tabela que o banco velho nao tem
-        return None
+    banco.gravar_bilhetes(db_path, dia, bilhetes, acrescentar)
 
 
 def _do_banco(db_path, pares):
     """(fixture_id, chave) -> bateu, e fixture_id -> (placar, xg)."""
-    if not pares or not Path(db_path).exists():
+    if not pares:
         return {}, {}
-    conn = sqlite3.connect(db_path)
-    try:
-        resultados = {}
-        simples = {(f, parte) for f, chave in pares for parte in partes(chave)}
-        for fixture_id, chave in simples:
-            linha = _uma(
-                conn, "SELECT bateu FROM mercados WHERE fixture_id = ? AND chave = ?",
-                (fixture_id, chave),
-            )
-            resultados[(fixture_id, chave)] = (
-                None if not linha or linha[0] is None else bool(linha[0])
-            )
-        jogos = {}
-        for fixture_id in {f for f, _ in pares}:
-            placar = _uma(conn, "SELECT gols_casa, gols_fora FROM previsoes "
-                                "WHERE fixture_id = ?", (fixture_id,))
-            depois = _uma(conn, "SELECT estatisticas FROM depois_do_jogo "
-                                "WHERE fixture_id = ?", (fixture_id,))
-            estatisticas = json.loads(depois[0]) if depois and depois[0] else None
-            jogos[fixture_id] = (placar, (estatisticas or {}).get("xg"))
-        return resultados, jogos
-    finally:
-        conn.close()
+    simples = {(f, parte) for f, chave in pares for parte in partes(chave)}
+    return (banco.bateu_de_cada(db_path, simples),
+            banco.placar_e_xg(db_path, {f for f, _ in pares}))
 
 
 def _bateu(resultados, fixture_id, chave):
@@ -611,26 +543,10 @@ def calibracao_por_familia(db_path):
     so os dos bilhetes): quantos, a chance media prevista, quanto aconteceu
     e o veredito - o que diz onde o modelo erra, familia por familia.
     """
-    if not Path(db_path).exists():
+    lido = banco.conferidos_e_familias_antigas(db_path)
+    if lido is None:
         return []
-    conn = sqlite3.connect(db_path)
-    try:
-        linhas = conn.execute(
-            "SELECT fixture_id, chave, prob, bateu FROM mercados "
-            "WHERE bateu IS NOT NULL"
-        ).fetchall()
-        try:
-            antigas = {
-                familia: (n, sp, sy, sq) for familia, n, sp, sy, sq in conn.execute(
-                    "SELECT familia, n, soma_prob, soma_bateu, soma_quadrados "
-                    "FROM familias_antigas")
-            }
-        except sqlite3.OperationalError:
-            antigas = {}
-    except sqlite3.OperationalError:
-        return []
-    finally:
-        conn.close()
+    linhas, antigas = lido
     por_familia = {}
     for fixture_id, chave, prob, bateu in linhas:
         por_familia.setdefault(familia_de(chave), []).append((fixture_id, prob, bateu))

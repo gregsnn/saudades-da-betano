@@ -8,11 +8,7 @@ a previsao, confere os mercados e guarda o antes (banco.guardar_antes_do_
 jogo) e o depois (banco.guardar_depois_do_jogo). Nada aqui vai a rede.
 """
 
-import json
-import sqlite3
-from pathlib import Path
-
-from modelo import ao_vivo
+from modelo import ao_vivo, banco
 from modelo.acompanhamento import escolher_mercados
 from modelo.escanteios_e_cartoes import MERCADOS_OFERECIDOS
 from modelo.gols.entradas import ENTRADAS
@@ -25,26 +21,7 @@ FRASE_E_FAMILIA = {chave: (frase, familia) for familia, frase, chave in ENTRADAS
 DESTACAVEIS = {c for _, _, c in ao_vivo.MERCADOS_AO_VIVO} | set(MERCADOS_OFERECIDOS)
 
 
-def _json(texto):
-    return json.loads(texto) if texto else None
-
-
-def _linha(conn, sql, parametros):
-    """Uma linha, ou None se nao ha ou a tabela ainda nao existe (banco velho)."""
-    try:
-        return conn.execute(sql, parametros).fetchone()
-    except sqlite3.OperationalError:
-        return None
-
-
-def _mercados(conn, fixture_id, casa, fora):
-    try:
-        linhas = conn.execute(
-            "SELECT chave, prob, bateu FROM mercados WHERE fixture_id = ?",
-            (fixture_id,),
-        ).fetchall()
-    except sqlite3.OperationalError:
-        return []
+def _mercados(linhas, casa, fora):
     saida = []
     for chave, prob, bateu in linhas:
         # As combinadas guardam a propria frase como chave.
@@ -60,47 +37,33 @@ def _mercados(conn, fixture_id, casa, fora):
     return saida
 
 
-def jogo(banco, fixture_id):
+def jogo(db_path, fixture_id):
     """O jogo, ou None se o banco nao conhece esse fixture_id."""
-    if not Path(banco).exists():
+    guardado = banco.jogo_guardado(db_path, fixture_id)
+    if guardado is None:
         return None
-    conn = sqlite3.connect(f"file:{Path(banco).as_posix()}?mode=ro", uri=True)
-    try:
-        p = _linha(conn, """
-            SELECT liga, data_jogo, casa, fora, lambda_casa, lambda_fora,
-                   p_casa, p_empate, p_fora, gols_casa, gols_fora, versao, arbitro,
-                   escudo_casa, escudo_fora
-            FROM previsoes WHERE fixture_id = ?""", (fixture_id,))
-        if not p:
-            return None
-        (liga, data, casa, fora, lc, lf, pc, pe, pf, gc, gf, versao, arbitro,
-         escudo_casa, escudo_fora) = p
-        mercados = _mercados(conn, fixture_id, casa, fora)
-        antes = _linha(conn, "SELECT desfalques, escalacao FROM antes_do_jogo "
-                             "WHERE fixture_id = ?", (fixture_id,))
-        depois = _linha(conn, "SELECT lances, estatisticas, escalacao "
-                              "FROM depois_do_jogo WHERE fixture_id = ?", (fixture_id,))
-        return {
-            "fixture_id": fixture_id,
-            "liga": liga,
-            "data": data,
-            "casa": casa,
-            "fora": fora,
-            "placar": [gc, gf] if gc is not None else None,
-            "gols_esperados": [lc, lf],
-            "chances": {"casa": pc, "empate": pe, "fora": pf},
-            "versao": versao,
-            "arbitro": arbitro,
-            "escudos": [escudo_casa, escudo_fora],
-            "mercados": mercados,
-            "destaques": escolher_mercados(
-                {m["chave"]: m["prob"] for m in mercados if m["chave"] in DESTACAVEIS}
-            ),
-            "desfalques": _json(antes[0]) if antes else None,
-            "escalacao_prevista": _json(antes[1]) if antes else None,
-            "lances": _json(depois[0]) if depois else None,
-            "estatisticas": _json(depois[1]) if depois else None,
-            "escalacao": _json(depois[2]) if depois else None,
-        }
-    finally:
-        conn.close()
+    p = guardado["previsao"]
+    mercados = _mercados(guardado["mercados"], p["casa"], p["fora"])
+    return {
+        "fixture_id": fixture_id,
+        "liga": p["liga"],
+        "data": p["data_jogo"],
+        "casa": p["casa"],
+        "fora": p["fora"],
+        "placar": ([p["gols_casa"], p["gols_fora"]]
+                   if p["gols_casa"] is not None else None),
+        "gols_esperados": [p["lambda_casa"], p["lambda_fora"]],
+        "chances": {"casa": p["p_casa"], "empate": p["p_empate"], "fora": p["p_fora"]},
+        "versao": p["versao"],
+        "arbitro": p["arbitro"],
+        "escudos": [p["escudo_casa"], p["escudo_fora"]],
+        "mercados": mercados,
+        "destaques": escolher_mercados(
+            {m["chave"]: m["prob"] for m in mercados if m["chave"] in DESTACAVEIS}
+        ),
+        "desfalques": guardado["desfalques"],
+        "escalacao_prevista": guardado["escalacao_prevista"],
+        "lances": guardado["lances"],
+        "estatisticas": guardado["estatisticas"],
+        "escalacao": guardado["escalacao"],
+    }

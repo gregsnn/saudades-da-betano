@@ -26,9 +26,10 @@ semana quando elas ficam coladas. E o preco de nao ter o dado, e preferimos
 isso a nao mostrar nada nas catorze divisoes que so aquela fonte cobre.
 """
 
-import sqlite3
 from collections import defaultdict
 from datetime import date, datetime
+
+from modelo import banco
 
 # Jogos separados por mais que isto sao de rodadas diferentes. Tres dias
 # cobrem uma rodada que comeca sexta e termina segunda.
@@ -183,33 +184,7 @@ def _o_que_previmos(db_path, ids):
     So le. A conferencia de resultado acontece em `banco.conferir_previsoes`,
     e duplicar a regra aqui seria pedir para as duas versoes divergirem.
     """
-    if not ids or not db_path:
-        return {}
-    conexao = sqlite3.connect(db_path)
-    try:
-        achados, lista = {}, list(ids)
-        # SQLite tem teto de variaveis por consulta; vai em lotes.
-        for inicio in range(0, len(lista), 500):
-            lote = lista[inicio:inicio + 500]
-            marcadores = ",".join("?" * len(lote))
-            for linha in conexao.execute(
-                f"""
-                SELECT fixture_id, lambda_casa, lambda_fora, p_over_2_5, p_btts
-                FROM previsoes WHERE fixture_id IN ({marcadores})
-                """,
-                lote,
-            ):
-                achados[linha[0]] = {
-                    "gols_esperados": (linha[1] or 0) + (linha[2] or 0),
-                    "over_2_5": linha[3],
-                    "btts": linha[4],
-                }
-        return achados
-    except sqlite3.Error:
-        # Banco novo, sem a tabela ainda: a aba funciona sem esta parte.
-        return {}
-    finally:
-        conexao.close()
+    return banco.previsto_antes(db_path, ids)
 
 
 def montar(resultados, db_path=None, rodadas=RODADAS):

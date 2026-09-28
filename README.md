@@ -1722,7 +1722,11 @@ modelo/                 de estatística para probabilidade
   escanteios_e_cartoes.py
   resultados_recentes.py  as duas últimas rodadas de cada campeonato
   classificacao.py       colocação na tabela e forma recente (V/E/D)
-  banco.py              guarda o previsto e confere com o que aconteceu
+  banco/                a única porta do SQLite: guarda o previsto e confere
+                        com o que aconteceu, uma tabela por arquivo
+                        (previsoes, mercados, jogos, bilhetes_do_dia)
+  bilhetes.py           os bilhetes: conferência, nomes, banca, placar por selo
+  bilhetes_automaticos/ os bilhetes do dia: multiplas, simples, ao_vivo, comum
   ao_vivo.py            o resto do jogo, a partir do minuto e do placar
   acompanhamento.py     de leitura em leitura da API, os eventos do jogo
   revisao.py            depois da rodada: azar ou erro do modelo
