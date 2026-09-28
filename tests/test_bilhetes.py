@@ -289,7 +289,7 @@ def test_escanteios_viram_mercado_e_conferem():
 
 
 def test_busca_prefere_mercados_diferentes():
-    jogos = [_jogo(i, total_2_or_3=0.47, decided_by_1=0.44 + i / 200,
+    jogos = [_jogo(i, total_2_or_3=0.47, home_win_by_1=0.44 + i / 200,
                    home_win_by_2=0.5 - i / 200, home_not_lose_by_2=0.8,
                    lambda_home=1.3, lambda_away=1.0) for i in range(8)]
     agora = datetime(2026, 9, 27, 6, 10, tzinfo=BRASILIA)

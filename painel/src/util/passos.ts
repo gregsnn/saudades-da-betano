@@ -40,7 +40,7 @@ const GOLS: Record<string, [string, string]> = {
   away_win_by_2: ["{fora} por 2 ou mais", "Margem de vitória"],
   home_win_by_1: ["{casa} por 1 gol", "Margem de vitória"],
   away_win_by_1: ["{fora} por 1 gol", "Margem de vitória"],
-  decided_by_1: ["Decidido por 1 gol", "Margem de vitória"],
+  decided_by_1: ["Qualquer time por 1 gol", "Margem de vitória"],
   home_not_lose_by_2: ["{casa} +1.5", "Handicap"],
   away_not_lose_by_2: ["{fora} +1.5", "Handicap"],
   home_scores: ["{casa} marca", "Gols do time"],

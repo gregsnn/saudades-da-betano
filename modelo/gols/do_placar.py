@@ -20,7 +20,9 @@ MERCADOS_DO_PLACAR = {
                            lambda gc, gf: gf - gc <= 1),
     "away_not_lose_by_2": ("{fora} não perde por 2 ou mais",
                            lambda gc, gf: gc - gf <= 1),
-    "decided_by_1": ("Jogo decidido por 1 gol", lambda gc, gf: abs(gc - gf) == 1),
+    # Fora das escolhas (quase nao existe nas casas: elas vendem a margem de
+    # um lado); fica para conferir o que ja foi gravado.
+    "decided_by_1": ("Qualquer time vence por 1 gol", lambda gc, gf: abs(gc - gf) == 1),
     "home_over_1_5": ("{casa} marca 2 ou mais", lambda gc, _gf: gc >= 2),
     "away_over_1_5": ("{fora} marca 2 ou mais", lambda _gc, gf: gf >= 2),
     "home_over_2_5": ("{casa} marca 3 ou mais", lambda gc, _gf: gc >= 3),

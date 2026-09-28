@@ -178,7 +178,9 @@ ROTEIROS = [
      ["btts", "over_2_5", "escanteios_over_9_5"]),
     ("Duelo equilibrado", lambda j: "casa" if abs(
         (j.get("home_win") or 0) - (j.get("away_win") or 0)) <= 0.1 else None,
-     ["decided_by_1", "btts", "cartoes_over_3_5"]),
+     # "Qualquer time por 1 gol" quase nao existe nas casas (27/09/2026):
+     # 2 ou 3 gols com ambas marcando conta a mesma historia (1x1, 2x1).
+     ["total_2_or_3", "btts", "cartoes_over_3_5"]),
 ]
 
 # chave composta -> nome do roteiro, para a selecao levar o nome.
@@ -235,9 +237,9 @@ ESTRATEGIAS_ARRISCADAS = [
     ("Criar aposta", "Condições do mesmo jogo: gols com a chance conjunta da "
      "tabela de placares; cartão multiplicado (aproximação, marcada).",
      _combinacoes(0.28, 0.6)),
-    ("Margem e handicap", "Por quanto: vitória por 2 ou mais, jogo decidido por "
+    ("Margem e handicap", "Por quanto: vitória por 2 ou mais, vitória de um lado por "
      "1 gol, 2 ou 3 gols no total.",
-     _entre(0.3, 0.85, "home_win_by_2", "away_win_by_2", "decided_by_1",
+     _entre(0.3, 0.85, "home_win_by_2", "away_win_by_2",
             "total_2_or_3", "home_win_by_1", "away_win_by_1",
             "home_not_lose_by_2", "away_not_lose_by_2", preferida=0.5)),
     ("Gols de cada time", "Quanto cada lado marca: 2 ou mais de um, no máximo 1 "
@@ -779,7 +781,7 @@ DE_GOL_NA_SIMPLES = ("over_1_5", "over_2_5", "over_3_5", "under_2_5", "under_3_5
                      "btts", "home_clean_sheet", "away_clean_sheet", "home_win",
                      "away_win", "draw", "home_or_draw", "draw_or_away",
                      "home_over_1_5", "away_over_1_5", "home_win_by_2",
-                     "away_win_by_2", "decided_by_1", "total_2_or_3",
+                     "away_win_by_2", "total_2_or_3",
                      "draw_with_goals")
 SIMPLES_SEGURA = Faixa(0.45, 0.60, 0.52, 3)
 SIMPLES_OUSADA = Faixa(0.15, 0.40, 0.25, 3)
