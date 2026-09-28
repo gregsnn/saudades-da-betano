@@ -442,27 +442,62 @@ def _sem_contradicao(bilhetes_do_dia):
             assert not auto._contradiz((1.5, 1.0), chaves[:i], chave), (fid, chaves)
 
 
-def test_todo_jogo_ganha_uma_simples_e_as_multiplas_dividem_meio_a_meio():
+def test_todo_jogo_ganha_uma_simples_e_cada_multipla_cai_no_degrau_do_nome():
     jogos = _dia_de_jogos()
     agora = datetime(2026, 9, 27, 6, 10, tzinfo=BRASILIA)
     montados = auto.montar(jogos, agora)
     simples = [b for b in montados if b["tipo"] == "simples"]
     com_simples = {b["selecoes"][0]["fixture_id"] for b in simples}
     assert com_simples == {j["fixture_id"] for j in jogos}
-    seguras = [b for b in montados if b["tipo"] == "segura"]
+    niveis = [b for b in montados if b["tipo"] == "segura"]
     bingos = [b for b in montados if b["tipo"] == "arriscada"]
-    assert seguras and bingos and abs(len(seguras) - len(bingos)) <= 1
-    faixas = {"segura": auto.SEGURA, "arriscada": auto.ARRISCADA}
-    for b in seguras + bingos:
+    assert niveis and bingos
+    for b in niveis + simples:
         chance = math.prod(s["prob"] for s in b["selecoes"])
-        assert faixas[b["tipo"]].minima <= chance <= faixas[b["tipo"]].maxima
+        # O nome e o selo contam o mesmo nivel.
+        assert b["estrategia"].endswith(bilhetes.nivel_de(chance)), b["nome"]
+    for b in niveis:
+        assert len(b["selecoes"]) >= 2
+    for b in bingos:
+        chance = math.prod(s["prob"] for s in b["selecoes"])
+        assert auto.ARRISCADA.minima <= chance <= auto.ARRISCADA.maxima
+        assert bilhetes.nivel_de(chance) == "bingo"
     _sem_contradicao(montados)
 
 
-def test_quantas_multiplas_seguem_o_tamanho_do_dia():
-    assert auto.quantas_multiplas(12) == 10
-    assert auto.quantas_multiplas(45) == 15
-    assert auto.quantas_multiplas(300) == 20
+def test_as_faixas_ficam_dentro_do_degrau_do_nome():
+    faixas = [(n, f) for n, _, _, f in auto.MULTIPLAS_POR_FAIXA]
+    faixas += [(n, f) for n, f, _, _ in auto.NIVEIS_DA_SIMPLES]
+    faixas += list(auto.NIVEIS_AO_VIVO)
+    for nome, faixa in faixas:
+        nivel = nome.split()[-1]
+        assert bilhetes.nivel_de(faixa.minima) == nivel, nome
+        assert bilhetes.nivel_de(faixa.maxima) == nivel, nome
+
+
+def test_nome_de_nivel_segue_a_chance_gravada(tmp_path):
+    db = tmp_path / "h.db"
+    bilhetes.gravar_no_banco(db, "2026-09-27", [
+        # Da escada antiga: "segura" de 62% e barbada; "bingo" de 25%, zebra.
+        {"nome": "Ao vivo 1 · 2º tempo · A x B", "estrategia": "Ao vivo segura",
+         "tipo": "ao_vivo", "selecoes": [{"fixture_id": 1, "chave": "over_0_5",
+                                          "prob": 0.62}]},
+        {"nome": "Ao vivo 2 · 2º tempo · A x B", "estrategia": "Ao vivo bingo",
+         "tipo": "ao_vivo", "selecoes": [{"fixture_id": 1, "chave": "draw",
+                                          "prob": 0.25}]},
+        {"nome": "Ao vivo 3 · A x B + C x D", "estrategia": "Ao vivo bingo",
+         "tipo": "ao_vivo", "selecoes": [
+             {"fixture_id": 1, "chave": "draw", "prob": 0.3},
+             {"fixture_id": 2, "chave": "draw", "prob": 0.3}]},
+        {"nome": "Múltipla equilibrada 1", "estrategia": "Múltipla equilibrada",
+         "tipo": "segura", "selecoes": [
+             {"fixture_id": 1, "chave": "over_0_5", "prob": 0.8},
+             {"fixture_id": 2, "chave": "over_0_5", "prob": 0.76}]},
+    ])
+    lidos = bilhetes.ler_do_banco(db, "2026-09-27")
+    assert [b["estrategia"] for b in lidos] == [
+        "Ao vivo barbada", "Ao vivo zebra", "Ao vivo bingo", "Múltipla barbada"]
+    assert lidos[3]["nome"] == "Múltipla barbada 1"
 
 
 def test_contradicao_pela_tabela_de_placares_e_pelas_linhas():
@@ -661,20 +696,25 @@ def test_bilhete_gravado_com_nome_velho_e_lido_com_o_novo(tmp_path):
     ]
 
 
-def test_simples_os_tres_niveis_andam_juntos(monkeypatch):
+def test_simples_os_quatro_niveis_andam_juntos(monkeypatch):
     # Todo nivel cabe em todo jogo: a divisao sai igual (o com menos primeiro).
     def uma_por_nivel(_jogo, faixa, _borda):
         return [(f"chave_{faixa.alvo:.3f}", faixa.alvo)]
 
     monkeypatch.setattr(auto, "_simples_do_jogo", uma_por_nivel)
     jogos = [{"fixture_id": i, "utc_date": f"2026-09-28T{10 + i:02d}:00:00Z",
-              "home": f"C{i}", "away": f"F{i}", "league": "L"} for i in range(9)]
+              "home": f"C{i}", "away": f"F{i}", "league": "L"} for i in range(8)]
     monkeypatch.setattr(bilhetes, "selecao_de", lambda _jogo, chave: {"chave": chave})
-    feitas = auto.montar_simples(jogos, datetime(2026, 9, 28, 6, 10, tzinfo=BRASILIA),
-                                 auto.Usos())
+    agora = datetime(2026, 9, 28, 6, 10, tzinfo=BRASILIA)
+    feitas = auto.montar_simples(jogos, agora, auto.Usos(maximo=1))
     contagem = {n: sum(b["estrategia"] == n for b in feitas)
                 for n, *_ in auto.NIVEIS_DA_SIMPLES}
-    assert set(contagem.values()) == {3}
+    assert set(contagem.values()) == {2}
+    # Com vaga nos jogos, a segunda volta leva cada nivel ao MINIMO_POR_SELO.
+    feitas = auto.montar_simples(jogos, agora, auto.Usos())
+    contagem = {n: sum(b["estrategia"] == n for b in feitas)
+                for n, *_ in auto.NIVEIS_DA_SIMPLES}
+    assert set(contagem.values()) == {auto.MINIMO_POR_SELO}
 
 
 def test_defesas_so_por_goleiro_nas_escolhas_mas_conferidas_no_total():

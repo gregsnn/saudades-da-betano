@@ -984,13 +984,18 @@ nenhum**: um jogo de pontos que também testa se as chances se sustentam.
 primeira execução depois das 6h de Brasília (mesmo que o dia já tenha
 bilhetes feitos à mão), o pipeline monta:
 
-- **uma simples para cada jogo do dia**, alternando segura (45% a 60%
-  juntas) e bingo (com uma linha da ponta, 8x a 10x); jogo sem estatísticas
-  extras ganha uma simples só de gols, com a chance exata da tabela de
-  placares. Parte redundante ("menos de 2.5 + menos de 3.5") não entra;
-- **de 10 a 20 múltiplas** (um terço dos jogos do dia), metade seguras
-  (seleções de 75% a 88%, ~2x) e metade bingo (8x a 10x), uma estratégia
-  por bingo, em rodízio:
+- **uma simples para cada jogo do dia**, nos quatro níveis da escada
+  (barbada, equilibrada, zebra, bingo — o com menos simples no dia primeiro;
+  nível que ficou abaixo de 5 ganha uma segunda volta pelos jogos com vaga);
+  jogo sem estatísticas extras ganha uma simples só de gols, com a chance
+  exata da tabela de placares. Parte redundante ("menos de 2.5 + menos de
+  3.5") não entra;
+- **5 múltiplas de cada nível** (20 por dia): barbada (2 ou 3 seleções de
+  80% a 93%, 60% a 80% juntas), equilibrada (seleções de 75% a 88%, 40% a
+  60%), zebra (seleções de 50% a 85%, 15% a 40%) e bingo (7x a 14x), uma
+  de cada nível por rodada — se as vagas acabarem, faltam igual em todos.
+  Confiança alta ou média primeiro; a baixa só completa o nível que não
+  coube. O bingo é uma estratégia por bilhete, em rodízio:
 
 | estratégia | o que testa |
 |---|---|
@@ -1017,17 +1022,7 @@ placar, sem dado novo: vitória por 1 ou por 2 ou mais, não perde por 2 ou
 mais, jogo decidido por 1 gol, cada time com 2 ou 3 ou mais, cada time com
 no máximo 1, 2 ou 3 gols no jogo, empate com gols.
 
-**Volume pelo tamanho do dia.** Com 40 jogos elegíveis ou mais (campeonatos
-rolando), o dia vira "cheio": 5 arriscadas em vez de 3, a simples equilibrada e a
-bingo de cada um dos 8 campeonatos com mais jogos, e cada jogo pode entrar
-em até 2 bilhetes, desde que em grupos de estatística diferentes (ataque,
-disciplina, bola parada): uns 23 bilhetes por dia, mais os ao vivo. Em data
-FIFA fica o dia normal (2 seguras, 3 arriscadas, 2 simples). Volume é o que
-faz a medida chegar: com 20 bilhetes por dia, uma estratégia junta 30
-conferências em semanas, não em meses.
-
-**Os nomes, pela chance do bilhete** (desde 27/09/2026; as simples em três níveis
-que andam juntos - em cada jogo, o nível com menos simples no dia): **barbada** (60% ou
+**Os nomes, pela chance do bilhete** (desde 27/09/2026): **barbada** (60% ou
 mais, paga até 1,6x), **equilibrada** (40% a 60%, ~2x: metade cai mesmo com
 o modelo certo), **zebra** (15% a 40%, 3x a 6x) e **bingo** (menos de 15%,
 8x ou mais). Daí a múltipla equilibrada, a simples equilibrada, a simples
@@ -1035,16 +1030,22 @@ bingo, o ao vivo barbada e o ao vivo zebra (em 28/09 "firme" e "ousada"
 viraram barbada e zebra, a gíria de quem aposta); o selo do card diz a forma e o
 nível pela chance de verdade ("simples · equilibrada"). Antes eram "segura"
 para um bilhete de 50% e "bingo" para dois pagamentos diferentes: o red da
-"segura" parecia erro. Os bilhetes gravados com o nome velho são lidos com o
-novo (`bilhetes.RENOMEADOS`).
+"segura" parecia erro. Desde 28/09 a faixa de cada gerador fica dentro do
+degrau do nome (nenhum bilhete nasce "equilibrada" com 62%), cada forma
+(simples, múltipla, ao vivo) tem os quatro níveis, e cada selo mira 5
+bilhetes no dia. Os gravados antes são lidos com o nome do degrau da chance
+deles (`bilhetes._com_nome_novo`): um "equilibrada" antigo de 62% aparece
+como barbada. Um jogo entra em até 4 bilhetes do dia, nunca com o mesmo
+mercado duas vezes: num sábado de 147 jogos, 96 entram em um só.
 
 **Errar só o esperado:** a aba Bilhetes mostra cada seleção conferida por
 faixa de chance, o que o sistema disse contra o que bateu. Na diagonal, as
 chances estão certas: das seleções de 70%, umas 70% batem; das de 10%, uma
 em dez. É o termômetro da meta.
 
-**As simples:** além das múltiplas, uma simples equilibrada (45% a 60%) ou
-uma bingo (com pelo menos uma linha de 35% ou menos, 8x a 10x) por jogo,
+**As simples:** além das múltiplas, uma simples por jogo, barbada (60% a
+80%), equilibrada (40% a 60%), zebra (15% a 40%) ou bingo (com pelo menos
+uma linha de 35% ou menos, 7x a 14x),
 cada uma num jogo só, com condições de estatísticas diferentes: gols,
 chutes, chutes no gol, defesas, cartões, faltas, escanteios. No máximo uma
 condição de cada grupo, porque dentro do grupo elas andam muito juntas:
@@ -1076,12 +1077,12 @@ repetem o sentido de um ano para o outro (correlação 0,95).
 
 **Bilhetes ao vivo:** até três simples por jogo, uma em cada momento — **1º
 tempo** (12' a 42': os gols até o intervalo), **2º tempo** (50' a 70') e
-**reta final** (71' a 86'), estes com os mercados do jogo inteiro —, até 60
-por dia, em três níveis que andam juntos — barbada (60% a 85%), equilibrada
-(40% a 60%) e zebra (15% a 34%), o com menos bilhetes no dia primeiro. E,
-a cada leitura, até 2 de **vários jogos** (um mercado de cada jogo rolando, a
-chance é o produto; até 20 por dia; barbada, equilibrada, zebra ou bingo),
-com o selo de ao vivo. As vagas do ao
+**reta final** (71' a 86'), estes com os mercados do jogo inteiro —, até 80
+por dia, em quatro níveis que andam juntos — barbada (60% a 85%),
+equilibrada (40% a 60%), zebra (15% a 40%) e bingo (7% a 14,5%), o com
+menos bilhetes no dia primeiro. E, a cada leitura, até 2 de **vários
+jogos** (um mercado de cada jogo rolando, a chance é o produto; até 20 por
+dia), nos mesmos níveis e contados junto com as simples pelo selo. As vagas do ao
 vivo são só dele (um jogo já cheio de bilhetes de antes do jogo ainda ganha
 os seus), e ele pode ir contra o que se apostou antes: com o placar novo,
 mudar de lado é o que o bilhete mede. Entram todas as ligas: as do FotMob

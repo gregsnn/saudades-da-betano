@@ -196,7 +196,7 @@ function Estrategias({ lista }: { lista?: PlacarDaEstrategia[] }) {
 
 // Com dezenas de bilhetes por dia, a lista se filtra por dia e por tipo.
 const TIPOS = [
-  ["todos", "Todos"], ["simples", "Simples"], ["segura", "Múltiplas equilibradas"],
+  ["todos", "Todos"], ["simples", "Simples"], ["segura", "Múltiplas"],
   ["arriscada", "Múltiplas bingo"], ["ao_vivo", "Ao vivo"], ["manual", "À mão"],
 ] as const;
 

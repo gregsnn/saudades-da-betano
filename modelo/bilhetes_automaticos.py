@@ -6,17 +6,24 @@ que o dia ja tenha bilhetes feitos a mao), saem:
 
   * UMA SIMPLES POR JOGO do dia - um jogo so, com condicoes de
     estatisticas diferentes (gols, chutes, cartoes, faltas, escanteios...),
-    alternando SEGURA (45% a 60% juntas) e BINGO (com uma linha da ponta,
-    8x a 10x); jogo sem essas estatisticas ganha uma simples so de gols, com
-    a chance exata da tabela de placares;
-  * de 10 a 20 MULTIPLAS, conforme o tamanho do dia (um terco dos jogos),
-    metade SEGURAS (selecoes de 75% a 88%, 45% a 60% juntas, ~2x) e metade
-    BINGO (8x a 10x, uma estrategia cada, em rodizio: favoritos, jogo
-    travado, chuva de gols, dupla chance, contra a corrente, criar aposta,
-    margem e handicap, gols de cada time, escanteios, roteiros, cartoes).
+    nos quatro niveis da escada; jogo sem essas estatisticas ganha uma
+    simples so de gols, com a chance exata da tabela de placares;
+  * MULTIPLAS_POR_NIVEL MULTIPLAS de cada nivel: barbada, equilibrada e
+    zebra de selecoes soltas, e bingo (uma estrategia cada, em rodizio:
+    favoritos, jogo travado, chuva de gols, dupla chance, contra a
+    corrente, criar aposta, margem e handicap, gols de cada time,
+    escanteios, roteiros, cartoes).
 
 E, com os jogos rolando, os AO VIVO (montar_ao_vivo_se_der): uma simples
-por jogo que passa pela janela, ate MAXIMO_AO_VIVO por dia.
+por jogo que passa pela janela, e os de varios jogos, ate MAXIMO_AO_VIVO
+por dia.
+
+Os niveis sao a escada de nomes (bilhetes.NIVEIS): barbada 60%+,
+equilibrada 40% a 60%, zebra 15% a 40%, bingo abaixo de 15%. A faixa de
+cada gerador fica dentro do degrau do nome dele - um bilhete nunca sai com
+o nome de um nivel e a chance de outro - e cada selo (forma e nivel) mira
+MINIMO_POR_SELO bilhetes no dia, para todos chegarem juntos aos 30 do
+veredito.
 
 VALOR pontos cada. Ficam no banco (tabela bilhetes_automaticos), com a
 hora; a conferencia, a revisao e a banca sao as mesmas dos montados a mao
@@ -29,7 +36,8 @@ pontas acabaria.
 
 Regras:
   * so jogos que comecam depois de 30 minutos da montagem, no dia; nas
-    multiplas, so confianca alta ou media;
+    multiplas, confianca alta ou media primeiro (a baixa so completa o
+    nivel que nao coube);
   * um jogo entra em ate MAXIMO_POR_JOGO bilhetes do dia, mas nunca com
     selecoes que se contradizem (um bilhete torcendo contra outro) nem com
     o mesmo mercado repetido (Usos);
@@ -54,13 +62,14 @@ HORA_DE_MONTAR = 6
 VALOR = 10.0
 FOLGA_ANTES_DO_JOGO = timedelta(minutes=30)
 
-# As multiplas do dia: um terco dos jogos elegiveis, entre 10 e 20, metade
-# seguras e metade bingo.
-MULTIPLAS_MINIMO, MULTIPLAS_MAXIMO = 10, 20
-JOGOS_POR_MULTIPLA = 3
-# Em quantos bilhetes do dia um jogo pode entrar: a simples dele e ate duas
-# multiplas.
-MAXIMO_POR_JOGO = 3
+# Quantos bilhetes cada selo (forma e nivel) mira no dia (28/09/2026: eram
+# 16 simples equilibradas para 2 multiplas bingo e nenhuma zebra).
+MINIMO_POR_SELO = 5
+MULTIPLAS_POR_NIVEL = MINIMO_POR_SELO
+# Em quantos bilhetes do dia um jogo pode entrar: a simples dele e ate tres
+# multiplas - nunca com o mesmo mercado duas vezes (Usos). Eram 3: nos dias
+# de 25 a 45 jogos faltava vaga para as 20 multiplas (5 por nivel).
+MAXIMO_POR_JOGO = 4
 # Quantos candidatos entram na busca: ate C(16, 6) = 8.008 combinacoes.
 CANDIDATOS = 16
 
@@ -71,13 +80,17 @@ class Faixa:
     maxima: float
     alvo: float
     selecoes: int  # no maximo
+    pelo_menos: int = 1  # selecoes, no minimo
 
 
-# Selecoes de 75% a 88%: as de 90% ou mais (mais de 0.5 gol...) sao quase
-# certas e ensinam pouco - e quatro delas ainda passariam de 60% juntas.
-SEGURA = Faixa(0.45, 0.60, 0.52, 5)
-# Ate 6 selecoes: a dupla chance (65% a 80% cada) precisa de 6 para 8x.
-ARRISCADA = Faixa(0.10, 0.125, 1 / 9, 6)
+# As multiplas, uma faixa por nivel, cada uma dentro do degrau do nome. Pelo
+# menos 2 selecoes: uma so seria uma simples.
+BARBADA = Faixa(0.60, 0.80, 0.66, 3, 2)
+EQUILIBRADA = Faixa(0.40, 0.595, 0.50, 5, 2)
+ZEBRA = Faixa(0.15, 0.395, 0.25, 5, 2)
+# Bingo: ate 6 selecoes (a dupla chance, 65% a 80% cada, precisa de 6 para
+# 8x); o degrau e menos de 15%, e 14,5% deixa folga para o arredondamento.
+ARRISCADA = Faixa(0.07, 0.145, 1 / 9, 6)
 
 
 def _entre(minimo, maximo, *chaves, preferida):
@@ -208,16 +221,33 @@ def _roteiros(minimo, maximo, preferida):
     return escolher
 
 
-# (nome, o que ela testa, quais mercados de um jogo servem)
-BASE_FIRME = ("Múltipla equilibrada",
-              "Seleções de 75% ou mais cada, 45% a 60% juntas (paga ~2x): a faixa "
-              "de chance alta, onde um erro de calibração passa despercebido.",
-              _entre(0.75, 0.88, "over_0_5", "over_1_5", "under_3_5", "under_4_5",
-                     "home_or_draw", "draw_or_away", "no_draw",
-                     "home_scores", "away_scores",
-                     "home_not_lose_by_2", "away_not_lose_by_2",
-                     "home_under_1_5", "away_under_1_5",
-                     "escanteios_over_7_5", "cartoes_over_2_5", preferida=0.82))
+# Os mercados de chance alta de um jogo, para as multiplas de selecoes soltas.
+DE_CHANCE_ALTA = ("over_0_5", "over_1_5", "under_3_5", "under_4_5",
+                  "home_or_draw", "draw_or_away", "no_draw",
+                  "home_scores", "away_scores",
+                  "home_not_lose_by_2", "away_not_lose_by_2",
+                  "home_under_1_5", "away_under_1_5",
+                  "escanteios_over_7_5", "cartoes_over_2_5")
+# Os niveis das multiplas de selecoes soltas: (nome, o que testa, quais
+# mercados servem, faixa). O bingo e o rodizio das ESTRATEGIAS_ARRISCADAS.
+MULTIPLAS_POR_FAIXA = [
+    ("Múltipla barbada",
+     "Duas ou três seleções de 80% a 93%, 60% a 80% juntas (paga ~1,5x): o "
+     "topo da escada, onde o modelo tem que acertar quase sempre.",
+     _entre(0.80, 0.93, *DE_CHANCE_ALTA, preferida=0.85), BARBADA),
+    # Selecoes de 75% a 88%: as de 90% ou mais sao quase certas e ensinam
+    # pouco - e quatro delas ainda passariam de 60% juntas.
+    ("Múltipla equilibrada",
+     "Seleções de 75% a 88% cada, 40% a 60% juntas (paga ~2x): a faixa de "
+     "chance alta, onde um erro de calibração passa despercebido.",
+     _entre(0.75, 0.88, *DE_CHANCE_ALTA, preferida=0.82), EQUILIBRADA),
+    ("Múltipla zebra",
+     "Seleções de 50% a 85%, 15% a 40% juntas (paga 3x a 6x): o meio da "
+     "escada, com vitória, gols e ambas marcam.",
+     _entre(0.50, 0.85, *DE_CHANCE_ALTA, "home_win", "away_win", "over_2_5",
+            "under_2_5", "btts", "home_over_1_5", "away_over_1_5",
+            "cartoes_over_3_5", "escanteios_over_8_5", preferida=0.65), ZEBRA),
+]
 
 ESTRATEGIAS_ARRISCADAS = [
     ("Favoritos", "Quem o modelo vê vencendo, em casa ou fora.",
@@ -292,7 +322,7 @@ def _melhor_combinacao(candidatos, faixa):
     """
     melhor, nota_melhor = None, None
     # Um roteiro sozinho pode chegar a 8x: a simples vale, se for o caso.
-    for tamanho in range(1, faixa.selecoes + 1):
+    for tamanho in range(faixa.pelo_menos, faixa.selecoes + 1):
         for combo in itertools.combinations(candidatos, tamanho):
             if len({c[0]["fixture_id"] for c in combo}) < tamanho:
                 continue
@@ -435,17 +465,11 @@ def _em_rodizio(dia, vereditos=None):
     return sorted(ordem, key=lambda e: prioridade.get(vereditos.get(e[0]), 1))
 
 
-def quantas_multiplas(jogos_elegiveis):
-    """Um terco dos jogos, entre MULTIPLAS_MINIMO e MULTIPLAS_MAXIMO."""
-    return max(MULTIPLAS_MINIMO,
-               min(MULTIPLAS_MAXIMO, jogos_elegiveis // JOGOS_POR_MULTIPLA))
-
-
 def montar(previsoes, agora, vereditos=None, ja_no_dia=()):
     """
     Os bilhetes do dia de `agora` (Brasilia), sem gravar nada: as multiplas
-    (metade seguras, metade bingo) e uma simples por jogo. `ja_no_dia`: as
-    selecoes que o dia ja tem (os bilhetes feitos a mao), para nada
+    (MULTIPLAS_POR_NIVEL de cada nivel) e uma simples por jogo. `ja_no_dia`:
+    as selecoes que o dia ja tem (os bilhetes feitos a mao), para nada
     contradizer nem repetir.
     """
     dia = agora.astimezone(BRASILIA).date()
@@ -456,36 +480,36 @@ def montar(previsoes, agora, vereditos=None, ja_no_dia=()):
     usos = Usos(maximo=MAXIMO_POR_JOGO - 1, lambdas=_lambdas(todos))
     for selecao in ja_no_dia:
         usos.marcar(selecao["fixture_id"], selecao["chave"])
-    total = quantas_multiplas(len(jogos))
-    seguras_no_dia = total // 2
-    bingos_no_dia = total - seguras_no_dia
 
-    seguras = []
-    for i in range(seguras_no_dia):
-        b = _um_bilhete(jogos, usos, BASE_FIRME, SEGURA, "segura",
-                        f"Múltipla equilibrada {i + 1}", agora)
-        if not b:
-            break
-        seguras.append(b)
+    def um(estrategia, faixa, tipo, nome):
+        # Confianca alta ou media primeiro; a baixa so se o nivel nao coube.
+        return (_um_bilhete(jogos, usos, estrategia, faixa, tipo, nome, agora)
+                or _um_bilhete(todos, usos, estrategia, faixa, tipo, nome, agora))
 
-    # As bingo em rodizio; a lista da de novo a volta enquanto alguma couber.
-    bingos, vezes = [], {}
-    while len(bingos) < bingos_no_dia:
-        antes = len(bingos)
-        for estrategia in _em_rodizio(dia, vereditos):
-            if len(bingos) >= bingos_no_dia:
-                break
-            vezes[estrategia[0]] = vezes.get(estrategia[0], 0) + 1
-            nome = estrategia[0] if vezes[estrategia[0]] == 1 \
-                else f"{estrategia[0]} {vezes[estrategia[0]]}"
-            b = _um_bilhete(jogos, usos, estrategia, ARRISCADA, "arriscada", nome,
-                            agora)
+    # Uma de cada nivel por rodada: se as vagas dos jogos acabarem, faltam
+    # igual em todos, em vez de um nivel levar tudo.
+    multiplas, feitas, vezes = [], {}, {}
+    rodizio = _em_rodizio(dia, vereditos)
+    for _ in range(MULTIPLAS_POR_NIVEL):
+        for nome, descricao, escolher, faixa in MULTIPLAS_POR_FAIXA:
+            numero = feitas.get(nome, 0) + 1
+            b = um((nome, descricao, escolher), faixa, "segura", f"{nome} {numero}")
             if b:
-                bingos.append(b)
-        if len(bingos) == antes:
-            break
+                multiplas.append(b)
+                feitas[nome] = numero
+        # O bingo: a proxima estrategia do rodizio que couber.
+        for _ in range(len(rodizio)):
+            estrategia = rodizio.pop(0)
+            rodizio.append(estrategia)
+            vez = vezes.get(estrategia[0], 0) + 1
+            nome = estrategia[0] if vez == 1 else f"{estrategia[0]} {vez}"
+            b = um(estrategia, ARRISCADA, "arriscada", nome)
+            if b:
+                multiplas.append(b)
+                vezes[estrategia[0]] = vez
+                break
     usos.maximo = MAXIMO_POR_JOGO
-    return seguras + bingos + montar_simples(todos, agora, usos)
+    return multiplas + montar_simples(todos, agora, usos)
 
 
 def montar_se_for_a_hora(previsoes, db_path, agora, pasta=bilhetes.PASTA):
@@ -544,20 +568,16 @@ def resumo_para_o_log(novos):
 # mudar de lado e justamente o que o bilhete mede.
 
 # Barbada e zebra: os mesmos degraus da escada de nomes (bilhetes.RENOMEADOS).
-AO_VIVO_SEGURO = Faixa(0.60, 0.85, 0.70, 1)
-AO_VIVO_EQUILIBRADA = Faixa(0.40, 0.60, 0.50, 1)
-AO_VIVO_BINGO = Faixa(0.15, 0.34, 0.25, 1)
 # Os niveis do ao vivo (a escada de nomes): em cada jogo, o que tem menos
-# bilhetes no dia, e os outros se ele nao couber - como nas simples.
+# bilhetes no dia (simples e de varios jogos juntos, pelo selo), e os outros
+# se ele nao couber - como nas simples. Os de varios jogos: um mercado de
+# cada jogo rolando, a chance e o produto (jogos diferentes nao dependem um
+# do outro).
 NIVEIS_AO_VIVO = (
-    ("Ao vivo barbada", AO_VIVO_SEGURO),
-    ("Ao vivo equilibrada", AO_VIVO_EQUILIBRADA),
-    ("Ao vivo zebra", AO_VIVO_BINGO),
-)
-# Os de varios jogos: um mercado de cada jogo rolando, a chance e o produto
-# (jogos diferentes nao dependem um do outro). Os mesmos niveis, e o bingo.
-NIVEIS_DA_MULTIPLA_AO_VIVO = NIVEIS_AO_VIVO + (
-    ("Ao vivo bingo", Faixa(0.07, 0.15, 0.11, 3)),
+    ("Ao vivo barbada", Faixa(0.60, 0.85, 0.70, 1)),
+    ("Ao vivo equilibrada", Faixa(0.40, 0.595, 0.50, 1)),
+    ("Ao vivo zebra", Faixa(0.15, 0.395, 0.25, 1)),
+    ("Ao vivo bingo", Faixa(0.07, 0.145, 0.11, 1)),
 )
 MULTIPLAS_AO_VIVO_POR_LEITURA = 2
 MULTIPLAS_AO_VIVO_NO_DIA = 20
@@ -718,11 +738,17 @@ def montar_ao_vivo(partida, previsto, medias, agora, detalhe=None, numero=1,
 
 
 def _em_ordem_de_uso(niveis, bilhetes_do_dia):
-    """Os niveis do com menos bilhetes no dia para o com mais."""
+    """
+    Os niveis do com menos bilhetes no dia para o com mais - contados pelo
+    selo (a chance), nao pelo nome: os gravados antes de 28/09/2026 tem nome
+    de outra escada.
+    """
     contagem = {nome: 0 for nome, _ in niveis}
     for b in bilhetes_do_dia:
-        if b.get("estrategia") in contagem:
-            contagem[b["estrategia"]] += 1
+        chance = math.prod(s["prob"] for s in b["selecoes"])
+        nome = "Ao vivo " + bilhetes.nivel_de(chance)
+        if nome in contagem:
+            contagem[nome] += 1
     return sorted(niveis, key=lambda n: contagem[n[0]])
 
 
@@ -843,7 +869,7 @@ def montar_ao_vivo_se_der(partidas, db_path, agora, pasta=bilhetes.PASTA,
         bilhete = montar_ao_vivo(
             partida, previstos[partida["id"]], medias, agora, detalhe_de(partida),
             numero=len(ao_vivo_do_dia) + len(novos) + 1, usos=usos,
-            niveis=_em_ordem_de_uso(NIVEIS_AO_VIVO, simples_do_dia + novos),
+            niveis=_em_ordem_de_uso(NIVEIS_AO_VIVO, ao_vivo_do_dia + novos),
             usados_no_dia=usados_ate_aqui())
         if bilhete:
             selecao = bilhete["selecoes"][0]
@@ -864,7 +890,7 @@ def montar_ao_vivo_se_der(partidas, db_path, agora, pasta=bilhetes.PASTA,
             jogos.append((partida, previstos[partida["id"]], chances, contagens))
         bilhete = montar_multipla_ao_vivo(
             jogos, agora, len(ao_vivo_do_dia) + len(novos) + 1,
-            _em_ordem_de_uso(NIVEIS_DA_MULTIPLA_AO_VIVO, varios_do_dia + feitos_varios),
+            _em_ordem_de_uso(NIVEIS_AO_VIVO, ao_vivo_do_dia + novos),
             usos, usados_ate_aqui())
         if not bilhete:
             break
@@ -908,12 +934,13 @@ DE_GOL_NA_SIMPLES = ("over_1_5", "over_2_5", "over_3_5", "under_2_5", "under_3_5
                      "home_over_1_5", "away_over_1_5", "home_win_by_2",
                      "away_win_by_2", "total_2_or_3",
                      "draw_with_goals")
-SIMPLES_SEGURA = Faixa(0.45, 0.60, 0.52, 3)
-SIMPLES_ZEBRA = Faixa(0.15, 0.40, 0.25, 3)
-# Bingo: menos de 15% (a escada de nomes). Era 10% a 12,5%, estreita demais:
-# o jogo nao achava combinacao, caia na equilibrada, e em 27/09/2026 foram 14
-# equilibradas para 3 bingos.
-SIMPLES_DE_BORDA = Faixa(0.08, 0.14, 1 / 9, 3)
+# Os quatro degraus da escada de nomes. Bingo: menos de 15% (era 10% a
+# 12,5%, estreita demais: o jogo nao achava combinacao, caia na equilibrada,
+# e em 27/09/2026 foram 14 equilibradas para 3 bingos).
+SIMPLES_BARBADA = Faixa(0.60, 0.80, 0.66, 3)
+SIMPLES_EQUILIBRADA = Faixa(0.40, 0.595, 0.50, 3)
+SIMPLES_ZEBRA = Faixa(0.15, 0.395, 0.25, 3)
+SIMPLES_BINGO = Faixa(0.07, 0.145, 1 / 9, 3)
 BORDA = 0.35  # uma linha e "da ponta" com esta chance ou menos
 
 # O modelo exagera o quanto um jogo foge do normal do campeonato: no
@@ -1056,37 +1083,35 @@ def _simples_do_jogo(jogo, faixa, borda, maximo=12):
 
 
 NIVEIS_DA_SIMPLES = (
-    ("Simples equilibrada", SIMPLES_SEGURA, False,
-     "Um jogo, estatísticas diferentes, de 45% a 60% juntas (paga ~2x): "
+    ("Simples barbada", SIMPLES_BARBADA, False,
+     "Um jogo, estatísticas diferentes, de 60% a 80% juntas (paga ~1,5x): "
+     "o topo da escada."),
+    ("Simples equilibrada", SIMPLES_EQUILIBRADA, False,
+     "Um jogo, estatísticas diferentes, de 40% a 60% juntas (paga ~2x): "
      "meio a meio, metade cai mesmo com o modelo certo."),
     ("Simples zebra", SIMPLES_ZEBRA, False,
      "Um jogo, estatísticas diferentes, de 15% a 40% juntas (paga 3x a 6x)."),
-    ("Simples bingo", SIMPLES_DE_BORDA, True,
+    ("Simples bingo", SIMPLES_BINGO, True,
      "Um jogo, com pelo menos uma linha da ponta (35% ou menos): "
-     "testa as bordas do modelo, de 7x a 12x."),
+     "testa as bordas do modelo, de 7x a 14x."),
 )
 
 
 def montar_simples(jogos, agora, usos=None):
     """
-    A simples de cada jogo de `jogos` (os do dia), num dos tres niveis:
+    A simples de cada jogo de `jogos` (os do dia), num dos quatro niveis:
     o que tem menos simples no dia ate ali (e o seguinte, se ele nao couber
-    no jogo) - para os tres andarem juntos e cada um chegar logo aos 30 que
-    o veredito pede. Sempre sem contradizer o que o jogo ja tem (Usos).
+    no jogo) - para os quatro andarem juntos e cada um chegar logo aos 30
+    que o veredito pede. Nivel que ainda ficou abaixo de MINIMO_POR_SELO
+    ganha uma segunda volta pelos jogos com vaga. Sempre sem contradizer o
+    que o jogo ja tem (Usos).
     """
     usos = usos or Usos(lambdas=_lambdas(jogos))
     feitas = {nome: 0 for nome, _, _, _ in NIVEIS_DA_SIMPLES}
     saida = []
     na_ordem = sorted(jogos, key=lambda j: (j["utc_date"], j["fixture_id"]))
-    for i, jogo in enumerate(na_ordem):
-        if not usos.disponivel(jogo["fixture_id"]):
-            continue
-        # O com menos primeiro; no empate, o rodizio pela ordem do jogo.
-        niveis = sorted(
-            NIVEIS_DA_SIMPLES,
-            key=lambda n: (feitas[n[0]],
-                           (NIVEIS_DA_SIMPLES.index(n) - i) % len(NIVEIS_DA_SIMPLES)),
-        )
+
+    def uma(jogo, niveis):
         for nome, faixa, borda, descricao in niveis:
             escolhida = next(
                 (c for c, _ in _simples_do_jogo(jogo, faixa, borda)
@@ -1107,5 +1132,21 @@ def montar_simples(jogos, agora, usos=None):
                 "valor": VALOR,
                 "selecoes": [bilhetes.selecao_de(jogo, escolhida)],
             })
-            break
+            return
+
+    for i, jogo in enumerate(na_ordem):
+        if not usos.disponivel(jogo["fixture_id"]):
+            continue
+        # O com menos primeiro; no empate, o rodizio pela ordem do jogo.
+        uma(jogo, sorted(
+            NIVEIS_DA_SIMPLES,
+            key=lambda n: (feitas[n[0]],
+                           (NIVEIS_DA_SIMPLES.index(n) - i) % len(NIVEIS_DA_SIMPLES)),
+        ))
+    for nivel in NIVEIS_DA_SIMPLES:
+        for jogo in na_ordem:
+            if feitas[nivel[0]] >= MINIMO_POR_SELO:
+                break
+            if usos.disponivel(jogo["fixture_id"]):
+                uma(jogo, [nivel])
     return saida

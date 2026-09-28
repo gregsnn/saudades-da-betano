@@ -86,8 +86,7 @@ def main(dia):
     motivos = defaultdict(int)
     for b in fechados:
         estrategia = (b.get("estrategia") or "").lower()
-        segura = ("barbada" in estrategia or "equilibrada" in estrategia
-                  or b.get("tipo") == "segura")
+        segura = "barbada" in estrategia or "equilibrada" in estrategia
         if b["situacao"] != "nao_bateu" or not segura:
             continue
         for s in b["selecoes"]:
