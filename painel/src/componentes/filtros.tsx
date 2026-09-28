@@ -29,7 +29,7 @@ export function opcoesDeDia(lista: Pick<Jogo, "utc_date">[], hoje = new Date()) 
 
 // Por nome, com quantos jogos cada competicao tem. O valor e o slug do
 // campeonato - o mesmo do endereco (#jogos/<slug>) e do menu lateral.
-export function opcoesDeLiga(lista: Jogo[]): [string, string][] {
+export function opcoesDeLiga(lista: Pick<Jogo, "league" | "league_curto">[]): [string, string][] {
   const contagem = new Map<string, { nome: string; n: number }>();
   for (const j of lista) {
     const chave = slug(j.league);
@@ -49,7 +49,9 @@ export function doCampeonato(j: Pick<Jogo, "league">, campeonato: string | null)
   return !campeonato || slug(j.league) === campeonato;
 }
 
-export function casaComBusca(jogo: Jogo, termo: string) {
+export function casaComBusca(
+  jogo: Pick<Jogo, "home" | "away" | "home_short" | "away_short">, termo: string,
+) {
   if (!termo) return true;
   const alvo = normalizar(`${jogo.home_short} ${jogo.away_short} ${jogo.home} ${jogo.away}`);
   return normalizar(termo).split(/\s+/).every(parte => alvo.includes(parte));

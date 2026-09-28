@@ -42,6 +42,39 @@ def test_entrega_os_dados_da_aba(cliente):
     assert resposta.headers["cache-control"] == "no-cache"
 
 
+def test_aba_vai_comprimida_e_responde_304_quando_nao_mudou(cliente):
+    http, tmp_path = cliente
+    grande = {"ligas": [{"liga": f"Liga {i}"} for i in range(500)], "jogos": 1}
+    arquivo = tmp_path / "dados" / "revisao.json"
+    arquivo.write_text(json.dumps(grande), encoding="utf-8")
+    resposta = http.get("/api/revisao", headers={"Accept-Encoding": "gzip"})
+    assert resposta.headers["content-encoding"] == "gzip"
+    assert resposta.json() == grande
+    etiqueta = resposta.headers["etag"]
+    igual = http.get("/api/revisao", headers={"If-None-Match": etiqueta})
+    assert igual.status_code == 304 and igual.content == b""
+    # Mudou o arquivo: etiqueta nova, conteudo novo.
+    arquivo.write_text('{"ligas": [], "jogos": 0}', encoding="utf-8")
+    nova = http.get("/api/revisao", headers={"If-None-Match": etiqueta})
+    assert nova.status_code == 200 and nova.json() == {"ligas": [], "jogos": 0}
+
+
+def test_lista_de_jogos_leva_so_o_card_fechado_e_o_jogo_vem_inteiro(cliente):
+    http, tmp_path = cliente
+    jogos = [{"fixture_id": i, "home": "A", "away": "B", "intervals": {"x": i},
+              "over_0_5": 0.9} for i in range(3)]
+    arquivo = tmp_path / "dados" / "jogos.json"
+    arquivo.write_text(json.dumps(jogos), encoding="utf-8")
+    lista = http.get("/api/jogos").json()
+    assert lista == [{"fixture_id": i, "home": "A", "away": "B"} for i in range(3)]
+    assert http.get("/api/jogos/2").json() == jogos[2]
+    assert http.get("/api/jogos/99").status_code == 404
+    # Arquivo novo: a lista e o jogo inteiro acompanham.
+    arquivo.write_text(json.dumps(jogos[:1]), encoding="utf-8")
+    assert len(http.get("/api/jogos").json()) == 1
+    assert http.get("/api/jogos/2").status_code == 404
+
+
 def test_aba_que_nao_existe_e_404(cliente):
     http, _ = cliente
     assert http.get("/api/qualquer").status_code == 404
@@ -205,6 +238,30 @@ def test_nuvem_baixa_o_ramo_quando_o_commit_muda(tmp_path, monkeypatch):
     commit["sha"] = "b" * 40
     nuvem.sincronizar(agora=1800.0)   # commit novo: baixa
     assert sum("tarball" in u for u in pedidos) == 2
+
+    # O pedido de quem navega nao espera o GitHub: a conferida vai para uma
+    # thread, e ele segue com a versao que ja tem.
+    import threading
+    import time as relogio
+
+    solta = threading.Event()
+    lento = get
+
+    def get_lento(url, **k):
+        solta.wait(5)
+        return lento(url, **k)
+
+    monkeypatch.setattr(nuvem.requests, "get", get_lento)
+    monkeypatch.setattr(nuvem.time, "time", lambda: 5000.0)
+    antes = relogio.perf_counter()
+    nuvem.sincronizar_sem_esperar()
+    assert relogio.perf_counter() - antes < 1
+    nuvem.sincronizar_sem_esperar()   # ja tem uma em andamento: nao abre outra
+    solta.set()
+    for thread in threading.enumerate():
+        if thread.name == "sincronizar-dados":
+            thread.join(5)
+    assert sum("commits" in u for u in pedidos) == 4
 
 
 def test_sem_tela_compilada_a_api_segue_de_pe(cliente, monkeypatch):

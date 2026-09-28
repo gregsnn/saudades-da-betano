@@ -8,6 +8,7 @@ import { useState } from "react";
 import { useAoVivo, useBilhetes, useJogos } from "../api/consultas";
 import type { Bilhete, Bilhetes, FamiliaDeMercado, PlacarDaEstrategia } from "../api/tipos";
 import { Carregando, Escolha } from "../componentes/basicos";
+import { EsqueletoDeBilhetes } from "../componentes/Esqueletos";
 import { CartaoDoBilhete, type JogosAoVivo, type JogosPrevistos, faseDoBilhete, type FaseDoBilhete, quandoSeDecidiu } from "../componentes/CartaoDoBilhete";
 import { GraficoDeCalibracao } from "../componentes/GraficoDeCalibracao";
 import { Mosaico } from "../componentes/Mosaico";
@@ -259,7 +260,7 @@ export function TelaBilhetes() {
   const diaEscolhido = dia || dias[0] || "";
   const visiveis = (data?.bilhetes ?? []).filter(
     b => b.dia === diaEscolhido && passaNoTipo(b, tipo));
-  if (!data) return <section><Carregando erro={error} /></section>;
+  if (!data) return <section><Carregando erro={error} esqueleto={<EsqueletoDeBilhetes />} /></section>;
   // Dentro de <section>: a largura das abas de cards (app.css, .larga).
   return (
     <section className="bl">

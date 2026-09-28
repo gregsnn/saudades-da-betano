@@ -8,6 +8,7 @@ export interface Contrato {
   Bilhetes: Bilhetes;
   Desempenho: Desempenho;
   Jogo: Jogo;
+  JogoDaLista: JogoDaLista;
   JogoDetalhado: JogoDetalhado;
   Meta: Meta;
   Resultados: Resultados;
@@ -396,6 +397,39 @@ export interface Intervalo {
   largura: number;
   lo: number;
 }
+export interface JogoDaLista {
+  away: string;
+  away_colocacao?: number | null;
+  away_crest?: string | null;
+  away_forma?: JogoDaForma[] | null;
+  away_saldo_recente?: number | null;
+  away_sequencia?: Sequencia | null;
+  away_short: string;
+  away_win: number;
+  btts: number;
+  confidence: "alta" | "media" | "baixa";
+  draw: number;
+  expected_total: number;
+  fixture_id: number;
+  highlight?: Destaque | null;
+  home: string;
+  home_colocacao?: number | null;
+  home_crest?: string | null;
+  home_forma?: JogoDaForma[] | null;
+  home_saldo_recente?: number | null;
+  home_sequencia?: Sequencia | null;
+  home_short: string;
+  home_win: number;
+  league: string;
+  league_code: string;
+  league_curto: string;
+  league_nome: string;
+  over_2_5: number;
+  tag: string;
+  tag_label: string;
+  under_2_5: number;
+  utc_date: string;
+}
 /**
  * /api/jogo/<id> (servidor/jogo.py): um jogo inteiro, do banco.
  */
@@ -437,10 +471,21 @@ export interface MercadoDoJogo {
 }
 export interface Meta {
   atualizado_em: string;
+  campeonatos?: CampeonatosDoMenu | null;
   formato: number;
   ignorados: number;
   jogos: number;
   ligas: number;
+}
+export interface CampeonatosDoMenu {
+  jogos: CampeonatoDoMenu[];
+  resultados: CampeonatoDoMenu[];
+  revisao: CampeonatoDoMenu[];
+}
+export interface CampeonatoDoMenu {
+  curto?: string | null;
+  liga: string;
+  n: number;
 }
 export interface Resultados {
   campeonatos: Campeonato[];

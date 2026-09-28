@@ -88,6 +88,29 @@ def _escrever(pasta, nome, conteudo):
     return arquivo
 
 
+def campeonatos_do_menu(previsoes, rodadas, revisao):
+    """Os campeonatos de cada aba e quantos jogos cada um tem, para o menu."""
+    curtos = {p["league"]: p.get("league_curto") for p in previsoes}
+    por_liga = {}
+    for p in previsoes:
+        por_liga[p["league"]] = por_liga.get(p["league"], 0) + 1
+
+    def item(liga, n):
+        return {"liga": liga, "curto": curtos.get(liga), "n": n}
+
+    return {
+        "jogos": [item(liga, n) for liga, n in por_liga.items()],
+        "resultados": [
+            item(c["liga"], sum(len(r["jogos"]) for r in c["rodadas"]))
+            for c in (rodadas or {}).get("campeonatos") or []
+        ],
+        "revisao": [
+            item(liga["liga"], liga["acumulado"]["jogos"])
+            for liga in (revisao or {}).get("ligas") or []
+        ],
+    }
+
+
 def escrever(pasta, resultado):
     """Grava os arquivos de `resultado` (o dict de prever_os_jogos)."""
     pasta = Path(pasta)
@@ -100,6 +123,8 @@ def escrever(pasta, resultado):
         "jogos": len(previsoes),
         "ligas": len({p["league"] for p in previsoes}),
         "ignorados": len(resultado["ignorados"] or []),
+        "campeonatos": campeonatos_do_menu(previsoes, resultado["rodadas"],
+                                           resultado["revisao"]),
     })
     _escrever(pasta, "jogos.json", [
         {k: v for k, v in p.items() if k not in CAMPOS_INTERNOS}

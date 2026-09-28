@@ -5,14 +5,14 @@
 // ("Total de gols") -, com o estado de cada passo e a contagem ao vivo ao
 // lado; e, no rodape, os pontos e quanto volta se bater.
 
-import type { Bilhete, Jogo, JogoAoVivo, Selecao } from "../api/tipos";
+import type { Bilhete, JogoAoVivo, JogoDaLista, Selecao } from "../api/tipos";
 import { type Estado, avaliar, contagem, umaParte } from "../util/conferir";
 import { hora, pct } from "../util/numeros";
 import { type Passo, passos } from "../util/passos";
 import { abrirJogo } from "./ModalDoJogo";
 
 export type JogosAoVivo = Map<number, JogoAoVivo>;
-export type JogosPrevistos = Map<number, Jogo>;
+export type JogosPrevistos = Map<number, JogoDaLista>;
 
 const num = (v: number, casas = 1) => v.toFixed(casas).replace(".", ",");
 
@@ -115,7 +115,7 @@ export function Relogio({ jogo, inicio }: { jogo?: JogoAoVivo; inicio: string })
 }
 
 function JogoDoBilhete({ s, jogo, previsto }: {
-  s: Selecao; jogo?: JogoAoVivo; previsto?: Jogo;
+  s: Selecao; jogo?: JogoAoVivo; previsto?: JogoDaLista;
 }) {
   const [casaNome, foraNome] = s.jogo.split(" x ");
   const casa = previsto?.home_short ?? casaNome ?? s.jogo;

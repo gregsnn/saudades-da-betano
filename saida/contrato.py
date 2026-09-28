@@ -20,7 +20,7 @@ tela usa precisa estar.
 
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, create_model
 
 
 class Modelo(BaseModel):
@@ -32,12 +32,27 @@ Confianca = Literal["alta", "media", "baixa"]
 # ------------------------------------------------------------------ meta.json
 
 
+class CampeonatoDoMenu(Modelo):
+    liga: str
+    curto: str | None = None
+    n: int
+
+
+class CampeonatosDoMenu(Modelo):
+    jogos: list[CampeonatoDoMenu]
+    resultados: list[CampeonatoDoMenu]
+    revisao: list[CampeonatoDoMenu]
+
+
 class Meta(Modelo):
     formato: int
     atualizado_em: str
     jogos: int
     ligas: int
     ignorados: int
+    # Os campeonatos de cada aba, prontos para o menu: sem eles, o menu (que
+    # esta em toda tela) baixava o jogos.json inteiro (6 MB) so para conta-los.
+    campeonatos: CampeonatosDoMenu | None = None
 
 
 # ----------------------------------------------------------------- jogos.json
@@ -179,6 +194,26 @@ class Jogo(Modelo):
 
     desfalques: Desfalques | None = None
     escalacao: Escalacao | None = None
+
+
+# O que a lista da aba Jogos mostra com o card fechado: o servidor entrega
+# so isto em /api/jogos (de 6 MB para ~1,5 MB, antes da compressao), e o
+# jogo inteiro em /api/jogos/<id> quando o card abre. Os campos e os tipos
+# sao os do Jogo - a lista nunca diverge dele.
+CAMPOS_DA_LISTA = (
+    "fixture_id", "utc_date", "league", "league_code", "league_curto",
+    "league_nome", "home", "away", "home_short", "away_short", "home_crest",
+    "away_crest", "expected_total", "home_win", "draw", "away_win",
+    "over_2_5", "under_2_5", "btts", "highlight", "tag", "tag_label",
+    "confidence", "home_colocacao", "away_colocacao", "home_forma",
+    "away_forma", "home_sequencia", "away_sequencia", "home_saldo_recente",
+    "away_saldo_recente",
+)
+JogoDaLista = create_model(
+    "JogoDaLista", __base__=Modelo,
+    **{c: (Jogo.model_fields[c].annotation, Jogo.model_fields[c])
+       for c in CAMPOS_DA_LISTA},
+)
 
 
 # ------------------------------------------------------------ resultados.json
@@ -631,6 +666,6 @@ ARQUIVOS = {
 # Os tipos que a tela recebe (os de cima e o do ao vivo): e o que vira
 # TypeScript.
 PARA_A_TELA = [
-    Meta, Jogo, Resultados, Revisao, Desempenho, AoVivo, JogoDetalhado,
+    Meta, Jogo, JogoDaLista, Resultados, Revisao, Desempenho, AoVivo, JogoDetalhado,
     Bilhetes,
 ]

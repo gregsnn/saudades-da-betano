@@ -122,6 +122,38 @@ def sincronizar(agora=None):
             print(f"  (dados do GitHub: {erro})")
 
 
+_em_andamento = threading.Event()
+
+
+def sincronizar_sem_esperar():
+    """
+    O que o servidor chama a cada pedido. Antes de ter qualquer versao
+    (servidor acabou de subir), sincroniza ali mesmo - sem dados nao ha o
+    que mostrar. Depois, confere numa thread a parte: ate 28/09/2026 o
+    pedido de quem estava navegando esperava a pergunta ao GitHub (a cada 5
+    minutos) e, quando havia dado novo, o download do ramo inteiro - e os
+    outros pedidos na fila atras dele. Quem pede agora recebe a versao que
+    ja esta aqui; a nova vale a partir do pedido seguinte.
+    """
+    if not ativo():
+        return
+    if not _estado["pasta"]:
+        sincronizar()
+        return
+    if (time.time() - _estado["conferido"] < CONFERIR_A_CADA
+            or _em_andamento.is_set()):
+        return
+    _em_andamento.set()
+
+    def conferir():
+        try:
+            sincronizar()
+        finally:
+            _em_andamento.clear()
+
+    threading.Thread(target=conferir, name="sincronizar-dados", daemon=True).start()
+
+
 def situacao():
     return {
         "github": ativo(),

@@ -8,6 +8,7 @@ import type {
   SurpresaRevisada, Veredito as TipoVeredito,
 } from "../api/tipos";
 import { Aviso, Carregando } from "../componentes/basicos";
+import { EsqueletoDeTabela } from "../componentes/Esqueletos";
 import { slug } from "../util/ligas";
 import { diaMes, pct } from "../util/numeros";
 
@@ -121,7 +122,7 @@ function Liga({ l, aberta }: { l: LigaRevisada; aberta: boolean }) {
 
 export function TelaRevisao({ campeonato }: { campeonato: string | null }) {
   const { data, error } = useRevisao();
-  if (!data) return <Carregando erro={error} />;
+  if (!data) return <Carregando erro={error} esqueleto={<EsqueletoDeTabela blocos={2} />} />;
   const ligas = data.ligas.filter(l => !campeonato || slug(l.liga) === campeonato);
   return (
     <section>

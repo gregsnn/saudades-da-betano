@@ -5,7 +5,7 @@
 
 export type {
   AoVivo, Arbitro, Campeonato, Desempenho, Destaque, EventoAoVivo,
-  Extra, GolsRevisados, Intervalo, Jogo,
+  Extra, GolsRevisados, Intervalo, Jogo, JogoDaLista,
   JogoAoVivo, JogoDaForma, JogoEncerrado, JogoRevisado, LigaRevisada,
   MercadoConferido, MercadoRevisado, Meta, Metrica, Resultados,
   ResumoDaRodada, ResumoRevisado, Revisao, RodadaEncerrada, Sequencia,

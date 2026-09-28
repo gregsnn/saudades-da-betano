@@ -1803,6 +1803,22 @@ pipeline gravou em `dados/` (um JSON por aba: `meta`, `jogos`,
 `windows\baixar_do_github.bat` troca os arquivos por baixo e a próxima visita já vê
 os novos. `/api/docs` lista tudo.
 
+**Leve para abrir** (desde 28/09/2026; antes cada abertura baixava ~6,5 MB):
+
+- tudo vai comprimido (gzip), e cada arquivo de aba é comprimido uma vez
+  por versão e guardado; o navegador pergunta "mudou?" pela etiqueta
+  (ETag) e, se não, recebe 304 sem corpo;
+- `/api/jogos` entrega só o que o card fechado mostra
+  (`saida/contrato.CAMPOS_DA_LISTA`, o tipo `JogoDaLista`): 216 KB
+  comprimidos, contra 5,9 MB do `jogos.json` inteiro. O card aberto busca
+  o jogo inteiro em `/api/jogos/<id>` (~2 KB);
+- o menu lê os campeonatos de cada aba prontos no `meta.json`, e não baixa
+  mais os arquivos das abas para contá-los;
+- na nuvem, a conferida do ramo `dados` roda numa thread à parte
+  (`nuvem.sincronizar_sem_esperar`): nenhum pedido espera o GitHub;
+- enquanto os dados chegam, cada aba mostra o esqueleto do que vem
+  (`painel/src/componentes/Esqueletos.tsx`), na casca dos cards de verdade.
+
 A tela (`painel/`) é **React + TypeScript**, compilada pelo **Vite**.
 
 O formato de cada JSON que o pipeline grava tem **uma descrição só**, o

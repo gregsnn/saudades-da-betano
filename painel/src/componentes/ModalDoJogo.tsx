@@ -19,6 +19,7 @@ import { pct, quando } from "../util/numeros";
 import { passo } from "../util/passos";
 import { Brasao } from "./CartaoDoBilhete";
 import { ElencoDoJogo } from "./Elenco";
+import { EsqueletoDeTabela } from "./Esqueletos";
 import { Estatisticas, LinhaDoTempo } from "./LancesAoVivo";
 
 const EVENTO = "abrir-jogo";
@@ -191,7 +192,7 @@ function Conteudo({ id }: { id: number }) {
   // enquanto o pipeline nao passou pelo jogo.
   const { data: aoVivo } = useQuery<AoVivo>({ queryKey: ["ao-vivo"], enabled: false });
   const vivo = aoVivo?.jogos.find(x => x.id === id);
-  if (isLoading) return <p className="mj-aviso">Carregando o jogo…</p>;
+  if (isLoading) return <EsqueletoDeTabela blocos={2} linhas={4} />;
   if (error || !j) return <p className="mj-aviso">Não deu para abrir este jogo: {String(error?.message ?? "")}</p>;
   const casa = j.casa ?? "Mandante";
   const fora = j.fora ?? "Visitante";

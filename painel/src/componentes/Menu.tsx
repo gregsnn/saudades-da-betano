@@ -2,9 +2,11 @@
 // tem agora, agrupados por regiao. No computador fica fixo a esquerda; no
 // celular vira uma gaveta, aberta pelo botao do cabecalho (App.tsx).
 //
-// Os campeonatos saem dos mesmos dados que as abas usam (o TanStack Query
-// guarda: nada e baixado duas vezes). Uma aba so mostra os campeonatos que
-// tem hoje - o Ao vivo, so os que jogam hoje.
+// Os campeonatos de cada aba vem prontos no meta.json (poucos KB), e os do
+// Ao vivo, do retrato ao vivo: o menu esta em toda tela, e ate 28/09/2026
+// ele baixava o jogos.json inteiro (6 MB) so para contar campeonatos. Uma
+// aba so mostra os campeonatos que tem hoje - o Ao vivo, so os que jogam
+// hoje.
 //
 // O desenho segue o que se repete nas referencias de arvore lateral (a barra
 // do shadcn/ui, o guia da Alf Design, o artigo da Toptal sobre menus
@@ -13,7 +15,7 @@
 // icone do pai; uma secao aberta por vez.
 
 import { useEffect, useMemo, useState } from "react";
-import { useJogos, useResultados, useRevisao } from "../api/consultas";
+import { useMeta } from "../api/consultas";
 import type { AoVivo } from "../api/tipos";
 import { ABAS, endereco, type IdDaAba, type Rota } from "../navegacao";
 import { agrupar, nomeCurto, slug, type ItemDoMenu } from "../util/ligas";
@@ -31,29 +33,26 @@ function contar(ligas: string[], curtos: Map<string, string>, rolando?: Set<stri
 // Os campeonatos de cada aba, e o nome curto de cada slug (para o
 // cabecalho dizer "Jogos › Brasileirão Série A").
 export function useCampeonatos(aoVivo?: AoVivo) {
-  const { data: jogos } = useJogos();
-  const { data: resultados } = useResultados();
-  const { data: revisao } = useRevisao();
+  const { data: meta } = useMeta();
 
   return useMemo(() => {
-    const curtos = new Map((jogos ?? []).map(j => [j.league, j.league_curto]));
+    const prontos = meta?.campeonatos;
+    const curtos = new Map<string, string>();
+    for (const c of prontos?.jogos ?? []) if (c.curto) curtos.set(c.liga, c.curto);
     const rolando = new Set((aoVivo?.jogos ?? []).filter(j => RODANDO.has(j.fase)).map(j => j.liga));
+    const itens = (lista?: { liga: string; n: number }[]): ItemDoMenu[] =>
+      (lista ?? []).map(c => ({ liga: c.liga, curto: nomeCurto(c.liga, curtos.get(c.liga)), n: c.n }));
 
     const porAba: Partial<Record<IdDaAba, ItemDoMenu[]>> = {
-      jogos: contar((jogos ?? []).map(j => j.league), curtos),
+      jogos: itens(prontos?.jogos),
       "ao-vivo": contar((aoVivo?.jogos ?? []).map(j => j.liga), curtos, rolando),
-      resultados: (resultados?.campeonatos ?? []).map(c => ({
-        liga: c.liga, curto: nomeCurto(c.liga, curtos.get(c.liga)),
-        n: c.rodadas.reduce((a, r) => a + r.jogos.length, 0),
-      })),
-      revisao: (revisao?.ligas ?? []).map(l => ({
-        liga: l.liga, curto: nomeCurto(l.liga, curtos.get(l.liga)), n: l.acumulado.jogos,
-      })),
+      resultados: itens(prontos?.resultados),
+      revisao: itens(prontos?.revisao),
     };
     const nomes = new Map<string, string>();
     for (const itens of Object.values(porAba)) for (const i of itens ?? []) nomes.set(slug(i.liga), i.curto);
     return { porAba, nomes };
-  }, [jogos, resultados, revisao, aoVivo]);
+  }, [meta, aoVivo]);
 }
 
 // Um icone por aba, a traco, na cor do texto: ajuda o olho a achar a aba

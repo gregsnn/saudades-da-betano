@@ -1,9 +1,10 @@
 // Aba Jogos: os proximos jogos, um card por jogo.
 
 import { useEffect, useMemo, useState } from "react";
-import { useJogos } from "../api/consultas";
-import type { Extra, Jogo, JogoDaForma, Sequencia } from "../api/tipos";
+import { useJogoInteiro, useJogos } from "../api/consultas";
+import type { Extra, Jogo, JogoDaForma, JogoDaLista, Sequencia } from "../api/tipos";
 import { Elenco } from "../componentes/Elenco";
+import { EsqueletoDeJogos, EsqueletoDoCorpo } from "../componentes/Esqueletos";
 import { Busca, Carregando, Escolha, Escudo } from "../componentes/basicos";
 import {
   casaComBusca, ChipsDia, doCampeonato, opcoesDeDia, opcoesDeLiga, passaNoDia,
@@ -11,7 +12,7 @@ import {
 import { irPara } from "../navegacao";
 import { distTotal, matrizPlacares, pct, quando, sinal } from "../util/numeros";
 
-const ORDENS: Record<string, (j: Jogo) => number | string> = {
+const ORDENS: Record<string, (j: JogoDaLista) => number | string> = {
   // Confianca baixa desce na lista: o desvio existe, mas apoiado em pouco.
   leitura: j => -Math.abs(j.highlight?.delta ?? 0) * (j.confidence === "baixa" ? 0.5 : 1),
   data: j => j.utc_date,
@@ -61,7 +62,7 @@ function Barra({ rotulo, valor, cor, delta }: {
 
 // Quem ganha, como escala divergente: mandante de um lado, visitante do
 // outro, empate no cinza do meio.
-function FaixaResultado({ j }: { j: Jogo }) {
+function FaixaResultado({ j }: { j: JogoDaLista }) {
   return (
     <div className="quemganha">
       <div className="faixa">
@@ -163,7 +164,7 @@ function Leitura({ j }: { j: Jogo }) {
   );
 }
 
-function ResumoDestaque({ j }: { j: Jogo }) {
+function ResumoDestaque({ j }: { j: JogoDaLista }) {
   const h = j.highlight;
   if (!h || h.delta === null || h.delta === undefined) return null;
   const pontos = Math.round(h.delta * 100);
@@ -243,7 +244,7 @@ function ResumoDeForma({ sequencia, saldo }: { sequencia?: Sequencia | null; sal
   return <span className="resumo-forma">{texto} · saldo {sinal(saldo)}</span>;
 }
 
-function Lado({ j, lado }: { j: Jogo; lado: "home" | "away" }) {
+function Lado({ j, lado }: { j: JogoDaLista; lado: "home" | "away" }) {
   const casa = lado === "home";
   const colocacao = casa ? j.home_colocacao : j.away_colocacao;
   return (
@@ -265,7 +266,16 @@ function Lado({ j, lado }: { j: Jogo; lado: "home" | "away" }) {
 }
 
 // O corpo so e montado quando o card abre: com centenas de jogos, montar a
-// matriz de cada um travaria a primeira pintura.
+// matriz de cada um travaria a primeira pintura. E o jogo inteiro so vem
+// entao (a lista traz o que o card fechado mostra): o esqueleto segura o
+// lugar enquanto ele chega.
+function CorpoDoJogo({ id }: { id: number }) {
+  const { data: j, error } = useJogoInteiro(id);
+  if (error) return <div className="corpo"><Carregando erro={error} /></div>;
+  if (!j) return <EsqueletoDoCorpo />;
+  return <Corpo j={j} />;
+}
+
 function Corpo({ j }: { j: Jogo }) {
   const d = j.deltas ?? {};
   return (
@@ -313,7 +323,7 @@ function Corpo({ j }: { j: Jogo }) {
   );
 }
 
-function Card({ j }: { j: Jogo }) {
+function Card({ j }: { j: JogoDaLista }) {
   const [aberto, setAberto] = useState(false);
   return (
     <details className="card" onToggle={e => setAberto(e.currentTarget.open)}>
@@ -340,7 +350,7 @@ function Card({ j }: { j: Jogo }) {
           <span className="abrir">ver o jogo inteiro ›</span>
         </div>
       </summary>
-      {aberto && <Corpo j={j} />}
+      {aberto && <CorpoDoJogo id={j.fixture_id} />}
     </details>
   );
 }
@@ -372,7 +382,7 @@ export function TelaJogos({ campeonato }: { campeonato: string | null }) {
       .sort((a, b) => (chave(a) > chave(b) ? 1 : -1));
   }, [doEscolhido, diaAtivo, busca, ordem]);
 
-  if (!jogos) return <Carregando erro={error} />;
+  if (!jogos) return <Carregando erro={error} esqueleto={<EsqueletoDeJogos />} />;
 
   return (
     <section>

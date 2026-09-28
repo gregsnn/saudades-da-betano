@@ -6,6 +6,7 @@ import { useResultados } from "../api/consultas";
 import { propsDeAbrir } from "../componentes/ModalDoJogo";
 import type { Campeonato, JogoEncerrado, ResumoDaRodada, RodadaEncerrada } from "../api/tipos";
 import { Aviso, Busca, Carregando, Escolha } from "../componentes/basicos";
+import { EsqueletoDeTabela } from "../componentes/Esqueletos";
 import { slug } from "../util/ligas";
 import { diaMes, pct } from "../util/numeros";
 
@@ -143,7 +144,7 @@ export function TelaResultados({ campeonato }: { campeonato: string | null }) {
     return ordem === "recente" ? ordenados.reverse() : ordenados;
   }, [data, busca, ordem, campeonato]);
 
-  if (!data) return <Carregando erro={error} />;
+  if (!data) return <Carregando erro={error} esqueleto={<EsqueletoDeTabela blocos={2} />} />;
 
   return (
     <section>

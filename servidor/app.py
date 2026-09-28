@@ -3,7 +3,11 @@ O servidor do painel: entrega os dados e a tela nova.
 
     /                 a tela (painel/, React + TypeScript), ja compilada em
                       painel/dist
-    /api/<aba>        os dados de cada aba, como o pipeline gravou em dados/
+    /api/<aba>        os dados de cada aba, como o pipeline gravou em dados/,
+                      comprimidos e com ETag (304 quando nao mudou)
+    /api/jogos        a lista dos proximos jogos, so o que o card fechado
+                      mostra (saida/contrato.CAMPOS_DA_LISTA)
+    /api/jogos/<id>   um deles inteiro, quando o card abre
     /api/ao-vivo      os jogos de hoje com a chance de agora (servidor/ao_vivo.py)
     /saude            se o servidor esta de pe e de onde le os dados
 
@@ -23,17 +27,22 @@ Rodar (servidor.bat faz isto):
 """
 
 import base64
+import gzip
+import hashlib
 import hmac
 import json
 import mimetypes
 import os
+import threading
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from nucleo import opcoes
+from saida.contrato import CAMPOS_DA_LISTA
 from servidor import jogo as jogo_encerrado
 from servidor import nuvem
 from servidor.ao_vivo import (
@@ -60,6 +69,11 @@ ABAS = (
 SEM_GUARDAR = {"Cache-Control": "no-cache"}
 
 app = FastAPI(title="Futebol Gols", docs_url="/api/docs", redoc_url=None)
+# Tudo comprimido para quem aceita (o navegador sempre aceita): JSON e
+# JavaScript encolhem 6 a 10 vezes. As abas ja vem comprimidas de
+# _comprimido, e o middleware nao comprime de novo o que ja tem
+# Content-Encoding.
+app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=6)
 ao_vivo_sob_demanda = AoVivoSobDemanda()
 detalhes_do_fotmob = DetalhesDoFotmob()
 
@@ -93,8 +107,9 @@ async def porteiro(request: Request, seguir):
             "Senha do painel", status_code=401,
             headers={"WWW-Authenticate": 'Basic realm="Futebol Gols", charset="UTF-8"'},
         )
-    # Na nuvem, confere se o GitHub tem dados novos (no maximo a cada 5 min).
-    nuvem.sincronizar()
+    # Na nuvem, confere se o GitHub tem dados novos (no maximo a cada 5 min),
+    # sem segurar o pedido (nuvem.sincronizar_sem_esperar).
+    nuvem.sincronizar_sem_esperar()
     return await seguir(request)
 
 
@@ -135,8 +150,36 @@ def jogo(fixture_id: int):
     return JSONResponse(dados, headers=SEM_GUARDAR)
 
 
-@app.get("/api/{aba}")
-def dados_da_aba(aba: str):
+# Cada arquivo de aba, comprimido uma vez por versao (caminho, data, tamanho)
+# e guardado: o jogos.json tem 6 MB, e comprimir a cada pedido gastaria a CPU
+# pequena do Render. A etiqueta (ETag) e o hash do conteudo: o navegador
+# pergunta "mudou?" e, se nao, recebe 304 sem corpo.
+_comprimidos = {}
+_trava_compressao = threading.Lock()
+
+
+def _versao(arquivo):
+    info = arquivo.stat()
+    return (str(arquivo), info.st_mtime_ns, info.st_size)
+
+
+def _etiqueta(bruto):
+    return '"' + hashlib.sha1(bruto, usedforsecurity=False).hexdigest()[:16] + '"'
+
+
+def _comprimido(arquivo):
+    """O arquivo comprimido e a etiqueta dele, guardados ate ele mudar."""
+    versao = _versao(arquivo)
+    with _trava_compressao:
+        if versao not in _comprimidos:
+            bruto = arquivo.read_bytes()
+            for velha in [v for v in _comprimidos if v[0] == versao[0]]:
+                del _comprimidos[velha]
+            _comprimidos[versao] = (gzip.compress(bruto, mtime=0), _etiqueta(bruto))
+        return _comprimidos[versao]
+
+
+def _arquivo_da_aba(aba):
     if aba not in ABAS:
         raise HTTPException(404, f"não existe a aba {aba!r}")
     arquivo = _pasta_dados() / f"{aba}.json"
@@ -146,7 +189,65 @@ def dados_da_aba(aba: str):
             f"{arquivo.name} ainda não existe: o pipeline ainda não rodou "
             "(ou rode o baixar_do_github.bat, no PC)",
         )
-    return FileResponse(arquivo, media_type="application/json", headers=SEM_GUARDAR)
+    return arquivo
+
+
+def _responder(request, corpo, etiqueta):
+    """A resposta comprimida, ou 304 se o navegador ja tem esta versao."""
+    cabecalhos = {**SEM_GUARDAR, "ETag": etiqueta, "Vary": "Accept-Encoding"}
+    if request.headers.get("if-none-match") == etiqueta:
+        return Response(status_code=304, headers=cabecalhos)
+    if "gzip" not in request.headers.get("accept-encoding", ""):
+        return Response(gzip.decompress(corpo), media_type="application/json",
+                        headers=cabecalhos)
+    return Response(corpo, media_type="application/json",
+                    headers={**cabecalhos, "Content-Encoding": "gzip"})
+
+
+# O jogos.json, por versao: a lista comprimida e cada jogo inteiro em bytes
+# (uns 6 MB; o arquivo lido como objetos Python passaria de 50).
+_jogos = {"versao": None}
+
+
+def _jogos_da_versao():
+    arquivo = _arquivo_da_aba("jogos")
+    versao = _versao(arquivo)
+    with _trava_compressao:
+        if _jogos["versao"] != versao:
+            jogos = json.loads(arquivo.read_bytes())
+
+            def em_bytes(valor):
+                return json.dumps(valor, ensure_ascii=False,
+                                  separators=(",", ":")).encode()
+
+            lista = em_bytes([{c: j[c] for c in CAMPOS_DA_LISTA if c in j}
+                              for j in jogos])
+            _jogos.update(
+                versao=versao,
+                lista=(gzip.compress(lista, mtime=0), _etiqueta(lista)),
+                por_id={j["fixture_id"]: em_bytes(j) for j in jogos},
+            )
+        return _jogos
+
+
+@app.get("/api/jogos")
+def lista_de_jogos(request: Request):
+    """Os proximos jogos, so com o que o card fechado mostra (CAMPOS_DA_LISTA)."""
+    return _responder(request, *_jogos_da_versao()["lista"])
+
+
+@app.get("/api/jogos/{fixture_id}")
+def jogo_inteiro(fixture_id: int):
+    """Um jogo de jogos.json com tudo: o card aberto (intervalos, forma, extras...)."""
+    jogo = _jogos_da_versao()["por_id"].get(fixture_id)
+    if jogo is None:
+        raise HTTPException(404, f"o jogo {fixture_id} não está nos próximos jogos")
+    return Response(jogo, media_type="application/json", headers=SEM_GUARDAR)
+
+
+@app.get("/api/{aba}")
+def dados_da_aba(aba: str, request: Request):
+    return _responder(request, *_comprimido(_arquivo_da_aba(aba)))
 
 
 class Tela(StaticFiles):

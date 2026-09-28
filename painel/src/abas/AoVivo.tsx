@@ -5,6 +5,7 @@
 import type { AoVivo, JogoAoVivo } from "../api/tipos";
 import { Aviso } from "../componentes/basicos";
 import { CartaoAoVivo } from "../componentes/CartaoAoVivo";
+import { EsqueletoAoVivo } from "../componentes/Esqueletos";
 import { Mosaico } from "../componentes/Mosaico";
 import { slug } from "../util/ligas";
 import { hora } from "../util/numeros";
@@ -67,6 +68,7 @@ export function TelaAoVivo({ dados, erro, campeonato }: {
         e placar: expulsão, lesão e pressão em campo ficam de fora.
       </Aviso>
       <Situacao dados={dados} erro={erro} />
+      {!dados && !erro && <EsqueletoAoVivo />}
       {dados?.atualizado_em && (grupos.length
         ? grupos.map(([titulo, lista]) => (
             <div key={titulo}>

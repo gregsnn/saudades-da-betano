@@ -371,6 +371,62 @@
       "title": "Campeonato",
       "type": "object"
     },
+    "CampeonatoDoMenu": {
+      "properties": {
+        "curto": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "liga": {
+          "type": "string"
+        },
+        "n": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "liga",
+        "n"
+      ],
+      "title": "CampeonatoDoMenu",
+      "type": "object"
+    },
+    "CampeonatosDoMenu": {
+      "properties": {
+        "jogos": {
+          "items": {
+            "$ref": "#/$defs/CampeonatoDoMenu"
+          },
+          "type": "array"
+        },
+        "resultados": {
+          "items": {
+            "$ref": "#/$defs/CampeonatoDoMenu"
+          },
+          "type": "array"
+        },
+        "revisao": {
+          "items": {
+            "$ref": "#/$defs/CampeonatoDoMenu"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "jogos",
+        "resultados",
+        "revisao"
+      ],
+      "title": "CampeonatosDoMenu",
+      "type": "object"
+    },
     "ChancesDoJogo": {
       "properties": {
         "casa": {
@@ -1632,6 +1688,226 @@
       "title": "JogoDaForma",
       "type": "object"
     },
+    "JogoDaLista": {
+      "properties": {
+        "away": {
+          "type": "string"
+        },
+        "away_colocacao": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "away_crest": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "away_forma": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/JogoDaForma"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "away_saldo_recente": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "away_sequencia": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Sequencia"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "away_short": {
+          "type": "string"
+        },
+        "away_win": {
+          "type": "number"
+        },
+        "btts": {
+          "type": "number"
+        },
+        "confidence": {
+          "enum": [
+            "alta",
+            "media",
+            "baixa"
+          ],
+          "type": "string"
+        },
+        "draw": {
+          "type": "number"
+        },
+        "expected_total": {
+          "type": "number"
+        },
+        "fixture_id": {
+          "type": "integer"
+        },
+        "highlight": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Destaque"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "home": {
+          "type": "string"
+        },
+        "home_colocacao": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "home_crest": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "home_forma": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/JogoDaForma"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "home_saldo_recente": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "home_sequencia": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Sequencia"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "home_short": {
+          "type": "string"
+        },
+        "home_win": {
+          "type": "number"
+        },
+        "league": {
+          "type": "string"
+        },
+        "league_code": {
+          "type": "string"
+        },
+        "league_curto": {
+          "type": "string"
+        },
+        "league_nome": {
+          "type": "string"
+        },
+        "over_2_5": {
+          "type": "number"
+        },
+        "tag": {
+          "type": "string"
+        },
+        "tag_label": {
+          "type": "string"
+        },
+        "under_2_5": {
+          "type": "number"
+        },
+        "utc_date": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "fixture_id",
+        "utc_date",
+        "league",
+        "league_code",
+        "league_curto",
+        "league_nome",
+        "home",
+        "away",
+        "home_short",
+        "away_short",
+        "expected_total",
+        "home_win",
+        "draw",
+        "away_win",
+        "over_2_5",
+        "under_2_5",
+        "btts",
+        "tag",
+        "tag_label",
+        "confidence"
+      ],
+      "title": "JogoDaLista",
+      "type": "object"
+    },
     "JogoDetalhado": {
       "description": "/api/jogo/<id> (servidor/jogo.py): um jogo inteiro, do banco.",
       "properties": {
@@ -2262,6 +2538,17 @@
       "properties": {
         "atualizado_em": {
           "type": "string"
+        },
+        "campeonatos": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CampeonatosDoMenu"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "formato": {
           "type": "integer"
@@ -2972,6 +3259,9 @@
     "Jogo": {
       "$ref": "#/$defs/Jogo"
     },
+    "JogoDaLista": {
+      "$ref": "#/$defs/JogoDaLista"
+    },
     "JogoDetalhado": {
       "$ref": "#/$defs/JogoDetalhado"
     },
@@ -2988,6 +3278,7 @@
   "required": [
     "Meta",
     "Jogo",
+    "JogoDaLista",
     "Resultados",
     "Revisao",
     "Desempenho",

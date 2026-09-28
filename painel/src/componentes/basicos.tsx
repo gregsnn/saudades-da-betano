@@ -10,9 +10,11 @@ export function Escudo({ url }: { url?: string | null }) {
   );
 }
 
-export function Carregando({ erro }: { erro?: Error | null }) {
+// Enquanto carrega, o esqueleto da aba (componentes/Esqueletos.tsx); se deu
+// erro, o motivo.
+export function Carregando({ erro, esqueleto }: { erro?: Error | null; esqueleto?: ReactNode }) {
   if (erro) return <div className="empty">Não deu para carregar os dados: {erro.message}</div>;
-  return <div className="empty">Carregando…</div>;
+  return esqueleto ?? <div className="empty">Carregando…</div>;
 }
 
 export function Aviso({ children }: { children: ReactNode }) {

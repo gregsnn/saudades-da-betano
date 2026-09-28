@@ -5,7 +5,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import type {
-  AoVivo, Bilhetes, Desempenho, Jogo, JogoDetalhado, Meta, Resultados, Revisao,
+  AoVivo, Bilhetes, Desempenho, Jogo, JogoDaLista, JogoDetalhado, Meta, Resultados, Revisao,
 } from "./tipos";
 
 export class ErroDoServidor extends Error {}
@@ -42,11 +42,23 @@ function useAba<T>(aba: string) {
 }
 
 export const useMeta = () => useAba<Meta>("meta");
-export const useJogos = () => useAba<Jogo[]>("jogos");
+// A lista so com o que o card fechado mostra (saida/contrato.CAMPOS_DA_LISTA);
+// o jogo inteiro vem com useJogoInteiro, quando o card abre.
+export const useJogos = () => useAba<JogoDaLista[]>("jogos");
 export const useResultados = () => useAba<Resultados>("resultados");
 export const useRevisao = () => useAba<Revisao>("revisao");
 export const useDesempenho = () => useAba<Desempenho>("desempenho");
 export const useBilhetes = () => useAba<Bilhetes>("bilhetes");
+
+// Um dos proximos jogos com tudo (intervalos, forma, extras, elenco): so
+// quando o card abre na aba Jogos.
+export function useJogoInteiro(id: number) {
+  return useQuery({
+    queryKey: ["jogo-inteiro", id],
+    queryFn: () => buscar<Jogo>(`/api/jogos/${id}`),
+    staleTime: CINCO_MINUTOS,
+  });
+}
 
 // Um jogo inteiro, do banco (servidor/jogo.py): so quando o modal abre.
 export function useJogo(id: number | null) {

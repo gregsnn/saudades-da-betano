@@ -3,6 +3,7 @@
 import { useDesempenho } from "../api/consultas";
 import type { Desempenho, MercadoConferido } from "../api/tipos";
 import { Aviso, Carregando, Tabela } from "../componentes/basicos";
+import { EsqueletoDeTabela } from "../componentes/Esqueletos";
 import { GraficoDeCalibracao } from "../componentes/GraficoDeCalibracao";
 import { pct } from "../util/numeros";
 
@@ -174,7 +175,7 @@ function Regua({ r }: { r: Desempenho["regua"] }) {
 
 export function TelaDesempenho() {
   const { data, error } = useDesempenho();
-  if (!data) return <Carregando erro={error} />;
+  if (!data) return <Carregando erro={error} esqueleto={<EsqueletoDeTabela blocos={3} />} />;
   return (
     <section>
       <Aviso>
