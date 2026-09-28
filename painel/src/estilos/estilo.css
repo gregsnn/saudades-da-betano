@@ -1092,10 +1092,11 @@
     font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em;
     padding: 2px 7px; border-radius: 999px; background: var(--sup-1); color: var(--ink-3);
   }
-  .bt-tipo.segura { color: var(--bom); }
-  .bt-tipo.arriscada { color: var(--alerta); }
-  .bt-tipo.ao_vivo { color: var(--ruim); }
-  .bt-tipo.simples { color: var(--casa); }
+  /* A escada de nivel: do mais provavel (verde) ao bingo (vermelho). */
+  .bt-tipo.firme { color: var(--bom); }
+  .bt-tipo.equilibrada { color: var(--casa); }
+  .bt-tipo.ousada { color: var(--alerta); }
+  .bt-tipo.bingo { color: var(--ruim); }
   .bt-odd {
     margin-left: auto;
     font-weight: 800; font-variant-numeric: tabular-nums;

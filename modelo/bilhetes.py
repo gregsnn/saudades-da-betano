@@ -171,6 +171,29 @@ def _conectar(db_path):
     return conn
 
 
+# Os nomes de 27/09/2026 pela escada de nivel - firme (60%+), equilibrada
+# (40% a 60%), ousada (15% a 40%), bingo (menos de 15%). "Segura" dizia
+# segura de um bilhete de 50%, e o red dele parecia erro. Os gravados com o
+# nome velho sao lidos com o novo.
+RENOMEADOS = {
+    "Segura": "Múltipla equilibrada",
+    "Simples segura": "Simples equilibrada",
+    "Simples de borda": "Simples bingo",
+    "Ao vivo segura": "Ao vivo firme",
+    "Ao vivo bingo": "Ao vivo ousada",
+}
+
+
+def _com_nome_novo(bilhete):
+    velho = bilhete.get("estrategia")
+    novo = RENOMEADOS.get(velho)
+    if novo:
+        bilhete["estrategia"] = novo
+        if bilhete.get("nome", "").startswith(velho):
+            bilhete["nome"] = novo + bilhete["nome"][len(velho):]
+    return bilhete
+
+
 def ler_do_banco(db_path, dia=None):
     """Os bilhetes automaticos (de um dia, ou todos)."""
     if not Path(db_path).exists():
@@ -186,7 +209,7 @@ def ler_do_banco(db_path, dia=None):
             linhas = conn.execute(
                 "SELECT dia, bilhete FROM bilhetes_automaticos ORDER BY dia, ordem"
             )
-        return [{**json.loads(b), "dia": d} for d, b in linhas]
+        return [_com_nome_novo({**json.loads(b), "dia": d}) for d, b in linhas]
     finally:
         conn.close()
 

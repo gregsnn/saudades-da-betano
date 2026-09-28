@@ -521,7 +521,7 @@ def test_ao_vivo_uma_simples_por_momento_de_cada_jogo_e_nao_se_anula(tmp_path):
     # No 1o tempo, o mercado de gols e o do 1o tempo.
     gol_1 = next(b for b in novos if b["selecoes"][0]["fixture_id"] == 1)
     assert gol_1["selecoes"][0]["chave"].startswith("ht_")
-    assert {b["estrategia"] for b in novos} == {"Ao vivo segura", "Ao vivo bingo"}
+    assert {b["estrategia"] for b in novos} == {"Ao vivo firme", "Ao vivo ousada"}
     # O mesmo momento do mesmo jogo nao ganha outro...
     assert auto.montar_ao_vivo_se_der(partidas, db, agora, pasta=tmp_path) == []
     # ...mas o momento seguinte ganha, com outro mercado.
@@ -637,3 +637,20 @@ def test_pipeline_leve_monta_os_do_dia_com_o_jogos_json(tmp_path, monkeypatch):
     monkeypatch.setattr(auto, "montar_se_for_a_hora",
                         lambda previsoes, *_resto: previsoes[:2])
     assert len(atualizar_ao_vivo.os_do_dia_se_faltarem(hora)) == 2
+
+
+def test_bilhete_gravado_com_nome_velho_e_lido_com_o_novo(tmp_path):
+    db = tmp_path / "h.db"
+    bilhetes.gravar_no_banco(db, "2026-09-27", [
+        {"nome": "Segura 2", "estrategia": "Segura", "tipo": "segura", "selecoes": []},
+        {"nome": "Simples segura · A x B", "estrategia": "Simples segura",
+         "tipo": "simples", "selecoes": []},
+        {"nome": "Ao vivo 3 · 2º tempo · A x B", "estrategia": "Ao vivo bingo",
+         "tipo": "ao_vivo", "selecoes": []},
+    ])
+    lidos = bilhetes.ler_do_banco(db, "2026-09-27")
+    assert [(b["nome"], b["estrategia"]) for b in lidos] == [
+        ("Múltipla equilibrada 2", "Múltipla equilibrada"),
+        ("Simples equilibrada · A x B", "Simples equilibrada"),
+        ("Ao vivo 3 · 2º tempo · A x B", "Ao vivo ousada"),
+    ]

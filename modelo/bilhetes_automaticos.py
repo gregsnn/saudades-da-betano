@@ -207,8 +207,9 @@ def _roteiros(minimo, maximo, preferida):
 
 
 # (nome, o que ela testa, quais mercados de um jogo servem)
-BASE_FIRME = ("Segura", "Seleções de 75% ou mais: a faixa de chance alta, "
-              "onde um erro de calibração passa despercebido.",
+BASE_FIRME = ("Múltipla equilibrada",
+              "Seleções de 75% ou mais cada, 45% a 60% juntas (paga ~2x): a faixa "
+              "de chance alta, onde um erro de calibração passa despercebido.",
               _entre(0.75, 0.88, "over_0_5", "over_1_5", "under_3_5", "under_4_5",
                      "home_or_draw", "draw_or_away", "no_draw",
                      "home_scores", "away_scores",
@@ -460,7 +461,7 @@ def montar(previsoes, agora, vereditos=None, ja_no_dia=()):
     seguras = []
     for i in range(seguras_no_dia):
         b = _um_bilhete(jogos, usos, BASE_FIRME, SEGURA, "segura",
-                        f"Segura {i + 1}", agora)
+                        f"Múltipla equilibrada {i + 1}", agora)
         if not b:
             break
         seguras.append(b)
@@ -540,7 +541,8 @@ def resumo_para_o_log(novos):
 # vivo pode ir contra o que se apostou antes do jogo: com o placar novo,
 # mudar de lado e justamente o que o bilhete mede.
 
-AO_VIVO_SEGURO = Faixa(0.55, 0.80, 0.65, 1)
+# Firme e ousada: os mesmos degraus da escada de nomes (bilhetes.RENOMEADOS).
+AO_VIVO_SEGURO = Faixa(0.60, 0.85, 0.70, 1)
 AO_VIVO_BINGO = Faixa(0.15, 0.34, 0.25, 1)
 Momento = namedtuple("Momento", "nome minimo maximo primeiro_tempo")
 # As janelas tem ~25 a 30 minutos de jogo: com uma leitura a cada 30, cada
@@ -670,7 +672,7 @@ def montar_ao_vivo(partida, previsto, medias, agora, detalhe=None, numero=1,
         return {
             "nome": f"Ao vivo {numero} · {momento.nome} · "
                     f"{previsto['casa']} x {previsto['fora']}",
-            "estrategia": "Ao vivo segura" if segura else "Ao vivo bingo",
+            "estrategia": "Ao vivo firme" if segura else "Ao vivo ousada",
             "tipo": "ao_vivo",
             "origem": "automatico",
             "criado_em": _agora_utc(agora),
@@ -923,9 +925,10 @@ def montar_simples(jogos, agora, usos=None):
     """
     usos = usos or Usos(lambdas=_lambdas(jogos))
     tipos = [
-        ("Simples segura", SIMPLES_SEGURA, False,
-         "Um jogo, estatísticas diferentes, de 45% a 60% juntas."),
-        ("Simples de borda", SIMPLES_DE_BORDA, True,
+        ("Simples equilibrada", SIMPLES_SEGURA, False,
+         "Um jogo, estatísticas diferentes, de 45% a 60% juntas (paga ~2x): "
+         "meio a meio, metade cai mesmo com o modelo certo."),
+        ("Simples bingo", SIMPLES_DE_BORDA, True,
          "Um jogo, com pelo menos uma linha da ponta (35% ou menos): "
          "testa as bordas do modelo, de 8x a 10x."),
     ]

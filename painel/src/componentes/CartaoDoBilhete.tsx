@@ -16,9 +16,19 @@ export type JogosPrevistos = Map<number, Jogo>;
 
 const num = (v: number, casas = 1) => v.toFixed(casas).replace(".", ",");
 
-const NOME_DO_TIPO = {
-  simples: "simples", segura: "segura", arriscada: "bingo", ao_vivo: "ao vivo",
+// O selo do card: a forma do bilhete e o nivel, pela chance dele - a mesma
+// escada dos nomes (modelo/bilhetes.RENOMEADOS): firme 60%+, equilibrada 40%
+// a 60%, ousada 15% a 40%, bingo abaixo de 15%.
+const FORMA = {
+  simples: "simples", segura: "múltipla", arriscada: "múltipla", ao_vivo: "ao vivo",
 } as const;
+
+function nivel(chance: number) {
+  if (chance >= 0.6) return "firme";
+  if (chance >= 0.4) return "equilibrada";
+  if (chance >= 0.15) return "ousada";
+  return "bingo";
+}
 
 // O estado de cada passo: a conferencia oficial da selecao, quando ja veio;
 // senao, a provisoria pelo ao vivo; senao, esperando.
@@ -210,7 +220,11 @@ export function CartaoDoBilhete({ b, jogos, previstos }: {
       <header className="bt-topo">
         <span className="bt-bola" aria-hidden="true">⚽</span>
         <b className="bt-nome">{b.estrategia ?? b.nome}</b>
-        {b.tipo && <span className={`bt-tipo ${b.tipo}`}>{NOME_DO_TIPO[b.tipo]}</span>}
+        {b.chance != null && (
+          <span className={`bt-tipo ${nivel(b.chance)}`}>
+            {b.tipo ? FORMA[b.tipo] : b.selecoes.length > 1 ? "múltipla" : "simples"}
+            {" · "}{nivel(b.chance)}</span>
+        )}
         {paga && <span className="bt-odd" title="Quanto paga: 1 ÷ a chance">{num(paga, 2)}</span>}
       </header>
       {b.selecoes.map((s, i) => (

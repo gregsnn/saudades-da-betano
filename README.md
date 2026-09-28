@@ -1018,21 +1018,31 @@ mais, jogo decidido por 1 gol, cada time com 2 ou 3 ou mais, cada time com
 no máximo 1, 2 ou 3 gols no jogo, empate com gols.
 
 **Volume pelo tamanho do dia.** Com 40 jogos elegíveis ou mais (campeonatos
-rolando), o dia vira "cheio": 5 arriscadas em vez de 3, a simples segura e a
-de borda de cada um dos 8 campeonatos com mais jogos, e cada jogo pode entrar
+rolando), o dia vira "cheio": 5 arriscadas em vez de 3, a simples equilibrada e a
+bingo de cada um dos 8 campeonatos com mais jogos, e cada jogo pode entrar
 em até 2 bilhetes, desde que em grupos de estatística diferentes (ataque,
 disciplina, bola parada): uns 23 bilhetes por dia, mais os ao vivo. Em data
 FIFA fica o dia normal (2 seguras, 3 arriscadas, 2 simples). Volume é o que
 faz a medida chegar: com 20 bilhetes por dia, uma estratégia junta 30
 conferências em semanas, não em meses.
 
+**Os nomes, pela chance do bilhete** (desde 27/09/2026): **firme** (60% ou
+mais, paga até 1,6x), **equilibrada** (40% a 60%, ~2x: metade cai mesmo com
+o modelo certo), **ousada** (15% a 40%, 3x a 6x) e **bingo** (menos de 15%,
+8x ou mais). Daí a múltipla equilibrada, a simples equilibrada, a simples
+bingo, o ao vivo firme e o ao vivo ousada; o selo do card diz a forma e o
+nível pela chance de verdade ("simples · equilibrada"). Antes eram "segura"
+para um bilhete de 50% e "bingo" para dois pagamentos diferentes: o red da
+"segura" parecia erro. Os bilhetes gravados com o nome velho são lidos com o
+novo (`bilhetes.RENOMEADOS`).
+
 **Errar só o esperado:** a aba Bilhetes mostra cada seleção conferida por
 faixa de chance, o que o sistema disse contra o que bateu. Na diagonal, as
 chances estão certas: das seleções de 70%, umas 70% batem; das de 10%, uma
 em dez. É o termômetro da meta.
 
-**As duas simples do dia:** além das múltiplas, uma simples segura (45% a
-60%) e uma de borda (com pelo menos uma linha de 35% ou menos, 8x a 10x),
+**As simples:** além das múltiplas, uma simples equilibrada (45% a 60%) ou
+uma bingo (com pelo menos uma linha de 35% ou menos, 8x a 10x) por jogo,
 cada uma num jogo só, com condições de estatísticas diferentes: gols,
 chutes, chutes no gol, defesas, cartões, faltas, escanteios. No máximo uma
 condição de cada grupo, porque dentro do grupo elas andam muito juntas:
@@ -1065,7 +1075,7 @@ repetem o sentido de um ano para o outro (correlação 0,95).
 **Bilhetes ao vivo:** até três simples por jogo, uma em cada momento — **1º
 tempo** (12' a 42': os gols até o intervalo), **2º tempo** (50' a 70') e
 **reta final** (71' a 86'), estes com os mercados do jogo inteiro —, até 60
-por dia, alternando segura (55% a 80%) e bingo (15% a 34%). As vagas do ao
+por dia, alternando firme (60% a 85%) e ousada (15% a 34%). As vagas do ao
 vivo são só dele (um jogo já cheio de bilhetes de antes do jogo ainda ganha
 os seus), e ele pode ir contra o que se apostou antes: com o placar novo,
 mudar de lado é o que o bilhete mede. Entram todas as ligas: as do FotMob
