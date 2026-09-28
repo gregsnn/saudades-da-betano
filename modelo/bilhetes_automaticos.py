@@ -545,7 +545,22 @@ def resumo_para_o_log(novos):
 
 # Firme e ousada: os mesmos degraus da escada de nomes (bilhetes.RENOMEADOS).
 AO_VIVO_SEGURO = Faixa(0.60, 0.85, 0.70, 1)
+AO_VIVO_EQUILIBRADA = Faixa(0.40, 0.60, 0.50, 1)
 AO_VIVO_BINGO = Faixa(0.15, 0.34, 0.25, 1)
+# Os niveis do ao vivo (a escada de nomes): em cada jogo, o que tem menos
+# bilhetes no dia, e os outros se ele nao couber - como nas simples.
+NIVEIS_AO_VIVO = (
+    ("Ao vivo firme", AO_VIVO_SEGURO),
+    ("Ao vivo equilibrada", AO_VIVO_EQUILIBRADA),
+    ("Ao vivo ousada", AO_VIVO_BINGO),
+)
+# Os de varios jogos: um mercado de cada jogo rolando, a chance e o produto
+# (jogos diferentes nao dependem um do outro). Os mesmos niveis, e o bingo.
+NIVEIS_DA_MULTIPLA_AO_VIVO = NIVEIS_AO_VIVO + (
+    ("Ao vivo bingo", Faixa(0.07, 0.15, 0.11, 3)),
+)
+MULTIPLAS_AO_VIVO_POR_LEITURA = 2
+MULTIPLAS_AO_VIVO_NO_DIA = 20
 Momento = namedtuple("Momento", "nome minimo maximo primeiro_tempo")
 # As janelas tem ~25 a 30 minutos de jogo: com uma leitura a cada 30, cada
 # jogo passa por cada uma pelo menos uma vez. Nada antes dos 12' (o jogo
@@ -557,7 +572,7 @@ MOMENTOS = (
 )
 # O empate e o mercado mais fragil (qualquer gol derruba): so na reta final.
 EMPATE_SO_DEPOIS_DE = 60
-MAXIMO_AO_VIVO = 60
+MAXIMO_AO_VIVO = 80
 RODANDO = ("IN_PLAY", "PAUSED")
 
 
@@ -648,12 +663,31 @@ def _chances_ao_vivo(partida, previsto, medias, detalhe, momento=None):
     return saida, contagens
 
 
+def _opcoes_ao_vivo(partida, chances, faixa, usos):
+    return [
+        (chave, chance) for chave, chance in chances.items()
+        if faixa.minima <= chance <= faixa.maxima
+        and (usos is None or usos.cabe(partida["id"], chave))
+    ]
+
+
+def _mais_perto(opcoes, alvo, usados_no_dia):
+    """
+    A opcao mais perto do alvo, mas variando: cada vez que o mercado ja saiu
+    no ao vivo do dia pesa 5 pontos (28/09/2026: os quatro primeiros foram
+    todos "mais de 1.5 no 1o tempo").
+    """
+    usados = usados_no_dia or {}
+    return min(opcoes, key=lambda o: (abs(o[1] - alvo) + 0.05 * usados.get(o[0], 0),
+                                      o[0]))
+
+
 def montar_ao_vivo(partida, previsto, medias, agora, detalhe=None, numero=1,
-                   usos=None, firme_primeiro=None, usados_no_dia=None):
+                   usos=None, niveis=NIVEIS_AO_VIVO, usados_no_dia=None):
     """
     A simples ao vivo de um jogo rolando no momento em que ele esta, ou
-    None: SEGURA nos numeros impares do dia, BINGO nos pares (e a outra, se
-    a primeira nao couber). A selecao mais perto do alvo da faixa.
+    None: o primeiro nivel de `niveis` que couber (quem chama poe na frente o
+    que tem menos no dia). A selecao mais perto do alvo da faixa.
     """
     minuto = partida.get("minute")
     momento = momento_do_minuto(minuto)
@@ -662,29 +696,15 @@ def montar_ao_vivo(partida, previsto, medias, agora, detalhe=None, numero=1,
         return None
     chances, contagens = _chances_ao_vivo(partida, previsto, medias, detalhe,
                                           momento)
-    if firme_primeiro is None:
-        firme_primeiro = bool(numero % 2)
-    ordem = [AO_VIVO_SEGURO, AO_VIVO_BINGO] if firme_primeiro else [AO_VIVO_BINGO,
-                                                                    AO_VIVO_SEGURO]
-    for faixa in ordem:
-        opcoes = [
-            (chave, chance) for chave, chance in chances.items()
-            if faixa.minima <= chance <= faixa.maxima
-            and (usos is None or usos.cabe(partida["id"], chave))
-        ]
+    for nome, faixa in niveis:
+        opcoes = _opcoes_ao_vivo(partida, chances, faixa, usos)
         if not opcoes:
             continue
-        # Perto do alvo, mas variando: cada vez que o mercado ja saiu no ao
-        # vivo do dia pesa 5 pontos (28/09/2026: os quatro primeiros foram
-        # todos "mais de 1.5 no 1o tempo").
-        usados = usados_no_dia or {}
-        chave, chance = min(opcoes, key=lambda o: (
-            abs(o[1] - faixa.alvo) + 0.05 * usados.get(o[0], 0), o[0]))
-        segura = faixa is AO_VIVO_SEGURO
+        chave, chance = _mais_perto(opcoes, faixa.alvo, usados_no_dia)
         return {
             "nome": f"Ao vivo {numero} · {momento.nome} · "
                     f"{previsto['casa']} x {previsto['fora']}",
-            "estrategia": "Ao vivo firme" if segura else "Ao vivo ousada",
+            "estrategia": nome,
             "tipo": "ao_vivo",
             "origem": "automatico",
             "criado_em": _agora_utc(agora),
@@ -697,13 +717,72 @@ def montar_ao_vivo(partida, previsto, medias, agora, detalhe=None, numero=1,
     return None
 
 
+def _em_ordem_de_uso(niveis, bilhetes_do_dia):
+    """Os niveis do com menos bilhetes no dia para o com mais."""
+    contagem = {nome: 0 for nome, _ in niveis}
+    for b in bilhetes_do_dia:
+        if b.get("estrategia") in contagem:
+            contagem[b["estrategia"]] += 1
+    return sorted(niveis, key=lambda n: contagem[n[0]])
+
+
+def montar_multipla_ao_vivo(jogos, agora, numero, niveis, usos, usados_no_dia):
+    """
+    Um bilhete ao vivo de varios jogos: um mercado de cada (2 ou 3 jogos,
+    cada um no momento em que esta), com a chance de cada parte mirando a
+    raiz do alvo do nivel. `jogos`: (partida, previsto, chances, contagens).
+    None se nenhum nivel couber.
+    """
+    for tamanho in (3, 2):
+        if len(jogos) < tamanho:
+            continue
+        escolhidos = jogos[:tamanho]
+        for nome, faixa in niveis:
+            alvo = faixa.alvo ** (1 / tamanho)
+            partes = []
+            for partida, previsto, chances, contagens in escolhidos:
+                # Cada parte perto do alvo dela, dentro de uma folga larga: o
+                # que decide e o produto cair na faixa do nivel.
+                opcoes = [(c, ch) for c, ch in chances.items()
+                          if 0.08 <= ch <= 0.95 and usos.cabe(partida["id"], c)]
+                if not opcoes:
+                    break
+                chave, chance = _mais_perto(opcoes, alvo, usados_no_dia)
+                partes.append((partida, previsto, chave, chance, contagens))
+            if len(partes) < tamanho:
+                continue
+            produto = math.prod(ch for _, _, _, ch, _ in partes)
+            if not faixa.minima <= produto <= faixa.maxima:
+                continue
+            jogos_nomes = " + ".join(f"{p['casa']} x {p['fora']}"
+                                     for _, p, _, _, _ in partes)
+            return {
+                "nome": f"Ao vivo {numero} · {jogos_nomes}",
+                "estrategia": nome,
+                "tipo": "ao_vivo",
+                "origem": "automatico",
+                "criado_em": _agora_utc(agora),
+                "comentario": "Vários jogos rolando, um mercado de cada: a chance é "
+                              "o produto (jogos diferentes não dependem um do outro).",
+                "valor": VALOR,
+                "selecoes": [
+                    _selecao_ao_vivo(partida["id"], previsto, partida, chave, chance,
+                                     contagens, momento_do_minuto(partida["minute"]))
+                    for partida, previsto, chave, chance, contagens in partes
+                ],
+            }
+    return None
+
+
 def montar_ao_vivo_se_der(partidas, db_path, agora, pasta=bilhetes.PASTA,
                           detalhar=None):
     """
-    Monta e grava a simples ao vivo de cada jogo rolando que ainda nao tem
-    a do momento em que esta, ate MAXIMO_AO_VIVO no dia. `detalhar(partida)`:
-    o detalhe ao vivo do FotMob (lances e estatisticas) - sem ele, so
-    mercados de gol. Devolve a lista dos montados.
+    Monta e grava os ao vivo dos jogos rolando: a simples de cada jogo que
+    ainda nao tem a do momento em que esta, e ate
+    MULTIPLAS_AO_VIVO_POR_LEITURA de varios jogos (um mercado de cada) - tudo
+    ate MAXIMO_AO_VIVO no dia. `detalhar(partida)`: o detalhe ao vivo do
+    FotMob (lances e estatisticas) - sem ele, so mercados de gol. Devolve a
+    lista dos montados.
     """
     from modelo import banco
 
@@ -716,18 +795,20 @@ def montar_ao_vivo_se_der(partidas, db_path, agora, pasta=bilhetes.PASTA,
     vagas = MAXIMO_AO_VIVO - len(ao_vivo_do_dia)
     if vagas <= 0:
         return []
+    simples_do_dia = [b for b in ao_vivo_do_dia if len(b["selecoes"]) == 1]
+    varios_do_dia = [b for b in ao_vivo_do_dia if len(b["selecoes"]) > 1]
+    # So a simples conta para "este jogo ja tem o do momento": um jogo que
+    # entrou num de varios ainda ganha a sua.
     feitos = {(s["fixture_id"], _momento_da_selecao(s))
-              for b in ao_vivo_do_dia for s in b["selecoes"]}
-    rolando = [
-        p for p in partidas
-        if p.get("status") in RODANDO
-        and (momento := momento_do_minuto(p.get("minute")))
-        and (p["id"], momento.nome) not in feitos
-    ]
-    previstos = banco.previsoes_dos_jogos(db_path, [p["id"] for p in rolando])
-    # As vagas e os mercados ja usados, so entre os ao vivo do jogo: um por
-    # momento, sem repetir mercado.
-    usos = Usos(maximo=len(MOMENTOS))
+              for b in simples_do_dia for s in b["selecoes"]}
+    na_janela = [p for p in partidas
+                 if p.get("status") in RODANDO and momento_do_minuto(p.get("minute"))]
+    previstos = banco.previsoes_dos_jogos(db_path, [p["id"] for p in na_janela])
+    na_janela = [p for p in na_janela if p["id"] in previstos
+                 and previstos[p["id"]].get("lambda_casa")]
+    # As vagas e os mercados ja usados, so entre os ao vivo do jogo: sem
+    # repetir mercado.
+    usos = Usos(maximo=len(MOMENTOS) + MULTIPLAS_AO_VIVO_NO_DIA)
     for b in ao_vivo_do_dia:
         for s in b["selecoes"]:
             usos.marcar(s["fixture_id"], s["chave"])
@@ -735,33 +816,64 @@ def montar_ao_vivo_se_der(partidas, db_path, agora, pasta=bilhetes.PASTA,
         liga: banco.media_de_gols_da_liga(db_path, liga)
         for liga in {v["liga"] for v in previstos.values()}
     }
-    novos = []
-    for partida in rolando:
-        if len(novos) >= vagas or partida["id"] not in previstos:
-            continue
-        detalhe = None
-        if detalhar:
-            try:
-                detalhe = detalhar(partida)
-            except Exception as erro:  # FotMob fora: segue so com gols
-                print(f"  (sem detalhe ao vivo de {partida['id']}: {erro})")
-        # Firme ou ousada: a que tem menos no dia, para as duas andarem juntas.
-        do_dia_ate_aqui = [b.get("estrategia") for b in ao_vivo_do_dia + novos]
-        firmes = sum("firme" in (e or "") or "segura" in (e or "")
-                     for e in do_dia_ate_aqui)
-        usados_no_dia = {}
+    detalhes = {}
+
+    def detalhe_de(partida):
+        if partida["id"] not in detalhes:
+            detalhes[partida["id"]] = None
+            if detalhar:
+                try:
+                    detalhes[partida["id"]] = detalhar(partida)
+                except Exception as erro:  # FotMob fora: segue so com gols
+                    print(f"  (sem detalhe ao vivo de {partida['id']}: {erro})")
+        return detalhes[partida["id"]]
+
+    def usados_ate_aqui():
+        usados = {}
         for b in ao_vivo_do_dia + novos:
             for s in b["selecoes"]:
-                usados_no_dia[s["chave"]] = usados_no_dia.get(s["chave"], 0) + 1
-        bilhete = montar_ao_vivo(partida, previstos[partida["id"]], medias, agora,
-                                 detalhe, numero=len(ao_vivo_do_dia) + len(novos) + 1,
-                                 usos=usos,
-                                 firme_primeiro=firmes <= len(do_dia_ate_aqui) - firmes,
-                                 usados_no_dia=usados_no_dia)
+                usados[s["chave"]] = usados.get(s["chave"], 0) + 1
+        return usados
+
+    novos = []
+    for partida in na_janela:
+        momento = momento_do_minuto(partida["minute"])
+        if len(novos) >= vagas or (partida["id"], momento.nome) in feitos:
+            continue
+        bilhete = montar_ao_vivo(
+            partida, previstos[partida["id"]], medias, agora, detalhe_de(partida),
+            numero=len(ao_vivo_do_dia) + len(novos) + 1, usos=usos,
+            niveis=_em_ordem_de_uso(NIVEIS_AO_VIVO, simples_do_dia + novos),
+            usados_no_dia=usados_ate_aqui())
         if bilhete:
             selecao = bilhete["selecoes"][0]
             usos.marcar(selecao["fixture_id"], selecao["chave"])
             novos.append(bilhete)
+
+    # Os de varios jogos: cada jogo em um so por leitura, os que estao na
+    # janela ha menos tempo primeiro.
+    livres = list(na_janela)
+    feitos_varios = [b for b in novos if len(b["selecoes"]) > 1]
+    while (len(livres) >= 2 and len(novos) < vagas
+           and len(feitos_varios) < MULTIPLAS_AO_VIVO_POR_LEITURA
+           and len(varios_do_dia) + len(feitos_varios) < MULTIPLAS_AO_VIVO_NO_DIA):
+        jogos = []
+        for partida in livres:
+            chances, contagens = _chances_ao_vivo(
+                partida, previstos[partida["id"]], medias, detalhe_de(partida))
+            jogos.append((partida, previstos[partida["id"]], chances, contagens))
+        bilhete = montar_multipla_ao_vivo(
+            jogos, agora, len(ao_vivo_do_dia) + len(novos) + 1,
+            _em_ordem_de_uso(NIVEIS_DA_MULTIPLA_AO_VIVO, varios_do_dia + feitos_varios),
+            usos, usados_ate_aqui())
+        if not bilhete:
+            break
+        usados = {s["fixture_id"] for s in bilhete["selecoes"]}
+        for s in bilhete["selecoes"]:
+            usos.marcar(s["fixture_id"], s["chave"])
+        livres = [p for p in livres if p["id"] not in usados]
+        novos.append(bilhete)
+        feitos_varios.append(bilhete)
     if novos:
         bilhetes.gravar_no_banco(db_path, dia, novos, acrescentar=True)
     return novos

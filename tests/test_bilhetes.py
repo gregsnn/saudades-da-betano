@@ -512,7 +512,8 @@ def test_ao_vivo_uma_simples_por_momento_de_cada_jogo_e_nao_se_anula(tmp_path):
     agora = datetime(2026, 9, 27, 16, 0, tzinfo=BRASILIA)
     partidas = [_rolando(1, 35), _rolando(2, 62), _rolando(3, 8),
                 _rolando(4, 89)]
-    novos = auto.montar_ao_vivo_se_der(partidas, db, agora, pasta=tmp_path)
+    todos = auto.montar_ao_vivo_se_der(partidas, db, agora, pasta=tmp_path)
+    novos = [b for b in todos if len(b["selecoes"]) == 1]
     # Os de 8' e 89' ficam fora dos momentos.
     assert sorted(b["selecoes"][0]["fixture_id"] for b in novos) == [1, 2]
     momentos = {b["selecoes"][0]["fixture_id"]: b["selecoes"][0]["ao_vivo"]["momento"]
@@ -524,9 +525,10 @@ def test_ao_vivo_uma_simples_por_momento_de_cada_jogo_e_nao_se_anula(tmp_path):
     chances, _ = auto._chances_ao_vivo(_rolando(1, 15), previsto, {}, None)
     assert any(k.startswith("ht_") for k in chances)
     assert any(0.60 <= v <= 0.85 for v in chances.values())
-    assert {b["estrategia"] for b in novos} == {"Ao vivo firme", "Ao vivo ousada"}
-    # O mesmo momento do mesmo jogo nao ganha outro...
-    assert auto.montar_ao_vivo_se_der(partidas, db, agora, pasta=tmp_path) == []
+    assert len({b["estrategia"] for b in novos}) == 2          # niveis diferentes
+    # O mesmo momento do mesmo jogo nao ganha outra simples...
+    de_novo = auto.montar_ao_vivo_se_der(partidas, db, agora, pasta=tmp_path)
+    assert all(len(b["selecoes"]) > 1 for b in de_novo)
     # ...mas o momento seguinte ganha, com outro mercado.
     [reta] = auto.montar_ao_vivo_se_der([_rolando(2, 80)], db, agora, pasta=tmp_path)
     assert reta["selecoes"][0]["ao_vivo"]["momento"] == "Reta final"
@@ -694,10 +696,32 @@ def test_ao_vivo_varia_o_mercado_entre_jogos_parecidos(tmp_path):
     _com_previsao(db, (1, 2, 3, 4))
     agora = datetime(2026, 9, 27, 16, 0, tzinfo=BRASILIA)
     partidas = [_rolando(i, 15) for i in (1, 2, 3, 4)]
-    novos = auto.montar_ao_vivo_se_der(partidas, db, agora, pasta=tmp_path)
+    todos = auto.montar_ao_vivo_se_der(partidas, db, agora, pasta=tmp_path)
+    novos = [b for b in todos if len(b["selecoes"]) == 1]
     chaves = [b["selecoes"][0]["chave"] for b in novos]
     assert len(novos) == 4 and len(set(chaves)) >= 3
-    assert {b["estrategia"] for b in novos} == {"Ao vivo firme", "Ao vivo ousada"}
+    # Os tres niveis andando juntos: nenhum repete antes dos tres saírem.
+    assert len({b["estrategia"] for b in novos[:3]}) == 3
+
+
+def test_ao_vivo_de_varios_jogos_um_mercado_de_cada(tmp_path):
+    db = tmp_path / "h.db"
+    _com_previsao(db, (1, 2, 3, 4))
+    agora = datetime(2026, 9, 27, 16, 0, tzinfo=BRASILIA)
+    partidas = [_rolando(1, 20), _rolando(2, 55), _rolando(3, 60), _rolando(4, 75)]
+    todos = auto.montar_ao_vivo_se_der(partidas, db, agora, pasta=tmp_path)
+    varios = [b for b in todos if len(b["selecoes"]) > 1]
+    assert 1 <= len(varios) <= auto.MULTIPLAS_AO_VIVO_POR_LEITURA
+    for b in varios:
+        jogos = [s["fixture_id"] for s in b["selecoes"]]
+        assert len(set(jogos)) == len(jogos)                 # um mercado por jogo
+        assert b["tipo"] == "ao_vivo" and b["estrategia"].startswith("Ao vivo")
+    # Cada jogo em um so de varios por leitura.
+    jogos = [s["fixture_id"] for b in varios for s in b["selecoes"]]
+    assert len(set(jogos)) == len(jogos)
+    # Os jogos que entraram num de varios ainda tem a sua simples.
+    simples = {b["selecoes"][0]["fixture_id"] for b in todos if len(b["selecoes"]) == 1}
+    assert set(jogos) <= simples
 
 
 def test_placar_da_tela_por_selo_forma_e_nivel():

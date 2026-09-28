@@ -21,7 +21,7 @@ from pathlib import Path
 
 # Brasilia e UTC-3 o ano todo (sem horario de verao desde 2019).
 BRASILIA = timedelta(hours=-3)
-MAXIMO = 60
+MAXIMO = 80
 HORA_DE_MONTAR = 6  # a mesma de bilhetes_automaticos
 
 

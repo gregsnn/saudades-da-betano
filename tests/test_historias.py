@@ -27,6 +27,13 @@ def test_multipla_no_plural_e_bingo_mantem_a_estrategia():
     assert historias.titulo(bingo) == "Favoritos europeus"
 
 
+def test_ao_vivo_de_varios_jogos_conta_a_historia_do_conjunto():
+    varios = {"tipo": "ao_vivo", "selecoes": [
+        {"fixture_id": 1, "jogo": "A x B", "chave": "over_2_5", "ao_vivo": {}},
+        {"fixture_id": 2, "jogo": "C x D", "chave": "btts", "ao_vivo": {}}]}
+    assert historias.titulo(varios) == "Chuva de gols"
+
+
 def test_ao_vivo_le_o_mercado_com_o_placar():
     def vivo(chave, placar):
         return _simples(chave, tipo="ao_vivo", ao_vivo={"placar": placar})

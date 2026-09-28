@@ -150,7 +150,7 @@ def titulo(bilhete):
     if bilhete.get("tipo") == "arriscada" or bilhete.get("origem") == "manual" \
             or not bilhete.get("selecoes"):
         return bilhete.get("estrategia") or bilhete.get("nome")
-    if bilhete.get("tipo") == "ao_vivo":
+    if bilhete.get("tipo") == "ao_vivo" and len(bilhete["selecoes"]) == 1:
         historia = _ao_vivo(bilhete["selecoes"][0])
     else:
         historia = _pre_jogo(bilhete)

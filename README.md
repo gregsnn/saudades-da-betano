@@ -1076,7 +1076,11 @@ repetem o sentido de um ano para o outro (correlação 0,95).
 **Bilhetes ao vivo:** até três simples por jogo, uma em cada momento — **1º
 tempo** (12' a 42': os gols até o intervalo), **2º tempo** (50' a 70') e
 **reta final** (71' a 86'), estes com os mercados do jogo inteiro —, até 60
-por dia, alternando firme (60% a 85%) e ousada (15% a 34%). As vagas do ao
+por dia, em três níveis que andam juntos — firme (60% a 85%), equilibrada
+(40% a 60%) e ousada (15% a 34%), o com menos bilhetes no dia primeiro. E,
+a cada leitura, até 2 de **vários jogos** (um mercado de cada jogo rolando, a
+chance é o produto; até 20 por dia; firme, equilibrada, ousada ou bingo),
+com o selo de ao vivo. As vagas do ao
 vivo são só dele (um jogo já cheio de bilhetes de antes do jogo ainda ganha
 os seus), e ele pode ir contra o que se apostou antes: com o placar novo,
 mudar de lado é o que o bilhete mede. Entram todas as ligas: as do FotMob
