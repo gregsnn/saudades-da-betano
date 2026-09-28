@@ -76,12 +76,24 @@ const DE_TEMPO: Record<string, [(primeiro: number, segundo: number) => boolean, 
   gol_nos_dois_tempos: [(p, s) => p >= 1 && s >= 1, "os dois"],
 };
 
+// Os gols do 1o tempo pelos lances do FotMob (o minuto de cada gol), quando
+// o placar do intervalo nao veio - o servidor so o registra se estava
+// acompanhando o jogo no intervalo (27/09/2026: o Render dormindo deixou um
+// "menos de 0.5 no 1o tempo" em "em jogo" com o jogo em 1x2). So vale se os
+// lances tem todos os gols do placar: senao a lista pode estar incompleta.
+function golsDoPrimeiroTempo(jogo: JogoAoVivo): number | null {
+  const gols = (jogo.lances ?? []).filter(l => l.tipo.startsWith("gol"));
+  if (gols.length !== jogo.placar[0] + jogo.placar[1]) return null;
+  return gols.filter(l => parseInt(l.minuto, 10) <= 45).length;
+}
+
 function porTempo(chave: string, jogo: JogoAoVivo): Avaliacao | null {
   const regra = DE_TEMPO[chave];
   if (!regra) return null;
   const [condicao, tempo] = regra;
   const total = jogo.placar[0] + jogo.placar[1];
-  const intervalo = jogo.placar_1t ? jogo.placar_1t[0] + jogo.placar_1t[1] : null;
+  const intervalo = jogo.placar_1t ? jogo.placar_1t[0] + jogo.placar_1t[1]
+    : jogo.fase !== "1t" ? golsDoPrimeiroTempo(jogo) : null;
   if (intervalo === null) {
     // Sem o placar do intervalo so da para dizer algo com o 1o tempo rolando.
     if (jogo.fase !== "1t") return { estado: "sem_dado", texto: "sem o placar do intervalo" };

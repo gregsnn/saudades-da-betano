@@ -62,4 +62,16 @@ describe("conferencia provisoria", () => {
     // 0x0 no intervalo: gol nos dois tempos ja caiu no 2o.
     expect(avaliar("gol_nos_dois_tempos", jogo([1, 0], "2t", { placar_1t: [0, 0] }))?.estado).toBe("caiu");
   });
+
+  it("sem o placar do intervalo, os gols do 1o tempo saem dos lances", () => {
+    const gol = (lado: "casa" | "fora", minuto: string) =>
+      ({ tipo: "gol" as const, lado, minuto, jogador: "", placar: [0, 0] as [number, number] });
+    // 1x2 aos 54', com um gol aos 38' (1o tempo, contando "45+2" tambem).
+    const j = jogo([1, 2], "2t", { lances: [gol("fora", "38'"), gol("casa", "45+2'"), gol("fora", "51'")] });
+    expect(avaliar("ht_under_0_5", j)?.estado).toBe("caiu");
+    expect(avaliar("ht_over_1_5", j)?.estado).toBe("bateu");
+    // Lances incompletos (menos gols que o placar): nao arrisca.
+    const incompleto = jogo([1, 2], "2t", { lances: [gol("fora", "38'")] });
+    expect(avaliar("ht_under_0_5", incompleto)).toBeNull();
+  });
 });
