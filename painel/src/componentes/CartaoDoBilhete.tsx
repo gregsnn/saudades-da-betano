@@ -219,7 +219,7 @@ export function CartaoDoBilhete({ b, jogos, previstos }: {
     <article className={`bt ${classe}${faseDoBilhete(b, jogos) === "rolando" ? " rolando" : ""}`}>
       <header className="bt-topo">
         <span className="bt-bola" aria-hidden="true">⚽</span>
-        <b className="bt-nome">{b.estrategia ?? b.nome}</b>
+        <b className="bt-nome" title={b.estrategia ?? b.nome}>{b.titulo ?? b.estrategia ?? b.nome}</b>
         {b.chance != null && (
           <span className={`bt-tipo ${nivel(b.chance)}`}>
             {b.tipo ? FORMA[b.tipo] : b.selecoes.length > 1 ? "múltipla" : "simples"}

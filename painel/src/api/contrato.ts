@@ -124,6 +124,7 @@ export interface Bilhete {
   selecoes: Selecao[];
   situacao: "aguardando" | "bateu" | "nao_bateu" | "anulado";
   tipo?: ("segura" | "arriscada" | "ao_vivo" | "simples") | null;
+  titulo?: string | null;
   valor: number;
 }
 export interface Selecao {

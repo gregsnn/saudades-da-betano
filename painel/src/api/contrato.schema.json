@@ -267,6 +267,17 @@
           ],
           "default": null
         },
+        "titulo": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "valor": {
           "type": "number"
         }

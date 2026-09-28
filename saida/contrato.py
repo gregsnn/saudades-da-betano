@@ -415,6 +415,8 @@ class Selecao(Modelo):
 class Bilhete(Modelo):
     nome: str
     estrategia: str | None = None
+    # A historia do bilhete, para o titulo do card (modelo/historias.py).
+    titulo: str | None = None
     tipo: Literal["segura", "arriscada", "ao_vivo", "simples"] | None = None
     origem: Literal["manual", "automatico"] = "manual"
     falharam: int = 0

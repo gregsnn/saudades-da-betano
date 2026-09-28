@@ -680,6 +680,10 @@ def montar_arquivo(db_path=None, pasta=PASTA):
     db_path = db_path or opcoes.BANCO
     conferidos = conferir(ler(pasta) + ler_do_banco(db_path), db_path)
     _completar_escudos(conferidos, db_path)
+    from modelo import historias
+
+    for b in conferidos:
+        b["titulo"] = historias.titulo(b)
     banca = aplicar_banca(conferidos)
     return {
         "banca": banca,
