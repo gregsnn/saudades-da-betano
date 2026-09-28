@@ -101,7 +101,11 @@ async def porteiro(request: Request, seguir):
 @app.get("/saude")
 def saude():
     # "tela": a tela compilada existe (o build do Render deu certo).
-    return {"ok": True, "tela": (TELA / "index.html").exists(), **nuvem.situacao()}
+    # "codigo": o commit do codigo no ar (o Render poe em RENDER_GIT_COMMIT):
+    # e o que diz se o ultimo envio foi publicado - "commit" e o dos dados.
+    return {"ok": True, "tela": (TELA / "index.html").exists(),
+            "codigo": (os.getenv("RENDER_GIT_COMMIT") or "")[:7] or None,
+            **nuvem.situacao()}
 
 
 def _pasta_dados():
