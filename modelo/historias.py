@@ -1,7 +1,7 @@
 """
 O titulo de cada bilhete: a historia que as selecoes contam.
 
-O selo do card ja diz a forma e o nivel ("simples · ousada"); o titulo diz
+O selo do card ja diz a forma e o nivel ("simples · zebra"); o titulo diz
 o que o bilhete aposta que vai acontecer - "Chuva de gols", "Jogo travado",
 "Germany confirma", "Virada no ar". Sai das proprias selecoes, entao vale
 para qualquer bilhete, novo ou ja gravado, sem mexer no que se mede (o

@@ -1027,11 +1027,12 @@ faz a medida chegar: com 20 bilhetes por dia, uma estratégia junta 30
 conferências em semanas, não em meses.
 
 **Os nomes, pela chance do bilhete** (desde 27/09/2026; as simples em três níveis
-que andam juntos - em cada jogo, o nível com menos simples no dia): **firme** (60% ou
+que andam juntos - em cada jogo, o nível com menos simples no dia): **barbada** (60% ou
 mais, paga até 1,6x), **equilibrada** (40% a 60%, ~2x: metade cai mesmo com
-o modelo certo), **ousada** (15% a 40%, 3x a 6x) e **bingo** (menos de 15%,
+o modelo certo), **zebra** (15% a 40%, 3x a 6x) e **bingo** (menos de 15%,
 8x ou mais). Daí a múltipla equilibrada, a simples equilibrada, a simples
-bingo, o ao vivo firme e o ao vivo ousada; o selo do card diz a forma e o
+bingo, o ao vivo barbada e o ao vivo zebra (em 28/09 "firme" e "ousada"
+viraram barbada e zebra, a gíria de quem aposta); o selo do card diz a forma e o
 nível pela chance de verdade ("simples · equilibrada"). Antes eram "segura"
 para um bilhete de 50% e "bingo" para dois pagamentos diferentes: o red da
 "segura" parecia erro. Os bilhetes gravados com o nome velho são lidos com o
@@ -1076,10 +1077,10 @@ repetem o sentido de um ano para o outro (correlação 0,95).
 **Bilhetes ao vivo:** até três simples por jogo, uma em cada momento — **1º
 tempo** (12' a 42': os gols até o intervalo), **2º tempo** (50' a 70') e
 **reta final** (71' a 86'), estes com os mercados do jogo inteiro —, até 60
-por dia, em três níveis que andam juntos — firme (60% a 85%), equilibrada
-(40% a 60%) e ousada (15% a 34%), o com menos bilhetes no dia primeiro. E,
+por dia, em três níveis que andam juntos — barbada (60% a 85%), equilibrada
+(40% a 60%) e zebra (15% a 34%), o com menos bilhetes no dia primeiro. E,
 a cada leitura, até 2 de **vários jogos** (um mercado de cada jogo rolando, a
-chance é o produto; até 20 por dia; firme, equilibrada, ousada ou bingo),
+chance é o produto; até 20 por dia; barbada, equilibrada, zebra ou bingo),
 com o selo de ao vivo. As vagas do ao
 vivo são só dele (um jogo já cheio de bilhetes de antes do jogo ainda ganha
 os seus), e ele pode ir contra o que se apostou antes: com o placar novo,

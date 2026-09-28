@@ -1093,9 +1093,9 @@
     padding: 2px 7px; border-radius: 999px; background: var(--sup-1); color: var(--ink-3);
   }
   /* A escada de nivel: do mais provavel (verde) ao bingo (vermelho). */
-  .bt-tipo.firme { color: var(--bom); }
+  .bt-tipo.barbada { color: var(--bom); }
   .bt-tipo.equilibrada { color: var(--casa); }
-  .bt-tipo.ousada { color: var(--alerta); }
+  .bt-tipo.zebra { color: var(--alerta); }
   .bt-tipo.bingo { color: var(--ruim); }
   .bt-odd {
     margin-left: auto;

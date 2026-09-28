@@ -17,16 +17,16 @@ export type JogosPrevistos = Map<number, Jogo>;
 const num = (v: number, casas = 1) => v.toFixed(casas).replace(".", ",");
 
 // O selo do card: a forma do bilhete e o nivel, pela chance dele - a mesma
-// escada dos nomes (modelo/bilhetes.RENOMEADOS): firme 60%+, equilibrada 40%
-// a 60%, ousada 15% a 40%, bingo abaixo de 15%.
+// escada dos nomes (modelo/bilhetes.RENOMEADOS): barbada 60%+, equilibrada
+// 40% a 60%, zebra 15% a 40%, bingo abaixo de 15%.
 const FORMA = {
   simples: "simples", segura: "múltipla", arriscada: "múltipla", ao_vivo: "ao vivo",
 } as const;
 
 function nivel(chance: number) {
-  if (chance >= 0.6) return "firme";
+  if (chance >= 0.6) return "barbada";
   if (chance >= 0.4) return "equilibrada";
-  if (chance >= 0.15) return "ousada";
+  if (chance >= 0.15) return "zebra";
   return "bingo";
 }
 

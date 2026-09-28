@@ -543,16 +543,16 @@ def resumo_para_o_log(novos):
 # vivo pode ir contra o que se apostou antes do jogo: com o placar novo,
 # mudar de lado e justamente o que o bilhete mede.
 
-# Firme e ousada: os mesmos degraus da escada de nomes (bilhetes.RENOMEADOS).
+# Barbada e zebra: os mesmos degraus da escada de nomes (bilhetes.RENOMEADOS).
 AO_VIVO_SEGURO = Faixa(0.60, 0.85, 0.70, 1)
 AO_VIVO_EQUILIBRADA = Faixa(0.40, 0.60, 0.50, 1)
 AO_VIVO_BINGO = Faixa(0.15, 0.34, 0.25, 1)
 # Os niveis do ao vivo (a escada de nomes): em cada jogo, o que tem menos
 # bilhetes no dia, e os outros se ele nao couber - como nas simples.
 NIVEIS_AO_VIVO = (
-    ("Ao vivo firme", AO_VIVO_SEGURO),
+    ("Ao vivo barbada", AO_VIVO_SEGURO),
     ("Ao vivo equilibrada", AO_VIVO_EQUILIBRADA),
-    ("Ao vivo ousada", AO_VIVO_BINGO),
+    ("Ao vivo zebra", AO_VIVO_BINGO),
 )
 # Os de varios jogos: um mercado de cada jogo rolando, a chance e o produto
 # (jogos diferentes nao dependem um do outro). Os mesmos niveis, e o bingo.
@@ -643,7 +643,7 @@ def _chances_ao_vivo(partida, previsto, medias, detalhe, momento=None):
         gols_casa, gols_fora, media)
     chaves = [c for _, _, c in ao_vivo.MERCADOS_AO_VIVO]
     # No 1o tempo, os gols ate o intervalo JUNTO dos do jogo inteiro: so os
-    # do 1o tempo ficam todos entre 20% e 55% cedo no jogo, e o firme (60%+)
+    # do 1o tempo ficam todos entre 20% e 55% cedo no jogo, e a barbada (60%+)
     # nunca cabia (28/09/2026: os quatro primeiros ao vivo sairam ousados).
     if momento and momento.primeiro_tempo:
         do_primeiro = ao_vivo.chances_do_primeiro_tempo(
@@ -909,7 +909,7 @@ DE_GOL_NA_SIMPLES = ("over_1_5", "over_2_5", "over_3_5", "under_2_5", "under_3_5
                      "away_win_by_2", "total_2_or_3",
                      "draw_with_goals")
 SIMPLES_SEGURA = Faixa(0.45, 0.60, 0.52, 3)
-SIMPLES_OUSADA = Faixa(0.15, 0.40, 0.25, 3)
+SIMPLES_ZEBRA = Faixa(0.15, 0.40, 0.25, 3)
 # Bingo: menos de 15% (a escada de nomes). Era 10% a 12,5%, estreita demais:
 # o jogo nao achava combinacao, caia na equilibrada, e em 27/09/2026 foram 14
 # equilibradas para 3 bingos.
@@ -1059,7 +1059,7 @@ NIVEIS_DA_SIMPLES = (
     ("Simples equilibrada", SIMPLES_SEGURA, False,
      "Um jogo, estatísticas diferentes, de 45% a 60% juntas (paga ~2x): "
      "meio a meio, metade cai mesmo com o modelo certo."),
-    ("Simples ousada", SIMPLES_OUSADA, False,
+    ("Simples zebra", SIMPLES_ZEBRA, False,
      "Um jogo, estatísticas diferentes, de 15% a 40% juntas (paga 3x a 6x)."),
     ("Simples bingo", SIMPLES_DE_BORDA, True,
      "Um jogo, com pelo menos uma linha da ponta (35% ou menos): "

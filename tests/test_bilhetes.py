@@ -520,7 +520,7 @@ def test_ao_vivo_uma_simples_por_momento_de_cada_jogo_e_nao_se_anula(tmp_path):
                 for b in novos}
     assert momentos == {1: "1º tempo", 2: "2º tempo"}
     # No 1o tempo entram os gols ate o intervalo e os do jogo inteiro: cedo,
-    # 0x0, ha opcao firme (60%+), e nao so ousada.
+    # 0x0, ha opcao barbada (60%+), e nao so zebra.
     previsto = banco.previsoes_dos_jogos(db, [1])[1]
     chances, _ = auto._chances_ao_vivo(_rolando(1, 15), previsto, {}, None)
     assert any(k.startswith("ht_") for k in chances)
@@ -657,7 +657,7 @@ def test_bilhete_gravado_com_nome_velho_e_lido_com_o_novo(tmp_path):
     assert [(b["nome"], b["estrategia"]) for b in lidos] == [
         ("Múltipla equilibrada 2", "Múltipla equilibrada"),
         ("Simples equilibrada · A x B", "Simples equilibrada"),
-        ("Ao vivo 3 · 2º tempo · A x B", "Ao vivo ousada"),
+        ("Ao vivo 3 · 2º tempo · A x B", "Ao vivo zebra"),
     ]
 
 
@@ -734,5 +734,18 @@ def test_placar_da_tela_por_selo_forma_e_nivel():
         b("ao_vivo", 0.7), b("arriscada", 0.11, 4), b("arriscada", 0.12, 4),
         b("simples", 0.5), b(None, 0.3, 2)])]
     # Duas estrategias bingo somam numa linha; o feito a mao entra pelo nivel.
-    assert tags == ["simples · equilibrada", "múltipla · ousada",
-                    "múltipla · bingo", "ao vivo · firme"]
+    assert tags == ["simples · equilibrada", "múltipla · zebra",
+                    "múltipla · bingo", "ao vivo · barbada"]
+
+
+def test_nomes_de_ontem_firme_e_ousada_viram_barbada_e_zebra(tmp_path):
+    db = tmp_path / "h.db"
+    bilhetes.gravar_no_banco(db, "2026-09-28", [
+        {"nome": "Ao vivo 1 · 1º tempo · A x B", "estrategia": "Ao vivo firme",
+         "tipo": "ao_vivo", "selecoes": []},
+        {"nome": "Simples ousada · A x B", "estrategia": "Simples ousada",
+         "tipo": "simples", "selecoes": []},
+    ])
+    lidos = bilhetes.ler_do_banco(db, "2026-09-28")
+    assert [b["estrategia"] for b in lidos] == ["Ao vivo barbada", "Simples zebra"]
+    assert lidos[1]["nome"] == "Simples zebra · A x B"

@@ -82,11 +82,11 @@ def main(dia):
             if linha:
                 print(linha)
 
-    print("\nReds das firmes e equilibradas (as de risco baixo):")
+    print("\nReds das barbadas e equilibradas (as de risco baixo):")
     motivos = defaultdict(int)
     for b in fechados:
         estrategia = (b.get("estrategia") or "").lower()
-        segura = ("firme" in estrategia or "equilibrada" in estrategia
+        segura = ("barbada" in estrategia or "equilibrada" in estrategia
                   or b.get("tipo") == "segura")
         if b["situacao"] != "nao_bateu" or not segura:
             continue

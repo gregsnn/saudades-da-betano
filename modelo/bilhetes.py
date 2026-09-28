@@ -171,16 +171,20 @@ def _conectar(db_path):
     return conn
 
 
-# Os nomes de 27/09/2026 pela escada de nivel - firme (60%+), equilibrada
-# (40% a 60%), ousada (15% a 40%), bingo (menos de 15%). "Segura" dizia
-# segura de um bilhete de 50%, e o red dele parecia erro. Os gravados com o
-# nome velho sao lidos com o novo.
+# Os nomes pela escada de nivel, na giria de quem aposta: barbada (60%+),
+# equilibrada (40% a 60%), zebra (15% a 40%), bingo (menos de 15%). Em
+# 27/09/2026 "Segura" (que dizia segura de um bilhete de 50%) virou
+# equilibrada; em 28/09, "firme" e "ousada" viraram barbada e zebra. Os
+# gravados com qualquer nome velho sao lidos com o novo.
 RENOMEADOS = {
     "Segura": "Múltipla equilibrada",
     "Simples segura": "Simples equilibrada",
     "Simples de borda": "Simples bingo",
-    "Ao vivo segura": "Ao vivo firme",
-    "Ao vivo bingo": "Ao vivo ousada",
+    "Ao vivo segura": "Ao vivo barbada",
+    "Ao vivo bingo": "Ao vivo zebra",
+    "Ao vivo firme": "Ao vivo barbada",
+    "Ao vivo ousada": "Ao vivo zebra",
+    "Simples ousada": "Simples zebra",
 }
 
 
@@ -483,15 +487,15 @@ def _veredito(conferidos, diferenca, desvio):
 
 
 # A escada de nivel pela chance do bilhete (a mesma do selo do card, em
-# painel/src/componentes/CartaoDoBilhete.tsx): firme, equilibrada, ousada,
+# painel/src/componentes/CartaoDoBilhete.tsx): barbada, equilibrada, zebra,
 # bingo. E a forma: simples, multipla, ao vivo.
-NIVEIS = ((0.60, "firme"), (0.40, "equilibrada"), (0.15, "ousada"), (0.0, "bingo"))
+NIVEIS = ((0.60, "barbada"), (0.40, "equilibrada"), (0.15, "zebra"), (0.0, "bingo"))
 FORMAS = {"simples": "simples", "segura": "múltipla", "arriscada": "múltipla",
           "ao_vivo": "ao vivo"}
 
 
 def tag_de(bilhete):
-    """O selo do bilhete: "simples · equilibrada", "ao vivo · firme"..."""
+    """O selo do bilhete: "simples · equilibrada", "ao vivo · barbada"..."""
     forma = FORMAS.get(bilhete.get("tipo")) or (
         "múltipla" if len(bilhete["selecoes"]) > 1 else "simples")
     chance = bilhete.get("chance") or 0.0
