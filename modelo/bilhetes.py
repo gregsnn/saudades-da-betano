@@ -4,7 +4,7 @@ dinheiro nenhum - um jogo de pontos que tambem testa as probabilidades.
 
 Vem de dois lugares: os montados a mao (bilhetes/AAAA-MM-DD.json, por
 ferramentas/bilhete.py; o Git guarda quando cada um entrou) e os que o
-pipeline monta sozinho todo dia (modelo/bilhetes_automaticos.py, tabela
+pipeline monta sozinho todo dia (modelo/bilhetes_automaticos/, tabela
 bilhetes_automaticos do banco).
 
 Os pontos: cada bilhete leva um valor em pontos (1, se nao disser); o que
@@ -554,7 +554,7 @@ def por_estrategia(conferidos):
     """
     O placar de cada estrategia, com o veredito: o retorno contra o total
     colocado, julgado so depois de MINIMO_PARA_JULGAR bilhetes e so fora de
-    dois desvios. E o que ordena o rodizio (bilhetes_automaticos._em_rodizio).
+    dois desvios. E o que ordena o rodizio (bilhetes_automaticos.multiplas._em_rodizio).
     """
     def nome(b):
         return b["estrategia"] or MONTADOS_A_MAO

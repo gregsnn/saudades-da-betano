@@ -1,7 +1,7 @@
 """
 O workflow leve tem o que fazer? Imprime "sim" (nada a fazer) quando o dia
 (de Brasilia) ja tem todos os bilhetes ao vivo (MAXIMO, o mesmo de
-bilhetes_automaticos.MAXIMO_AO_VIVO) e nao falta montar os bilhetes do dia
+bilhetes_automaticos.ao_vivo.MAXIMO_AO_VIVO) e nao falta montar os bilhetes do dia
 (faltam depois das 6h, se o pipeline completo ainda nao montou); senao,
 "nao".
 

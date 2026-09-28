@@ -980,7 +980,8 @@ nenhum**: um jogo de pontos que também testa se as chances se sustentam.
   estratégias. Cartões, escanteios, chutes, faltas e defesas só onde o
   FotMob tem o número ao vivo.
 
-**Os bilhetes do dia saem sozinhos** (`modelo/bilhetes_automaticos.py`). Na
+**Os bilhetes do dia saem sozinhos** (`modelo/bilhetes_automaticos/`: `multiplas.py`,
+`simples.py`, `ao_vivo.py`, e o que os três usam junto em `comum.py`). Na
 primeira execução depois das 6h de Brasília (mesmo que o dia já tenha
 bilhetes feitos à mão), o pipeline monta:
 
@@ -1530,7 +1531,7 @@ a 75% de chance, a linha de gol que o modelo põe 4+ pontos **acima** da taxa
 do campeonato entregou 3 a 4 pontos a menos do que prometia; a que ele põe 4+
 pontos **abaixo** entregou 3 a mais. Acima de 75% o efeito some. O modelo
 exagera o quanto um jogo foge do normal. Por ora, o gerador de bilhetes deixa
-essas linhas exageradas fora das simples (`bilhetes_automaticos._exagerada`);
+essas linhas exageradas fora das simples (`bilhetes_automaticos.simples._exagerada`);
 puxar a chance de volta para o normal da liga, no próprio modelo, é o passo
 seguinte.
 

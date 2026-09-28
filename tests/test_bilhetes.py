@@ -107,6 +107,8 @@ from datetime import UTC, datetime  # noqa: E402
 from zoneinfo import ZoneInfo  # noqa: E402
 
 from modelo import bilhetes_automaticos as auto  # noqa: E402
+from modelo.bilhetes_automaticos import ao_vivo as gerador_ao_vivo  # noqa: E402
+from modelo.bilhetes_automaticos import comum, multiplas, simples  # noqa: E402
 
 BRASILIA = ZoneInfo("America/Sao_Paulo")
 
@@ -121,7 +123,7 @@ def test_fica_de_fora_jogo_que_ja_vai_comecar_e_confianca_baixa():
     agora = datetime(2026, 9, 27, 6, 10, tzinfo=BRASILIA)  # 09:10 UTC
     jogos = [_jogo(1, hora="09:20", home_win=0.6), _jogo(2, confianca="baixa",
                                                           home_win=0.6)]
-    assert auto._jogos_do_dia(jogos, agora.date(), agora) == []
+    assert comum._jogos_do_dia(jogos, agora.date(), agora) == []
 
 
 @pytest.mark.parametrize("chave, xg, tipo", [
@@ -293,10 +295,11 @@ def test_busca_prefere_mercados_diferentes():
                    home_win_by_2=0.5 - i / 200, home_not_lose_by_2=0.8,
                    lambda_home=1.3, lambda_away=1.0) for i in range(8)]
     agora = datetime(2026, 9, 27, 6, 10, tzinfo=BRASILIA)
-    margem = next(e for e in auto.ESTRATEGIAS_ARRISCADAS if e[0] == "Margem e handicap")
-    elegiveis = auto._jogos_do_dia(jogos, agora.date(), agora)
-    b = auto._um_bilhete(elegiveis, auto.Usos(), margem,
-                         auto.ARRISCADA, "arriscada", "M", agora)
+    margem = next(e for e in multiplas.ESTRATEGIAS_ARRISCADAS
+                  if e[0] == "Margem e handicap")
+    elegiveis = comum._jogos_do_dia(jogos, agora.date(), agora)
+    b = multiplas._um_bilhete(elegiveis, comum.Usos(), margem,
+                         multiplas.ARRISCADA, "arriscada", "M", agora)
     chaves = [s["chave"] for s in b["selecoes"]]
     assert len(set(chaves)) == len(chaves)
 
@@ -312,16 +315,17 @@ def test_fator_medido_corrige_a_multiplicacao(monkeypatch):
 
 
 def test_roteiro_espelha_para_o_favorito_visitante_e_so_entra_com_perfil():
-    assert auto._do_lado("fora", "home_win_by_2") == "away_win_by_2"
-    fora = auto._do_lado("fora", "escanteios_casa_over_4_5")
+    assert multiplas._do_lado("fora", "home_win_by_2") == "away_win_by_2"
+    fora = multiplas._do_lado("fora", "escanteios_casa_over_4_5")
     assert fora == "escanteios_fora_over_4_5"
-    assert auto._do_lado("fora", "draw_or_away") == "home_or_draw"
-    assert auto._do_lado("fora", "under_2_5") == "under_2_5"
-    roteiros = next(e for e in auto.ESTRATEGIAS_ARRISCADAS if e[0] == "Roteiros")[2]
+    assert multiplas._do_lado("fora", "draw_or_away") == "home_or_draw"
+    assert multiplas._do_lado("fora", "under_2_5") == "under_2_5"
+    roteiros = next(e for e in multiplas.ESTRATEGIAS_ARRISCADAS
+                    if e[0] == "Roteiros")[2]
     sem_favorito = {"lambda_home": 1.2, "lambda_away": 1.2, "home_win": 0.36,
                     "away_win": 0.36, "btts": 0.5, "escanteios_over_9_5": 0.5,
                     "escanteios_casa_over_4_5": 0.5, "cartoes_over_3_5": 0.6}
-    nomes = {auto.NOME_DO_ROTEIRO[c] for c, _ in roteiros(sem_favorito)}
+    nomes = {multiplas.NOME_DO_ROTEIRO[c] for c, _ in roteiros(sem_favorito)}
     assert "Massacre" not in nomes and "Jogo aberto" in nomes
 
 
@@ -350,8 +354,9 @@ def test_estrategia_so_e_julgada_depois_de_30_e_fora_de_dois_desvios():
 
 def test_rodizio_poe_quem_esta_abaixo_no_fim_sem_tirar():
     dia = datetime(2026, 9, 27).date()
-    sem = [e[0] for e in auto._em_rodizio(dia)]
-    com = [e[0] for e in auto._em_rodizio(dia, {sem[0]: "abaixo", sem[-1]: "acima"})]
+    sem = [e[0] for e in multiplas._em_rodizio(dia)]
+    vereditos = {sem[0]: "abaixo", sem[-1]: "acima"}
+    com = [e[0] for e in multiplas._em_rodizio(dia, vereditos)]
     assert com[0] == sem[-1] and com[-1] == sem[0]
     assert sorted(com) == sorted(sem)
 
@@ -437,9 +442,9 @@ def _sem_contradicao(bilhetes_do_dia):
         for s in b["selecoes"]:
             por_jogo.setdefault(s["fixture_id"], []).append(s["chave"])
     for fid, chaves in por_jogo.items():
-        assert len(chaves) <= auto.MAXIMO_POR_JOGO
+        assert len(chaves) <= comum.MAXIMO_POR_JOGO
         for i, chave in enumerate(chaves):
-            assert not auto._contradiz((1.5, 1.0), chaves[:i], chave), (fid, chaves)
+            assert not comum._contradiz((1.5, 1.0), chaves[:i], chave), (fid, chaves)
 
 
 def test_todo_jogo_ganha_uma_simples_e_cada_multipla_cai_no_degrau_do_nome():
@@ -460,15 +465,15 @@ def test_todo_jogo_ganha_uma_simples_e_cada_multipla_cai_no_degrau_do_nome():
         assert len(b["selecoes"]) >= 2
     for b in bingos:
         chance = math.prod(s["prob"] for s in b["selecoes"])
-        assert auto.ARRISCADA.minima <= chance <= auto.ARRISCADA.maxima
+        assert multiplas.ARRISCADA.minima <= chance <= multiplas.ARRISCADA.maxima
         assert bilhetes.nivel_de(chance) == "bingo"
     _sem_contradicao(montados)
 
 
 def test_as_faixas_ficam_dentro_do_degrau_do_nome():
-    faixas = [(n, f) for n, _, _, f in auto.MULTIPLAS_POR_FAIXA]
-    faixas += [(n, f) for n, f, _, _ in auto.NIVEIS_DA_SIMPLES]
-    faixas += list(auto.NIVEIS_AO_VIVO)
+    faixas = [(n, f) for n, _, _, f in multiplas.MULTIPLAS_POR_FAIXA]
+    faixas += [(n, f) for n, f, _, _ in simples.NIVEIS_DA_SIMPLES]
+    faixas += list(gerador_ao_vivo.NIVEIS_AO_VIVO)
     for nome, faixa in faixas:
         nivel = nome.split()[-1]
         assert bilhetes.nivel_de(faixa.minima) == nivel, nome
@@ -502,12 +507,12 @@ def test_nome_de_nivel_segue_a_chance_gravada(tmp_path):
 
 def test_contradicao_pela_tabela_de_placares_e_pelas_linhas():
     lambdas = (1.5, 1.0)
-    assert auto._contradiz(lambdas, ["home_win"], "draw_or_away")
-    assert auto._contradiz(lambdas, ["under_1_5"], "over_2_5+cartoes_over_3_5")
-    assert auto._contradiz(lambdas, ["cartoes_over_4_5"], "cartoes_under_3_5")
-    assert auto._contradiz(lambdas, ["btts"], "btts")  # o mesmo mercado de novo
-    assert not auto._contradiz(lambdas, ["home_win"], "over_1_5")
-    assert not auto._contradiz(lambdas, ["cartoes_over_2_5"], "cartoes_under_4_5")
+    assert comum._contradiz(lambdas, ["home_win"], "draw_or_away")
+    assert comum._contradiz(lambdas, ["under_1_5"], "over_2_5+cartoes_over_3_5")
+    assert comum._contradiz(lambdas, ["cartoes_over_4_5"], "cartoes_under_3_5")
+    assert comum._contradiz(lambdas, ["btts"], "btts")  # o mesmo mercado de novo
+    assert not comum._contradiz(lambdas, ["home_win"], "over_1_5")
+    assert not comum._contradiz(lambdas, ["cartoes_over_2_5"], "cartoes_under_4_5")
 
 
 def test_monta_uma_vez_por_dia_e_convive_com_os_feitos_a_mao(tmp_path):
@@ -526,7 +531,7 @@ def test_monta_uma_vez_por_dia_e_convive_com_os_feitos_a_mao(tmp_path):
     do_jogo_0 = [s["chave"] for b in primeira for s in b["selecoes"]
                  if s["fixture_id"] == 0]
     for chave in do_jogo_0:
-        assert not auto._contradiz((1.4, 1.0), ["home_win"], chave)
+        assert not comum._contradiz((1.4, 1.0), ["home_win"], chave)
 
 
 def _com_previsao(db, fixture_ids, extras=None):
@@ -557,7 +562,7 @@ def test_ao_vivo_uma_simples_por_momento_de_cada_jogo_e_nao_se_anula(tmp_path):
     # No 1o tempo entram os gols ate o intervalo e os do jogo inteiro: cedo,
     # 0x0, ha opcao barbada (60%+), e nao so zebra.
     previsto = banco.previsoes_dos_jogos(db, [1])[1]
-    chances, _ = auto._chances_ao_vivo(_rolando(1, 15), previsto, {}, None)
+    chances, _ = gerador_ao_vivo._chances_ao_vivo(_rolando(1, 15), previsto, {}, None)
     assert any(k.startswith("ht_") for k in chances)
     assert any(0.60 <= v <= 0.85 for v in chances.values())
     assert len({b["estrategia"] for b in novos}) == 2          # niveis diferentes
@@ -595,7 +600,7 @@ def test_ao_vivo_com_estatisticas_do_detalhe(tmp_path):
     agora = datetime(2026, 9, 27, 16, 0, tzinfo=BRASILIA)
     [b] = auto.montar_ao_vivo_se_der([_rolando(1, 60)], db, agora, pasta=tmp_path,
                                      detalhar=lambda _p: detalhe)
-    chances, _ = auto._chances_ao_vivo(
+    chances, _ = gerador_ao_vivo._chances_ao_vivo(
         _rolando(1, 60), banco.previsoes_dos_jogos(db, [1])[1], {}, detalhe)
     assert "cartoes_over_4_5" in chances and "escanteios_over_9_5" in chances
     assert b["selecoes"][0]["prob"] == pytest.approx(chances[b["selecoes"][0]["chave"]],
@@ -609,36 +614,35 @@ def test_ja_tem_ao_vivo_so_quando_o_dia_encheu(tmp_path):
     agora = datetime(2026, 9, 27, 16, 0, tzinfo=BRASILIA)
     assert not ja_tem_ao_vivo.ja_tem(db, agora)
     um = [{"tipo": "ao_vivo", "selecoes": []}]
-    bilhetes.gravar_no_banco(db, "2026-09-27", um * (auto.MAXIMO_AO_VIVO - 1))
+    quase = um * (gerador_ao_vivo.MAXIMO_AO_VIVO - 1)
+    bilhetes.gravar_no_banco(db, "2026-09-27", quase)
     assert not ja_tem_ao_vivo.ja_tem(db, agora)
     bilhetes.gravar_no_banco(db, "2026-09-27", um, acrescentar=True)
     assert ja_tem_ao_vivo.ja_tem(db, agora)
-    assert ja_tem_ao_vivo.MAXIMO == auto.MAXIMO_AO_VIVO
+    assert ja_tem_ao_vivo.MAXIMO == gerador_ao_vivo.MAXIMO_AO_VIVO
     # 23h de Brasilia ja e o dia seguinte em UTC: o dia continua o de Brasilia.
     assert ja_tem_ao_vivo.ja_tem(db, datetime(2026, 9, 28, 2, 0, tzinfo=UTC))
 
 
 def test_simples_nao_tem_parte_redundante():
     jogo = {"lambda_home": 1.4, "lambda_away": 1.1}
-    assert auto._redundante(jogo, ["under_2_5", "under_3_5"],
+    assert simples._redundante(jogo, ["under_2_5", "under_3_5"],
                             bilhetes.chance_conjunta(jogo, ["under_2_5", "under_3_5"]))
-    assert auto._redundante(jogo, ["over_1_5", "over_2_5"],
+    assert simples._redundante(jogo, ["over_1_5", "over_2_5"],
                             bilhetes.chance_conjunta(jogo, ["over_1_5", "over_2_5"]))
     chance = bilhetes.chance_conjunta(jogo, ["home_win", "over_2_5"])
-    assert not auto._redundante(jogo, ["home_win", "over_2_5"], chance)
+    assert not simples._redundante(jogo, ["home_win", "over_2_5"], chance)
 
 
 def test_simples_deixa_de_fora_a_linha_exagerada_acima_do_normal():
-    from modelo import bilhetes_automaticos as ba
-
     jogo = {"over_2_5": 0.62, "btts": 0.58, "under_3_5": 0.80,
             "base_completa": {"over_2_5": 0.50, "btts": 0.56, "under_3_5": 0.70}}
     # 62% com a liga em 50%: 12 pontos acima, na faixa em que o modelo exagera.
-    assert ba._exagerada(jogo, "over_2_5", 0.62)
-    assert not ba._exagerada(jogo, "btts", 0.58)          # 2 pontos: no normal
-    assert not ba._exagerada(jogo, "under_3_5", 0.80)     # acima de 75%: vale
-    assert not ba._exagerada(jogo, "home_win", 0.62)      # familia nao medida
-    partes = [c for lista in ba._partes_do_jogo(jogo).values() for c, _ in lista]
+    assert simples._exagerada(jogo, "over_2_5", 0.62)
+    assert not simples._exagerada(jogo, "btts", 0.58)          # 2 pontos: no normal
+    assert not simples._exagerada(jogo, "under_3_5", 0.80)     # acima de 75%: vale
+    assert not simples._exagerada(jogo, "home_win", 0.62)      # familia nao medida
+    partes = [c for lista in simples._partes_do_jogo(jogo).values() for c, _ in lista]
     assert "over_2_5" not in partes and "btts" in partes
 
 
@@ -661,9 +665,9 @@ def test_exagero_tambem_com_a_base_resumida_do_jogos_json():
     # jogos.json nao leva base_completa, so a base dos mercados principais:
     # "menos de" e "nao leva gol" saem dos contrarios.
     jogo = {"base": {"over_2_5": 0.52, "away_scores": 0.70}}
-    assert auto._exagerada(jogo, "under_2_5", 0.60)          # 12 pts acima de 48%
-    assert auto._exagerada(jogo, "home_clean_sheet", 0.40) is False  # fora da faixa
-    assert not auto._exagerada(jogo, "over_2_5", 0.54)       # 2 pts: no normal
+    assert simples._exagerada(jogo, "under_2_5", 0.60)          # 12 pts acima de 48%
+    assert simples._exagerada(jogo, "home_clean_sheet", 0.40) is False  # fora da faixa
+    assert not simples._exagerada(jogo, "over_2_5", 0.54)       # 2 pts: no normal
 
 
 def test_pipeline_leve_monta_os_do_dia_com_o_jogos_json(tmp_path, monkeypatch):
@@ -701,20 +705,20 @@ def test_simples_os_quatro_niveis_andam_juntos(monkeypatch):
     def uma_por_nivel(_jogo, faixa, _borda):
         return [(f"chave_{faixa.alvo:.3f}", faixa.alvo)]
 
-    monkeypatch.setattr(auto, "_simples_do_jogo", uma_por_nivel)
+    monkeypatch.setattr(simples, "_simples_do_jogo", uma_por_nivel)
     jogos = [{"fixture_id": i, "utc_date": f"2026-09-28T{10 + i:02d}:00:00Z",
               "home": f"C{i}", "away": f"F{i}", "league": "L"} for i in range(8)]
     monkeypatch.setattr(bilhetes, "selecao_de", lambda _jogo, chave: {"chave": chave})
     agora = datetime(2026, 9, 28, 6, 10, tzinfo=BRASILIA)
-    feitas = auto.montar_simples(jogos, agora, auto.Usos(maximo=1))
+    feitas = simples.montar_simples(jogos, agora, comum.Usos(maximo=1))
     contagem = {n: sum(b["estrategia"] == n for b in feitas)
-                for n, *_ in auto.NIVEIS_DA_SIMPLES}
+                for n, *_ in simples.NIVEIS_DA_SIMPLES}
     assert set(contagem.values()) == {2}
     # Com vaga nos jogos, a segunda volta leva cada nivel ao MINIMO_POR_SELO.
-    feitas = auto.montar_simples(jogos, agora, auto.Usos())
+    feitas = simples.montar_simples(jogos, agora, comum.Usos())
     contagem = {n: sum(b["estrategia"] == n for b in feitas)
-                for n, *_ in auto.NIVEIS_DA_SIMPLES}
-    assert set(contagem.values()) == {auto.MINIMO_POR_SELO}
+                for n, *_ in simples.NIVEIS_DA_SIMPLES}
+    assert set(contagem.values()) == {comum.MINIMO_POR_SELO}
 
 
 def test_defesas_so_por_goleiro_nas_escolhas_mas_conferidas_no_total():
@@ -751,7 +755,7 @@ def test_ao_vivo_de_varios_jogos_um_mercado_de_cada(tmp_path):
     partidas = [_rolando(1, 20), _rolando(2, 55), _rolando(3, 60), _rolando(4, 75)]
     todos = auto.montar_ao_vivo_se_der(partidas, db, agora, pasta=tmp_path)
     varios = [b for b in todos if len(b["selecoes"]) > 1]
-    assert 1 <= len(varios) <= auto.MULTIPLAS_AO_VIVO_POR_LEITURA
+    assert 1 <= len(varios) <= gerador_ao_vivo.MULTIPLAS_AO_VIVO_POR_LEITURA
     for b in varios:
         jogos = [s["fixture_id"] for s in b["selecoes"]]
         assert len(set(jogos)) == len(jogos)                 # um mercado por jogo
