@@ -698,3 +698,17 @@ def test_ao_vivo_varia_o_mercado_entre_jogos_parecidos(tmp_path):
     chaves = [b["selecoes"][0]["chave"] for b in novos]
     assert len(novos) == 4 and len(set(chaves)) >= 3
     assert {b["estrategia"] for b in novos} == {"Ao vivo firme", "Ao vivo ousada"}
+
+
+def test_placar_da_tela_por_selo_forma_e_nivel():
+    def b(tipo, chance, n=1, situacao="bateu"):
+        return {"tipo": tipo, "chance": chance, "valor": 10.0, "situacao": situacao,
+                "pontos": 10.0 / chance if situacao == "bateu" else 0.0,
+                "selecoes": [{}] * n, "dia": "2026-09-28", "criado_em": "x",
+                "estrategia": "qualquer"}
+    tags = [linha["estrategia"] for linha in bilhetes.por_tag([
+        b("ao_vivo", 0.7), b("arriscada", 0.11, 4), b("arriscada", 0.12, 4),
+        b("simples", 0.5), b(None, 0.3, 2)])]
+    # Duas estrategias bingo somam numa linha; o feito a mao entra pelo nivel.
+    assert tags == ["simples · equilibrada", "múltipla · ousada",
+                    "múltipla · bingo", "ao vivo · firme"]

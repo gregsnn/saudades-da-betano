@@ -482,7 +482,45 @@ def _veredito(conferidos, diferenca, desvio):
     return "dentro do esperado"
 
 
-MULTIPLAS_BINGO = "Múltiplas bingo (todas)"
+# A escada de nivel pela chance do bilhete (a mesma do selo do card, em
+# painel/src/componentes/CartaoDoBilhete.tsx): firme, equilibrada, ousada,
+# bingo. E a forma: simples, multipla, ao vivo.
+NIVEIS = ((0.60, "firme"), (0.40, "equilibrada"), (0.15, "ousada"), (0.0, "bingo"))
+FORMAS = {"simples": "simples", "segura": "múltipla", "arriscada": "múltipla",
+          "ao_vivo": "ao vivo"}
+
+
+def tag_de(bilhete):
+    """O selo do bilhete: "simples · equilibrada", "ao vivo · firme"..."""
+    forma = FORMAS.get(bilhete.get("tipo")) or (
+        "múltipla" if len(bilhete["selecoes"]) > 1 else "simples")
+    chance = bilhete.get("chance") or 0.0
+    nivel = next(n for minimo, n in NIVEIS if chance >= minimo)
+    return f"{forma} · {nivel}"
+
+
+def por_tag(conferidos):
+    """
+    O placar da tela, por selo (forma e nivel) em vez de nome: cada linha e
+    um nivel de risco com a mesma chance - o que se mede -, as estrategias
+    bingo somam juntas e cada linha chega aos 30 do veredito antes. O
+    rodizio segue por estrategia (por_estrategia).
+    """
+    grupos = {}
+    for b in conferidos:
+        grupos.setdefault(tag_de(b), []).append(b)
+    ordem = {f"{forma} · {nivel}": (i, j)
+             for i, forma in enumerate(("simples", "múltipla", "ao vivo"))
+             for j, (_, nivel) in enumerate(NIVEIS)}
+    saida = []
+    for tag in sorted(grupos, key=lambda t: ordem.get(t, (9, 9))):
+        placar = _placar(grupos[tag])
+        placar["veredito"] = _veredito(
+            placar["conferidos"], placar["pontos"] - placar["pontos_esperados"],
+            placar["desvio"],
+        )
+        saida.append({"estrategia": tag, **placar})
+    return saida
 
 
 def por_estrategia(conferidos):
@@ -496,12 +534,6 @@ def por_estrategia(conferidos):
 
     grupos = {n: [b for b in conferidos if nome(b) == n]
               for n in sorted({nome(b) for b in conferidos})}
-    # As multiplas bingo se dividem em muitas estrategias (uma por dia cada):
-    # juntas, chegam aos 30 do veredito semanas antes, e dizem se o nivel
-    # inteiro esta calibrado. Nao entra no rodizio (e soma, nao estrategia).
-    bingos = [b for b in conferidos if b.get("tipo") == "arriscada"]
-    if bingos:
-        grupos[MULTIPLAS_BINGO] = bingos
     saida = []
     for n, lista in grupos.items():
         placar = _placar(lista)
@@ -689,6 +721,7 @@ def montar_arquivo(db_path=None, pasta=PASTA):
         "banca": banca,
         "familias": calibracao_por_familia(db_path),
         "resumo": resumo(conferidos),
-        "estrategias": por_estrategia(conferidos),
+        # Por selo, na tela (por_tag); o rodizio usa por_estrategia.
+        "estrategias": por_tag(conferidos),
         "bilhetes": sorted(conferidos, key=lambda b: b["criado_em"], reverse=True),
     }

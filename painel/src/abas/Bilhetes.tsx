@@ -176,7 +176,7 @@ function Estrategias({ lista }: { lista?: PlacarDaEstrategia[] }) {
   return (
     <div className="bl-estrategias">
       <table>
-        <thead><tr><th>Estratégia</th><th>Bilhetes</th><th>Bateram</th><th>Colocado</th><th>Voltou</th><th>Situação</th></tr></thead>
+        <thead><tr><th>Selo</th><th>Bilhetes</th><th>Bateram</th><th>Colocado</th><th>Voltou</th><th>Situação</th></tr></thead>
         <tbody>
           {fechadas.map(e => (
             <tr key={e.estrategia}>
