@@ -518,9 +518,12 @@ def test_ao_vivo_uma_simples_por_momento_de_cada_jogo_e_nao_se_anula(tmp_path):
     momentos = {b["selecoes"][0]["fixture_id"]: b["selecoes"][0]["ao_vivo"]["momento"]
                 for b in novos}
     assert momentos == {1: "1º tempo", 2: "2º tempo"}
-    # No 1o tempo, o mercado de gols e o do 1o tempo.
-    gol_1 = next(b for b in novos if b["selecoes"][0]["fixture_id"] == 1)
-    assert gol_1["selecoes"][0]["chave"].startswith("ht_")
+    # No 1o tempo entram os gols ate o intervalo e os do jogo inteiro: cedo,
+    # 0x0, ha opcao firme (60%+), e nao so ousada.
+    previsto = banco.previsoes_dos_jogos(db, [1])[1]
+    chances, _ = auto._chances_ao_vivo(_rolando(1, 15), previsto, {}, None)
+    assert any(k.startswith("ht_") for k in chances)
+    assert any(0.60 <= v <= 0.85 for v in chances.values())
     assert {b["estrategia"] for b in novos} == {"Ao vivo firme", "Ao vivo ousada"}
     # O mesmo momento do mesmo jogo nao ganha outro...
     assert auto.montar_ao_vivo_se_der(partidas, db, agora, pasta=tmp_path) == []
@@ -683,3 +686,15 @@ def test_defesas_so_por_goleiro_nas_escolhas_mas_conferidas_no_total():
     # Os outros totais continuam (as casas vendem).
     assert "escanteios_over_9_5" in MERCADOS_OFERECIDOS
     assert "chutes_no_gol_over_8_5" in MERCADOS_OFERECIDOS
+
+
+def test_ao_vivo_varia_o_mercado_entre_jogos_parecidos(tmp_path):
+    # Quatro jogos iguais no mesmo minuto: nao saem quatro vezes o mesmo mercado.
+    db = tmp_path / "h.db"
+    _com_previsao(db, (1, 2, 3, 4))
+    agora = datetime(2026, 9, 27, 16, 0, tzinfo=BRASILIA)
+    partidas = [_rolando(i, 15) for i in (1, 2, 3, 4)]
+    novos = auto.montar_ao_vivo_se_der(partidas, db, agora, pasta=tmp_path)
+    chaves = [b["selecoes"][0]["chave"] for b in novos]
+    assert len(novos) == 4 and len(set(chaves)) >= 3
+    assert {b["estrategia"] for b in novos} == {"Ao vivo firme", "Ao vivo ousada"}

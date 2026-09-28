@@ -11,13 +11,16 @@
 #   * cache do Actions: os outros downloads (cache*/). Se sumir, o pipeline
 #     baixa de novo - demora mais, não quebra.
 #
-# Roda de 2 em 2 horas - 0h, 2h, 4h ... 22h de Brasília (o GitHub pode
-# atrasar, e em noite cheia atrasou mais de duas horas) - e a mão, pela aba
-# Actions -> Run workflow. Cabe nos 2.000 minutos por mês do plano gratuito:
-# desde que só se pede de novo a temporada que pode ter mudado, uma
-# execução leva uns 2 a 3 minutos, 12 por dia. De hora em hora ainda não
-# caberia. Mudou o intervalo? Mude HORAS_ENTRE_EXECUCOES abaixo junto: é
-# dele que sai a validade do cache das fontes.
+# Quem dispara: o cron-job.org, de 2 em 2 horas no minuto 17 (fuso de São
+# Paulo), chamando o workflow_dispatch com um token só de Actions, que mora
+# lá (criado pelo dono do repositório). Desde 28/09/2026: o agendamento do
+# próprio GitHub atrasava e pulava (na madrugada de 27 para 28 rodou uma
+# vez só, 40 minutos atrasado). Fica aqui uma execução agendada, às 6h37 de
+# Brasília, de reserva se o cron-job.org falhar - a que garante os
+# bilhetes do dia. E a mão, pela aba Actions -> Run workflow. Cabe nos
+# 3.000 minutos por mês do GitHub Pro. Mudou o intervalo? Mude
+# HORAS_ENTRE_EXECUCOES abaixo junto: é dele que sai a validade do cache
+# das fontes.
 # Conferido contra o PC em 26/09/2026: 568 x 568 jogos, e as diferenças
 # que sobraram eram dado mais novo do lado do GitHub.
 name: Atualizar
@@ -25,9 +28,8 @@ name: Atualizar
 on:
   workflow_dispatch:
   schedule:
-    # Horário do GitHub é UTC; Brasília é UTC-3 (sem horário de verão).
-    # 1h, 3h, ..., 23h UTC = 22h, 0h, ..., 20h de Brasília.
-    - cron: "17 1-23/2 * * *"
+    # A reserva (o resto vem do cron-job.org): 9h37 UTC = 6h37 de Brasília.
+    - cron: "37 9 * * *"
 
 # Duas execuções ao mesmo tempo escreveriam o banco uma por cima da outra.
 concurrency:

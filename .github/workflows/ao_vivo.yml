@@ -14,13 +14,12 @@ name: Ao vivo
 
 on:
   workflow_dispatch:
+  # Quem dispara: o cron-job.org (desde 28/09/2026 - o agendamento do GitHub
+  # atrasava e pulava), de 30 em 30 minutos das 11h as 23h30 e as 6h20 e
+  # 7h20 de Brasilia. Fica aqui so a reserva das 6h20 (9h20 UTC): a rede de
+  # seguranca dos bilhetes do dia, se o cron-job.org falhar.
   schedule:
-    # UTC. 14h a 23h30 e 0h a 2h30 UTC = 11h a 23h30 de Brasilia.
-    - cron: "*/30 14-23 * * *"
-    - cron: "*/30 0-2 * * *"
-    # 6h20 e 7h20 de Brasilia: a rede de seguranca dos bilhetes do dia, se o
-    # pipeline completo nao rodou depois das 6h (atualizar_ao_vivo.py).
-    - cron: "20 9,10 * * *"
+    - cron: "20 9 * * *"
 
 # A mesma fila do completo: nunca os dois escrevendo o banco ao mesmo tempo.
 concurrency:

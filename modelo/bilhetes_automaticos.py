@@ -623,16 +623,19 @@ def _chances_ao_vivo(partida, previsto, medias, detalhe, momento=None):
     momento = momento or momento_do_minuto(minuto)
     gols_casa, gols_fora = placar["home"] or 0, placar["away"] or 0
     media = medias.get(previsto["liga"])
+    chances = ao_vivo.probabilidades(
+        previsto["lambda_casa"], previsto["lambda_fora"], minuto,
+        gols_casa, gols_fora, media)
+    chaves = [c for _, _, c in ao_vivo.MERCADOS_AO_VIVO]
+    # No 1o tempo, os gols ate o intervalo JUNTO dos do jogo inteiro: so os
+    # do 1o tempo ficam todos entre 20% e 55% cedo no jogo, e o firme (60%+)
+    # nunca cabia (28/09/2026: os quatro primeiros ao vivo sairam ousados).
     if momento and momento.primeiro_tempo:
-        chances = ao_vivo.chances_do_primeiro_tempo(
+        do_primeiro = ao_vivo.chances_do_primeiro_tempo(
             previsto["lambda_casa"], previsto["lambda_fora"], minuto,
             gols_casa, gols_fora, media)
-        chaves = list(chances)
-    else:
-        chances = ao_vivo.probabilidades(
-            previsto["lambda_casa"], previsto["lambda_fora"], minuto,
-            gols_casa, gols_fora, media)
-        chaves = [c for _, _, c in ao_vivo.MERCADOS_AO_VIVO]
+        chances.update(do_primeiro)
+        chaves = list(do_primeiro) + chaves
     contagens = ao_vivo.contagens(detalhe or {})
     chances.update(ao_vivo.chances_dos_extras(previsto.get("extras") or {}, minuto,
                                               contagens))
@@ -646,7 +649,7 @@ def _chances_ao_vivo(partida, previsto, medias, detalhe, momento=None):
 
 
 def montar_ao_vivo(partida, previsto, medias, agora, detalhe=None, numero=1,
-                   usos=None, firme_primeiro=None):
+                   usos=None, firme_primeiro=None, usados_no_dia=None):
     """
     A simples ao vivo de um jogo rolando no momento em que ele esta, ou
     None: SEGURA nos numeros impares do dia, BINGO nos pares (e a outra, se
@@ -671,7 +674,12 @@ def montar_ao_vivo(partida, previsto, medias, agora, detalhe=None, numero=1,
         ]
         if not opcoes:
             continue
-        chave, chance = min(opcoes, key=lambda o: (abs(o[1] - faixa.alvo), o[0]))
+        # Perto do alvo, mas variando: cada vez que o mercado ja saiu no ao
+        # vivo do dia pesa 5 pontos (28/09/2026: os quatro primeiros foram
+        # todos "mais de 1.5 no 1o tempo").
+        usados = usados_no_dia or {}
+        chave, chance = min(opcoes, key=lambda o: (
+            abs(o[1] - faixa.alvo) + 0.05 * usados.get(o[0], 0), o[0]))
         segura = faixa is AO_VIVO_SEGURO
         return {
             "nome": f"Ao vivo {numero} · {momento.nome} · "
@@ -741,10 +749,15 @@ def montar_ao_vivo_se_der(partidas, db_path, agora, pasta=bilhetes.PASTA,
         do_dia_ate_aqui = [b.get("estrategia") for b in ao_vivo_do_dia + novos]
         firmes = sum("firme" in (e or "") or "segura" in (e or "")
                      for e in do_dia_ate_aqui)
+        usados_no_dia = {}
+        for b in ao_vivo_do_dia + novos:
+            for s in b["selecoes"]:
+                usados_no_dia[s["chave"]] = usados_no_dia.get(s["chave"], 0) + 1
         bilhete = montar_ao_vivo(partida, previstos[partida["id"]], medias, agora,
                                  detalhe, numero=len(ao_vivo_do_dia) + len(novos) + 1,
                                  usos=usos,
-                                 firme_primeiro=firmes <= len(do_dia_ate_aqui) - firmes)
+                                 firme_primeiro=firmes <= len(do_dia_ate_aqui) - firmes,
+                                 usados_no_dia=usados_no_dia)
         if bilhete:
             selecao = bilhete["selecoes"][0]
             usos.marcar(selecao["fixture_id"], selecao["chave"])
