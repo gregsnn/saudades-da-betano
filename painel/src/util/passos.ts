@@ -77,6 +77,15 @@ export function passo(chave: string, casa: string, fora: string): Passo {
     const quem = (lado as "casa" | "fora" | undefined) ?? "total";
     const linha = `${sentido === "over" ? "Mais de" : "Menos de"} ${inteiro}.5`;
     const time = quem === "casa" ? casa : quem === "fora" ? fora : null;
+    // Defesas sao de um goleiro: "Goleiro do Criciuma: mais de 2.5". O total
+    // dos dois (so em bilhetes antigos) diz que e dos dois.
+    if (familia === "defesas") {
+      return {
+        chave, linha: time ? `Goleiro do ${time}: ${linha.toLowerCase()}` : linha,
+        mercado: time ? "Defesas do goleiro" : "Defesas dos dois goleiros",
+        familia, quem, alvo: Number(inteiro) + 1, mais: sentido === "over",
+      };
+    }
     return {
       chave, linha: time ? `${time}: ${linha.toLowerCase()}` : linha,
       mercado: FAMILIAS[familia] ?? familia, familia, quem,

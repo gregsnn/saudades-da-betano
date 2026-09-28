@@ -440,9 +440,14 @@ def escolher_mercados(chances):
     depois os do PISO - cada faixa do mais provavel para o menos -, ate 2 por
     familia (1 de resultado) e MERCADOS_POR_CARD no total.
     """
+    from modelo.escanteios_e_cartoes import MERCADOS_DOS_EXTRAS, MERCADOS_OFERECIDOS
+
     por_grupo = {}
     for chave, chance in chances.items():
         if chave in RESUMO or chance < PISO:
+            continue
+        # Linha que as casas nao vendem (o total de defesas dos dois goleiros).
+        if chave in MERCADOS_DOS_EXTRAS and chave not in MERCADOS_OFERECIDOS:
             continue
         faixa = 0 if LIMIAR <= chance < DECIDIDO else 1 if chance >= DECIDIDO else 2
         # Na faixa 0, a menos provavel; na 1, a ultima (a linha mais alta);

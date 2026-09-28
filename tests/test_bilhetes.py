@@ -670,3 +670,16 @@ def test_simples_os_tres_niveis_andam_juntos(monkeypatch):
     contagem = {n: sum(b["estrategia"] == n for b in feitas)
                 for n, *_ in auto.NIVEIS_DA_SIMPLES}
     assert set(contagem.values()) == {3}
+
+
+def test_defesas_so_por_goleiro_nas_escolhas_mas_conferidas_no_total():
+    from modelo.escanteios_e_cartoes import MERCADOS_DOS_EXTRAS, MERCADOS_OFERECIDOS
+
+    # O total dos dois goleiros quase nao existe nas casas: fora das escolhas...
+    assert "defesas_over_7_5" not in MERCADOS_OFERECIDOS
+    assert "defesas_casa_over_2_5" in MERCADOS_OFERECIDOS
+    # ...mas segue no modelo, para o que ja foi gravado ser conferido.
+    assert "defesas_over_7_5" in MERCADOS_DOS_EXTRAS
+    # Os outros totais continuam (as casas vendem).
+    assert "escanteios_over_9_5" in MERCADOS_OFERECIDOS
+    assert "chutes_no_gol_over_8_5" in MERCADOS_OFERECIDOS

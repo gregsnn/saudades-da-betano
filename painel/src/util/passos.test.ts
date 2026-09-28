@@ -22,4 +22,11 @@ describe("passos do bilhete", () => {
     const [menos] = passos("cartoes_under_6_5", "A", "B");
     expect([menos?.alvo, menos?.mais]).toEqual([7, false]);
   });
+
+  it("defesas sao de um goleiro; o total antigo diz que e dos dois", () => {
+    const [time] = passos("defesas_casa_over_2_5", "Criciúma", "Avaí");
+    expect([time?.linha, time?.mercado]).toEqual(["Goleiro do Criciúma: mais de 2.5", "Defesas do goleiro"]);
+    const [total] = passos("defesas_over_7_5", "Criciúma", "Avaí");
+    expect([total?.linha, total?.mercado]).toEqual(["Mais de 7.5", "Defesas dos dois goleiros"]);
+  });
 });

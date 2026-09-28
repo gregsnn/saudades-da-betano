@@ -14,7 +14,7 @@ from pathlib import Path
 
 from modelo import ao_vivo
 from modelo.acompanhamento import escolher_mercados
-from modelo.escanteios_e_cartoes import MERCADOS_DOS_EXTRAS
+from modelo.escanteios_e_cartoes import MERCADOS_OFERECIDOS
 from modelo.gols.entradas import ENTRADAS
 
 FRASE_E_FAMILIA = {chave: (frase, familia) for familia, frase, chave in ENTRADAS}
@@ -22,7 +22,7 @@ FRASE_E_FAMILIA = {chave: (frase, familia) for familia, frase, chave in ENTRADAS
 # Os mercados que podem ir para o destaque do modal: as linhas principais de
 # gols e resultado e as de cartoes, escanteios, chutes, faltas e defesas - a
 # mesma escolha do card do ao vivo (acompanhamento.escolher_mercados).
-DESTACAVEIS = {c for _, _, c in ao_vivo.MERCADOS_AO_VIVO} | set(MERCADOS_DOS_EXTRAS)
+DESTACAVEIS = {c for _, _, c in ao_vivo.MERCADOS_AO_VIVO} | set(MERCADOS_OFERECIDOS)
 
 
 def _json(texto):

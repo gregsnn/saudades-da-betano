@@ -283,6 +283,17 @@ def _rotulo(chave):
     return f"{time} com {quantos} ou mais {do_time}"
 
 
+# As familias que as casas so vendem por time: defesas se vendem por
+# goleiro, e o total dos dois quase nao existe. Esse total nao entra em
+# bilhete nem nos mercados do card (MERCADOS_OFERECIDOS); continua no modelo
+# e na conferencia, porque o que ja foi gravado precisa ser conferido ate o
+# fim (27/09/2026).
+SO_POR_TIME = frozenset({"defesas"})
+MERCADOS_OFERECIDOS = {
+    chave: linha for chave, linha in MERCADOS_DOS_EXTRAS.items()
+    if not (linha[0] in SO_POR_TIME and linha[1] == "total")
+}
+
 ROTULOS_DOS_EXTRAS = {chave: _rotulo(chave) for chave in MERCADOS_DOS_EXTRAS}
 
 

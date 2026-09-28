@@ -46,7 +46,7 @@ from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from modelo import bilhetes
-from modelo.escanteios_e_cartoes import MERCADOS_DOS_EXTRAS
+from modelo.escanteios_e_cartoes import MERCADOS_DOS_EXTRAS, MERCADOS_OFERECIDOS
 from modelo.gols.conferencia import VERIFICADORES
 
 BRASILIA = ZoneInfo("America/Sao_Paulo")
@@ -635,7 +635,7 @@ def _chances_ao_vivo(partida, previsto, medias, detalhe, momento=None):
     chances.update(ao_vivo.chances_dos_extras(previsto.get("extras") or {}, minuto,
                                               contagens))
     saida = {}
-    for chave in chaves + list(MERCADOS_DOS_EXTRAS):
+    for chave in chaves + list(MERCADOS_OFERECIDOS):
         if chave == "draw" and minuto < EMPATE_SO_DEPOIS_DE:
             continue
         if isinstance(chances.get(chave), float):
@@ -846,7 +846,7 @@ def _grupo(chave):
 def _partes_do_jogo(jogo):
     """grupo -> [(chave, chance)] das linhas do jogo que servem numa simples."""
     por_grupo = {}
-    chaves = list(DE_GOL_NA_SIMPLES) + list(MERCADOS_DOS_EXTRAS)
+    chaves = list(DE_GOL_NA_SIMPLES) + list(MERCADOS_OFERECIDOS)
     for chave in chaves:
         chance = jogo.get(chave)
         if (isinstance(chance, float) and 0.15 <= chance <= 0.93
