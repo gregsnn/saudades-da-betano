@@ -6,7 +6,26 @@
 // Os arquivos de /assets/ tem o hash no nome e nao mudam: esses vem do
 // guardado primeiro.
 
-const GUARDADOS = "futebol-gols-v1";
+// v2 (28/09/2026): a v1 guardava cada jogo aberto e cada versao da tela
+// para sempre; trocar o nome apaga ela inteira na ativacao.
+const GUARDADOS = "futebol-gols-v2";
+// Quantos de cada tipo ficam guardados, dos mais novos: as versoes da tela
+// (cada publicacao tem o seu /assets/index-<hash>.js e .css) e os jogos
+// abertos (/api/jogos/<id>).
+const LIMITES = [["/assets/", 6], ["/api/jogos/", 40]];
+
+// Guarda a resposta e apaga os mais antigos do mesmo tipo alem do limite
+// (o cache devolve as chaves na ordem em que entraram).
+async function guardar(pedido, resposta) {
+  const caixa = await caches.open(GUARDADOS);
+  await caixa.put(pedido, resposta);
+  const caminho = new URL(pedido.url).pathname;
+  const limite = LIMITES.find(([prefixo]) => caminho.startsWith(prefixo));
+  if (!limite) return;
+  const [prefixo, maximo] = limite;
+  const doTipo = (await caixa.keys()).filter(p => new URL(p.url).pathname.startsWith(prefixo));
+  for (const velho of doTipo.slice(0, Math.max(0, doTipo.length - maximo))) await caixa.delete(velho);
+}
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", evento => {
@@ -27,7 +46,7 @@ self.addEventListener("fetch", evento => {
       const guardado = await caches.match(pedido);
       if (guardado) return guardado;
       const resposta = await fetch(pedido);
-      if (resposta.ok) (await caches.open(GUARDADOS)).put(pedido, resposta.clone());
+      if (resposta.ok) await guardar(pedido, resposta.clone());
       return resposta;
     })());
     return;
@@ -36,7 +55,7 @@ self.addEventListener("fetch", evento => {
   evento.respondWith((async () => {
     try {
       const resposta = await fetch(pedido);
-      if (resposta.ok) (await caches.open(GUARDADOS)).put(pedido, resposta.clone());
+      if (resposta.ok) evento.waitUntil(guardar(pedido, resposta.clone()));
       return resposta;
     } catch (erro) {
       const guardado = await caches.match(pedido, { ignoreSearch: true });

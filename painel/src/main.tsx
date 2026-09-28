@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { App } from "./App";
+import { medirComoATelaAnda, vigiarErrosSoltos } from "./util/telemetria";
 import "./estilos/estilo.css";
 import "./estilos/app.css";
 import "./estilos/menu.css";
@@ -13,6 +14,9 @@ const consultas = new QueryClient({
     queries: { retry: 2 },
   },
 });
+
+vigiarErrosSoltos();
+medirComoATelaAnda();
 
 createRoot(document.getElementById("app")!).render(
   <StrictMode>

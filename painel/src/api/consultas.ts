@@ -10,8 +10,30 @@ import type {
 
 export class ErroDoServidor extends Error {}
 
-async function buscar<T>(caminho: string): Promise<T> {
-  const resposta = await fetch(caminho, { cache: "no-cache" });
+// Quanto um pedido pode demorar: passou disso, desiste e o TanStack tenta de
+// novo (retry, main.tsx). Sem prazo, um pedido que o servidor segurou
+// deixava o esqueleto na tela para sempre. 20 s cobre o Render acordando
+// devagar sem deixar ninguem esperando o infinito.
+const PRAZO = 20_000;
+
+async function buscar<T>(caminho: string, cancelado?: AbortSignal): Promise<T> {
+  const controle = new AbortController();
+  const prazo = setTimeout(() => controle.abort(new ErroDoServidor(
+    "o servidor demorou demais para responder")), PRAZO);
+  // Trocou de tela antes de chegar (o TanStack cancela): cancela aqui tambem.
+  cancelado?.addEventListener("abort", () => controle.abort(cancelado.reason));
+  try {
+    return await pedir<T>(caminho, controle.signal);
+  } catch (erro) {
+    throw controle.signal.aborted && controle.signal.reason instanceof ErroDoServidor
+      ? controle.signal.reason : erro;
+  } finally {
+    clearTimeout(prazo);
+  }
+}
+
+async function pedir<T>(caminho: string, sinal: AbortSignal): Promise<T> {
+  const resposta = await fetch(caminho, { cache: "no-cache", signal: sinal });
   if (!resposta.ok) {
     let motivo = resposta.statusText;
     try {
@@ -34,7 +56,7 @@ const CINCO_MINUTOS = 5 * 60 * 1000;
 function useAba<T>(aba: string) {
   return useQuery({
     queryKey: ["aba", aba],
-    queryFn: () => buscar<T>(`/api/${aba}`),
+    queryFn: ({ signal }) => buscar<T>(`/api/${aba}`, signal),
     staleTime: CINCO_MINUTOS,
     refetchInterval: CINCO_MINUTOS,
     refetchIntervalInBackground: false,
@@ -55,7 +77,7 @@ export const useBilhetes = () => useAba<Bilhetes>("bilhetes");
 export function useJogoInteiro(id: number) {
   return useQuery({
     queryKey: ["jogo-inteiro", id],
-    queryFn: () => buscar<Jogo>(`/api/jogos/${id}`),
+    queryFn: ({ signal }) => buscar<Jogo>(`/api/jogos/${id}`, signal),
     staleTime: CINCO_MINUTOS,
   });
 }
@@ -64,7 +86,7 @@ export function useJogoInteiro(id: number) {
 export function useJogo(id: number | null) {
   return useQuery({
     queryKey: ["jogo", id],
-    queryFn: () => buscar<JogoDetalhado>(`/api/jogo/${id}`),
+    queryFn: ({ signal }) => buscar<JogoDetalhado>(`/api/jogo/${id}`, signal),
     enabled: id !== null,
     staleTime: CINCO_MINUTOS,
   });
@@ -76,7 +98,7 @@ export function useJogo(id: number | null) {
 export function useAoVivo() {
   return useQuery({
     queryKey: ["ao-vivo"],
-    queryFn: () => buscar<AoVivo>("/api/ao-vivo"),
+    queryFn: ({ signal }) => buscar<AoVivo>("/api/ao-vivo", signal),
     refetchInterval: 30_000,
     refetchIntervalInBackground: false,
   });

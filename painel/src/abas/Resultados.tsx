@@ -2,7 +2,8 @@
 // saiu de gol, contra a media da propria temporada.
 
 import { useAosPoucos } from "../componentes/AosPoucos";
-import { useMemo, useState } from "react";
+import { Barreira } from "../componentes/Barreira";
+import { useDeferredValue, useMemo, useState } from "react";
 import { useResultados } from "../api/consultas";
 import { propsDeAbrir } from "../componentes/ModalDoJogo";
 import type { Campeonato, JogoEncerrado, ResumoDaRodada, RodadaEncerrada } from "../api/tipos";
@@ -125,11 +126,13 @@ function CampeonatoEncerrado({ c }: { c: Campeonato }) {
 export function TelaResultados({ campeonato }: { campeonato: string | null }) {
   const { data, error } = useResultados();
   const [busca, setBusca] = useState("");
+  // A lista segue a busca um instante depois (a digitacao nunca espera).
+  const buscaDaLista = useDeferredValue(busca);
   const [ordem, setOrdem] = useState<string>("recente");
 
   const lista = useMemo(() => {
     if (!data) return [];
-    const termo = busca.trim().toLowerCase();
+    const termo = buscaDaLista.trim().toLowerCase();
     const filtrados = data.campeonatos
       .filter(c => !campeonato || slug(c.liga) === campeonato)
       .filter(c => !termo
@@ -143,10 +146,10 @@ export function TelaResultados({ campeonato }: { campeonato: string | null }) {
     }[ordem as "recente"];
     const ordenados = [...filtrados].sort((a, b) => (chave(a) > chave(b) ? 1 : -1));
     return ordem === "recente" ? ordenados.reverse() : ordenados;
-  }, [data, busca, ordem, campeonato]);
+  }, [data, buscaDaLista, ordem, campeonato]);
 
   // Um campeonato tem duas rodadas de placares: 6 por lote.
-  const { visiveis, fimDaLista } = useAosPoucos(lista, `${campeonato}|${busca}|${ordem}`, 6);
+  const { visiveis, fimDaLista } = useAosPoucos(lista, `${campeonato}|${buscaDaLista}|${ordem}`, 6);
 
   if (!data) return <Carregando erro={error} esqueleto={<EsqueletoDeTabela blocos={2} />} />;
 
@@ -171,7 +174,11 @@ export function TelaResultados({ campeonato }: { campeonato: string | null }) {
         </div>
       </div>
       {lista.length
-        ? <>{visiveis.map(c => <CampeonatoEncerrado key={c.liga} c={c} />)}{fimDaLista}</>
+        ? <>{visiveis.map(c => (
+            <Barreira key={c.liga} tamanho="card" onde="campeonato encerrado">
+              <CampeonatoEncerrado c={c} />
+            </Barreira>
+          ))}{fimDaLista}</>
         : <div className="empty">Nenhum campeonato encontrado.</div>}
     </section>
   );

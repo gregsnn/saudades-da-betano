@@ -1817,7 +1817,40 @@ os novos. `/api/docs` lista tudo.
 - na nuvem, a conferida do ramo `dados` roda numa thread à parte
   (`nuvem.sincronizar_sem_esperar`): nenhum pedido espera o GitHub;
 - enquanto os dados chegam, cada aba mostra o esqueleto do que vem
-  (`painel/src/componentes/Esqueletos.tsx`), na casca dos cards de verdade.
+  (`painel/src/componentes/Esqueletos.tsx`), na casca dos cards de verdade;
+- as listas compridas entram aos poucos (`componentes/AosPoucos.tsx`): 30
+  cards, e mais 30 quando o fim chega perto da tela. "Tudo o que já tem
+  data" em Jogos: de 738 ms e ~51 mil elementos para 29 ms e ~2 mil.
+
+**Blindada contra travar** (28/09/2026):
+
+- **barreiras de erro** (`componentes/Barreira.tsx`) em volta de cada aba,
+  do menu, do modal e de cada card: um dado inesperado apaga só o pedaço
+  dele, com "tentar de novo", e nunca mais a tela inteira em branco;
+- **prazo** de 20 s por pedido (`api/consultas.ts`): passou, desiste e
+  tenta de novo, em vez de esqueleto eterno;
+- **faixa de conexão** (`componentes/Conexao.tsx`): sem internet ou com o
+  servidor sem responder, diz que o que está na tela é guardado, e de que
+  horas;
+- as abas que não dependem do ao vivo não são redesenhadas a cada leitura
+  dele (30 s); a busca filtra um instante depois da letra
+  (`useDeferredValue`), e a digitação nunca espera;
+- o cache offline (`public/sw.js`) guarda as 6 últimas versões da tela e os
+  40 últimos jogos abertos (antes, tudo para sempre).
+
+**Medida do que a pessoa sente** (`util/telemetria.ts` →
+`servidor/telemetria.py`): a tela manda ao servidor os erros que as
+barreiras pegaram e as Core Web Vitals do Google (biblioteca `web-vitals`):
+quanto demora para o principal aparecer (LCP), para um toque responder
+(INP), quanto a tela pula (CLS). `GET /api/telemetria` dá o resumo das
+últimas 24 horas (percentil 75, a régua do Google) e os últimos erros. Cada
+evento também vai para o log do servidor: no Render gratuito, que dorme e
+acorda com a memória vazia, o log é o que fica.
+
+**Orçamento de peso** (`painel/scripts/orcamento.mjs`, `npm run
+orcamento`): o GitHub confere a cada envio o tamanho comprimido da tela (JS
+até 130 KB, CSS até 14 KB; hoje 105 e 9). Passou, o envio fica vermelho
+antes de chegar ao Render.
 
 A tela (`painel/`) é **React + TypeScript**, compilada pelo **Vite**.
 

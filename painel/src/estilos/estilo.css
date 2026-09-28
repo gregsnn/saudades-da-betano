@@ -1591,3 +1591,46 @@
     content-visibility: auto;
     contain-intrinsic-size: auto 190px;
   }
+
+  /* ==================================================================
+     BARREIRA DE ERRO (componentes/Barreira.tsx)
+     ================================================================== */
+  .barreira {
+    display: flex; flex-direction: column; align-items: flex-start; gap: var(--esp-2);
+    padding: var(--esp-5);
+    background: var(--sup-1);
+    border: 1px dashed var(--linha-forte);
+    border-radius: var(--r-g);
+    color: var(--ink-2);
+    font-size: var(--t-p);
+  }
+  .barreira b { color: var(--ink); font-size: var(--t-base); }
+  .barreira-card { padding: var(--esp-4); border-radius: var(--r-m); }
+  .barreira button {
+    margin-top: var(--esp-1);
+    padding: 6px 12px;
+    border-radius: var(--r-p);
+    border: 1px solid var(--linha-forte);
+    background: var(--sup-2);
+    color: var(--ink);
+    font: inherit; font-weight: 700;
+    cursor: pointer;
+  }
+  .barreira button:hover { background: var(--sup-3); }
+
+  /* A faixa de conexao (componentes/Conexao.tsx): ambar, a cor de "atencao". */
+  .conexao {
+    display: flex; align-items: center; gap: var(--esp-2);
+    margin-top: var(--esp-3);
+    padding: 8px 12px;
+    border-radius: var(--r-p);
+    background: rgba(251,191,36,.08);
+    border: 1px solid rgba(251,191,36,.25);
+    color: var(--ink-2);
+    font-size: var(--t-p);
+  }
+  .conexao-ponto {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--alerta);
+    flex-shrink: 0;
+  }

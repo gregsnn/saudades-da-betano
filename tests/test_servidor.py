@@ -332,3 +332,33 @@ def test_jogo_de_banco_velho_sem_tabelas_novas(cliente, tmp_path, monkeypatch):
     conexao.close()
     resposta = http.get("/api/jogo/9").json()
     assert resposta["mercados"] == [] and resposta["lances"] is None
+
+
+def test_telemetria_recebe_erros_e_medidas_e_resume(cliente, monkeypatch):
+    from collections import deque
+
+    from servidor import telemetria
+
+    monkeypatch.setattr(telemetria, "_eventos", deque(maxlen=10))
+    http, _ = cliente
+    for valor, nota in ((1200, "good"), (1800, "good"), (3000, "needs-improvement"),
+                        (5000, "poor")):
+        resposta = http.post("/api/telemetria", json={
+            "tipo": "medida", "nome": "LCP", "valor": valor, "nota": nota,
+            "pagina": "#jogos"})
+        assert resposta.status_code == 204
+    http.post("/api/telemetria", json={
+        "tipo": "erro", "onde": "card de jogo", "mensagem": "x is undefined",
+        "pagina": "#jogos"})
+    # Fora do formato (nome inventado, texto enorme): recusado, nada guardado.
+    assert http.post("/api/telemetria", json={
+        "tipo": "medida", "nome": "XYZ", "valor": 1, "nota": "good",
+        "pagina": "#"}).status_code == 422
+    assert http.post("/api/telemetria", json={
+        "tipo": "erro", "onde": "a", "mensagem": "m" * 5000,
+        "pagina": "#"}).status_code == 422
+
+    resumo = http.get("/api/telemetria").json()
+    assert resumo["medidas"]["LCP"] == {"visitas": 4, "p75": 5000, "boas": 0.5}
+    assert resumo["erros_por_lugar"] == {"card de jogo": 1}
+    assert resumo["ultimos_erros"][0]["mensagem"] == "x is undefined"

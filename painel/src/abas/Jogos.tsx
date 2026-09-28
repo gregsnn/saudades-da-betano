@@ -1,9 +1,10 @@
 // Aba Jogos: os proximos jogos, um card por jogo.
 
-import { useEffect, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { useJogoInteiro, useJogos } from "../api/consultas";
 import type { Extra, Jogo, JogoDaForma, JogoDaLista, Sequencia } from "../api/tipos";
 import { useAosPoucos } from "../componentes/AosPoucos";
+import { Barreira } from "../componentes/Barreira";
 import { Elenco } from "../componentes/Elenco";
 import { EsqueletoDeJogos, EsqueletoDoCorpo } from "../componentes/Esqueletos";
 import { Busca, Carregando, Escolha, Escudo } from "../componentes/basicos";
@@ -365,6 +366,9 @@ export function TelaJogos({ campeonato }: { campeonato: string | null }) {
   const [dia, setDia] = useState<string | null>(null);
   const [ordem, setOrdem] = useState<string>("leitura");
   const [busca, setBusca] = useState("");
+  // A lista segue a busca um instante depois: a letra aparece no campo na
+  // hora, e o filtro dos jogos roda sem segurar a digitacao.
+  const buscaDaLista = useDeferredValue(busca);
 
   // O campeonato vem do endereco (menu lateral). Os dias sao os dele: um
   // campeonato que so joga daqui a cinco dias abre no dia em que joga.
@@ -379,12 +383,12 @@ export function TelaJogos({ campeonato }: { campeonato: string | null }) {
   const lista = useMemo(() => {
     const chave = ORDENS[ordem]!;
     return doEscolhido
-      .filter(j => passaNoDia(j, diaAtivo) && casaComBusca(j, busca))
+      .filter(j => passaNoDia(j, diaAtivo) && casaComBusca(j, buscaDaLista))
       .sort((a, b) => (chave(a) > chave(b) ? 1 : -1));
-  }, [doEscolhido, diaAtivo, busca, ordem]);
+  }, [doEscolhido, diaAtivo, buscaDaLista, ordem]);
 
   const { visiveis, fimDaLista } = useAosPoucos(
-    lista, `${campeonato}|${diaAtivo}|${busca}|${ordem}`);
+    lista, `${campeonato}|${diaAtivo}|${buscaDaLista}|${ordem}`);
 
   if (!jogos) return <Carregando erro={error} esqueleto={<EsqueletoDeJogos />} />;
 
@@ -401,7 +405,9 @@ export function TelaJogos({ campeonato }: { campeonato: string | null }) {
       </div>
       {lista.length
         ? <>
-            <div className="grid">{visiveis.map(j => <Card key={j.fixture_id} j={j} />)}</div>
+            <div className="grid">{visiveis.map(j => (
+              <Barreira key={j.fixture_id} tamanho="card" onde="card de jogo"><Card j={j} /></Barreira>
+            ))}</div>
             {fimDaLista}
           </>
         : <div className="empty">{jogos.length

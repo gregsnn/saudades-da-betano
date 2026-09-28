@@ -11,6 +11,7 @@
 
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { useAosPoucos } from "./AosPoucos";
+import { Barreira } from "./Barreira";
 
 const LARGURA_MINIMA = 300;
 const MAXIMO_DE_COLUNAS = 3;
@@ -78,7 +79,9 @@ export function Mosaico<T>({ itens: todos, chave, peso, render, recomeco }: {
       {colunas.map((coluna, i) => (
         <div key={i} className="mosaico-coluna">
           {coluna.map(item => (
-            <div key={chave(item)} data-mosaico={String(chave(item))}>{render(item)}</div>
+            <div key={chave(item)} data-mosaico={String(chave(item))}>
+              <Barreira tamanho="card" onde="card do mosaico">{render(item)}</Barreira>
+            </div>
           ))}
         </div>
       ))}

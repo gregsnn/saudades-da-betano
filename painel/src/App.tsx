@@ -4,7 +4,9 @@
 // recarregar a pagina ou mandar o link abre no mesmo lugar.
 
 import { ModalDoJogo } from "./componentes/ModalDoJogo";
-import { useEffect, useState } from "react";
+import { memo, useEffect, useState } from "react";
+import { Barreira } from "./componentes/Barreira";
+import { Conexao } from "./componentes/Conexao";
 import { useAoVivo, useMeta } from "./api/consultas";
 import { TelaAoVivo } from "./abas/AoVivo";
 import { TelaBilhetes } from "./abas/Bilhetes";
@@ -32,6 +34,15 @@ function Subtitulo() {
     </div>
   );
 }
+
+// As abas que nao dependem do ao vivo, memorizadas: o App e redesenhado a
+// cada leitura do ao vivo (30 s, por causa do ponto vermelho no menu), e sem
+// isto a aba aberta inteira era redesenhada junto, sem nada ter mudado nela.
+const Jogos = memo(TelaJogos);
+const Resultados = memo(TelaResultados);
+const Revisao = memo(TelaRevisao);
+const Desempenho = memo(TelaDesempenho);
+const Bilhetes = memo(TelaBilhetes);
 
 // As abas de cards, que ocupam a tela larga (app.css, .conteudo.larga).
 const ABAS_LARGAS = new Set<string>(["ao-vivo", "bilhetes"]);
@@ -68,7 +79,9 @@ export function App() {
         <a className="lateral-marca" href={endereco("jogos")} onClick={() => setGaveta(false)}>
           Futebol Gols<span className="ponto">.</span>
         </a>
-        <Menu rota={rota} aoVivo={aoVivo.data} aoEscolher={() => setGaveta(false)} />
+        <Barreira onde="menu" recomeco={rota.aba}>
+          <Menu rota={rota} aoVivo={aoVivo.data} aoEscolher={() => setGaveta(false)} />
+        </Barreira>
       </aside>
       {gaveta && <div className="lateral-fundo" onClick={() => setGaveta(false)} />}
 
@@ -80,20 +93,23 @@ export function App() {
           </button>
           <h1>Chance de gol nos próximos jogos<span className="ponto">.</span></h1>
           <Subtitulo />
+          <Conexao />
           <div className="trilha">
             <a href={endereco(aba.id)}>{aba.nome}</a>
             {nomeDoCampeonato && <> <span aria-hidden="true">›</span> <b>{nomeDoCampeonato}</b></>}
           </div>
         </header>
-        {rota.aba === "jogos" && <TelaJogos campeonato={campeonato} />}
-        {rota.aba === "ao-vivo" && (
-          <TelaAoVivo dados={aoVivo.data} erro={aoVivo.error} campeonato={campeonato} />
-        )}
-        {rota.aba === "resultados" && <TelaResultados campeonato={campeonato} />}
-        {rota.aba === "revisao" && <TelaRevisao campeonato={campeonato} />}
-        <ModalDoJogo />
-        {rota.aba === "desempenho" && <TelaDesempenho />}
-        {rota.aba === "bilhetes" && <TelaBilhetes />}
+        <Barreira onde={`aba ${rota.aba}`} recomeco={`${rota.aba}|${campeonato}`}>
+          {rota.aba === "jogos" && <Jogos campeonato={campeonato} />}
+          {rota.aba === "ao-vivo" && (
+            <TelaAoVivo dados={aoVivo.data} erro={aoVivo.error} campeonato={campeonato} />
+          )}
+          {rota.aba === "resultados" && <Resultados campeonato={campeonato} />}
+          {rota.aba === "revisao" && <Revisao campeonato={campeonato} />}
+          {rota.aba === "desempenho" && <Desempenho />}
+          {rota.aba === "bilhetes" && <Bilhetes />}
+        </Barreira>
+        <Barreira onde="modal do jogo"><ModalDoJogo /></Barreira>
       </main>
     </div>
   );

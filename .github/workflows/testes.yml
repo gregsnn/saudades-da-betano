@@ -55,3 +55,8 @@ jobs:
       - run: npm test
 
       - run: npm run build
+
+      # O peso que a pessoa baixa (painel/scripts/orcamento.mjs): passou do
+      # limite, o envio fica vermelho antes de chegar ao Render.
+      - name: Orçamento de peso da tela
+        run: npm run orcamento

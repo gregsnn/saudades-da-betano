@@ -8,6 +8,8 @@ O servidor do painel: entrega os dados e a tela nova.
     /api/jogos        a lista dos proximos jogos, so o que o card fechado
                       mostra (saida/contrato.CAMPOS_DA_LISTA)
     /api/jogos/<id>   um deles inteiro, quando o card abre
+    /api/telemetria   POST: um erro ou uma medida da tela; GET: o resumo
+                      das ultimas 24 horas (servidor/telemetria.py)
     /api/ao-vivo      os jogos de hoje com a chance de agora (servidor/ao_vivo.py)
     /saude            se o servidor esta de pe e de onde le os dados
 
@@ -35,8 +37,9 @@ import mimetypes
 import os
 import threading
 from pathlib import Path
+from typing import Annotated
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Body, FastAPI, HTTPException, Request
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
@@ -44,7 +47,7 @@ from fastapi.staticfiles import StaticFiles
 from nucleo import opcoes
 from saida.contrato import CAMPOS_DA_LISTA
 from servidor import jogo as jogo_encerrado
-from servidor import nuvem
+from servidor import nuvem, telemetria
 from servidor.ao_vivo import (
     AoVivoSobDemanda,
     DetalhesDoFotmob,
@@ -243,6 +246,18 @@ def jogo_inteiro(fixture_id: int):
     if jogo is None:
         raise HTTPException(404, f"o jogo {fixture_id} não está nos próximos jogos")
     return Response(jogo, media_type="application/json", headers=SEM_GUARDAR)
+
+
+@app.post("/api/telemetria", status_code=204)
+def receber_telemetria(
+    evento: Annotated[telemetria.Erro | telemetria.Medida, Body(discriminator="tipo")],
+):
+    telemetria.registrar(evento)
+
+
+@app.get("/api/telemetria")
+def resumo_da_telemetria():
+    return JSONResponse(telemetria.resumo(), headers=SEM_GUARDAR)
 
 
 @app.get("/api/{aba}")

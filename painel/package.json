@@ -9,12 +9,14 @@
     "build": "tsc --noEmit && vite build",
     "tipos": "tsc --noEmit",
     "test": "vitest run",
+    "orcamento": "node scripts/orcamento.mjs",
     "contrato": "json2ts -i src/api/contrato.schema.json -o src/api/contrato.ts --additionalProperties=false --bannerComment \"/* Gerado de saida/contrato.py (ferramentas/contrato.py + npm run contrato). Nao edite. */\""
   },
   "dependencies": {
     "@tanstack/react-query": "5.104.0",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "web-vitals": "6.2.2"
   },
   "devDependencies": {
     "@testing-library/react": "16.3.3",
