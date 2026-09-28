@@ -482,6 +482,9 @@ def _veredito(conferidos, diferenca, desvio):
     return "dentro do esperado"
 
 
+MULTIPLAS_BINGO = "Múltiplas bingo (todas)"
+
+
 def por_estrategia(conferidos):
     """
     O placar de cada estrategia, com o veredito: o retorno contra o total
@@ -491,9 +494,17 @@ def por_estrategia(conferidos):
     def nome(b):
         return b["estrategia"] or MONTADOS_A_MAO
 
+    grupos = {n: [b for b in conferidos if nome(b) == n]
+              for n in sorted({nome(b) for b in conferidos})}
+    # As multiplas bingo se dividem em muitas estrategias (uma por dia cada):
+    # juntas, chegam aos 30 do veredito semanas antes, e dizem se o nivel
+    # inteiro esta calibrado. Nao entra no rodizio (e soma, nao estrategia).
+    bingos = [b for b in conferidos if b.get("tipo") == "arriscada"]
+    if bingos:
+        grupos[MULTIPLAS_BINGO] = bingos
     saida = []
-    for n in sorted({nome(b) for b in conferidos}):
-        placar = _placar([b for b in conferidos if nome(b) == n])
+    for n, lista in grupos.items():
+        placar = _placar(lista)
         placar["veredito"] = _veredito(
             placar["conferidos"], placar["pontos"] - placar["pontos_esperados"],
             placar["desvio"],

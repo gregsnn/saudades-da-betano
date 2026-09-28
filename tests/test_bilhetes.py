@@ -654,3 +654,19 @@ def test_bilhete_gravado_com_nome_velho_e_lido_com_o_novo(tmp_path):
         ("Simples equilibrada · A x B", "Simples equilibrada"),
         ("Ao vivo 3 · 2º tempo · A x B", "Ao vivo ousada"),
     ]
+
+
+def test_simples_os_tres_niveis_andam_juntos(monkeypatch):
+    # Todo nivel cabe em todo jogo: a divisao sai igual (o com menos primeiro).
+    def uma_por_nivel(_jogo, faixa, _borda):
+        return [(f"chave_{faixa.alvo:.3f}", faixa.alvo)]
+
+    monkeypatch.setattr(auto, "_simples_do_jogo", uma_por_nivel)
+    jogos = [{"fixture_id": i, "utc_date": f"2026-09-28T{10 + i:02d}:00:00Z",
+              "home": f"C{i}", "away": f"F{i}", "league": "L"} for i in range(9)]
+    monkeypatch.setattr(bilhetes, "selecao_de", lambda _jogo, chave: {"chave": chave})
+    feitas = auto.montar_simples(jogos, datetime(2026, 9, 28, 6, 10, tzinfo=BRASILIA),
+                                 auto.Usos())
+    contagem = {n: sum(b["estrategia"] == n for b in feitas)
+                for n, *_ in auto.NIVEIS_DA_SIMPLES}
+    assert set(contagem.values()) == {3}

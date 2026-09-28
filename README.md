@@ -1026,7 +1026,8 @@ FIFA fica o dia normal (2 seguras, 3 arriscadas, 2 simples). Volume é o que
 faz a medida chegar: com 20 bilhetes por dia, uma estratégia junta 30
 conferências em semanas, não em meses.
 
-**Os nomes, pela chance do bilhete** (desde 27/09/2026): **firme** (60% ou
+**Os nomes, pela chance do bilhete** (desde 27/09/2026; as simples em três níveis
+que andam juntos - em cada jogo, o nível com menos simples no dia): **firme** (60% ou
 mais, paga até 1,6x), **equilibrada** (40% a 60%, ~2x: metade cai mesmo com
 o modelo certo), **ousada** (15% a 40%, 3x a 6x) e **bingo** (menos de 15%,
 8x ou mais). Daí a múltipla equilibrada, a simples equilibrada, a simples

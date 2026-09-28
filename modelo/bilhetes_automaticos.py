@@ -644,7 +644,7 @@ def _chances_ao_vivo(partida, previsto, medias, detalhe, momento=None):
 
 
 def montar_ao_vivo(partida, previsto, medias, agora, detalhe=None, numero=1,
-                   usos=None):
+                   usos=None, firme_primeiro=None):
     """
     A simples ao vivo de um jogo rolando no momento em que ele esta, ou
     None: SEGURA nos numeros impares do dia, BINGO nos pares (e a outra, se
@@ -657,8 +657,10 @@ def montar_ao_vivo(partida, previsto, medias, agora, detalhe=None, numero=1,
         return None
     chances, contagens = _chances_ao_vivo(partida, previsto, medias, detalhe,
                                           momento)
-    ordem = [AO_VIVO_SEGURO, AO_VIVO_BINGO] if numero % 2 else [AO_VIVO_BINGO,
-                                                                AO_VIVO_SEGURO]
+    if firme_primeiro is None:
+        firme_primeiro = bool(numero % 2)
+    ordem = [AO_VIVO_SEGURO, AO_VIVO_BINGO] if firme_primeiro else [AO_VIVO_BINGO,
+                                                                    AO_VIVO_SEGURO]
     for faixa in ordem:
         opcoes = [
             (chave, chance) for chave, chance in chances.items()
@@ -733,9 +735,14 @@ def montar_ao_vivo_se_der(partidas, db_path, agora, pasta=bilhetes.PASTA,
                 detalhe = detalhar(partida)
             except Exception as erro:  # FotMob fora: segue so com gols
                 print(f"  (sem detalhe ao vivo de {partida['id']}: {erro})")
+        # Firme ou ousada: a que tem menos no dia, para as duas andarem juntas.
+        do_dia_ate_aqui = [b.get("estrategia") for b in ao_vivo_do_dia + novos]
+        firmes = sum("firme" in (e or "") or "segura" in (e or "")
+                     for e in do_dia_ate_aqui)
         bilhete = montar_ao_vivo(partida, previstos[partida["id"]], medias, agora,
                                  detalhe, numero=len(ao_vivo_do_dia) + len(novos) + 1,
-                                 usos=usos)
+                                 usos=usos,
+                                 firme_primeiro=firmes <= len(do_dia_ate_aqui) - firmes)
         if bilhete:
             selecao = bilhete["selecoes"][0]
             usos.marcar(selecao["fixture_id"], selecao["chave"])
@@ -775,7 +782,11 @@ DE_GOL_NA_SIMPLES = ("over_1_5", "over_2_5", "over_3_5", "under_2_5", "under_3_5
                      "away_win_by_2", "decided_by_1", "total_2_or_3",
                      "draw_with_goals")
 SIMPLES_SEGURA = Faixa(0.45, 0.60, 0.52, 3)
-SIMPLES_DE_BORDA = Faixa(0.10, 0.125, 1 / 9, 3)
+SIMPLES_OUSADA = Faixa(0.15, 0.40, 0.25, 3)
+# Bingo: menos de 15% (a escada de nomes). Era 10% a 12,5%, estreita demais:
+# o jogo nao achava combinacao, caia na equilibrada, e em 27/09/2026 foram 14
+# equilibradas para 3 bingos.
+SIMPLES_DE_BORDA = Faixa(0.08, 0.14, 1 / 9, 3)
 BORDA = 0.35  # uma linha e "da ponta" com esta chance ou menos
 
 # O modelo exagera o quanto um jogo foge do normal do campeonato: no
@@ -917,33 +928,46 @@ def _simples_do_jogo(jogo, faixa, borda, maximo=12):
     return [(chave, chance) for chave, chance, _ in saida[:maximo]]
 
 
+NIVEIS_DA_SIMPLES = (
+    ("Simples equilibrada", SIMPLES_SEGURA, False,
+     "Um jogo, estatísticas diferentes, de 45% a 60% juntas (paga ~2x): "
+     "meio a meio, metade cai mesmo com o modelo certo."),
+    ("Simples ousada", SIMPLES_OUSADA, False,
+     "Um jogo, estatísticas diferentes, de 15% a 40% juntas (paga 3x a 6x)."),
+    ("Simples bingo", SIMPLES_DE_BORDA, True,
+     "Um jogo, com pelo menos uma linha da ponta (35% ou menos): "
+     "testa as bordas do modelo, de 7x a 12x."),
+)
+
+
 def montar_simples(jogos, agora, usos=None):
     """
-    A simples de cada jogo de `jogos` (os do dia): segura nos de ordem par
-    (pelo horario), bingo nos impares, e a outra se a primeira nao couber -
-    sempre sem contradizer o que o jogo ja tem no dia (Usos).
+    A simples de cada jogo de `jogos` (os do dia), num dos tres niveis:
+    o que tem menos simples no dia ate ali (e o seguinte, se ele nao couber
+    no jogo) - para os tres andarem juntos e cada um chegar logo aos 30 que
+    o veredito pede. Sempre sem contradizer o que o jogo ja tem (Usos).
     """
     usos = usos or Usos(lambdas=_lambdas(jogos))
-    tipos = [
-        ("Simples equilibrada", SIMPLES_SEGURA, False,
-         "Um jogo, estatísticas diferentes, de 45% a 60% juntas (paga ~2x): "
-         "meio a meio, metade cai mesmo com o modelo certo."),
-        ("Simples bingo", SIMPLES_DE_BORDA, True,
-         "Um jogo, com pelo menos uma linha da ponta (35% ou menos): "
-         "testa as bordas do modelo, de 8x a 10x."),
-    ]
+    feitas = {nome: 0 for nome, _, _, _ in NIVEIS_DA_SIMPLES}
     saida = []
     na_ordem = sorted(jogos, key=lambda j: (j["utc_date"], j["fixture_id"]))
     for i, jogo in enumerate(na_ordem):
         if not usos.disponivel(jogo["fixture_id"]):
             continue
-        for nome, faixa, borda, descricao in (tipos if i % 2 == 0 else tipos[::-1]):
+        # O com menos primeiro; no empate, o rodizio pela ordem do jogo.
+        niveis = sorted(
+            NIVEIS_DA_SIMPLES,
+            key=lambda n: (feitas[n[0]],
+                           (NIVEIS_DA_SIMPLES.index(n) - i) % len(NIVEIS_DA_SIMPLES)),
+        )
+        for nome, faixa, borda, descricao in niveis:
             escolhida = next(
                 (c for c, _ in _simples_do_jogo(jogo, faixa, borda)
                  if usos.cabe(jogo["fixture_id"], c)), None)
             if not escolhida:
                 continue
             usos.marcar(jogo["fixture_id"], escolhida)
+            feitas[nome] += 1
             confronto = f"{jogo.get('home_short') or jogo['home']} x " \
                         f"{jogo.get('away_short') or jogo['away']}"
             saida.append({
