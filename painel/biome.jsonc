@@ -1,7 +1,7 @@
 {
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "files": {
-    "includes": ["src/**", "scripts/**", "e2e/**", "*.ts", "!e2e/dados/**", "!src/api/contrato.ts", "!src/api/contrato.zod.ts", "!src/api/contrato.schema.json", "!src/testes/amostras/**"]
+    "includes": ["src/**", "scripts/**", "e2e/**", "*.ts", "!e2e/amostras/**", "!src/api/contrato.ts", "!src/api/contrato.zod.ts", "!src/api/contrato.schema.json", "!src/testes/amostras/**"]
   },
   "formatter": { "enabled": true, "indentStyle": "space", "indentWidth": 2, "lineWidth": 100 },
   "javascript": {

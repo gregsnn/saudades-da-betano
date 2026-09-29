@@ -1,4 +1,4 @@
-// A tela compilada (dist/) com dados de amostra (e2e/dados/), sem o Python:
+// A tela compilada (dist/) com dados de amostra (e2e/amostras/), sem o Python:
 // e o que o Playwright e o Lighthouse abrem na CI. As amostras sao um
 // recorte das respostas de verdade (6 jogos, 3 campeonatos, 2 dias de
 // bilhetes); os jogos vao sempre para amanha, para caberem no filtro
@@ -12,7 +12,7 @@ import { extname, join, normalize } from "node:path";
 
 const PORTA = Number(process.argv[2] ?? 4173);
 const DIST = "dist";
-const DADOS = "e2e/dados";
+const DADOS = "e2e/amostras";
 const TIPOS = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript",

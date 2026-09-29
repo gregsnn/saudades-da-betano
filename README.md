@@ -1977,7 +1977,7 @@ no Storybook (`npm run storybook`).
 A tela compilada também passa num navegador de verdade: `npm run e2e`
 (Playwright) abre cada aba, o card, o modal e o menu no celular, e
 `npm run lighthouse` mede desempenho, acessibilidade e boas práticas com
-piso para cada nota. Os dois usam dados de amostra (`e2e/dados/`, um
+piso para cada nota. Os dois usam dados de amostra (`e2e/amostras/`, um
 recorte das respostas de verdade), servidos por
 `scripts/servidor-de-amostra.mjs` - na CI não há banco nem pipeline.
 
