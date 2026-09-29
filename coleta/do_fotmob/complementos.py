@@ -15,7 +15,7 @@ def completar_escudos(previsoes):
     FotMob, pelo par de cada time (fontes.pares_fotmob) - uma requisicao por
     liga por semana, e so das ligas com escudo faltando.
     """
-    faltando = {}
+    faltando: dict = {}
     for p in previsoes:
         for lado in ("home", "away"):
             if not p.get(f"{lado}_crest"):

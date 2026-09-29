@@ -42,7 +42,7 @@ def resumir_detalhes(dados):
     if intervalo and any(g is None for g in intervalo):
         intervalo = None
 
-    estatisticas = {}
+    estatisticas: dict = {}
     periodos = (((dados.get("content") or {}).get("stats") or {}).get("Periods")
                 or {}).get("All") or {}
     for grupo in periodos.get("stats") or []:

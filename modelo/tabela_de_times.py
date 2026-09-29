@@ -57,15 +57,14 @@ def uma_linha_por_time(fixtures):
         # simplesmente ignoram o jogo, em vez de contar como 0 a 0.
         intervalo = f["score"].get("halfTime") or {}
         hg_ht, ag_ht = intervalo.get("home"), intervalo.get("away")
-        tem_ht = hg_ht is not None and ag_ht is not None
-
         home = f["homeTeam"]
         away = f["awayTeam"]
         common = {
             "fixture_id": f["id"],
             "date": f["utcDate"],
             "total": hg + ag,
-            "total_ht": hg_ht + ag_ht if tem_ht else None,
+            "total_ht": (hg_ht + ag_ht
+                         if hg_ht is not None and ag_ht is not None else None),
         }
 
         games.append({**common, "team_id": home["id"], "team": home["name"],
@@ -236,7 +235,7 @@ def misturar_xg_nos_jogos(games, partidas=None):
         return games, 0
 
     # Os nomes vem de fontes diferentes; o casamento e por competicao.
-    por_liga_xg = {}
+    por_liga_xg: dict = {}
     for p in partidas:
         por_liga_xg.setdefault(p["liga"], set()).update([p["casa"], p["fora"]])
 

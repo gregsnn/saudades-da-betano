@@ -40,7 +40,7 @@ def coletar_tudo():
 
     # Os nomes de cada liga ate aqui: e para eles que os times das copas do
     # FotMob sao traduzidos.
-    nomes_por_liga = {}
+    nomes_por_liga: dict = {}
     for linha in jogos:
         nomes_por_liga.setdefault(linha["league"], set()).add(linha["team"])
     try:

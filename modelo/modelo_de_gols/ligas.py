@@ -84,7 +84,7 @@ def league_baselines(fixture_rows):
     Usa o mesmo peso por idade do modelo: se a liga ficou mais aberta nesta
     temporada, a referencia acompanha em vez de ficar presa ao passado.
     """
-    por_liga = {}
+    por_liga: dict = {}
     for f in fixture_rows:
         gc, gf = f.get("home_goals"), f.get("away_goals")
         if gc is None or gf is None:

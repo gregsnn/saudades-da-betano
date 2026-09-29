@@ -97,7 +97,7 @@ def anexar_escanteios_e_cartoes(previsoes, historico_das_planilhas):
     }
 
     # Traduz o nome do nosso lado para o nome da outra fonte, por campeonato.
-    times_por_liga = {}
+    times_por_liga: dict = {}
     for (liga, equipe) in historicos["escanteios"].times:
         times_por_liga.setdefault(liga, set()).add(equipe)
 

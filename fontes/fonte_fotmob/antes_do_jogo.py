@@ -83,7 +83,7 @@ def resumir_antes_do_jogo(dados):
     conteudo = dados.get("content") or {}
     info = (conteudo.get("matchFacts") or {}).get("infoBox") or {}
     escalacao = conteudo.get("lineup") or {}
-    tipo = TIPOS_DE_ESCALACAO.get(escalacao.get("lineupType"))
+    tipo = TIPOS_DE_ESCALACAO.get(escalacao.get("lineupType") or "")
 
     desfalques, times = {}, {}
     for lado, chave in (("casa", "homeTeam"), ("fora", "awayTeam")):
@@ -92,7 +92,7 @@ def resumir_antes_do_jogo(dados):
             {
                 "jogador": j.get("name") or "",
                 "motivo": MOTIVOS_DO_DESFALQUE.get(
-                    (j.get("unavailability") or {}).get("type"), "outro"
+                    (j.get("unavailability") or {}).get("type") or "", "outro"
                 ),
                 "volta": _previsao_de_volta(
                     (j.get("unavailability") or {}).get("expectedReturn")

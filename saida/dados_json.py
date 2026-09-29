@@ -91,7 +91,7 @@ def _escrever(pasta, nome, conteudo):
 def campeonatos_do_menu(previsoes, rodadas, revisao):
     """Os campeonatos de cada aba e quantos jogos cada um tem, para o menu."""
     curtos = {p["league"]: p.get("league_curto") for p in previsoes}
-    por_liga = {}
+    por_liga: dict = {}
     for p in previsoes:
         por_liga[p["league"]] = por_liga.get(p["league"], 0) + 1
 

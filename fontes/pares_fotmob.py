@@ -95,7 +95,7 @@ def times_da_liga(liga):
         fotmob.temporada(liga, qual, encerrada=True)
         for qual in anteriores[:opcoes.TEMPORADAS_ANTERIORES]
     ]
-    times = {}
+    times: dict = {}
     for dados in temporadas:
         for bruta in ((dados.get("fixtures") or {}).get("allMatches")) or []:
             for lado in ("home", "away"):
@@ -114,7 +114,7 @@ def nossos_por_id(nomes_por_liga):
     League, Copa do Brasil...) para os nomes das nossas ligas - pelo id,
     que nao tem ambiguidade de nome.
     """
-    saida = {}
+    saida: dict = {}
     for liga, nomes in nomes_por_liga.items():
         id_da_liga = LIGAS.get(liga)
         if not id_da_liga:

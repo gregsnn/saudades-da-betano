@@ -152,7 +152,7 @@ def resumir_ao_vivo(dados):
 
 
 def _estatisticas_do_periodo(periodo):
-    brutas = {}
+    brutas: dict = {}
     for grupo in (periodo or {}).get("stats") or []:
         for item in grupo.get("stats") or []:
             brutas.setdefault(item.get("key"), item.get("stats"))

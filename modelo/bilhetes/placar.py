@@ -59,7 +59,7 @@ def _faixas_das_selecoes(selecoes):
     o sistema disse contra o que bateu. E o placar de "errar so o
     esperado": das de 70%, umas 70% batem; das de 10%, uma em dez.
     """
-    por_faixa = {}
+    por_faixa: dict = {}
     for s in selecoes:
         faixa = min(int(s["prob"] * 10), 9)
         por_faixa.setdefault(faixa, []).append(s)
@@ -101,7 +101,7 @@ def por_tag(conferidos):
     bingo somam juntas e cada linha chega aos 30 do veredito antes. O
     rodizio segue por estrategia (por_estrategia).
     """
-    grupos = {}
+    grupos: dict = {}
     for b in conferidos:
         grupos.setdefault(tag_de(b), []).append(b)
     ordem = {f"{forma} · {nivel}": (i, j)
@@ -183,7 +183,7 @@ def calibracao_por_familia(db_path):
     if lido is None:
         return []
     linhas, antigas = lido
-    por_familia = {}
+    por_familia: dict = {}
     for fixture_id, chave, prob, bateu in linhas:
         por_familia.setdefault(familia_de(chave), []).append((fixture_id, prob, bateu))
     saida = []
@@ -196,7 +196,7 @@ def calibracao_por_familia(db_path):
         # O desvio somado jogo a jogo: os mercados do mesmo jogo andam juntos
         # (mais de 1.5 e mais de 2.5 batem juntos), e trata-los como
         # independentes acusaria erro onde e so sorte.
-        por_jogo = {}
+        por_jogo: dict = {}
         for fixture_id, p, b in trios:
             por_jogo[fixture_id] = por_jogo.get(fixture_id, 0.0) + (b - p)
         desvio = math.sqrt(sum(d * d for d in por_jogo.values()) + velho_q) / n

@@ -25,6 +25,7 @@ jogos. So com amostra grande o painel fala em erro do modelo.
 import math
 from collections import defaultdict
 from datetime import date, datetime
+from typing import Any
 
 from modelo.resultados_recentes import _agrupar_por_data
 
@@ -109,7 +110,7 @@ def resumir(jogos, sistematico=False):
     com o esperado, o que saiu e o desvio em unidades de variacao natural.
     """
     n = len(jogos)
-    saida = {"jogos": n}
+    saida: dict[str, Any] = {"jogos": n}
 
     esperados = [
         (j["lambda_casa"] or 0) + (j["lambda_fora"] or 0)

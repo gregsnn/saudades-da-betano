@@ -40,7 +40,8 @@ def coletar_selecoes_do_fotmob():
     (modelo.selecoes), nao de gols contra adversarios de confederacoes que
     quase nunca se cruzam.
     """
-    marcados, encerrados = [], []
+    marcados: list = []
+    encerrados: list = []
     competicoes = fotmob.ler_competicoes_de_selecoes()
     if not competicoes:
         return marcados, encerrados

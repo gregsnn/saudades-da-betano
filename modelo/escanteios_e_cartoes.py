@@ -41,6 +41,19 @@ na segunda, ele piorou: o vies que sobrava sem correcao era +0,08 e a
 from nucleo import opcoes, poisson
 from nucleo.forca_dos_times import HistoricoComPeso
 
+
+class HistoricoDeExtras(HistoricoComPeso):
+    """
+    O historico de uma estatistica extra (escanteios, cartoes...): o de
+    qualquer estatistica, mais a ficha de cada arbitro ([saiu, previsto,
+    jogos]) e quanto a estatistica varia alem do Poisson.
+    """
+
+    def __init__(self, **opcoes_do_historico):
+        super().__init__(**opcoes_do_historico)
+        self.arbitros: dict[str, list] = {}
+        self.dispersao: dict = {}
+
 # Amostra minima. Dez jogos, contra os quatro que os gols pedem: com
 # encolhimento de 30, abaixo disso a forca do time e quase toda media da
 # liga e a previsao nao diz nada que a media ja nao dissesse.
@@ -117,15 +130,14 @@ def construir(linhas_do_mercado, estatistica):
     frente, e linha fora de ordem seria envelhecida de menos.
     """
     coluna_casa, coluna_fora = COLUNAS[estatistica]
-    historico = HistoricoComPeso(
+    historico = HistoricoDeExtras(
         encolhimento=opcoes.ENCOLHIMENTO_DOS_EXTRAS,
         separar_mando=False,
         jogos_minimos_do_time=JOGOS_MINIMOS_DO_TIME,
         jogos_minimos_da_liga=JOGOS_MINIMOS_DA_LIGA,
     )
-    # Nos cartoes, a ficha de cada arbitro: [saiu, previsto, jogos], so dos
+    # Nos cartoes, a ficha de cada arbitro (historico.arbitros) conta so os
     # jogos em que os times ja tinham historico para prever.
-    historico.arbitros = {}
     # Quanto a estatistica varia alem do Poisson, medido andando no tempo:
     # soma de (saiu - previsto)^2 e soma do previsto, do jogo e de cada time.
     residuos = {"total": [0.0, 0.0], "time": [0.0, 0.0]}

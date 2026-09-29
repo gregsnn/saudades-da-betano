@@ -64,7 +64,7 @@ class ControleDeRitmo:
 
     def __init__(self, por_minuto):
         self.por_minuto = max(1, por_minuto)
-        self.instantes = deque()
+        self.instantes: deque[float] = deque()
         self.total = 0
 
     def aguardar_a_vez(self):
@@ -108,12 +108,13 @@ def buscar(caminho, filtros=None, pode_repetir=True):
 
     if resposta.status_code == 429:
         # A propria resposta diz quantos segundos faltam para a janela virar.
-        espera = resposta.headers.get("Retry-After") or resposta.headers.get(
+        cabecalho = resposta.headers.get("Retry-After") or resposta.headers.get(
             "X-RequestCounter-Reset"
         )
+        espera: float | None
         try:
-            espera = float(espera)
-        except (TypeError, ValueError):
+            espera = float(cabecalho) if cabecalho else None
+        except ValueError:
             espera = None
 
         if pode_repetir and espera and espera <= 70:

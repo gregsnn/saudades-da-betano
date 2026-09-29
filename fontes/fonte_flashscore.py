@@ -212,7 +212,8 @@ def numeros_do_jogo(id_flashscore):
     {"escanteios": [casa, fora], "chutes": [...], ..., "por_tempo": {"1t": {...},
     "2t": {...}}}, com os nomes da aba Ao vivo (fonte_fotmob._ESTATISTICAS_AO_VIVO).
     """
-    saida, periodo = {}, None
+    saida: dict = {}
+    periodo = None
     for r in registros(_buscar(f"/x/feed/df_st_1_{id_flashscore}")):
         if "SE" in r:
             periodo = PERIODOS.get(r["SE"], "outro")

@@ -29,8 +29,8 @@ def referee_stats(fixture_rows, minimo=MIN_JOGOS_ARBITRO):
     arbitro e a propria liga dele - e, mesmo assim, so quando essa distancia
     for maior do que o acaso produziria com aquele numero de jogos.
     """
-    por_liga = {}
-    por_arbitro = {}
+    por_liga: dict = {}
+    por_arbitro: dict = {}
 
     for f in fixture_rows:
         gc, gf = f.get("home_goals"), f.get("away_goals")
@@ -60,10 +60,10 @@ def referee_stats(fixture_rows, minimo=MIN_JOGOS_ARBITRO):
             continue
 
         # A liga onde ele mais apita e a referencia dele.
-        contagem = {}
+        contagem: dict = {}
         for liga, _, _ in jogos:
             contagem[liga] = contagem.get(liga, 0) + 1
-        liga = max(contagem, key=contagem.get)
+        liga = max(contagem, key=lambda chave: contagem[chave])
         ref = resumo_liga.get(liga, {"media": 0, "desvio": 1, "over_2_5": 0})
 
         n = len(jogos)

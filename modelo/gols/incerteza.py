@@ -123,7 +123,7 @@ def _intervals_em_python_puro(lambda_home, lambda_away, erro_casa, erro_fora,
     """
     chaves = chaves or COM_INTERVALO
     sorteio = random.Random(SEMENTE)
-    coletado = {chave: [] for chave in chaves}
+    coletado: dict = {chave: [] for chave in chaves}
     for _ in range(sorteios):
         lh = lambda_home * math.exp(sorteio.gauss(0, erro_casa) - erro_casa**2 / 2)
         la = lambda_away * math.exp(sorteio.gauss(0, erro_fora) - erro_fora**2 / 2)

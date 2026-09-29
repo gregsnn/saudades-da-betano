@@ -134,7 +134,8 @@ def _agrupar_por_data(por_data):
     times = {j["casa"] for j in por_data} | {j["fora"] for j in por_data}
     por_rodada = max(1, len(times) // 2)
 
-    grupos, atual = [], []
+    grupos: list = []
+    atual: list = []
     for jogo in por_data:
         estourou = len(atual) >= por_rodada
         folga = atual and (atual[-1]["data"] - jogo["data"]).days > DIAS_ENTRE_RODADAS

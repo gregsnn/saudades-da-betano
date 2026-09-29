@@ -25,6 +25,7 @@ import tempfile
 import threading
 import time
 from pathlib import Path
+from typing import Any
 
 import requests
 
@@ -35,7 +36,9 @@ RAMO = "dados"
 CONFERIR_A_CADA = 300  # segundos
 
 _trava = threading.Lock()
-_estado = {"commit": None, "conferido": 0.0, "pasta": None, "erro": None}
+_estado: dict[str, Any] = {
+    "commit": None, "conferido": 0.0, "pasta": None, "erro": None,
+}
 
 
 def ativo():

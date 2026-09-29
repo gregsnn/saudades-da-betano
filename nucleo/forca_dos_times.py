@@ -83,8 +83,8 @@ class HistoricoComPeso:
         self.jogos_minimos_da_liga = jogos_minimos_da_liga
 
         self.momento = None
-        self.times = defaultdict(lambda: defaultdict(float))
-        self.ligas = defaultdict(lambda: defaultdict(float))
+        self.times: defaultdict = defaultdict(lambda: defaultdict(float))
+        self.ligas: defaultdict = defaultdict(lambda: defaultdict(float))
 
     # ----------------------------------------------------------------------
     # O tempo

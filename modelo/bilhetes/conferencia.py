@@ -145,7 +145,7 @@ def conferir(bilhetes, db_path):
             "situacao": situacao,
             # Quantas selecoes falharam: "caiu por uma" tambem e informacao.
             "falharam": sum(s["situacao"] == "nao_bateu" for s in selecoes),
-            "pontos": (valor / chance if situacao == "bateu" else 0.0)
+            "pontos": (valor / chance if situacao == "bateu" and chance else 0.0)
             if situacao in ("bateu", "nao_bateu") else None,
         })
     return conferidos

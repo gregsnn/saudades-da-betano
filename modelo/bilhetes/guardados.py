@@ -60,6 +60,7 @@ def _forma_do_nome(estrategia):
 def _com_nome_novo(bilhete):
     velho = bilhete.get("estrategia") or ""
     forma = _forma_do_nome(velho)
+    novo: str | None
     if forma and bilhete.get("selecoes"):
         chance = math.prod(s["prob"] for s in bilhete["selecoes"])
         novo = f"{forma} {nivel_de(chance)}"

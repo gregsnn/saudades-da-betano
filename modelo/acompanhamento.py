@@ -442,7 +442,7 @@ def escolher_mercados(chances):
     """
     from modelo.escanteios_e_cartoes import MERCADOS_DOS_EXTRAS, MERCADOS_OFERECIDOS
 
-    por_grupo = {}
+    por_grupo: dict = {}
     for chave, chance in chances.items():
         if chave in RESUMO or chance < PISO:
             continue
@@ -456,7 +456,8 @@ def escolher_mercados(chances):
         familia, grupo = _grupo(chave)
         if grupo not in por_grupo or ordem <= por_grupo[grupo][0]:
             por_grupo[grupo] = (ordem, familia, chave, chance)
-    escolhidos, usados = [], {}
+    escolhidos: list = []
+    usados: dict = {}
     for _, familia, chave, _chance in sorted(
         por_grupo.values(), key=lambda x: (x[0][0], -x[3])
     ):

@@ -46,7 +46,7 @@ class ModeloDeSelecoes:
     """Os quatro parâmetros, ajustados num conjunto de jogos."""
 
     def __init__(self):
-        self.parametros = None
+        self.parametros: tuple[float, ...] | None = None
 
     @property
     def ajustado(self):
@@ -91,9 +91,14 @@ class ModeloDeSelecoes:
         self.parametros = tuple(float(x) for x in resultado.x)
         return True
 
+    def _ajustados(self):
+        if self.parametros is None:
+            raise RuntimeError("modelo de seleções usado antes de ajustar()")
+        return self.parametros
+
     def lambdas(self, elo_casa, elo_fora, local="casa", amistoso=False):
         """Os gols esperados de cada lado, dado o Elo de antes do jogo."""
-        a, b, h, f = self.parametros
+        a, b, h, f = self._ajustados()
         diferenca = (elo_casa - elo_fora) / 400
         mando = {"casa": 1.0, "fora": -1.0}.get(local, 0.0)
         base = a + (f if amistoso else 0.0)
@@ -104,7 +109,7 @@ class ModeloDeSelecoes:
 
     def descrever(self):
         """Os parâmetros em palavras, para o log e o README."""
-        a, b, h, f = self.parametros
+        a, b, h, f = self._ajustados()
         return (
             f"base {math.exp(a):.2f} gols; 400 pontos de Elo multiplicam os "
             f"gols por {math.exp(b):.2f}; jogar em casa por {math.exp(h):.2f}; "
@@ -202,7 +207,7 @@ def local_do_jogo(partida, por_nome=None):
     if codigo not in TORNEIOS_EM_CAMPO_NEUTRO:
         return "casa"
     inicio = ((partida.get("season") or {}).get("startDate") or "")[:4]
-    sedes = ANFITRIOES.get((codigo, int(inicio)) if inicio.isdigit() else None, set())
+    sedes = ANFITRIOES.get((codigo, int(inicio)), set()) if inicio.isdigit() else set()
     if partida["homeTeam"]["name"] in sedes:
         return "casa"
     if partida["awayTeam"]["name"] in sedes:

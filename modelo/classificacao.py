@@ -160,7 +160,7 @@ def montar(resultados):
 
 def _da_temporada_atual(jogos):
     """So os jogos da temporada mais recente de cada liga."""
-    atual_por_liga = {}
+    atual_por_liga: dict = {}
     for j in jogos:
         atual = atual_por_liga.get(j["liga"])
         if atual is None or (j["temporada"] or 0) > atual:
@@ -170,7 +170,7 @@ def _da_temporada_atual(jogos):
 
 def _tabela(jogos):
     """(liga, time) -> jogos, vitorias, empates, derrotas, gols e pontos."""
-    tabela = defaultdict(lambda: {
+    tabela: dict = defaultdict(lambda: {
         "jogos": 0, "vitorias": 0, "empates": 0, "derrotas": 0,
         "gols_pro": 0, "gols_contra": 0, "pontos": 0,
     })

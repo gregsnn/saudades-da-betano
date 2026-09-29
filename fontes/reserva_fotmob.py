@@ -58,10 +58,11 @@ def lembrar_nomes(codigo, resposta):
     Remo) so existem na temporada atual.
     """
     nomes = sorted({
-        (p.get(lado) or {}).get("name")
+        nome
         for p in resposta.get("matches") or []
         for lado in ("homeTeam", "awayTeam")
-    } - {None})
+        if (nome := (p.get(lado) or {}).get("name"))
+    })
     if nomes:
         arquivo = _arquivo_de_nomes(codigo)
         arquivo.parent.mkdir(parents=True, exist_ok=True)

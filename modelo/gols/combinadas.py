@@ -48,7 +48,7 @@ def combined_probabilities(grid):
 
 def combined_baselines(fixture_rows):
     """A mesma pergunta feita aos jogos que ja aconteceram, liga a liga."""
-    por_liga = {}
+    por_liga: dict = {}
     for f in fixture_rows:
         gc, gf = f.get("home_goals"), f.get("away_goals")
         if gc is None or gf is None:

@@ -1704,7 +1704,9 @@ Três combinados de código (28/09/2026):
 
 ```
 atualizar.py            o ponto de entrada: chama as fases na ordem
+pipeline/               as fases: coleta, times, extras, prever, relatorio
 acompanhar.py           o monitor dos jogos do dia, para a aba Ao vivo
+atualizar_ao_vivo.py    o pipeline leve: só os bilhetes ao vivo (30 em 30 min)
 
 nucleo/                 o que não depende de fonte nem de tela
   opcoes.py             todas as configurações, num lugar só
@@ -1718,14 +1720,17 @@ fontes/                 tudo que fala com o mundo lá fora
   fonte_football_data_org.py   a API: 13 competições, cota, cache
   fonte_football_data_uk.py    planilhas: odds, escanteios, 14 divisões
   fonte_understat.py           xG, deep completions
-  fonte_fotmob.py              Série B, outras ligas e seleções (não oficial)
+  fonte_fotmob/                Série B, outras ligas e seleções (não oficial):
+                               rede, ids, ligas, temporadas, jogos, jogo_rolando,
+                               antes_do_jogo, pagina_do_jogo
   pares_fotmob.py              quem é quem no FotMob: ligas, times, escudos
   reserva_fotmob.py            o FotMob no lugar da football-data.org, se ela cair
   fonte_eloratings.py          Elo das seleções
 
 modelo/                 de estatística para probabilidade
   tabela_de_times.py    de jogos para uma linha por time
-  modelo_de_gols.py     o núcleo: bases das ligas, força dos times, previsões
+  modelo_de_gols/       o núcleo: ligas (bases e médias), forca (dos times e
+                        entre ligas), leitura (confiança), previsoes
   gols/                 as partes do modelo de gols, uma por arquivo:
                         probabilidades, tempos, combinadas, incerteza,
                         entradas, conferencia, calibracao, arbitros, nomes
@@ -1736,7 +1741,8 @@ modelo/                 de estatística para probabilidade
   banco/                a única porta do SQLite: guarda o previsto e confere
                         com o que aconteceu, uma tabela por arquivo
                         (previsoes, mercados, jogos, bilhetes_do_dia)
-  bilhetes.py           os bilhetes: conferência, nomes, banca, placar por selo
+  bilhetes/             os bilhetes: selecoes, niveis (a escada), guardados,
+                        conferencia, placar, banca, arquivo
   bilhetes_automaticos/ os bilhetes do dia: multiplas, simples, ao_vivo, comum
   ao_vivo.py            o resto do jogo, a partir do minuto e do placar
   acompanhamento.py     de leitura em leitura da API, os eventos do jogo
@@ -1744,11 +1750,20 @@ modelo/                 de estatística para probabilidade
   recalibracao.py       a calibração remedida nas previsões conferidas
   selecoes.py           gols esperados de seleções pelo Elo
 
+coleta/                 as fontes, juntas no formato que o modelo lê
+  principais.py         football-data.org e as planilhas
+  do_fotmob/            ligas, das_selecoes, historico, complementos, ao_vivo
+
 saida/
   dados_json.py         os dados de cada aba, em dados/*.json
+  contrato/             o formato de cada JSON, um arquivo por JSON (pydantic);
+                        vira os tipos TypeScript da tela
 
 servidor/               entrega os dados e a tela (FastAPI)
-  app.py                as rotas, a senha, o ao vivo
+  app.py                as rotas, a compressão, o ao vivo
+  seguranca.py          os cabeçalhos de segurança e o limite de senha
+  telemetria.py         os erros e as medidas que a tela manda
+  jogo.py               o jogo encerrado inteiro, para o modal
   ao_vivo.py            o ao vivo calculado quando alguém abre a aba
   nuvem.py              na nuvem, os dados vêm do ramo dados do GitHub
 
@@ -1757,10 +1772,16 @@ painel/                 a tela (React + TypeScript + Vite)
   src/componentes/Menu.tsx  o menu em árvore: aba > região > campeonato
   src/navegacao.ts      a rota no endereço (#jogos/campeonato-brasileiro-serie-a)
   src/util/ligas.ts     nome curto e região de cada campeonato
-  src/abas/             uma aba por arquivo (Jogos.tsx, Bilhetes.tsx...)
+  src/abas/             uma aba por arquivo (Jogos.tsx, Bilhetes.tsx...): só
+                        montam as peças
+  src/componentes/      as peças, por área (jogo/, bilhetes/, modal/, aovivo/)
+                        e as comuns (Brasao, Passo, Mosaico, Barreira...),
+                        cada uma com o seu CSS ao lado
+  src/util/             a lógica sem desenho (bilhetes.ts: selo, resultado,
+                        ordem; conferir.ts; passos.ts), com testes
   src/api/tipos.ts      o formato de cada JSON de dados/
   src/api/consultas.ts  as consultas ao servidor (TanStack Query)
-  src/estilos/          o sistema de design
+  src/estilos/          o sistema de design: tokens e o que é de todas as telas
   dist/                 a tela compilada, que o servidor entrega
 
 ferramentas/

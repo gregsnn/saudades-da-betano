@@ -80,9 +80,9 @@ class ForcaPorMaximaVerossimilhanca:
 
     def __init__(self, meia_vida=None):
         self.meia_vida = meia_vida or opcoes.MEIA_VIDA_EM_DIAS
-        self._indice = {}
-        self._ataque = None
-        self._defesa = None
+        self._indice: dict[str, int] = {}
+        self._ataque: np.ndarray | None = None
+        self._defesa: np.ndarray | None = None
 
     @property
     def ajustado(self):
@@ -153,7 +153,8 @@ class ForcaPorMaximaVerossimilhanca:
         None se o ajuste nao aconteceu ou o time nao estava na amostra
         (promovido depois do ajuste, por exemplo).
         """
-        if not self.ajustado or time not in self._indice:
+        ataque, defesa = self._ataque, self._defesa
+        if ataque is None or defesa is None or time not in self._indice:
             return None
         i = self._indice[time]
-        return math.exp(self._ataque[i]), math.exp(-self._defesa[i])
+        return math.exp(ataque[i]), math.exp(-defesa[i])

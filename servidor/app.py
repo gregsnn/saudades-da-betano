@@ -37,7 +37,7 @@ import mimetypes
 import os
 import threading
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import Body, FastAPI, HTTPException, Request
 from fastapi.middleware.gzip import GZipMiddleware
@@ -233,7 +233,7 @@ def _responder(request, corpo, etiqueta):
 
 # O jogos.json, por versao: a lista comprimida e cada jogo inteiro em bytes
 # (uns 6 MB; o arquivo lido como objetos Python passaria de 50).
-_jogos = {"versao": None}
+_jogos: dict[str, Any] = {"versao": None}
 
 
 def _jogos_da_versao():
@@ -302,14 +302,14 @@ class Tela(StaticFiles):
         # Sem a tela compilada (nos testes do Python no GitHub, que nao rodam
         # o build do Node), o Starlette levantaria erro no primeiro pedido.
         # A API segue de pe; o resto responde "nao encontrado".
-        if not Path(self.directory).is_dir():
+        if self.directory is None or not Path(self.directory).is_dir():
             await Response("Tela não compilada", status_code=404)(scope, receive, send)
             return
         await super().__call__(scope, receive, send)
 
-    def file_response(self, caminho_completo, *argumentos, **nomeados):
-        resposta = super().file_response(caminho_completo, *argumentos, **nomeados)
-        if Path(caminho_completo).parent.name == "assets":
+    def file_response(self, full_path, stat_result, scope, status_code=200):
+        resposta = super().file_response(full_path, stat_result, scope, status_code)
+        if Path(full_path).parent.name == "assets":
             resposta.headers["Cache-Control"] = "public, max-age=31536000, immutable"
         else:
             resposta.headers["Cache-Control"] = "no-cache"

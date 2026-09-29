@@ -72,7 +72,9 @@ def coletar_da_api():
     aconteceu vira base e o que ainda vai acontecer vira previsao - sem
     gastar uma segunda requisicao para isso.
     """
-    jogos_por_time, resultados, marcados = [], [], []
+    jogos_por_time: list = []
+    resultados: list = []
+    marcados: list = []
 
     for codigo, temporada_inicial in api.ler_competicoes_escolhidas():
         print()
@@ -151,12 +153,14 @@ def coletar_das_planilhas_publicas():
     a diferenca. Nao custa requisicao da cota: e outro servidor, com
     arquivos estaticos que ficam em cache no disco.
     """
-    marcados_por_codigo = {}
+    marcados_por_codigo: dict = {}
     for partida in planilhas_publicas.proximos_novos():
         codigo = partida["competition"]["code"]
         marcados_por_codigo.setdefault(codigo, []).append(partida)
 
-    jogos_por_time, resultados, marcados = [], [], []
+    jogos_por_time: list = []
+    resultados: list = []
+    marcados: list = []
     print()
     print("Divisões da segunda fonte")
     houve_jogo_marcado = False
@@ -216,7 +220,7 @@ def traduzir_times_da_champions(jogos, resultados, marcados):
     (coleta.do_fotmob). Devolve o mapa, para o log.
     """
     copa = "UEFA Champions League"
-    nacionais = {}
+    nacionais: dict = {}
     for linha in jogos:
         if linha["league"] not in previsao.COMPETICOES_CONTINENTAIS:
             nacionais.setdefault(linha["team"], linha["league"])

@@ -26,7 +26,8 @@ def partidas_ao_vivo(agora, db_path):
         agora, nossas + de_outras, fotmob.ler_competicoes_de_selecoes()
     )
     nomes_de_outras = {nome for _, nome in de_outras}
-    saida, por_liga = [], {}
+    saida: list = []
+    por_liga: dict = {}
     for partida in partidas:
         partida = {**partida, "id_fotmob": partida["id"] - fotmob.BASE_ID}
         liga = (partida.get("competition") or {}).get("name")
