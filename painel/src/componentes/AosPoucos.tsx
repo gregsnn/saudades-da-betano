@@ -8,6 +8,7 @@
 // voltar ao comeco a cada 30 s puxaria o chao de quem esta rolando.
 
 import { startTransition, useEffect, useRef, useState } from "react";
+import "./AosPoucos.css";
 
 const PASSO = 30;
 // Comeca a desenhar o proximo lote quando o fim esta a esta distancia: com

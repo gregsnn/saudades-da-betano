@@ -1,0 +1,74 @@
+/* O modal do jogo encerrado. */
+
+/* ==================================================================
+   MODAL DO JOGO ENCERRADO
+   ================================================================== */
+.modal-jogo {
+  border: 1px solid var(--linha);
+  border-radius: var(--r-g);
+  background: var(--sup-1);
+  color: var(--ink);
+  padding: 0;
+  width: min(720px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  box-shadow: var(--sombra);
+}
+.modal-jogo::backdrop { background: rgba(5, 8, 14, .72); }
+.mj-caixa { position: relative; display: flex; flex-direction: column; }
+.mj-caixa > .mj-aviso { padding: var(--esp-4); }
+.mj-fechar {
+  position: absolute; top: 10px; right: 12px;
+  width: 36px; height: 36px;
+  border: 0; border-radius: 50%;
+  background: var(--sup-2); color: var(--ink-2);
+  font-size: 22px; line-height: 1; cursor: pointer;
+}
+.mj-fechar:hover { color: var(--ink); }
+.mj-1x2 {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 6px;
+  font-size: var(--t-p); color: var(--ink-3);
+}
+.mj-1x2 span {
+  padding: 4px 10px; border-radius: 999px; background: var(--sup-2);
+}
+.mj-1x2 span b { color: var(--ink-2); }
+.mj-1x2 .saiu { outline: 1px solid var(--bom); color: var(--ink); }
+.mj-1x2 .saiu b { color: var(--bom); }
+
+/* O modal no desenho dos cards (.bt-*): secoes separadas por uma linha. */
+.mj2-topo { padding-right: 56px; flex-wrap: wrap; row-gap: 2px; }
+.mj2-quando { flex-basis: 100%; font-size: var(--t-pp); color: var(--ink-3); padding-left: 24px; }
+.mj2-times > span { font-size: 17px; }
+.mj2-gols { font-size: 22px; }
+.mj2-previsto {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 8px 16px; margin: 12px 0 0 28px; font-size: var(--t-p); color: var(--ink-3);
+}
+.mj2-previsto b { color: var(--ink); }
+.mj2-titulo { display: flex; align-items: baseline; gap: 8px; }
+.mj2-titulo > b { margin-left: auto; color: var(--ink); text-transform: none; letter-spacing: 0; }
+.mj2-prob { font-size: 14px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+.mj2-todos summary { cursor: pointer; font-size: var(--t-p); font-weight: 700; color: var(--ink-2); }
+.mj2-grupos {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 16px 24px; margin-top: 12px;
+}
+.mj2-grupo ul { list-style: none; margin: 0; padding: 0; }
+.mj2-grupo li {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto 18px; gap: 8px;
+  padding: 4px 0; border-bottom: 1px solid var(--linha);
+  font-size: var(--t-p); color: var(--ink-2);
+}
+.mj2-grupo li b { font-variant-numeric: tabular-nums; color: var(--ink); font-weight: 600; }
+.mj2-grupo li i { font-style: normal; text-align: center; font-weight: 800; color: var(--ink-3); }
+.mj2-grupo li.bateu i { color: var(--bom); }
+.mj2-grupo li.caiu i { color: var(--ruim); }
+.mj2-grupo li.caiu span { color: var(--ink-3); text-decoration: line-through; }
+.mj-aviso { margin: 0; font-size: var(--t-p); color: var(--ink-3); }
+.av-ver-jogo {
+  align-self: flex-start;
+  border: 1px solid var(--linha); border-radius: 999px;
+  background: transparent; color: var(--ink-2);
+  padding: 5px 12px; font: inherit; font-size: var(--t-p); cursor: pointer;
+}
+.av-ver-jogo:hover { color: var(--ink); background: var(--sup-2); }

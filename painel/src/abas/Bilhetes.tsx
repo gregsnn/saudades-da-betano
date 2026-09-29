@@ -17,13 +17,14 @@ import { Filtros } from "../componentes/bilhetes/Filtros";
 import { Falhas, Placar } from "../componentes/bilhetes/Placar";
 import { ResumoDoDia } from "../componentes/bilhetes/ResumoDoDia";
 import { Estrategias, Familias } from "../componentes/bilhetes/Tabelas";
-import { CartaoDoBilhete, type JogosPrevistos } from "../componentes/CartaoDoBilhete";
+import { CartaoDoBilhete, type JogosPrevistos } from "../componentes/bilhetes/CartaoDoBilhete";
 import { EsqueletoDeBilhetes } from "../componentes/Esqueletos";
 import { Mosaico } from "../componentes/Mosaico";
 import {
   type FaseDoBilhete, type Filtro, type JogosAoVivo, faseDoBilhete, ordemDaSecao,
   passaNoFiltro, resumoDoDia,
 } from "../util/bilhetes";
+import "../componentes/bilhetes/Bilhetes.css";
 
 // A altura de um card de bilhete, estimada pelo que ele mostra: cada jogo,
 // cada passo, o roteiro e o motivo da falha (Mosaico so precisa da proporcao).

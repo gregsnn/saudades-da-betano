@@ -6,13 +6,14 @@
 // de gols a cartoes, escanteios, chutes, faltas e defesas; os numeros do
 // FotMob e a linha do tempo dos lances.
 
-import type { JogoAoVivo } from "../api/tipos";
-import { umaParte } from "../util/conferir";
-import { hora, pct } from "../util/numeros";
-import { passo } from "../util/passos";
-import { BarraDaLinha, Brasao, Relogio, contagemDoPasso } from "./CartaoDoBilhete";
+import type { JogoAoVivo } from "../../api/tipos";
+import { umaParte } from "../../util/conferir";
+import { hora, pct } from "../../util/numeros";
+import { passo } from "../../util/passos";
+import { Brasao, Relogio } from "../Brasao";
+import { BarraDaLinha, contagemDoPasso } from "../Passo";
 import { Estatisticas, LinhaDoTempo } from "./LancesAoVivo";
-import { abrirJogo } from "./ModalDoJogo";
+import { abrirJogo } from "../modal/ModalDoJogo";
 
 const RODANDO = new Set(["1t", "intervalo", "2t"]);
 

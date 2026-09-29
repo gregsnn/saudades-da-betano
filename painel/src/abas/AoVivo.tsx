@@ -4,11 +4,12 @@
 
 import type { AoVivo, JogoAoVivo } from "../api/tipos";
 import { Aviso } from "../componentes/basicos";
-import { CartaoAoVivo } from "../componentes/CartaoAoVivo";
+import { CartaoAoVivo } from "../componentes/aovivo/CartaoAoVivo";
 import { EsqueletoAoVivo } from "../componentes/Esqueletos";
 import { Mosaico } from "../componentes/Mosaico";
 import { slug } from "../util/ligas";
 import { hora } from "../util/numeros";
+import "./AoVivo.css";
 
 const RODANDO = new Set(["1t", "intervalo", "2t"]);
 

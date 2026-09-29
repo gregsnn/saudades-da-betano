@@ -2,7 +2,7 @@
 // natural na conta (modelo/revisao.py).
 
 import { useRevisao } from "../api/consultas";
-import { propsDeAbrir } from "../componentes/ModalDoJogo";
+import { propsDeAbrir } from "../componentes/modal/ModalDoJogo";
 import type {
   GolsRevisados, JogoRevisado, LigaRevisada, MercadoRevisado, ResumoRevisado,
   SurpresaRevisada, Veredito as TipoVeredito,
@@ -11,6 +11,7 @@ import { Aviso, Carregando } from "../componentes/basicos";
 import { EsqueletoDeTabela } from "../componentes/Esqueletos";
 import { slug } from "../util/ligas";
 import { diaMes, pct } from "../util/numeros";
+import "./Revisao.css";
 
 const CLASSE_DO_VEREDITO: Record<string, string> = {
   "dentro do esperado": "dentro",

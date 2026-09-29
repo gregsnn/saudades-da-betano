@@ -2,8 +2,8 @@
 // estatisticas do momento e a linha do tempo de gols e cartoes - inteira,
 // mesmo a parte em que ninguem estava com o painel aberto.
 
-import type { EstatisticasAoVivo, EventoAoVivo, Lance } from "../api/tipos";
-import { pct } from "../util/numeros";
+import type { EstatisticasAoVivo, EventoAoVivo, Lance } from "../../api/tipos";
+import { pct } from "../../util/numeros";
 
 // (campo, rotulo, formato). A ordem e a de um app de placar: primeiro o que
 // mais diz do jogo.

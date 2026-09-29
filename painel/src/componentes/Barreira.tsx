@@ -9,6 +9,7 @@
 
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { avisarErro } from "../util/telemetria";
+import "./Barreira.css";
 
 type Props = {
   children: ReactNode;

@@ -5,6 +5,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, useSyncExternalStore } from "react";
+import "./Conexao.css";
 
 function useOnline() {
   const [online, setOnline] = useState(() => navigator.onLine);

@@ -1,0 +1,57 @@
+// Um lado do confronto: escudo, nome, mando, colocacao e forma recente.
+
+import type { JogoDaForma, JogoDaLista, Sequencia } from "../../api/tipos";
+import { sinal } from "../../util/numeros";
+import { Escudo } from "../basicos";
+
+const CLASSE_DA_FORMA = { V: "bom", E: "alerta", D: "ruim" } as const;
+const NOME_DA_FORMA = { V: "Vitória", E: "Empate", D: "Derrota" } as const;
+
+function Forma({ jogos }: { jogos?: JogoDaForma[] | null }) {
+  if (!jogos?.length) return null;
+  return (
+    <span className="forma">
+      {jogos.map((jogo, i) => {
+        // Sem a colocacao do adversario, "venceu" nao diz se foi contra o lider.
+        const colocacao = jogo.colocacao_adversario ? ` (${jogo.colocacao_adversario}º colocado)` : "";
+        const titulo = `${NOME_DA_FORMA[jogo.resultado]} ${jogo.gols_time}-${jogo.gols_adversario}`
+          + ` vs ${jogo.adversario}${colocacao} · ${jogo.mando === "casa" ? "em casa" : "fora"}`;
+        return (
+          <i key={i} className={`forma-ponto ${CLASSE_DA_FORMA[jogo.resultado] ?? ""}`} title={titulo}>
+            {jogo.resultado}
+          </i>
+        );
+      })}
+    </span>
+  );
+}
+
+function ResumoDeForma({ sequencia, saldo }: { sequencia?: Sequencia | null; saldo?: number | null }) {
+  if (!sequencia || saldo === undefined || saldo === null) return null;
+  const jogos = sequencia.contagem === 1 ? "jogo" : "jogos";
+  const texto = sequencia.tipo === "invicto"
+    ? `Invicto há ${sequencia.contagem} ${jogos}`
+    : `${sequencia.contagem} ${jogos} sem vencer`;
+  return <span className="resumo-forma">{texto} · saldo {sinal(saldo)}</span>;
+}
+
+export function Lado({ j, lado }: { j: JogoDaLista; lado: "home" | "away" }) {
+  const casa = lado === "home";
+  const colocacao = casa ? j.home_colocacao : j.away_colocacao;
+  return (
+    <div className={`lado ${casa ? "dono" : "visita"}`}>
+      <Escudo url={casa ? j.home_crest : j.away_crest} />
+      <div>
+        <div className="nome-time">{casa ? j.home_short : j.away_short}</div>
+        <span className="mando">
+          {!casa && colocacao ? <span className="colocacao">{colocacao}º · </span> : null}
+          {casa ? "em casa" : "visitante"}
+          {casa && colocacao ? <span className="colocacao"> · {colocacao}º</span> : null}
+        </span>
+        <Forma jogos={casa ? j.home_forma : j.away_forma} />
+        <ResumoDeForma sequencia={casa ? j.home_sequencia : j.away_sequencia}
+          saldo={casa ? j.home_saldo_recente : j.away_saldo_recente} />
+      </div>
+    </div>
+  );
+}

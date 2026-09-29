@@ -1,0 +1,217 @@
+/* A aba Bilhetes e o card de bilhete (CartaoDoBilhete). */
+
+/* ==================================================================
+   ABA BILHETES
+   ================================================================== */
+.bl { display: flex; flex-direction: column; gap: var(--esp-4); }
+
+/* --- a banca --- */
+.bl-banca {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: var(--esp-3);
+  background: var(--sup-1); border: 1px solid var(--linha); border-radius: var(--r-m);
+  padding: var(--esp-4) var(--esp-5);
+}
+.bl-banca-numero { display: flex; flex-direction: column; gap: 2px; }
+.bl-banca-numero span {
+  font-size: var(--t-pp); color: var(--ink-3); text-transform: uppercase; letter-spacing: .06em;
+}
+.bl-banca-numero b {
+  font-size: 36px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums;
+}
+.bl-banca-numero i { font-style: normal; font-size: var(--t-pp); color: var(--ink-3); }
+.bl-banca-linha { width: min(100%, 280px); height: 56px; }
+.bl-banca-linha polyline { fill: none; stroke: var(--casa); stroke-width: 2; }
+.bl-banca-linha circle { fill: var(--casa); stroke: var(--sup-1); stroke-width: 1.5; }
+.bl-banca-linha line.piso { stroke: var(--ink-3); stroke-dasharray: 3 3; stroke-width: 1; }
+
+/* --- o placar geral --- */
+.bl-placar {
+  background: var(--sup-1); border: 1px solid var(--linha); border-radius: var(--r-m);
+  padding: var(--esp-4) var(--esp-5);
+}
+.bl-placar p { margin: 0; color: var(--ink-2); }
+.bl-numeros {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: var(--esp-4);
+}
+.bl-numeros div { display: flex; flex-direction: column; gap: 3px; }
+.bl-numeros b { font-size: 28px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.bl-numeros span { color: var(--ink-2); font-size: var(--t-p); }
+.bl-numeros i { font-style: normal; color: var(--ink-3); font-size: var(--t-pp); }
+.bl-placar .bl-explica {
+  margin-top: var(--esp-4); padding-top: var(--esp-3); border-top: 1px solid var(--linha);
+  font-size: var(--t-pp); color: var(--ink-3); max-width: 90ch;
+}
+.bl-calibracao {
+  background: var(--sup-1); border: 1px solid var(--linha); border-radius: var(--r-m);
+  padding: var(--esp-4) var(--esp-5);
+}
+.bl-calibracao .bl-explica { margin: var(--esp-3) 0 0; font-size: var(--t-pp); color: var(--ink-3); max-width: 90ch; }
+.bl-falhas { margin: 0; font-size: var(--t-p); color: var(--ink-2); max-width: 100ch; }
+.bl-azar { color: var(--alerta); }
+.bl-leitura { color: var(--ruim); }
+
+/* --- por estrategia --- */
+.bl-estrategias { overflow-x: auto; }
+.bl-estrategias table { width: 100%; border-collapse: collapse; font-size: var(--t-p); }
+.bl-estrategias th {
+  text-align: left; font-weight: 600; color: var(--ink-3); font-size: var(--t-pp);
+  padding: 6px 10px; border-bottom: 1px solid var(--linha); white-space: nowrap;
+}
+.bl-estrategias td {
+  padding: 8px 10px; border-bottom: 1px solid var(--linha); color: var(--ink-2); white-space: nowrap;
+}
+.bl-estrategias td.num { font-variant-numeric: tabular-nums; }
+.bl-estrategias td i { font-style: normal; color: var(--ink-3); font-size: var(--t-pp); }
+.bl-veredito { font-size: var(--t-pp); color: var(--ink-3); }
+.bl-veredito.acima { color: var(--bom); font-weight: 700; }
+.bl-veredito.abaixo { color: var(--ruim); font-weight: 700; }
+.bl-veredito.dentro-do-esperado { color: var(--ink-2); }
+.bl-acima { color: var(--bom) !important; font-weight: 700; }
+.bl-abaixo { color: var(--ruim) !important; font-weight: 700; }
+
+.bl-filtros { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2); }
+.bl-contagem { color: var(--ink-3); font-size: var(--t-p); margin-left: auto; }
+.bl-limpar {
+  padding: 6px 10px;
+  border-radius: var(--r-p);
+  border: 1px solid var(--linha);
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit; font-size: var(--t-p);
+  cursor: pointer;
+}
+.bl-limpar:hover { background: var(--sup-2); color: var(--ink); }
+
+/* --- os cards: colunas independentes (componentes/Mosaico), sem o
+   buraco que a linha deixava embaixo do card mais baixo --- */
+.mosaico { display: grid; gap: var(--esp-4); align-items: start; }
+.mosaico-coluna { display: flex; flex-direction: column; gap: var(--esp-4); min-width: 0; }
+
+/* O card no formato de um "criar aposta": topo com o nome e quanto paga,
+   cada jogo com escudos e placar, cada condicao como um passo. */
+.bt {
+  min-width: 0;
+  background: var(--sup-1);
+  border: 1px solid var(--linha);
+  border-radius: var(--r-m);
+  overflow: hidden;
+}
+.bt.bateu { border-color: color-mix(in srgb, var(--bom) 55%, var(--linha)); }
+.bt.nao_bateu { border-color: color-mix(in srgb, var(--ruim) 45%, var(--linha)); }
+.bt-topo {
+  display: flex; align-items: center; gap: 8px;
+  padding: 12px 14px;
+  background: var(--sup-2);
+}
+.bt-bola { font-size: 14px; }
+.bt-nome { color: var(--alerta); font-size: 15px; font-weight: 800; }
+.bt-tipo {
+  font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em;
+  padding: 2px 7px; border-radius: 999px; background: var(--sup-1); color: var(--ink-3);
+}
+/* A escada de nivel: do mais provavel (verde) ao bingo (vermelho). */
+.bt-tipo.barbada { color: var(--bom); }
+.bt-tipo.equilibrada { color: var(--casa); }
+.bt-tipo.zebra { color: var(--alerta); }
+.bt-tipo.bingo { color: var(--ruim); }
+.bt-odd {
+  margin-left: auto;
+  font-weight: 800; font-variant-numeric: tabular-nums;
+  padding: 3px 9px; border-radius: 6px;
+  background: var(--sup-1); color: var(--ink);
+}
+
+.bt-jogo { padding: 12px 14px 10px; border-top: 1px solid var(--linha); }
+.bt-confronto {
+  all: unset; cursor: pointer; box-sizing: border-box;
+  display: flex; align-items: center; gap: 10px; width: 100%;
+}
+.bt-confronto:focus-visible { outline: 2px solid var(--casa); outline-offset: 2px; }
+.bt-times { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
+/* Escudo e ponto do passo na mesma coluna de 18 px, com o mesmo espaco
+   ate o texto: nomes, passos e rodape do jogo alinham na vertical. */
+.bt-times > span {
+  display: grid; grid-template-columns: 18px minmax(0, 1fr); align-items: center;
+  gap: 10px; font-weight: 600; color: var(--ink); font-size: var(--t-p);
+}
+.bt-brasao { width: 18px; height: 18px; object-fit: contain; display: block; }
+.bt-brasao.vazio {
+  display: grid; place-items: center; border-radius: 50%;
+  background: var(--sup-2); color: var(--ink-3);
+  font-size: 10px; font-weight: 800; text-transform: uppercase;
+}
+.bt-placar { display: flex; align-items: center; gap: 10px; flex: none; }
+.bt-hora { font-size: var(--t-pp); color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.bt-vivo { font-weight: 700; color: var(--alerta); font-variant-numeric: tabular-nums; }
+.bt-vivo i { font-style: normal; margin-right: 3px; }
+.bt-gols {
+  display: flex; flex-direction: column; gap: 4px;
+  font-weight: 800; color: var(--casa); font-variant-numeric: tabular-nums; text-align: right;
+}
+.bt-roteiro {
+  margin: 8px 0 0 28px; font-size: var(--t-pp); font-weight: 700; color: var(--ink-2);
+  text-transform: uppercase; letter-spacing: .05em;
+}
+
+/* A linha do tempo das condicoes. */
+.bt-passos { list-style: none; margin: 10px 0 0; padding: 0; }
+.bt-passo {
+  position: relative;
+  display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 10px;
+  align-items: start;
+  padding: 0 0 12px;
+}
+.bt-passo:not(:last-child)::before {
+  content: ""; position: absolute; left: 8px; top: 16px; bottom: 0;
+  width: 2px; background: color-mix(in srgb, var(--alerta) 55%, transparent);
+}
+.bt-ponto {
+  width: 12px; height: 12px; margin: 4px 0 0 3px; box-sizing: border-box;
+  border-radius: 50%; border: 2px solid var(--alerta); background: var(--sup-1);
+  position: relative; z-index: 1;
+}
+.bt-passo.bateu .bt-ponto { background: var(--bom); border-color: var(--bom); }
+.bt-passo.batendo .bt-ponto { border-color: var(--bom); }
+.bt-passo.caiu .bt-ponto { background: var(--ruim); border-color: var(--ruim); }
+.bt-passo.anulada { opacity: .5; }
+.bt-passo-texto { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.bt-passo-texto b { color: var(--ink); font-size: 14px; font-weight: 800; }
+.bt-passo-texto span { color: var(--ink-3); font-size: var(--t-pp); }
+.bt-passo.caiu .bt-passo-texto b { color: var(--ink-3); text-decoration: line-through; }
+/* A barra da linha (escanteios, cartoes...): quanto ja saiu ate o alvo. */
+.bt-barra { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.bt-barra-trilho {
+  flex: 1 1 auto; max-width: 220px; height: 6px; border-radius: 999px; background: var(--sup-3);
+  overflow: hidden;
+}
+.bt-barra-cheia { display: block; height: 100%; border-radius: inherit; background: var(--alerta); }
+.bt-barra.bateu .bt-barra-cheia, .bt-barra.dentro .bt-barra-cheia { background: var(--bom); }
+.bt-barra.caiu .bt-barra-cheia { background: var(--ruim); }
+.bt-passo-texto .bt-barra-texto {
+  font-size: var(--t-pp); color: var(--ink); font-weight: 700;
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.bt-passo-texto .bt-barra.bateu .bt-barra-texto { color: var(--bom); }
+.bt-passo-texto .bt-barra.caiu .bt-barra-texto { color: var(--ruim); }
+.bt-rodape-jogo {
+  display: flex; flex-wrap: wrap; gap: 4px 12px; padding-left: 28px;
+  font-size: var(--t-pp); color: var(--ink-3);
+}
+.bt-rodape-jogo i { font-style: normal; color: var(--alerta); }
+.bt-motivo { margin: 6px 0 0 28px; font-size: var(--t-pp); color: var(--ink-3); }
+.bt-motivo.azar { color: var(--alerta); }
+.bt-motivo.leitura { color: var(--ruim); }
+
+.bt-rodape {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;
+  padding: 12px 14px; border-top: 1px solid var(--linha); background: var(--sup-2);
+}
+.bt-rodape > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.bt-rodape span { font-size: var(--t-pp); color: var(--ink-3); }
+.bt-rodape b { font-size: 15px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.bt-situacao { text-align: right; }
+.bt-situacao.bateu b, .bt-situacao.bateu span { color: var(--bom); }
+.bt-situacao.nao_bateu b, .bt-situacao.nao_bateu span { color: var(--ruim); }

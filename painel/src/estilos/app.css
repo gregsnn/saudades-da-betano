@@ -144,7 +144,7 @@ p, li, .aviso, .leitura, .amostra, .calibracao-legenda, figcaption { text-wrap: 
 h1, h2, h3, .painel-titulo { text-wrap: balance; }
 
 /* Etiqueta, numero e seu desvio nunca se separam. */
-.selo, .pill, .junto { white-space: nowrap; }
+.selo, .junto { white-space: nowrap; }
 
 /* Revisao: no celular, o jogo em cima e "o resultado tinha X%" embaixo,
    em vez de duas colunas espremidas (o placar ia a quatro linhas). */
@@ -165,7 +165,6 @@ h1, h2, h3, .painel-titulo { text-wrap: balance; }
 /* Destaques: no celular o resumo do jogo vai para a linha de baixo, inteiro,
    em vez de dividir a linha com o nome do jogo e ficar em 165 px. */
 @media (max-width: 620px) {
-  .bloco-resumo { flex-basis: 100%; margin-left: 0; }
 }
 
 /* ------------------------------------------------------------------

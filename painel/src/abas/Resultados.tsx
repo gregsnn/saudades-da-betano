@@ -5,12 +5,13 @@ import { useAosPoucos } from "../componentes/AosPoucos";
 import { Barreira } from "../componentes/Barreira";
 import { useDeferredValue, useMemo, useState } from "react";
 import { useResultados } from "../api/consultas";
-import { propsDeAbrir } from "../componentes/ModalDoJogo";
+import { propsDeAbrir } from "../componentes/modal/ModalDoJogo";
 import type { Campeonato, JogoEncerrado, ResumoDaRodada, RodadaEncerrada } from "../api/tipos";
 import { Aviso, Busca, Carregando, Escolha } from "../componentes/basicos";
 import { EsqueletoDeTabela } from "../componentes/Esqueletos";
 import { slug } from "../util/ligas";
 import { diaMes, pct } from "../util/numeros";
+import "./Resultados.css";
 
 const OPCOES_DE_ORDEM = [
   ["recente", "Campeonato que jogou mais recentemente"],

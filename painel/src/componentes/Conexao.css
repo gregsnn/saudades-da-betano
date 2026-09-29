@@ -1,0 +1,18 @@
+/* A faixa de conexao (Conexao.tsx). */
+
+/* A faixa de conexao (componentes/Conexao.tsx): ambar, a cor de "atencao". */
+.conexao {
+  display: flex; align-items: center; gap: var(--esp-2);
+  margin-top: var(--esp-3);
+  padding: 8px 12px;
+  border-radius: var(--r-p);
+  background: rgba(251,191,36,.08);
+  border: 1px solid rgba(251,191,36,.25);
+  color: var(--ink-2);
+  font-size: var(--t-p);
+}
+.conexao-ponto {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--alerta);
+  flex-shrink: 0;
+}

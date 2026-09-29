@@ -3,7 +3,7 @@
 // Onde a pessoa esta (aba e campeonato) mora no endereco - navegacao.ts:
 // recarregar a pagina ou mandar o link abre no mesmo lugar.
 
-import { ModalDoJogo } from "./componentes/ModalDoJogo";
+import { ModalDoJogo } from "./componentes/modal/ModalDoJogo";
 import { memo, useEffect, useState } from "react";
 import { Barreira } from "./componentes/Barreira";
 import { Conexao } from "./componentes/Conexao";

@@ -5,6 +5,7 @@
 
 import type { CSSProperties } from "react";
 import { Mosaico } from "./Mosaico";
+import "./Esqueletos.css";
 
 // Um pedaco cinza com o brilho passando (estilo.css, .osso).
 export function Osso({ l = "100%", a = 12, r, estilo }: {
