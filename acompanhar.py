@@ -116,15 +116,20 @@ def proxima_leitura(acompanhamento, partidas, agora):
 
 def contar(estado, evento):
     """Uma linha no terminal por evento: e o que o monitor diz sozinho."""
-    chances = evento["chances"]
+    chances = evento.get("chances") or {}
     casa, fora = evento["placar"]
     placar = f"{estado['casa']} {casa} x {fora} {estado['fora']}"
     minuto = f" {evento['minuto']}" if evento["minuto"] else ""
-    resumo = (
-        f"mais de 2.5 {chances['over_2_5']:.0%} · ambas {chances['btts']:.0%} · "
-        f"1X2 {chances['home_win']:.0%}/{chances['draw']:.0%}/"
-        f"{chances['away_win']:.0%}"
-    )
+
+    def pct(chave):
+        valor = chances.get(chave)
+        return "-" if valor is None else f"{valor:.0%}"
+
+    # So as chances que vieram: um evento sem alguma (o fim do jogo, por
+    # exemplo) derrubava a leitura inteira do ao vivo por causa do log
+    # (28/09/2026).
+    resumo = (f"mais de 2.5 {pct('over_2_5')} · ambas {pct('btts')} · "
+              f"1X2 {pct('home_win')}/{pct('draw')}/{pct('away_win')}")
     print(f"  [{evento['texto']}{minuto}] {placar} | {resumo}")
 
 

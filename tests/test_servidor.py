@@ -26,6 +26,9 @@ def cliente(tmp_path, monkeypatch):
     monkeypatch.setattr(opcoes, "ESTADO_AO_VIVO", tmp_path / "estado.json")
     monkeypatch.delenv("SENHA_DO_PAINEL", raising=False)
     monkeypatch.delenv("GITHUB_TOKEN", raising=False)
+    # Cada teste com o limite de senha zerado (ele guarda os erros).
+    from servidor import seguranca
+    monkeypatch.setattr(modulo_app, "tentativas", seguranca.LimiteDeTentativas())
     # Nada de rede: sem monitor no PC, o ao vivo "le" isto.
     monkeypatch.setattr(
         modulo_app.ao_vivo_sob_demanda, "retrato", lambda: {"jogos": [], "lido": True}
@@ -362,3 +365,37 @@ def test_telemetria_recebe_erros_e_medidas_e_resume(cliente, monkeypatch):
     assert resumo["medidas"]["LCP"] == {"visitas": 4, "p75": 5000, "boas": 0.5}
     assert resumo["erros_por_lugar"] == {"card de jogo": 1}
     assert resumo["ultimos_erros"][0]["mensagem"] == "x is undefined"
+
+
+def test_senha_errada_demais_bloqueia_o_endereco(cliente, monkeypatch):
+    import base64
+
+    http, _ = cliente
+    monkeypatch.setenv("SENHA_DO_PAINEL", "gol-de-placa")
+
+    def com(senha):
+        valor = base64.b64encode(f"x:{senha}".encode()).decode()
+        return {"Authorization": f"Basic {valor}"}
+
+    # Sem senha nenhuma (o primeiro pedido de toda visita) nao conta.
+    for _ in range(15):
+        assert http.get("/api/meta").status_code == 401
+    for _ in range(10):
+        assert http.get("/api/meta", headers=com("chute")).status_code == 401
+    bloqueado = http.get("/api/meta", headers=com("gol-de-placa"))
+    assert bloqueado.status_code == 429 and int(bloqueado.headers["retry-after"]) > 0
+    # Outro endereco (atras do proxy do Render) segue podendo.
+    outro = {**com("gol-de-placa"), "X-Forwarded-For": "200.1.2.3"}
+    assert http.get("/api/meta", headers=outro).status_code == 200
+
+
+def test_toda_resposta_leva_os_cabecalhos_de_seguranca(cliente):
+    http, _ = cliente
+    for caminho in ("/api/meta", "/saude", "/api/docs"):
+        cabecalhos = http.get(caminho).headers
+        assert cabecalhos["x-content-type-options"] == "nosniff"
+        assert cabecalhos["x-frame-options"] == "DENY"
+    politica = http.get("/api/meta").headers["content-security-policy"]
+    assert "script-src 'self'" in politica and "frame-ancestors 'none'" in politica
+    # O Swagger vem de um CDN: a documentacao fica sem a politica.
+    assert "content-security-policy" not in http.get("/api/docs").headers

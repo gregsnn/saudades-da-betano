@@ -252,3 +252,14 @@ def test_gol_anulado_sai_da_linha_do_tempo():
     gols = [e for e in estado["eventos"] if e["tipo"].startswith("gol")]
     assert [e["placar"] for e in gols] == [[0, 1]]
     assert estado["placar"] == [0, 1]
+
+
+def test_log_de_evento_sem_alguma_chance_nao_derruba_a_leitura(capsys):
+    import acompanhar
+
+    estado = {"casa": "A", "fora": "B"}
+    acompanhar.contar(estado, {"placar": (1, 0), "minuto": 90, "texto": "Fim",
+                               "chances": {"over_2_5": 0.0}})
+    acompanhar.contar(estado, {"placar": (1, 0), "minuto": None, "texto": "Fim"})
+    saida = capsys.readouterr().out
+    assert "mais de 2.5 0%" in saida and "1X2 -/-/-" in saida

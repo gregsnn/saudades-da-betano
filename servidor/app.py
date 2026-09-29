@@ -47,7 +47,7 @@ from fastapi.staticfiles import StaticFiles
 from nucleo import opcoes
 from saida.contrato import CAMPOS_DA_LISTA
 from servidor import jogo as jogo_encerrado
-from servidor import nuvem, telemetria
+from servidor import nuvem, seguranca, telemetria
 from servidor.ao_vivo import (
     AoVivoSobDemanda,
     DetalhesDoFotmob,
@@ -100,20 +100,44 @@ def _senha_confere(cabecalho, senha):
     return hmac.compare_digest(dada.encode(), senha.encode())
 
 
+tentativas = seguranca.LimiteDeTentativas()
+
+
+def _barrar(request, senha):
+    """
+    A resposta de recusa (401, ou 429 se o endereco errou demais), ou None
+    se pode passar. So conta erro quem mandou uma senha: o primeiro pedido
+    de toda visita vem sem nenhuma, e e o 401 que faz o navegador pedir.
+    """
+    endereco = seguranca.endereco_de(request)
+    espera = tentativas.bloqueado(endereco)
+    if espera:
+        return Response("Tentativas demais. Espere alguns minutos.", status_code=429,
+                        headers={"Retry-After": str(espera)})
+    cabecalho = request.headers.get("authorization", "")
+    if _senha_confere(cabecalho, senha):
+        tentativas.acertou(endereco)
+        return None
+    if cabecalho:
+        tentativas.errou(endereco)
+    return Response(
+        "Senha do painel", status_code=401,
+        headers={"WWW-Authenticate": 'Basic realm="Futebol Gols", charset="UTF-8"'},
+    )
+
+
 @app.middleware("http")
 async def porteiro(request: Request, seguir):
     senha = os.getenv("SENHA_DO_PAINEL")
-    if senha and request.url.path not in LIVRES and not _senha_confere(
-        request.headers.get("authorization", ""), senha
-    ):
-        return Response(
-            "Senha do painel", status_code=401,
-            headers={"WWW-Authenticate": 'Basic realm="Futebol Gols", charset="UTF-8"'},
-        )
-    # Na nuvem, confere se o GitHub tem dados novos (no maximo a cada 5 min),
-    # sem segurar o pedido (nuvem.sincronizar_sem_esperar).
-    nuvem.sincronizar_sem_esperar()
-    return await seguir(request)
+    recusa = (_barrar(request, senha)
+              if senha and request.url.path not in LIVRES else None)
+    if recusa is None:
+        # Na nuvem, confere se o GitHub tem dados novos (no maximo a cada 5
+        # min), sem segurar o pedido (nuvem.sincronizar_sem_esperar).
+        nuvem.sincronizar_sem_esperar()
+    resposta = recusa or await seguir(request)
+    seguranca.proteger(request.url.path, resposta.headers)
+    return resposta
 
 
 @app.get("/saude")
