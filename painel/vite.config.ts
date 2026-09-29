@@ -26,6 +26,8 @@ export default defineConfig({
   build: { outDir: "dist", emptyOutDir: true },
   test: {
     environment: "jsdom",
+    // So os testes de componente; os de navegador (e2e/) sao do Playwright.
+    include: ["src/**/*.test.{ts,tsx}"],
     setupFiles: ["src/testes/preparar.ts"],
     css: { include: /.+/, modules: { classNameStrategy: "non-scoped" } },
   },
