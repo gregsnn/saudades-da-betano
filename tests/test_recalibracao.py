@@ -147,3 +147,30 @@ def test_fator_chega_na_previsao_e_muda_a_versao():
     assert com[0]["versao"] == recalibracao.versao(
         previsao.MODEL_VERSION, {"quando": "2026-11-02"}
     )
+
+
+def test_o_banco_entrega_as_colunas_que_a_recalibracao_mede(tmp_path):
+    """
+    Regressao (29/09/2026): a consulta das conferidas nao trazia p_casa_marca
+    e p_fora_marca, e "O mandante marca" e "O visitante marca" ficavam com 0
+    jogos na aba Desempenho, embora toda previsao tivesse o numero.
+    """
+    import banco
+
+    db = tmp_path / "h.db"
+    banco.guardar_previsoes(db, [{
+        "fixture_id": 1, "utc_date": "2026-09-01T18:00:00Z",
+        "league": "Liga", "home": "A", "away": "B",
+        "lambda_home": 1.5, "lambda_away": 1.2, "home_games": 10, "away_games": 10,
+        "home_win": 0.5, "draw": 0.25, "away_win": 0.25,
+        "over_1_5": 0.8, "over_2_5": 0.6, "over_3_5": 0.3,
+        "btts": 0.5, "home_scores": 0.8, "away_scores": 0.6,
+    }])
+    banco.conferir_previsoes(db, [{"fixture_id": 1, "home_goals": 2, "away_goals": 0}])
+    [conferida] = banco.previsoes_conferidas(db)
+    faltando = {coluna for coluna, *_ in recalibracao.MERCADOS} - set(conferida)
+    assert faltando == set()
+    medicao = recalibracao.medir([conferida], conferida["versao"])
+    jogos = {linha["mercado"]: linha["jogos"] for linha in medicao}
+    assert jogos["O mandante marca"] == 1
+    assert jogos["O visitante marca"] == 1

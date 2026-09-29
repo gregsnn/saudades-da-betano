@@ -410,7 +410,8 @@ def previsoes_conferidas(db_path):
         cursor = conexao.execute(
             "SELECT fixture_id, data_jogo, liga, casa, fora, lambda_casa, "
             "lambda_fora, p_casa, p_empate, p_fora, p_over_1_5, p_over_2_5, "
-            "p_over_3_5, p_btts, gols_casa, gols_fora, versao FROM previsoes "
+            "p_over_3_5, p_btts, p_casa_marca, p_fora_marca, gols_casa, gols_fora, "
+            "versao FROM previsoes "
             "WHERE gols_casa IS NOT NULL AND gols_fora IS NOT NULL"
         )
         colunas = [descricao[0] for descricao in cursor.description]
