@@ -97,20 +97,20 @@ def test_arquivo_de_ligas(tmp_path):
 
 
 def test_temporada_encerrada_vem_do_cache_sem_rede(tmp_path, monkeypatch):
-    monkeypatch.setattr(fotmob.opcoes, "CACHE_DO_FOTMOB", tmp_path)
+    monkeypatch.setattr(opcoes, "CACHE_DO_FOTMOB", tmp_path)
     (tmp_path / "8814_2025.json").write_text('{"details": {"selectedSeason": "2025"}}',
                                              encoding="utf-8")
 
     def sem_rede(*_a, **_k):
         raise AssertionError("nao deveria ir a rede")
 
-    monkeypatch.setattr(fotmob, "_buscar", sem_rede)
+    monkeypatch.setattr(fotmob.rede, "buscar", sem_rede)
     dados = fotmob.temporada(8814, "2025", encerrada=True)
     assert dados["details"]["selectedSeason"] == "2025"
 
 
 def test_monitor_nao_pergunta_ao_fotmob_sem_ligas(monkeypatch, tmp_path):
-    monkeypatch.setattr(fotmob.opcoes, "ARQUIVO_LIGAS_FOTMOB", tmp_path / "x.txt")
+    monkeypatch.setattr(opcoes, "ARQUIVO_LIGAS_FOTMOB", tmp_path / "x.txt")
     monkeypatch.setattr(fotmob, "jogos_do_dia", lambda *_a: pytest.fail("rede"))
     assert acompanhar._do_fotmob(Acompanhamento(), None) == []
 
@@ -279,7 +279,7 @@ def test_temporada_atual_do_fotmob_so_e_pedida_de_novo_se_algo_mudou():
 
 def test_temporada_atual_do_fotmob_reaproveita_do_disco(tmp_path, monkeypatch):
     monkeypatch.setattr(opcoes, "CACHE_DO_FOTMOB", tmp_path)
-    monkeypatch.setattr(fotmob, "_nesta_execucao", {})
+    monkeypatch.setattr(fotmob.temporadas, "_nesta_execucao", {})
     pedidos = []
 
     def buscar(*_a, **_k):
@@ -287,9 +287,9 @@ def test_temporada_atual_do_fotmob_reaproveita_do_disco(tmp_path, monkeypatch):
         return {"details": {"selectedSeason": "2026"},
                 "fixtures": {"allMatches": []}}
 
-    monkeypatch.setattr(fotmob, "_buscar", buscar)
+    monkeypatch.setattr(fotmob.rede, "buscar", buscar)
     fotmob.temporada(268)
-    monkeypatch.setattr(fotmob, "_nesta_execucao", {})   # outra execucao
+    monkeypatch.setattr(fotmob.temporadas, "_nesta_execucao", {})   # outra execucao
     fotmob.temporada(268)
     assert len(pedidos) == 1
 
@@ -490,7 +490,7 @@ def test_jogos_de_agora_le_o_dia_anterior_de_madrugada_em_utc(monkeypatch):
     from datetime import UTC, date, datetime
 
     lidos = []
-    monkeypatch.setattr(fotmob, "jogos_do_dia",
+    monkeypatch.setattr(fotmob.jogos, "jogos_do_dia",
                         lambda dia, *_resto: lidos.append(dia) or [])
     fotmob.jogos_de_agora(datetime(2026, 9, 28, 1, 30, tzinfo=UTC), [])
     assert lidos == [date(2026, 9, 27), date(2026, 9, 28)]   # 22h30 em Brasilia
@@ -507,7 +507,7 @@ def test_resumo_buscado_de_novo_guarda_os_numeros_do_flashscore(monkeypatch, tmp
     (tmp_path / "detalhes" / "7.json").write_text(json.dumps({
         "escanteios": [12, 4], "flashscore": "abc", "estatisticas": {"posse": [59, 41]},
     }), encoding="utf-8")
-    monkeypatch.setattr(fotmob, "_buscar", lambda *_a, **_k: {})
+    monkeypatch.setattr(fotmob.rede, "buscar", lambda *_a, **_k: {})
     resumo = fotmob.detalhes(7, refazer=True)
     assert resumo["escanteios"] == [12, 4] and resumo["flashscore"] == "abc"
     assert resumo["estatisticas"]["posse"] == [59, 41]
