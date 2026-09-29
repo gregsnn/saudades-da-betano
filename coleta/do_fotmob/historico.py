@@ -102,50 +102,48 @@ def _contar_numeros(linha, vistos, com_numero):
         com_numero[liga] = com_numero.get(liga, 0) + 1
 
 
-def linhas_de_mercado_do_fotmob(resultados, buscar_ate=60, dias_recentes=30,
-                                historico_ate=HISTORICO_POR_EXECUCAO):
-    """
-    Cartoes, escanteios e arbitro dos jogos de clube do FotMob, no formato
-    das planilhas - para o modelo de escanteios e cartoes cobrir a Serie B.
-
-    O historico vem do cache (ferramentas/baixar_detalhes_fotmob.py enche de
-    uma vez); os jogos novos sao buscados aqui, ate `buscar_ate` por
-    execucao - uma requisicao cada, e a rodada tem uns dez.
-    """
+def _ids_no_fotmob(resultados):
+    """fixture_id -> id do jogo no FotMob, dos jogos que o FotMob tem."""
+    ids = {r["fixture_id"]: r["fixture_id"] - fotmob.BASE_ID
+           for r in resultados if r["fixture_id"] >= fotmob.BASE_ID}
     # Jogo da football-data.org de liga com detalhe no FotMob: o id dele la.
-    id_la = {}
     for liga in LIGAS_COM_DETALHES_DO_FOTMOB:
         try:
-            id_la.update(pares_fotmob.ids_dos_jogos(
+            ids.update(pares_fotmob.ids_dos_jogos(
                 [r for r in resultados if r["league"] == liga], liga
             ))
         except fotmob.ErroDoFotmob as erro:
             print(f"  [AVISO] sem par no FotMob para {liga} desta vez: {erro}")
+    return ids
 
-    linhas, buscados, antigos, pela_reserva = [], 0, [], 0
+
+def _recente(resultado, dias):
+    data = datetime.fromisoformat(str(resultado["date"]).replace("Z", "+00:00")).date()
+    return (date.today() - data).days <= dias
+
+
+def _do_cache_e_recentes(resultados, ids, buscar_ate, dias_recentes):
+    """
+    A primeira passada: o que ja esta no cache, e os jogos recentes (a rodada
+    nova) pela rede, ate `buscar_ate`. O historico vem de uma vez por
+    ferramentas/baixar_detalhes_fotmob.py - senao cada liga nova gastaria 60
+    requisicoes por execucao por semanas. Devolve (linhas, os antigos que
+    faltam, quantos pela reserva, se o FotMob caiu).
+    """
+    linhas, antigos, buscados, pela_reserva, caiu = [], [], 0, 0, False
     for resultado in resultados:
-        if resultado["fixture_id"] >= fotmob.BASE_ID:
-            id_fotmob = resultado["fixture_id"] - fotmob.BASE_ID
-        elif resultado["fixture_id"] in id_la:
-            id_fotmob = id_la[resultado["fixture_id"]]
-        else:
+        id_fotmob = ids.get(resultado["fixture_id"])
+        if id_fotmob is None:
             continue
         resumo = fotmob.detalhes_em_cache(id_fotmob)
-        # Pela rede, so jogo recente (a rodada nova). O historico vem de uma
-        # vez por ferramentas/baixar_detalhes_fotmob.py - senao cada liga
-        # nova gastaria 60 requisicoes por execucao por semanas.
-        recente = (
-            date.today() - datetime.fromisoformat(
-                str(resultado["date"]).replace("Z", "+00:00")
-            ).date()
-        ).days <= dias_recentes
-        if resumo is None and recente and buscados < buscar_ate:
+        recente = _recente(resultado, dias_recentes)
+        if resumo is None and recente and buscados < buscar_ate and not caiu:
             try:
                 resumo = fotmob.detalhes(id_fotmob)
                 buscados += 1
             except fotmob.ErroDoFotmob as erro:
                 print(f"  [AVISO] detalhes do FotMob fora desta vez: {erro}")
-                buscar_ate = historico_ate = 0
+                caiu = True
         if resumo and pela_reserva < FLASHSCORE_POR_EXECUCAO:
             try:
                 pela_reserva += completar_com_flashscore(resultado, resumo, id_fotmob)
@@ -156,13 +154,20 @@ def linhas_de_mercado_do_fotmob(resultados, buscar_ate=60, dias_recentes=30,
             linhas.append(fotmob.linha_de_mercado(resultado, resumo))
         elif not recente:
             antigos.append((resultado, id_fotmob))
+    return linhas, antigos, pela_reserva, caiu
 
-    # O historico que falta, aos poucos: os mais novos primeiro. Liga em que
-    # o FotMob nao tem numero nenhum (so o placar: Eslovenia, Georgia...)
-    # sai da fila depois de SEM_NUMEROS_BASTA jogos vazios - baixar o resto
-    # seria pagar requisicao por nada.
+
+def _completar_o_historico(antigos, linhas, historico_ate):
+    """
+    O historico que falta, aos poucos: os mais novos primeiro. Liga em que o
+    FotMob nao tem numero nenhum (so o placar: Eslovenia, Georgia...) sai da
+    fila depois de SEM_NUMEROS_BASTA jogos vazios - baixar o resto seria
+    pagar requisicao por nada. Acrescenta em `linhas`; devolve (completados,
+    pulados).
+    """
     antigos.sort(key=lambda par: str(par[0]["date"]), reverse=True)
-    vistos, com_numero = {}, {}
+    vistos: dict = {}
+    com_numero: dict = {}
     for linha in linhas:
         _contar_numeros(linha, vistos, com_numero)
     completados = pulados = 0
@@ -182,6 +187,24 @@ def linhas_de_mercado_do_fotmob(resultados, buscar_ate=60, dias_recentes=30,
         linha = fotmob.linha_de_mercado(resultado, resumo)
         _contar_numeros(linha, vistos, com_numero)
         linhas.append(linha)
+    return completados, pulados
+
+
+def linhas_de_mercado_do_fotmob(resultados, buscar_ate=60, dias_recentes=30,
+                                historico_ate=HISTORICO_POR_EXECUCAO):
+    """
+    Cartoes, escanteios e arbitro dos jogos de clube do FotMob, no formato
+    das planilhas - para o modelo de escanteios e cartoes cobrir a Serie B.
+
+    O historico vem do cache (ferramentas/baixar_detalhes_fotmob.py enche de
+    uma vez); os jogos novos sao buscados aqui, ate `buscar_ate` por
+    execucao - uma requisicao cada, e a rodada tem uns dez.
+    """
+    linhas, antigos, pela_reserva, caiu = _do_cache_e_recentes(
+        resultados, _ids_no_fotmob(resultados), buscar_ate, dias_recentes)
+    # Com o FotMob fora, nem tenta o historico nesta execucao.
+    completados, pulados = _completar_o_historico(
+        antigos, linhas, 0 if caiu else historico_ate)
     if antigos:
         print(f"  histórico do FotMob: {completados} jogos completados, "
               f"{len(antigos) - completados - pulados} ainda faltam"

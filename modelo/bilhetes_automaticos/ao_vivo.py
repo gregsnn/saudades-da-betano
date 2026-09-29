@@ -271,6 +271,124 @@ def montar_multipla_ao_vivo(jogos, agora, numero, niveis, usos, usados_no_dia):
     return None
 
 
+class _LeituraAoVivo:
+    """
+    Uma leitura dos jogos rolando: o que o dia ja tem (as vagas, os mercados
+    usados, que jogo ja tem a simples de cada momento), os jogos na janela
+    com previsao, e os bilhetes montados nesta leitura.
+    """
+
+    def __init__(self, partidas, db_path, agora, pasta, detalhar):
+        from modelo import banco
+
+        self.agora = agora
+        self.detalhar = detalhar
+        self.dia = agora.astimezone(BRASILIA).date().isoformat()
+        do_dia = bilhetes.ler_do_banco(db_path, self.dia)
+        arquivo = pasta / f"{self.dia}.json"
+        if arquivo.exists():
+            do_dia += json.loads(arquivo.read_text(encoding="utf-8"))
+        self.do_dia = [b for b in do_dia if b.get("tipo") == "ao_vivo"]
+        self.vagas = MAXIMO_AO_VIVO - len(self.do_dia)
+        # So a simples conta para "este jogo ja tem o do momento": um jogo que
+        # entrou num de varios ainda ganha a sua.
+        self.feitos = {(s["fixture_id"], _momento_da_selecao(s))
+                       for b in self.do_dia if len(b["selecoes"]) == 1
+                       for s in b["selecoes"]}
+        self.varios_no_dia = sum(len(b["selecoes"]) > 1 for b in self.do_dia)
+        na_janela = list({
+            p["id"]: p for p in partidas
+            if p.get("status") in RODANDO and momento_do_minuto(p.get("minute"))
+        }.values())
+        ids = [p["id"] for p in na_janela]
+        self.previstos = banco.previsoes_dos_jogos(db_path, ids)
+        self.na_janela = [p for p in na_janela if p["id"] in self.previstos
+                          and self.previstos[p["id"]].get("lambda_casa")]
+        # As vagas e os mercados ja usados, so entre os ao vivo do jogo: sem
+        # repetir mercado.
+        self.usos = Usos(maximo=len(MOMENTOS) + MULTIPLAS_AO_VIVO_NO_DIA)
+        for b in self.do_dia:
+            for s in b["selecoes"]:
+                self.usos.marcar(s["fixture_id"], s["chave"])
+        self.medias = {
+            liga: banco.media_de_gols_da_liga(db_path, liga)
+            for liga in {v["liga"] for v in self.previstos.values()}
+        }
+        self._detalhes: dict = {}
+        self.novos: list[dict] = []
+
+    def _detalhe_de(self, partida):
+        """O detalhe ao vivo do FotMob, lido uma vez por jogo nesta leitura."""
+        if partida["id"] not in self._detalhes:
+            self._detalhes[partida["id"]] = None
+            if self.detalhar:
+                try:
+                    self._detalhes[partida["id"]] = self.detalhar(partida)
+                except Exception as erro:  # FotMob fora: segue so com gols
+                    print(f"  (sem detalhe ao vivo de {partida['id']}: {erro})")
+        return self._detalhes[partida["id"]]
+
+    def _usados_ate_aqui(self):
+        usados: dict[str, int] = {}
+        for b in self.do_dia + self.novos:
+            for s in b["selecoes"]:
+                usados[s["chave"]] = usados.get(s["chave"], 0) + 1
+        return usados
+
+    def _proximo_numero(self):
+        return len(self.do_dia) + len(self.novos) + 1
+
+    def _niveis(self):
+        return _em_ordem_de_uso(NIVEIS_AO_VIVO, self.do_dia + self.novos)
+
+    def _guardar(self, bilhete):
+        for s in bilhete["selecoes"]:
+            self.usos.marcar(s["fixture_id"], s["chave"])
+        self.novos.append(bilhete)
+
+    def montar_simples(self):
+        """A simples de cada jogo que ainda nao tem a do momento em que esta."""
+        for partida in self.na_janela:
+            momento = momento_do_minuto(partida["minute"])
+            ja_tem = (partida["id"], momento.nome) in self.feitos
+            if len(self.novos) >= self.vagas or ja_tem:
+                continue
+            bilhete = montar_ao_vivo(
+                partida, self.previstos[partida["id"]], self.medias, self.agora,
+                self._detalhe_de(partida), numero=self._proximo_numero(),
+                usos=self.usos,
+                niveis=self._niveis(), usados_no_dia=self._usados_ate_aqui())
+            if bilhete:
+                self._guardar(bilhete)
+
+    def montar_de_varios_jogos(self):
+        """
+        Ate MULTIPLAS_AO_VIVO_POR_LEITURA de varios jogos: cada jogo em um so
+        por leitura, os que estao na janela ha menos tempo primeiro.
+        """
+        livres = list(self.na_janela)
+        feitos = 0
+        while (len(livres) >= 2 and len(self.novos) < self.vagas
+               and feitos < MULTIPLAS_AO_VIVO_POR_LEITURA
+               and self.varios_no_dia + feitos < MULTIPLAS_AO_VIVO_NO_DIA):
+            jogos = []
+            for partida in livres:
+                chances, contagens = _chances_ao_vivo(
+                    partida, self.previstos[partida["id"]], self.medias,
+                    self._detalhe_de(partida))
+                previsto = self.previstos[partida["id"]]
+                jogos.append((partida, previsto, chances, contagens))
+            bilhete = montar_multipla_ao_vivo(
+                jogos, self.agora, self._proximo_numero(), self._niveis(), self.usos,
+                self._usados_ate_aqui())
+            if not bilhete:
+                break
+            usados = {s["fixture_id"] for s in bilhete["selecoes"]}
+            livres = [p for p in livres if p["id"] not in usados]
+            self._guardar(bilhete)
+            feitos += 1
+
+
 def montar_ao_vivo_se_der(partidas, db_path, agora, pasta=bilhetes.PASTA,
                           detalhar=None):
     """
@@ -281,98 +399,12 @@ def montar_ao_vivo_se_der(partidas, db_path, agora, pasta=bilhetes.PASTA,
     FotMob (lances e estatisticas) - sem ele, so mercados de gol. Devolve a
     lista dos montados.
     """
-    from modelo import banco
-
-    dia = agora.astimezone(BRASILIA).date().isoformat()
-    do_dia = bilhetes.ler_do_banco(db_path, dia)
-    arquivo = pasta / f"{dia}.json"
-    if arquivo.exists():
-        do_dia += json.loads(arquivo.read_text(encoding="utf-8"))
-    ao_vivo_do_dia = [b for b in do_dia if b.get("tipo") == "ao_vivo"]
-    vagas = MAXIMO_AO_VIVO - len(ao_vivo_do_dia)
-    if vagas <= 0:
+    leitura = _LeituraAoVivo(partidas, db_path, agora, pasta, detalhar)
+    if leitura.vagas <= 0:
         return []
-    simples_do_dia = [b for b in ao_vivo_do_dia if len(b["selecoes"]) == 1]
-    varios_do_dia = [b for b in ao_vivo_do_dia if len(b["selecoes"]) > 1]
-    # So a simples conta para "este jogo ja tem o do momento": um jogo que
-    # entrou num de varios ainda ganha a sua.
-    feitos = {(s["fixture_id"], _momento_da_selecao(s))
-              for b in simples_do_dia for s in b["selecoes"]}
-    na_janela = list({
-        p["id"]: p for p in partidas
-        if p.get("status") in RODANDO and momento_do_minuto(p.get("minute"))
-    }.values())
-    previstos = banco.previsoes_dos_jogos(db_path, [p["id"] for p in na_janela])
-    na_janela = [p for p in na_janela if p["id"] in previstos
-                 and previstos[p["id"]].get("lambda_casa")]
-    # As vagas e os mercados ja usados, so entre os ao vivo do jogo: sem
-    # repetir mercado.
-    usos = Usos(maximo=len(MOMENTOS) + MULTIPLAS_AO_VIVO_NO_DIA)
-    for b in ao_vivo_do_dia:
-        for s in b["selecoes"]:
-            usos.marcar(s["fixture_id"], s["chave"])
-    medias = {
-        liga: banco.media_de_gols_da_liga(db_path, liga)
-        for liga in {v["liga"] for v in previstos.values()}
-    }
-    detalhes: dict = {}
-
-    def detalhe_de(partida):
-        if partida["id"] not in detalhes:
-            detalhes[partida["id"]] = None
-            if detalhar:
-                try:
-                    detalhes[partida["id"]] = detalhar(partida)
-                except Exception as erro:  # FotMob fora: segue so com gols
-                    print(f"  (sem detalhe ao vivo de {partida['id']}: {erro})")
-        return detalhes[partida["id"]]
-
-    def usados_ate_aqui():
-        usados: dict[str, int] = {}
-        for b in ao_vivo_do_dia + novos:
-            for s in b["selecoes"]:
-                usados[s["chave"]] = usados.get(s["chave"], 0) + 1
-        return usados
-
-    novos: list[dict] = []
-    for partida in na_janela:
-        momento = momento_do_minuto(partida["minute"])
-        if len(novos) >= vagas or (partida["id"], momento.nome) in feitos:
-            continue
-        bilhete = montar_ao_vivo(
-            partida, previstos[partida["id"]], medias, agora, detalhe_de(partida),
-            numero=len(ao_vivo_do_dia) + len(novos) + 1, usos=usos,
-            niveis=_em_ordem_de_uso(NIVEIS_AO_VIVO, ao_vivo_do_dia + novos),
-            usados_no_dia=usados_ate_aqui())
-        if bilhete:
-            selecao = bilhete["selecoes"][0]
-            usos.marcar(selecao["fixture_id"], selecao["chave"])
-            novos.append(bilhete)
-
-    # Os de varios jogos: cada jogo em um so por leitura, os que estao na
-    # janela ha menos tempo primeiro.
-    livres = list(na_janela)
-    feitos_varios = [b for b in novos if len(b["selecoes"]) > 1]
-    while (len(livres) >= 2 and len(novos) < vagas
-           and len(feitos_varios) < MULTIPLAS_AO_VIVO_POR_LEITURA
-           and len(varios_do_dia) + len(feitos_varios) < MULTIPLAS_AO_VIVO_NO_DIA):
-        jogos = []
-        for partida in livres:
-            chances, contagens = _chances_ao_vivo(
-                partida, previstos[partida["id"]], medias, detalhe_de(partida))
-            jogos.append((partida, previstos[partida["id"]], chances, contagens))
-        bilhete = montar_multipla_ao_vivo(
-            jogos, agora, len(ao_vivo_do_dia) + len(novos) + 1,
-            _em_ordem_de_uso(NIVEIS_AO_VIVO, ao_vivo_do_dia + novos),
-            usos, usados_ate_aqui())
-        if not bilhete:
-            break
-        usados = {s["fixture_id"] for s in bilhete["selecoes"]}
-        for s in bilhete["selecoes"]:
-            usos.marcar(s["fixture_id"], s["chave"])
-        livres = [p for p in livres if p["id"] not in usados]
-        novos.append(bilhete)
-        feitos_varios.append(bilhete)
-    if novos:
-        bilhetes.gravar_no_banco(db_path, dia, novos, acrescentar=True)
-    return novos
+    leitura.montar_simples()
+    leitura.montar_de_varios_jogos()
+    if leitura.novos:
+        bilhetes.gravar_no_banco(db_path, leitura.dia, leitura.novos,
+                                 acrescentar=True)
+    return leitura.novos

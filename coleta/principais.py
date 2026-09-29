@@ -15,7 +15,7 @@ from modelo import tabela_de_times
 from nucleo import nomes_de_times, opcoes
 
 
-def _linha_de_resultado(partida, liga, pais, temporada):
+def linha_de_resultado(partida, liga, pais, temporada):
     """Um jogo encerrado, no formato que o resto do projeto consome."""
     intervalo = partida["score"].get("halfTime") or {}
     return {
@@ -122,7 +122,7 @@ def coletar_da_api():
                     jogos_por_time.append(linha)
 
                 resultados.extend(
-                    _linha_de_resultado(p, liga, pais, temporada)
+                    linha_de_resultado(p, liga, pais, temporada)
                     for p in encerradas
                 )
 
@@ -181,7 +181,7 @@ def coletar_das_planilhas_publicas():
             jogos_por_time.append(linha)
 
         resultados.extend(
-            _linha_de_resultado(p, liga, pais, opcoes.TEMPORADA_ATUAL)
+            linha_de_resultado(p, liga, pais, opcoes.TEMPORADA_ATUAL)
             for p in encerradas
         )
 

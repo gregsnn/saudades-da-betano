@@ -202,10 +202,79 @@ def _versao(ajuste_de_calibracao):
     )
 
 
+def _competicao(match):
+    return (match.get("competition") or {}).get("name") or ""
+
+
+def _chances_e_leitura(match, gols, externo, baseline, fatores_de_calibracao):
+    """As chances do jogo e a leitura dele (confianca, o que chama atencao)."""
+    home, away = gols.home, gols.away
+    probs = _probabilidades(
+        gols, baseline, fatores_de_calibracao,
+        externo["erro"] if externo else relative_error(home, away),
+    )
+    leitura = _ajustar_confianca(assess(
+        probs,
+        baseline,
+        home,
+        away,
+        (gols.base_home, gols.base_away),
+        match["homeTeam"].get("shortName") or match["homeTeam"]["name"],
+        match["awayTeam"].get("shortName") or match["awayTeam"]["name"],
+    ), externo, gols)
+    return {**probs, **leitura}
+
+
+def _como_previsao(match, gols, versao, arbitros, chances):
+    """O dicionario da previsao de um jogo: o que vai para o banco e a tela."""
+    home, away = gols.home, gols.away
+    home_name = match["homeTeam"]["name"]
+    away_name = match["awayTeam"]["name"]
+    competicao = _competicao(match)
+    codigo = (match.get("competition") or {}).get("code", "")
+    curto, completo = nome_da_liga(codigo, competicao or home["league"])
+    arbitro = _arbitro(match)
+    return {
+        "fixture_id": match["id"],
+        "utc_date": match["utcDate"],
+        "league": competicao or home["league"],
+        "league_code": codigo,
+        "competicao_mista": gols.misturado,
+        "liga_da_casa": home.get("league"),
+        "liga_do_visitante": away.get("league"),
+        # Quanto cada liga vale frente as outras, quando o fator entrou.
+        "fator_liga_casa": gols.fator_casa,
+        "fator_liga_visitante": gols.fator_fora,
+        "league_curto": curto,
+        "league_nome": completo,
+        "home": home_name,
+        "away": away_name,
+        "home_short": match["homeTeam"].get("shortName") or home_name,
+        "away_short": match["awayTeam"].get("shortName") or away_name,
+        "home_crest": match["homeTeam"].get("crest") or "",
+        "away_crest": match["awayTeam"].get("crest") or "",
+        # A amostra que sustenta o numero: 2 jogos e 20 jogos nao valem
+        # a mesma coisa, e quem le precisa ver isso.
+        "home_games": int(_num(home.get("home_games"), 0) or 0),
+        "away_games": int(_num(away.get("away_games"), 0) or 0),
+        "home_games_eff": round(sample_size(home, "home"), 1),
+        "away_games_eff": round(sample_size(away, "away"), 1),
+        "versao": versao,
+        "referee": arbitro,
+        "referee_stats": arbitros.get(arbitro) if arbitro else None,
+        # Da pagina do jogo no FotMob, quando ha (coleta.do_fotmob.
+        # anotar_antes_do_jogo). So para mostrar e guardar: o modelo nao
+        # usa, porque nao ha historico de desfalques para medir o efeito.
+        "desfalques": match.get("desfalques"),
+        "escalacao": match.get("escalacao"),
+        **chances,
+    }
+
+
 def montar_previsoes(teams, fixtures, baselines=None, arbitros=None,
-                      ajustes_de_estilo=None, games=None,
-                      forca_entre_ligas=None, ajuste_de_calibracao=None,
-                      lambdas_externos=None):
+                     ajustes_de_estilo=None, games=None,
+                     forca_entre_ligas=None, ajuste_de_calibracao=None,
+                     lambdas_externos=None):
     """
     Uma previsao por jogo agendado cujos dois times estao na base.
 
@@ -228,7 +297,7 @@ def montar_previsoes(teams, fixtures, baselines=None, arbitros=None,
     # deixa forcas_mle vazio, e todo mundo segue na razao simples.
     forcas_mle = ajustar_forcas_mle(games, bases) if games is not None else {}
 
-    por_nome = {}
+    por_nome: dict[str, list] = {}
     for row in teams.to_dict("records"):
         por_nome.setdefault(row["team"], []).append(row)
 
@@ -239,78 +308,23 @@ def montar_previsoes(teams, fixtures, baselines=None, arbitros=None,
             games, por_nome, bases, forcas_mle
         )
 
-    previsoes = []
-    ignorados = []
+    previsoes, ignorados = [], []
     for match in fixtures:
         home_name = match["homeTeam"]["name"]
         away_name = match["awayTeam"]["name"]
-        competicao = (match.get("competition") or {}).get("name") or ""
-
+        competicao = _competicao(match)
         externo = lambdas_externos.get(match["id"])
-        if externo:
-            gols = _gols_de_modelo_externo(home_name, away_name, competicao, externo)
-        else:
-            gols = _gols_de_clube(home_name, away_name, competicao, por_nome, bases,
-                                  forcas_mle, forca_entre_ligas, ajustes_de_estilo)
-            if gols is None:
-                ignorados.append(f"{home_name} x {away_name}")
-                continue
-        home, away = gols.home, gols.away
-        codigo = (match.get("competition") or {}).get("code", "")
-        curto, completo = nome_da_liga(codigo, competicao or home["league"])
-        arbitro = _arbitro(match)
-        baseline = baselines.get(competicao, baselines.get(home["league"], {}))
-
-        probs = _probabilidades(
-            gols, baseline, fatores_de_calibracao,
-            externo["erro"] if externo else relative_error(home, away),
-        )
-        leitura = _ajustar_confianca(assess(
-            probs,
-            baseline,
-            home,
-            away,
-            (gols.base_home, gols.base_away),
-            match["homeTeam"].get("shortName") or home_name,
-            match["awayTeam"].get("shortName") or away_name,
-        ), externo, gols)
-        probs = {**probs, **leitura}
-
-        previsoes.append({
-            "fixture_id": match["id"],
-            "utc_date": match["utcDate"],
-            "league": competicao or home["league"],
-            "league_code": codigo,
-            "competicao_mista": gols.misturado,
-            "liga_da_casa": home.get("league"),
-            "liga_do_visitante": away.get("league"),
-            # Quanto cada liga vale frente as outras, quando o fator entrou.
-            "fator_liga_casa": gols.fator_casa,
-            "fator_liga_visitante": gols.fator_fora,
-            "league_curto": curto,
-            "league_nome": completo,
-            "home": home_name,
-            "away": away_name,
-            "home_short": match["homeTeam"].get("shortName") or home_name,
-            "away_short": match["awayTeam"].get("shortName") or away_name,
-            "home_crest": match["homeTeam"].get("crest") or "",
-            "away_crest": match["awayTeam"].get("crest") or "",
-            # A amostra que sustenta o numero: 2 jogos e 20 jogos nao valem
-            # a mesma coisa, e quem le precisa ver isso.
-            "home_games": int(_num(home.get("home_games"), 0) or 0),
-            "away_games": int(_num(away.get("away_games"), 0) or 0),
-            "home_games_eff": round(sample_size(home, "home"), 1),
-            "away_games_eff": round(sample_size(away, "away"), 1),
-            "versao": versao,
-            "referee": arbitro,
-            "referee_stats": arbitros.get(arbitro) if arbitro else None,
-            # Da pagina do jogo no FotMob, quando ha (coleta.do_fotmob.
-            # anotar_antes_do_jogo). So para mostrar e guardar: o modelo nao
-            # usa, porque nao ha historico de desfalques para medir o efeito.
-            "desfalques": match.get("desfalques"),
-            "escalacao": match.get("escalacao"),
-            **probs,
-        })
+        gols = (_gols_de_modelo_externo(home_name, away_name, competicao, externo)
+                if externo else
+                _gols_de_clube(home_name, away_name, competicao, por_nome, bases,
+                               forcas_mle, forca_entre_ligas, ajustes_de_estilo))
+        if gols is None:
+            ignorados.append(f"{home_name} x {away_name}")
+            continue
+        baseline = baselines.get(competicao, baselines.get(gols.home["league"], {}))
+        chances = _chances_e_leitura(match, gols, externo, baseline,
+                                     fatores_de_calibracao)
+        previsoes.append(_como_previsao(match, gols, versao, arbitros, chances))
 
     previsoes.sort(key=lambda p: p["utc_date"])
     return previsoes, ignorados

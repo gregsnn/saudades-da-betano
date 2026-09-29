@@ -4,7 +4,7 @@ clube nao servem: selecao joga pouco e contra adversarios de outro nivel).
 """
 
 from coleta.do_fotmob.ligas import anotar_antes_do_jogo
-from coleta.principais import _linha_de_resultado
+from coleta.principais import linha_de_resultado
 from fontes import fonte_eloratings as eloratings
 from fontes import fonte_football_data_org as api
 from fontes import fonte_fotmob as fotmob
@@ -61,7 +61,7 @@ def coletar_selecoes_do_fotmob():
         _onde_vai_ser(a_jogar)
         marcados.extend(a_jogar)
         encerrados.extend(
-            _linha_de_resultado(p, nome, "", opcoes.TEMPORADA_ATUAL)
+            linha_de_resultado(p, nome, "", opcoes.TEMPORADA_ATUAL)
             for p in todas if p["status"] == "FINISHED"
         )
         print(f"  {nome}: {len(a_jogar)} jogos marcados")

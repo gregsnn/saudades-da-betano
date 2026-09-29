@@ -122,63 +122,12 @@ def montar(resultados):
     jogos = _normalizar(resultados)
     if not jogos:
         return {}
-
-    temporada_atual_por_liga = {}
-    for j in jogos:
-        atual = temporada_atual_por_liga.get(j["liga"])
-        if atual is None or (j["temporada"] or 0) > atual:
-            temporada_atual_por_liga[j["liga"]] = j["temporada"]
-
-    jogos_da_temporada = [
-        j for j in jogos
-        if j["temporada"] == temporada_atual_por_liga.get(j["liga"])
-    ]
-
-    acumulado = defaultdict(lambda: {
-        "jogos": 0, "vitorias": 0, "empates": 0, "derrotas": 0,
-        "gols_pro": 0, "gols_contra": 0, "pontos": 0,
-    })
-    for j in jogos_da_temporada:
-        _somar(acumulado[(j["liga"], j["casa"])], j["gols_casa"], j["gols_fora"])
-        _somar(acumulado[(j["liga"], j["fora"])], j["gols_fora"], j["gols_casa"])
-
-    por_liga = defaultdict(list)
-    for (liga, time) in acumulado:
-        por_liga[liga].append(time)
-
-    posicao = {}
-    for liga, times in por_liga.items():
-        def chave(time, liga=liga):
-            dados = acumulado[(liga, time)]
-            saldo = dados["gols_pro"] - dados["gols_contra"]
-            return (-dados["pontos"], -saldo, -dados["gols_pro"])
-
-        ordenados = sorted(times, key=chave)
-        for i, time in enumerate(ordenados, start=1):
-            posicao[(liga, time)] = i
-
-    # Forma: os ultimos JOGOS_NA_FORMA, sem cortar na fronteira de temporada
-    # de proposito (ver docstring do modulo). Guarda o jogo inteiro, nao so
-    # o resultado - o hover mostra contra quem foi e com que placar, porque
-    # "V" contra o lanterna e "V" contra o lider nao valem o mesmo, e isso
-    # tem que aparecer sem precisar confiar cegamente no numero de baixo.
-    sequencia = defaultdict(list)
-    for j in sorted(jogos, key=lambda j: j["data"]):
-        sequencia[(j["liga"], j["casa"])].append({
-            "resultado": _resultado(j["gols_casa"], j["gols_fora"]),
-            "adversario": j["fora"], "mando": "casa",
-            "gols_time": j["gols_casa"], "gols_adversario": j["gols_fora"],
-            "data": j["data"].isoformat(),
-        })
-        sequencia[(j["liga"], j["fora"])].append({
-            "resultado": _resultado(j["gols_fora"], j["gols_casa"]),
-            "adversario": j["casa"], "mando": "fora",
-            "gols_time": j["gols_fora"], "gols_adversario": j["gols_casa"],
-            "data": j["data"].isoformat(),
-        })
+    tabela = _tabela(_da_temporada_atual(jogos))
+    posicao = _posicoes(tabela)
+    sequencia = _sequencias(jogos)
 
     saida = {}
-    for chave, dados in acumulado.items():
+    for chave, dados in tabela.items():
         liga = chave[0]
         # Mais antigo primeiro, mais recente por ultimo - lido da esquerda
         # para a direita como uma linha do tempo, nao "top 5" decrescente.
@@ -207,3 +156,67 @@ def montar(resultados):
             ),
         }
     return saida
+
+
+def _da_temporada_atual(jogos):
+    """So os jogos da temporada mais recente de cada liga."""
+    atual_por_liga = {}
+    for j in jogos:
+        atual = atual_por_liga.get(j["liga"])
+        if atual is None or (j["temporada"] or 0) > atual:
+            atual_por_liga[j["liga"]] = j["temporada"]
+    return [j for j in jogos if j["temporada"] == atual_por_liga.get(j["liga"])]
+
+
+def _tabela(jogos):
+    """(liga, time) -> jogos, vitorias, empates, derrotas, gols e pontos."""
+    tabela = defaultdict(lambda: {
+        "jogos": 0, "vitorias": 0, "empates": 0, "derrotas": 0,
+        "gols_pro": 0, "gols_contra": 0, "pontos": 0,
+    })
+    for j in jogos:
+        _somar(tabela[(j["liga"], j["casa"])], j["gols_casa"], j["gols_fora"])
+        _somar(tabela[(j["liga"], j["fora"])], j["gols_fora"], j["gols_casa"])
+    return tabela
+
+
+def _posicoes(tabela):
+    """(liga, time) -> colocacao: pontos, depois saldo, depois gols pro."""
+    por_liga = defaultdict(list)
+    for (liga, time) in tabela:
+        por_liga[liga].append(time)
+    posicao = {}
+    for liga, times in por_liga.items():
+        def chave(time, liga=liga):
+            dados = tabela[(liga, time)]
+            saldo = dados["gols_pro"] - dados["gols_contra"]
+            return (-dados["pontos"], -saldo, -dados["gols_pro"])
+
+        for i, time in enumerate(sorted(times, key=chave), start=1):
+            posicao[(liga, time)] = i
+    return posicao
+
+
+def _sequencias(jogos):
+    """
+    (liga, time) -> os jogos do time, do mais antigo ao mais recente, sem
+    cortar na fronteira de temporada de proposito (ver docstring do modulo).
+    Guarda o jogo inteiro, nao so o resultado - o hover mostra contra quem
+    foi e com que placar, porque "V" contra o lanterna e "V" contra o lider
+    nao valem o mesmo.
+    """
+    sequencia = defaultdict(list)
+    for j in sorted(jogos, key=lambda j: j["data"]):
+        sequencia[(j["liga"], j["casa"])].append({
+            "resultado": _resultado(j["gols_casa"], j["gols_fora"]),
+            "adversario": j["fora"], "mando": "casa",
+            "gols_time": j["gols_casa"], "gols_adversario": j["gols_fora"],
+            "data": j["data"].isoformat(),
+        })
+        sequencia[(j["liga"], j["fora"])].append({
+            "resultado": _resultado(j["gols_fora"], j["gols_casa"]),
+            "adversario": j["casa"], "mando": "fora",
+            "gols_time": j["gols_fora"], "gols_adversario": j["gols_casa"],
+            "data": j["data"].isoformat(),
+        })
+    return sequencia
