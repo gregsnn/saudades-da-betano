@@ -1691,6 +1691,17 @@ sabe que existem fontes de dados; `modelo` não sabe que existe tela; `saida`
 não sabe de onde os números vieram. Trocar uma fonte, ou acrescentar uma
 terceira, não toca no modelo.
 
+Três combinados de código (28/09/2026):
+
+- **nomes em português.** O código antigo tem funções em inglês
+  (`league_bases`, `expected_goals`); cada uma é traduzida quando o arquivo
+  dela já está sendo mexido, nunca numa troca geral. Os campos dos dados
+  (`home_win`, `fixture_id`) ficam: são o contrato com a tela;
+- **o SQLite só passa por `modelo/banco/`** (a exceção é
+  `ferramentas/ja_tem_ao_vivo.py`, que roda sem dependência nenhuma);
+- **arquivo que passa de ~500 linhas vira pacote**, com o mesmo nome, e
+  função que não cabe numa tela vira etapas com nome. Quem importa não muda.
+
 ```
 atualizar.py            o ponto de entrada: chama as fases na ordem
 acompanhar.py           o monitor dos jogos do dia, para a aba Ao vivo

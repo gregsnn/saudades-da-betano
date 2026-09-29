@@ -91,7 +91,7 @@ def test_amostra_extrema_nao_explode():
 
 
 # --------------------------------------------------------------------------
-# Dentro de build_predictions
+# Dentro de montar_previsoes
 # --------------------------------------------------------------------------
 
 
@@ -119,7 +119,7 @@ def _prever(competicao, ajuste):
         _linha("Time Fraco", "Liga Fraca"),
         _linha("Time Forte", "Liga Forte"),
     ])
-    previsoes, _ = previsao.build_predictions(
+    previsoes, _ = previsao.montar_previsoes(
         times, [_jogo(competicao)], {competicao: {"matches": 200}},
         forca_entre_ligas=ajuste,
     )

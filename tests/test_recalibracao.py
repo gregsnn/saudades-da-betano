@@ -130,8 +130,8 @@ def test_fator_chega_na_previsao_e_muda_a_versao():
             "awayTeam": {"name": "B"}, "competition": {"code": "XX", "name": "L"}}
     base = {"L": {"matches": 200, "btts": 0.5, "over_2_5": 0.5}}
 
-    sem, _ = previsao.build_predictions(times, [jogo], base)
-    com, _ = previsao.build_predictions(
+    sem, _ = previsao.montar_previsoes(times, [jogo], base)
+    com, _ = previsao.montar_previsoes(
         times, [jogo], base,
         ajuste_de_calibracao={"quando": "2026-11-02", "fatores": {"btts": 0.5}},
     )

@@ -136,7 +136,7 @@ def test_previsao_de_selecao_sai_pelo_caminho_do_elo():
         [_partida(7, "England", "Spain")], _ModeloFixo(),
         {"EN": 2125, "ES": 2259}, {"England": "EN", "Spain": "ES"}, set(),
     )
-    previsoes, ignorados = previsao.build_predictions(
+    previsoes, ignorados = previsao.montar_previsoes(
         pd.DataFrame(columns=["team", "league"]), [_partida(7, "England", "Spain")],
         {}, lambdas_externos=externo,
     )

@@ -212,7 +212,7 @@ def local_do_jogo(partida, por_nome=None):
 
 def gols_esperados_dos_jogos(partidas, modelo, elo_atual, por_nome, amistosos):
     """
-    fixture_id -> o que build_predictions espera em `lambdas_externos`,
+    fixture_id -> o que montar_previsoes espera em `lambdas_externos`,
     para cada jogo de selecao cujas duas selecoes tem Elo. Os outros ficam
     de fora (e caem em "ignorados" do jeito de sempre).
 

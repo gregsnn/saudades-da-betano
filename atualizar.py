@@ -570,7 +570,7 @@ def prever_os_jogos(times, quadro, resultados, marcados, arbitros,
     # recalibracao automatica ja ajustou (modelo.recalibracao).
     ajuste_de_calibracao = recalibracao.ler_ajuste(opcoes.ARQUIVO_CALIBRACAO)
 
-    previsoes, ignorados = previsao.build_predictions(
+    previsoes, ignorados = previsao.montar_previsoes(
         times, proximos, _medias_das_ligas(resultados), arbitros,
         ajustes_de_estilo=construir_ajustes_de_estilo(
             times, historico_das_planilhas, partidas_da_understat),

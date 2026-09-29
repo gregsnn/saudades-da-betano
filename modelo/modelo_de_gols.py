@@ -534,7 +534,7 @@ def ajustar_forca_entre_ligas(games, por_nome, bases, forcas_mle):
     """
     O fator de cada liga, tirado dos jogos continentais ja disputados.
 
-    Cada jogo entra com os gols esperados que `build_predictions` daria a
+    Cada jogo entra com os gols esperados que `montar_previsoes` daria a
     ele sem o fator: a forca de cada time na liga NACIONAL dele (com o MLE
     onde houver) e o ambiente de gols da competicao continental. Usa a forca
     de hoje, nao a da vespera de cada jogo - aceitavel para prever, e por
@@ -730,7 +730,7 @@ def _versao(ajuste_de_calibracao):
     )
 
 
-def build_predictions(teams, fixtures, baselines=None, arbitros=None,
+def montar_previsoes(teams, fixtures, baselines=None, arbitros=None,
                       ajustes_de_estilo=None, games=None,
                       forca_entre_ligas=None, ajuste_de_calibracao=None,
                       lambdas_externos=None):

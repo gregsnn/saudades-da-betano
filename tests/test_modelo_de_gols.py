@@ -127,8 +127,8 @@ def jogo(id_, casa, fora):
     }
 
 
-def test_build_predictions_ignora_time_fora_da_base():
-    previsoes, ignorados = previsao.build_predictions(
+def test_montar_previsoes_ignora_time_fora_da_base():
+    previsoes, ignorados = previsao.montar_previsoes(
         times_de_teste(),
         [jogo(1, "Time A", "Time B"), jogo(2, "Time A", "Time Desconhecido")],
     )
@@ -138,8 +138,8 @@ def test_build_predictions_ignora_time_fora_da_base():
     assert ignorados == ["Time A x Time Desconhecido"]
 
 
-def test_build_predictions_carrega_o_tamanho_da_amostra():
-    previsoes, _ = previsao.build_predictions(
+def test_montar_previsoes_carrega_o_tamanho_da_amostra():
+    previsoes, _ = previsao.montar_previsoes(
         times_de_teste(), [jogo(1, "Time A", "Time B")]
     )
     p = previsoes[0]
@@ -153,7 +153,7 @@ def test_build_predictions_carrega_o_tamanho_da_amostra():
 
 def test_previsao_e_resultado_se_encontram_no_banco(tmp_path):
     db = tmp_path / "historico.db"
-    previsoes, _ = previsao.build_predictions(
+    previsoes, _ = previsao.montar_previsoes(
         times_de_teste(), [jogo(77, "Time A", "Time B")]
     )
     banco.guardar_previsoes(db, previsoes)
@@ -174,7 +174,7 @@ def test_previsao_e_resultado_se_encontram_no_banco(tmp_path):
 
 def test_previsao_congela_depois_do_resultado(tmp_path):
     db = tmp_path / "historico.db"
-    previsoes, _ = previsao.build_predictions(
+    previsoes, _ = previsao.montar_previsoes(
         times_de_teste(), [jogo(88, "Time A", "Time B")]
     )
     banco.guardar_previsoes(db, previsoes)
@@ -195,7 +195,7 @@ def test_previsao_congela_depois_do_resultado(tmp_path):
 
 def test_calibracao_sem_jogo_encerrado_volta_vazia(tmp_path):
     db = tmp_path / "historico.db"
-    previsoes, _ = previsao.build_predictions(
+    previsoes, _ = previsao.montar_previsoes(
         times_de_teste(), [jogo(1, "Time A", "Time B")]
     )
     banco.guardar_previsoes(db, previsoes)
@@ -633,7 +633,7 @@ def test_liga_do_arbitro_e_onde_ele_mais_apita():
 
 def test_arbitro_preenche_depois_sem_mexer_na_previsao(tmp_path):
     db = tmp_path / "historico.db"
-    previsoes, _ = previsao.build_predictions(
+    previsoes, _ = previsao.montar_previsoes(
         times_de_teste(), [jogo(99, "Time A", "Time B")]
     )
     banco.guardar_previsoes(db, previsoes)
@@ -722,7 +722,7 @@ def test_jogo_entre_campeonatos_diferentes_e_marcado_e_perde_confianca():
     partida = jogo(1, "Time A", "Time B")
     partida["competition"] = {"code": "CL", "name": "UEFA Champions League"}
 
-    previsoes, _ = previsao.build_predictions(
+    previsoes, _ = previsao.montar_previsoes(
         times, [partida], {"UEFA Champions League": {"matches": 200}}
     )
     p = previsoes[0]
@@ -744,7 +744,7 @@ def test_jogo_dentro_da_mesma_competicao_nao_e_marcado():
     partida = jogo(1, "Time A", "Time B")
     partida["competition"] = {"code": "XX", "name": "Liga Alfa"}
 
-    previsoes, _ = previsao.build_predictions(
+    previsoes, _ = previsao.montar_previsoes(
         times, [partida], {"Liga Alfa": {"matches": 200}}
     )
     assert previsoes[0]["competicao_mista"] is False
@@ -946,7 +946,7 @@ def test_backtest_avalia_o_que_tem_historico_e_ignora_o_resto():
 
 
 # --------------------------------------------------------------------------
-# Forca por maxima verossimilhanca, encaixada em build_predictions
+# Forca por maxima verossimilhanca, encaixada em montar_previsoes
 # --------------------------------------------------------------------------
 #
 # O que mais importa: dois times com a mesma razao simples de gols (mesmo
@@ -1022,7 +1022,7 @@ def _teams_com_forca_identica(*times):
 
 
 def test_sem_games_a_previsao_e_a_razao_simples():
-    previsoes, _ = previsao.build_predictions(
+    previsoes, _ = previsao.montar_previsoes(
         _teams_com_forca_identica("Estrela", "Zebra"),
         [jogo(1, "Estrela", "Zebra")],
     )
@@ -1045,12 +1045,12 @@ def test_com_games_o_mle_corrige_por_forca_do_adversario():
                                        "M1", "M2", "M3", "M4")
     games = _quadro_com_forca_de_adversario()
 
-    previsoes, _ = previsao.build_predictions(
+    previsoes, _ = previsao.montar_previsoes(
         teams, [jogo(1, "Estrela", "Zebra")], games=games,
     )
     p = previsoes[0]
 
-    sem_mle, _ = previsao.build_predictions(
+    sem_mle, _ = previsao.montar_previsoes(
         teams, [jogo(1, "Estrela", "Zebra")],
     )
     p_sem_mle = sem_mle[0]
@@ -1082,10 +1082,10 @@ def test_liga_sem_amostra_para_mle_cai_na_razao_simples():
         "team": "Time B", "venue": "Away", "gf": 1, "ga": 1,
     }])
 
-    com_games, _ = previsao.build_predictions(
+    com_games, _ = previsao.montar_previsoes(
         teams, [jogo(1, "Time A", "Time B")], games=games,
     )
-    sem_games, _ = previsao.build_predictions(
+    sem_games, _ = previsao.montar_previsoes(
         teams, [jogo(1, "Time A", "Time B")],
     )
     assert com_games[0]["lambda_home"] == pytest.approx(

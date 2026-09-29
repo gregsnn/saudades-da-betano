@@ -217,7 +217,7 @@ def gravar_ajuste(caminho, ajuste):
 
 def versao(base, ajuste):
     """
-    A etiqueta gravada em cada previsao - a mesma que build_predictions
+    A etiqueta gravada em cada previsao - a mesma que montar_previsoes
     monta. Com ajuste, leva a data dele: a medicao seguinte so conta
     previsoes feitas com a calibracao nova.
     """
