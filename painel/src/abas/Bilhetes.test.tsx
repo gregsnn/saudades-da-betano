@@ -19,7 +19,7 @@ afterEach(() => {
 function abrir(bilhetes: Bilhetes = dados) {
   servidorFalso({
     "/api/bilhetes": bilhetes,
-    "/api/ao-vivo": { jogos: [] },
+    "/api/ao-vivo": { jogos: [], bilhetes: {} },
     "/api/jogos": [],
   });
   return desenhar(<TelaBilhetes />);

@@ -63,3 +63,9 @@ test("servidor com erro: diz o motivo em vez de ficar carregando", async () => {
   desenhar(<TelaJogos campeonato={null} />);
   await waitFor(() => expect(screen.getByText(/Não deu para carregar os dados/)).toBeTruthy());
 });
+
+test("resposta fora do contrato: diz qual campo, em vez de desenhar errado", async () => {
+  servidorFalso({ "/api/jogos": [{ ...primeiro, fixture_id: "um" }] });
+  desenhar(<TelaJogos campeonato={null} />);
+  await waitFor(() => expect(screen.getByText(/fora do contrato - 0\.fixture_id/)).toBeTruthy());
+});

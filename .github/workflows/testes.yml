@@ -56,7 +56,7 @@ jobs:
       - name: Tipos em dia com o contrato
         run: |
           npm run contrato
-          git diff --exit-code -- src/api/contrato.ts
+          git diff --exit-code -- src/api/contrato.ts src/api/contrato.zod.ts
 
       # Formato, regras e fronteiras (componentes nao buscam dados, util/ sem
       # React, api/ sem tela): painel/biome.jsonc.
@@ -65,6 +65,9 @@ jobs:
       - run: npm test
 
       - run: npm run build
+
+      # As historias das pecas (ui/ e os cartoes) compilam.
+      - run: npm run storybook:build
 
       # O peso que a pessoa baixa (painel/scripts/orcamento.mjs): passou do
       # limite, o envio fica vermelho antes de chegar ao Render.

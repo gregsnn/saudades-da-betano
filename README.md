@@ -1829,6 +1829,8 @@ painel/                 a tela (React + TypeScript + Vite)
                         selo, o resultado, a conferência ao vivo e os
                         rótulos de cada mercado vêm prontos do servidor
   src/api/tipos.ts      o formato de cada JSON de dados/
+  src/api/contrato.zod.ts  o mesmo contrato em zod, gerado: cada resposta do
+                        servidor e conferida ao chegar (api/consultas.ts)
   src/api/consultas.ts  as consultas ao servidor (TanStack Query)
   src/api/telemetria.ts os erros e as medidas que a tela manda ao servidor
   src/estilos/          os tokens (toda cor mora ali) e a base dos elementos
@@ -1964,6 +1966,13 @@ camadas (`@layer tokens, base, ui, componentes, casca, telas`, em
 e sem `!important`. Toda cor é um token; valor que vem de dado (a largura
 de uma barra, a força de uma célula) vai ao CSS como variável
 (`--parte`, `--forca`). O `npm run lint` passa o Biome e o Stylelint.
+
+Cada resposta do servidor é conferida contra o contrato ao chegar (zod,
+gerado do mesmo JSON Schema dos tipos): nos testes e no `npm run dev`, a
+que sai do formato vira erro na tela, com o campo; publicada, a tela segue
+e a telemetria avisa. Os testes da tela respondem pelo servidor com MSW
+(`src/testes/ambiente.tsx`). As peças de `ui/` e os cartões têm histórias
+no Storybook (`npm run storybook`).
 Para comparar o estilo de antes e depois de uma mudança, `ESTILO_LEGIVEL=1
 npx vite build` mantém os nomes das classes.
 

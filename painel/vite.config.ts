@@ -26,6 +26,7 @@ export default defineConfig({
   build: { outDir: "dist", emptyOutDir: true },
   test: {
     environment: "jsdom",
+    setupFiles: ["src/testes/preparar.ts"],
     css: { include: /.+/, modules: { classNameStrategy: "non-scoped" } },
   },
 });
