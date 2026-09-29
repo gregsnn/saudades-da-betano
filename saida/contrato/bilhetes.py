@@ -1,0 +1,142 @@
+"""
+bilhetes.json: os bilhetes conferidos, a banca e o placar por selo.
+"""
+
+from typing import Literal
+
+from saida.contrato.base import Modelo
+
+
+class MomentoAoVivo(Modelo):
+    minuto: int
+    placar: tuple[int, int]
+
+
+class ParteDaSelecao(Modelo):
+    chave: str
+    mercado: str
+
+
+class Selecao(Modelo):
+    fixture_id: int
+    chave: str
+    jogo: str
+    liga: str
+    inicio: str
+    mercado: str
+    prob: float
+    situacao: Literal["aguardando", "bateu", "nao_bateu", "anulada"]
+    # Varias condicoes do mesmo jogo; `aproximada` quando junta cartao e gol
+    # (chance multiplicada, nao conjunta - modelo/bilhetes.chance_conjunta).
+    partes: list[ParteDaSelecao] | None = None
+    aproximada: bool = False
+    # O nome da historia, quando a selecao e um roteiro (Massacre, Jogo pegado...).
+    roteiro: str | None = None
+    # [casa, fora]: guardados com a selecao, para o bilhete mostrar o escudo
+    # mesmo depois que o jogo sai da lista dos proximos.
+    escudos: tuple[str | None, str | None] | None = None
+    # Montada com o jogo rolando: o minuto e o placar daquele momento.
+    ao_vivo: MomentoAoVivo | None = None
+    # So nas que falharam (modelo/bilhetes.por_que_falhou).
+    motivo_tipo: Literal["azar", "leitura", "indefinido", "sem_xg"] | None = None
+    motivo: str | None = None
+
+
+class Bilhete(Modelo):
+    nome: str
+    estrategia: str | None = None
+    # A historia do bilhete, para o titulo do card (modelo/historias.py).
+    titulo: str | None = None
+    tipo: Literal["segura", "arriscada", "ao_vivo", "simples"] | None = None
+    origem: Literal["manual", "automatico"] = "manual"
+    falharam: int = 0
+    valor: float
+    dia: str
+    criado_em: str
+    comentario: str | None = None
+    selecoes: list[Selecao]
+    chance: float | None = None
+    situacao: Literal["aguardando", "bateu", "nao_bateu", "anulado"]
+    pontos: float | None = None
+    # O que o bilhete fez na banca (modelo/bilhetes.aplicar_banca).
+    # A aposta do bilhete na banca (a fracao da banca do comeco do dia).
+    aposta: float | None = None
+    movimento: float | None = None
+
+
+class DiaDaBanca(Modelo):
+    dia: str
+    banca: float
+
+
+class Banca(Modelo):
+    atual: float
+    inicial: float
+    maior: float
+    menor: float
+    # A aposta de cada bilhete, como fracao da banca do comeco do dia.
+    fracao: float
+    historico: list[DiaDaBanca]
+
+
+class FalhasDosBilhetes(Modelo):
+    azar: int
+    leitura: int
+    indefinido: int
+    sem_xg: int
+
+
+class PlacarDosBilhetes(Modelo):
+    bilhetes: int
+    conferidos: int
+    bateram: int
+    bateram_esperado: float
+    pontos: float
+    pontos_esperados: float
+    desvio: float
+
+
+Veredito = Literal["aprendendo", "dentro do esperado", "acima", "abaixo"]
+
+
+class PlacarDaEstrategia(PlacarDosBilhetes):
+    estrategia: str
+    veredito: Veredito = "aprendendo"
+
+
+class FamiliaDeMercado(Modelo):
+    familia: str
+    mercados: int
+    previsto: float
+    aconteceu: float
+    veredito: Veredito
+
+
+class FaixaDasSelecoes(Modelo):
+    faixa: str
+    selecoes: int
+    previsto: float
+    bateu: float
+
+
+class ResumoDosBilhetes(Modelo):
+    bilhetes: int
+    conferidos: int
+    bateram: int
+    bateram_esperado: float
+    pontos: float
+    pontos_esperados: float
+    desvio: float
+    selecoes: int
+    selecoes_bateram: int
+    selecoes_esperado: float
+    falhas: FalhasDosBilhetes | None = None
+    faixas: list[FaixaDasSelecoes] = []
+
+
+class Bilhetes(Modelo):
+    banca: Banca | None = None
+    familias: list[FamiliaDeMercado] = []
+    resumo: ResumoDosBilhetes
+    estrategias: list[PlacarDaEstrategia] = []
+    bilhetes: list[Bilhete]

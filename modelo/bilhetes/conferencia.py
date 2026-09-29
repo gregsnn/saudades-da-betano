@@ -1,0 +1,151 @@
+"""
+A conferencia: cada selecao contra o que o banco ja conferiu, o bilhete
+inteiro, e por que falhou (azar ou leitura errada, pelo xG).
+"""
+
+import math
+
+from modelo import banco
+from modelo.bilhetes.selecoes import partes
+
+
+def _do_banco(db_path, pares):
+    """(fixture_id, chave) -> bateu, e fixture_id -> (placar, xg)."""
+    if not pares:
+        return {}, {}
+    simples = {(f, parte) for f, chave in pares for parte in partes(chave)}
+    return (banco.bateu_de_cada(db_path, simples),
+            banco.placar_e_xg(db_path, {f for f, _ in pares}))
+
+
+def _bateu(resultados, fixture_id, chave):
+    """Uma composta bate se todas as partes batem; cai se uma cai."""
+    lidos = [resultados.get((fixture_id, parte)) for parte in partes(chave)]
+    if any(r is False for r in lidos):
+        return False
+    if all(r is True for r in lidos):
+        return True
+    return None
+
+
+def _situacao(selecao, criado_em, bateu):
+    # Os dois em UTC; os 19 primeiros caracteres (ate os segundos) comparam
+    # certo mesmo com milissegundos num e nao no outro. A selecao ao vivo e
+    # montada com o jogo rolando de proposito: ela nao se anula.
+    if selecao["inicio"][:19] <= criado_em[:19] and not selecao.get("ao_vivo"):
+        return "anulada"
+    if bateu is None:
+        return "aguardando"
+    return "bateu" if bateu else "nao_bateu"
+
+
+def _xg_concordava(chave, xc, xf):
+    """
+    O xG do jogo concordava com a selecao? True, False, ou None quando ficou
+    no meio. As margens sao largas de proposito: so conta o que o xG mostra
+    com folga.
+    """
+    total, diferenca, menor = xc + xf, xc - xf, min(xc, xf)
+    regras = {
+        "home_win": (diferenca >= 0.4, diferenca <= 0),
+        "away_win": (-diferenca >= 0.4, -diferenca <= 0),
+        "home_or_draw": (diferenca >= -0.2, diferenca <= -0.6),
+        "draw_or_away": (diferenca <= 0.2, diferenca >= 0.6),
+        "no_draw": (abs(diferenca) >= 0.6, abs(diferenca) <= 0.2),
+        "draw": (abs(diferenca) <= 0.3, abs(diferenca) >= 0.8),
+        "over_1_5": (total >= 1.8, total <= 1.3),
+        "over_2_5": (total >= 2.7, total <= 2.2),
+        "over_3_5": (total >= 3.7, total <= 3.0),
+        "under_1_5": (total <= 1.2, total >= 1.7),
+        "under_2_5": (total <= 2.2, total >= 2.8),
+        "under_3_5": (total <= 3.0, total >= 3.6),
+        "btts": (menor >= 0.8, menor <= 0.4),
+        "btts_nao": (menor <= 0.5, menor >= 0.9),
+        "home_scores": (xc >= 1.0, xc <= 0.5),
+        "away_scores": (xf >= 1.0, xf <= 0.5),
+        "home_clean_sheet": (xf <= 0.5, xf >= 1.0),
+        "away_clean_sheet": (xc <= 0.5, xc >= 1.0),
+    }
+    if chave not in regras:
+        return None
+    sim, nao = regras[chave]
+    return True if sim else False if nao else None
+
+
+def por_que_falhou(selecao, placar, xg):
+    """(tipo, texto) de uma selecao que nao bateu: azar, leitura, indefinido, sem_xg."""
+    gols = f" ({placar[0]}x{placar[1]})" if placar and placar[0] is not None else ""
+    if xg:
+        xc, xf = xg
+        numeros = f"xG {xc:.1f} × {xf:.1f}".replace(".", ",")
+        concordava = _xg_concordava(selecao["chave"], xc, xf)
+        if concordava is True:
+            return "azar", (f"Azar: pelo {numeros}, o jogo deu razão ao modelo; "
+                            f"o placar{gols}, não.")
+        if concordava is False:
+            return "leitura", f"Leitura errada: pelo {numeros}, o jogo foi outro{gols}."
+        return "indefinido", (f"Jogo equilibrado no {numeros}{gols}: "
+                              "nem azar claro, nem erro claro.")
+    chance = f"{selecao['prob']:.0%}"
+    if selecao["prob"] >= 0.65:
+        return "sem_xg", f"Surpresa: tinha {chance} de chance{gols}. Sem xG deste jogo."
+    return "sem_xg", f"Dentro do esperado: tinha {chance}{gols}. Sem xG deste jogo."
+
+
+def conferir(bilhetes, db_path):
+    """Cada bilhete com a situacao de cada selecao, a chance, os pontos e o porque."""
+    pares = {(s["fixture_id"], s["chave"]) for b in bilhetes for s in b["selecoes"]}
+    resultados, jogos = _do_banco(db_path, pares)
+    conferidos = []
+    for b in bilhetes:
+        selecoes = []
+        for s in b["selecoes"]:
+            situacao = _situacao(
+                s, b["criado_em"], _bateu(resultados, s["fixture_id"], s["chave"])
+            )
+            selecao = {**s, "situacao": situacao}
+            if situacao == "nao_bateu":
+                placar, xg = jogos.get(s["fixture_id"], (None, None))
+                # Na composta, o porque e o da primeira parte que caiu.
+                caiu = next(
+                    (p for p in s.get("partes") or []
+                     if resultados.get((s["fixture_id"], p["chave"])) is False),
+                    None,
+                )
+                tipo, texto = por_que_falhou(
+                    {**s, "chave": caiu["chave"]} if caiu else s, placar, xg
+                )
+                if caiu:
+                    texto = f"Caiu em «{caiu['mercado']}». {texto}"
+                selecao["motivo_tipo"], selecao["motivo"] = tipo, texto
+            selecoes.append(selecao)
+        validas = [s for s in selecoes if s["situacao"] != "anulada"]
+        chance = math.prod(s["prob"] for s in validas) if validas else None
+        situacoes = {s["situacao"] for s in validas}
+        if not validas:
+            situacao = "anulado"
+        elif "nao_bateu" in situacoes:
+            situacao = "nao_bateu"
+        elif "aguardando" in situacoes:
+            situacao = "aguardando"
+        else:
+            situacao = "bateu"
+        valor = float(b.get("valor", 1))
+        conferidos.append({
+            "nome": b["nome"],
+            "estrategia": b.get("estrategia"),
+            "tipo": b.get("tipo"),
+            "origem": b.get("origem", "manual"),
+            "valor": valor,
+            "dia": b["dia"],
+            "criado_em": b["criado_em"],
+            "comentario": b.get("comentario"),
+            "selecoes": selecoes,
+            "chance": chance,
+            "situacao": situacao,
+            # Quantas selecoes falharam: "caiu por uma" tambem e informacao.
+            "falharam": sum(s["situacao"] == "nao_bateu" for s in selecoes),
+            "pontos": (valor / chance if situacao == "bateu" else 0.0)
+            if situacao in ("bateu", "nao_bateu") else None,
+        })
+    return conferidos

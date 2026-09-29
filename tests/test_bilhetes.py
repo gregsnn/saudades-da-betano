@@ -306,7 +306,8 @@ def test_busca_prefere_mercados_diferentes():
 
 def test_fator_medido_corrige_a_multiplicacao(monkeypatch):
     # Vitoria por 2 ou mais com muitos amarelos: jogo decidido esfria.
-    monkeypatch.setattr(bilhetes, "FATORES", {"home_win_by_2|cartoes_over_4_5": 0.8})
+    monkeypatch.setattr(bilhetes.selecoes, "FATORES",
+                        {"home_win_by_2|cartoes_over_4_5": 0.8})
     jogo = {"lambda_home": 2.0, "lambda_away": 0.8, "cartoes_over_4_5": 0.5}
     so_gol = bilhetes.chance_conjunta(jogo, ["home_win_by_2"])
     juntos = bilhetes.chance_conjunta(jogo, ["home_win_by_2", "cartoes_over_4_5"])

@@ -1,0 +1,208 @@
+"""
+O placar dos bilhetes conferidos: o total, por selo (forma e nivel), por
+estrategia (o rodizio) e por familia de mercado, cada um com o veredito.
+"""
+
+import math
+
+from modelo import banco
+from modelo.bilhetes.guardados import MONTADOS_A_MAO
+from modelo.bilhetes.niveis import NIVEIS, tag_de
+from modelo.escanteios_e_cartoes import MERCADOS_DOS_EXTRAS
+from modelo.gols.conferencia import VERIFICADORES
+
+
+def _placar(conferidos):
+    fechados = [b for b in conferidos if b["pontos"] is not None]
+    # Variancia do retorno de um bilhete de valor v e chance p: v^2 (1-p)/p.
+    variancia = sum(
+        b["valor"] ** 2 * (1 - b["chance"]) / b["chance"] for b in fechados
+    )
+    return {
+        "bilhetes": len(conferidos),
+        "conferidos": len(fechados),
+        "bateram": sum(b["situacao"] == "bateu" for b in fechados),
+        "bateram_esperado": sum(b["chance"] for b in fechados),
+        "pontos": sum(b["pontos"] for b in fechados),
+        # Com as chances certas, cada bilhete devolve o proprio valor.
+        "pontos_esperados": sum(b["valor"] for b in fechados),
+        "desvio": math.sqrt(variancia),
+    }
+
+
+def resumo(conferidos):
+    """
+    O placar geral (retorno contra o total colocado, com o desvio que a
+    sorte explica), as selecoes e o porque de cada falha.
+    """
+    selecoes = [
+        s for b in conferidos for s in b["selecoes"]
+        if s["situacao"] in ("bateu", "nao_bateu")
+    ]
+    falhas = [s for s in selecoes if s["situacao"] == "nao_bateu"]
+    return {
+        **_placar(conferidos),
+        "selecoes": len(selecoes),
+        "selecoes_bateram": sum(s["situacao"] == "bateu" for s in selecoes),
+        "selecoes_esperado": sum(s["prob"] for s in selecoes),
+        "falhas": {
+            tipo: sum(s.get("motivo_tipo") == tipo for s in falhas)
+            for tipo in ("azar", "leitura", "indefinido", "sem_xg")
+        },
+        "faixas": _faixas_das_selecoes(selecoes),
+    }
+
+
+def _faixas_das_selecoes(selecoes):
+    """
+    As selecoes conferidas por faixa de chance (de 10 em 10 pontos): o que
+    o sistema disse contra o que bateu. E o placar de "errar so o
+    esperado": das de 70%, umas 70% batem; das de 10%, uma em dez.
+    """
+    por_faixa = {}
+    for s in selecoes:
+        faixa = min(int(s["prob"] * 10), 9)
+        por_faixa.setdefault(faixa, []).append(s)
+    return [
+        {
+            "faixa": f"{faixa * 10}% a {faixa * 10 + 10}%",
+            "selecoes": len(grupo),
+            "previsto": sum(s["prob"] for s in grupo) / len(grupo),
+            "bateu": sum(s["situacao"] == "bateu" for s in grupo) / len(grupo),
+        }
+        for faixa, grupo in sorted(por_faixa.items())
+    ]
+
+
+# --------------------------------------------------------------------------
+# Aprender: onde as chances se sustentam e onde nao
+# --------------------------------------------------------------------------
+#
+# Antes de MINIMO_PARA_JULGAR conferencias, nada e julgado: e rodizio puro.
+# Depois, o veredito so sai quando a diferenca passa de dois desvios - o
+# que a sorte explica fica "dentro do esperado". Mexer no que se aposta por
+# causa de dois dias ruins e o vicio que isto existe para evitar.
+
+MINIMO_PARA_JULGAR = 30
+
+
+def _veredito(conferidos, diferenca, desvio):
+    if conferidos < MINIMO_PARA_JULGAR:
+        return "aprendendo"
+    if desvio and abs(diferenca) > 2 * desvio:
+        return "acima" if diferenca > 0 else "abaixo"
+    return "dentro do esperado"
+
+
+def por_tag(conferidos):
+    """
+    O placar da tela, por selo (forma e nivel) em vez de nome: cada linha e
+    um nivel de risco com a mesma chance - o que se mede -, as estrategias
+    bingo somam juntas e cada linha chega aos 30 do veredito antes. O
+    rodizio segue por estrategia (por_estrategia).
+    """
+    grupos = {}
+    for b in conferidos:
+        grupos.setdefault(tag_de(b), []).append(b)
+    ordem = {f"{forma} · {nivel}": (i, j)
+             for i, forma in enumerate(("simples", "múltipla", "ao vivo"))
+             for j, (_, nivel) in enumerate(NIVEIS)}
+    saida = []
+    for tag in sorted(grupos, key=lambda t: ordem.get(t, (9, 9))):
+        placar = _placar(grupos[tag])
+        placar["veredito"] = _veredito(
+            placar["conferidos"], placar["pontos"] - placar["pontos_esperados"],
+            placar["desvio"],
+        )
+        saida.append({"estrategia": tag, **placar})
+    return saida
+
+
+def por_estrategia(conferidos):
+    """
+    O placar de cada estrategia, com o veredito: o retorno contra o total
+    colocado, julgado so depois de MINIMO_PARA_JULGAR bilhetes e so fora de
+    dois desvios. E o que ordena o rodizio (bilhetes_automaticos.multiplas._em_rodizio).
+    """
+    def nome(b):
+        return b["estrategia"] or MONTADOS_A_MAO
+
+    grupos = {n: [b for b in conferidos if nome(b) == n]
+              for n in sorted({nome(b) for b in conferidos})}
+    saida = []
+    for n, lista in grupos.items():
+        placar = _placar(lista)
+        placar["veredito"] = _veredito(
+            placar["conferidos"], placar["pontos"] - placar["pontos_esperados"],
+            placar["desvio"],
+        )
+        saida.append({"estrategia": n, **placar})
+    return saida
+
+
+# A familia de cada mercado, para a calibracao por familia.
+_MARGEM = {"home_win_by_2", "away_win_by_2", "home_win_by_1", "away_win_by_1",
+           "home_not_lose_by_2", "away_not_lose_by_2", "decided_by_1",
+           "total_2_or_3", "draw_with_goals"}
+_DO_TIME = {"home_over_1_5", "away_over_1_5", "home_over_2_5", "away_over_2_5",
+            "home_under_1_5", "away_under_1_5"}
+_RESULTADO = {"home_win", "draw", "away_win", "home_or_draw", "draw_or_away",
+              "no_draw"}
+
+
+_FAMILIAS_DOS_EXTRAS = {
+    "cartoes": "Cartões", "escanteios": "Escanteios", "chutes": "Chutes",
+    "chutes_no_gol": "Chutes no gol", "faltas": "Faltas", "defesas": "Defesas",
+}
+
+
+def familia_de(chave):
+    extra = MERCADOS_DOS_EXTRAS.get(chave)
+    if extra:
+        return _FAMILIAS_DOS_EXTRAS[extra[0]]
+    if chave.startswith(("ht_", "sh_")) or chave == "gol_nos_dois_tempos":
+        return "Primeiro e segundo tempo"
+    if chave in _MARGEM:
+        return "Margem e handicap"
+    if chave in _DO_TIME:
+        return "Gols de cada time"
+    if chave in _RESULTADO:
+        return "Resultado"
+    if chave in VERIFICADORES and " " not in chave:
+        return "Gols"
+    return "Combinadas"
+
+
+def calibracao_por_familia(db_path):
+    """
+    Cada familia de mercado, com todos os mercados conferidos do banco (nao
+    so os dos bilhetes): quantos, a chance media prevista, quanto aconteceu
+    e o veredito - o que diz onde o modelo erra, familia por familia.
+    """
+    lido = banco.conferidos_e_familias_antigas(db_path)
+    if lido is None:
+        return []
+    linhas, antigas = lido
+    por_familia = {}
+    for fixture_id, chave, prob, bateu in linhas:
+        por_familia.setdefault(familia_de(chave), []).append((fixture_id, prob, bateu))
+    saida = []
+    for familia in sorted(set(por_familia) | set(antigas)):
+        trios = por_familia.get(familia, [])
+        velho_n, velho_p, velho_y, velho_q = antigas.get(familia, (0, 0.0, 0.0, 0.0))
+        n = len(trios) + velho_n
+        previsto = (sum(p for _, p, _ in trios) + velho_p) / n
+        aconteceu = (sum(b for _, _, b in trios) + velho_y) / n
+        # O desvio somado jogo a jogo: os mercados do mesmo jogo andam juntos
+        # (mais de 1.5 e mais de 2.5 batem juntos), e trata-los como
+        # independentes acusaria erro onde e so sorte.
+        por_jogo = {}
+        for fixture_id, p, b in trios:
+            por_jogo[fixture_id] = por_jogo.get(fixture_id, 0.0) + (b - p)
+        desvio = math.sqrt(sum(d * d for d in por_jogo.values()) + velho_q) / n
+        saida.append({
+            "familia": familia, "mercados": n, "previsto": previsto,
+            "aconteceu": aconteceu,
+            "veredito": _veredito(n, aconteceu - previsto, desvio),
+        })
+    return saida
