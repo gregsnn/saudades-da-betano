@@ -11,17 +11,27 @@ export function Delta({ delta }: { delta?: number | null }) {
 
 // Barras finas: azul quando e sobre o mandante, laranja sobre o visitante,
 // neutra quando e sobre o jogo inteiro.
-export function Barra({ rotulo, valor, cor, delta }: {
-  rotulo: string; valor: number; cor?: string; delta?: number | null;
+export function Barra({
+  rotulo,
+  valor,
+  cor,
+  delta,
+}: {
+  rotulo: string;
+  valor: number;
+  cor?: string;
+  delta?: number | null;
 }) {
   return (
     <div className="linha-barra">
-      <label>{rotulo}</label>
+      <span className="rotulo">{rotulo}</span>
       <div className="valor">{pct(valor)}</div>
       <Delta delta={delta} />
       <div className="trilho">
-        <div className="preenche"
-          style={{ width: `${(valor * 100).toFixed(1)}%`, background: cor ?? "var(--ink-3)" }} />
+        <div
+          className="preenche"
+          style={{ width: `${(valor * 100).toFixed(1)}%`, background: cor ?? "var(--ink-3)" }}
+        />
       </div>
     </div>
   );

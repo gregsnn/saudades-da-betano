@@ -1,0 +1,111 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "files": {
+    "includes": ["src/**", "scripts/**", "*.ts", "!src/api/contrato.ts", "!src/api/contrato.schema.json", "!src/testes/amostras/**"]
+  },
+  "formatter": { "enabled": true, "indentStyle": "space", "indentWidth": 2, "lineWidth": 100 },
+  "javascript": {
+    "formatter": { "quoteStyle": "double", "semicolons": "always", "arrowParentheses": "asNeeded" }
+  },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "recommended": true,
+      "style": {
+        // noUncheckedIndexedAccess no tsconfig obriga o ! quando o indice ja foi conferido.
+        "noNonNullAssertion": "off"
+      },
+      "suspicious": {
+        // Listas fixas (colunas do mosaico, lances do minuto): a posicao e a identidade.
+        "noArrayIndexKey": "off"
+      },
+      "complexity": {
+        // Passo 5 (CSS): sai junto com os !important.
+        "noImportantStyles": "off"
+      }
+    }
+  },
+  "css": {
+    "linter": { "enabled": true },
+    // Passo 5 (CSS): os estilos viram modulos e sao formatados ai.
+    "formatter": { "enabled": false }
+  },
+  "overrides": [
+    {
+      // Passo 5 (CSS): a especificidade fica em ordem quando cada peca tiver o seu modulo.
+      "includes": ["**/*.css"],
+      "linter": { "rules": { "style": { "noDescendingSpecificity": "off" } } }
+    },
+    {
+      // Fronteiras: componentes so desenham o que recebem; quem busca e a aba ou a casca.
+      "includes": ["src/componentes/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "@tanstack/react-query": "Componente nao busca dados: recebe por props (quem busca e a aba ou a casca)."
+                },
+                "patterns": [
+                  {
+                    "group": ["**/api/consultas"],
+                    "message": "Componente nao busca dados: recebe por props (quem busca e a aba ou a casca)."
+                  },
+                  {
+                    "group": ["**/abas/**", "**/casca/**"],
+                    "message": "Componente nao conhece a tela que o usa."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      // util/: regras puras, sem React e sem rede.
+      "includes": ["src/util/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": { "react": "util/ e regra pura: sem React." },
+                "patterns": [
+                  {
+                    "group": ["**/componentes/**", "**/abas/**", "**/casca/**", "**/api/consultas"],
+                    "message": "util/ e regra pura: nao desenha nem busca."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      // api/: a entrada e a saida do servidor; nao conhece a tela.
+      "includes": ["src/api/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["**/componentes/**", "**/abas/**", "**/casca/**"],
+                    "message": "api/ nao conhece a tela."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

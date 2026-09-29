@@ -1,8 +1,8 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { Bilhetes } from "../api/tipos";
-import doArquivo from "../testes/amostras/bilhetes.json";
 import { desenhar, semObservadores, servidorFalso } from "../testes/ambiente";
+import doArquivo from "../testes/amostras/bilhetes.json";
 import { TelaBilhetes } from "./Bilhetes";
 
 // 8 bilhetes de um dia de verdade: 2 simples, 2 multiplas de nivel, 2
@@ -11,7 +11,10 @@ const dados = doArquivo as unknown as Bilhetes;
 const NIVEIS = ["barbada", "equilibrada", "zebra", "bingo"];
 
 beforeEach(semObservadores);
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 function abrir(bilhetes: Bilhetes = dados) {
   servidorFalso({
@@ -72,8 +75,9 @@ test("jogo que ja saiu do ao vivo mostra Fim e o placar final da conferencia", a
   primeiro!.selecoes[0]!.placar_final = [2, 1];
   const { container } = abrir(comPlacar);
   await waitFor(() => expect(container.querySelectorAll(".bt")).toHaveLength(8));
-  const jogo = [...container.querySelectorAll(".bt-jogo")]
-    .find(j => j.textContent!.includes(primeiro!.selecoes[0]!.jogo.split(" x ")[0]!))!;
+  const jogo = [...container.querySelectorAll(".bt-jogo")].find(j =>
+    j.textContent!.includes(primeiro!.selecoes[0]!.jogo.split(" x ")[0]!),
+  )!;
   expect(jogo.querySelector(".bt-hora")!.textContent).toBe("Fim");
   expect([...jogo.querySelectorAll(".bt-gols b")].map(b => b.textContent)).toEqual(["2", "1"]);
 });

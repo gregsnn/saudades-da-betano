@@ -12,25 +12,36 @@ import { useAoVivo, useBilhetes, useJogos } from "../api/consultas";
 import type { Bilhete } from "../api/tipos";
 import { Carregando } from "../componentes/basicos";
 import { Banca } from "../componentes/bilhetes/Banca";
+import { CartaoDoBilhete, type JogosPrevistos } from "../componentes/bilhetes/CartaoDoBilhete";
 import { ErrarOEsperado } from "../componentes/bilhetes/ErrarOEsperado";
 import { Filtros } from "../componentes/bilhetes/Filtros";
 import { Falhas, Placar } from "../componentes/bilhetes/Placar";
 import { ResumoDoDia } from "../componentes/bilhetes/ResumoDoDia";
 import { Estrategias, Familias } from "../componentes/bilhetes/Tabelas";
-import { CartaoDoBilhete, type JogosPrevistos } from "../componentes/bilhetes/CartaoDoBilhete";
 import { EsqueletoDeBilhetes } from "../componentes/Esqueletos";
 import { Mosaico } from "../componentes/Mosaico";
 import {
-  type FaseDoBilhete, type Filtro, type JogosAoVivo, faseDoBilhete, ordemDaSecao,
-  passaNoFiltro, resumoDoDia,
+  type FaseDoBilhete,
+  type Filtro,
+  faseDoBilhete,
+  type JogosAoVivo,
+  ordemDaSecao,
+  passaNoFiltro,
+  resumoDoDia,
 } from "../util/bilhetes";
 import "../componentes/bilhetes/Bilhetes.css";
 
 // A altura de um card de bilhete, estimada pelo que ele mostra: cada jogo,
 // cada passo, o roteiro e o motivo da falha (Mosaico so precisa da proporcao).
 function pesoDoBilhete(b: Bilhete) {
-  return 140 + b.selecoes.reduce((soma, s) => soma + 110
-    + 52 * s.chave.split("+").length + (s.roteiro ? 24 : 0) + (s.motivo ? 48 : 0), 0);
+  return (
+    140 +
+    b.selecoes.reduce(
+      (soma, s) =>
+        soma + 110 + 52 * s.chave.split("+").length + (s.roteiro ? 24 : 0) + (s.motivo ? 48 : 0),
+      0,
+    )
+  );
 }
 
 // As secoes da lista, como as da aba Ao vivo. Os encerrados logo depois dos
@@ -49,36 +60,60 @@ export function TelaBilhetes() {
   const aoVivo = useAoVivo().data;
   const listaDeJogos = useJogos().data;
   const [escolhas, setEscolhas] = useState<Omit<Filtro, "dia"> & { dia: string }>({
-    dia: "", forma: "todas", nivel: "todos", resultado: "todos",
+    dia: "",
+    forma: "todas",
+    nivel: "todos",
+    resultado: "todos",
   });
 
   const jogos: JogosAoVivo = useMemo(
-    () => new Map((aoVivo?.jogos ?? []).map(j => [j.id, j])), [aoVivo]);
+    () => new Map((aoVivo?.jogos ?? []).map(j => [j.id, j])),
+    [aoVivo],
+  );
   // Os escudos e nomes curtos, dos jogos que o painel ainda tem.
   const previstos: JogosPrevistos = useMemo(
-    () => new Map((listaDeJogos ?? []).map(j => [j.fixture_id, j])), [listaDeJogos]);
+    () => new Map((listaDeJogos ?? []).map(j => [j.fixture_id, j])),
+    [listaDeJogos],
+  );
   const dias = useMemo(
-    () => [...new Set((data?.bilhetes ?? []).map(b => b.dia))].sort().reverse(), [data]);
+    () => [...new Set((data?.bilhetes ?? []).map(b => b.dia))].sort().reverse(),
+    [data],
+  );
   // Sem escolha, o dia mais novo (o de hoje, quando ja tem bilhete).
-  const filtro: Filtro = { ...escolhas, dia: escolhas.dia || dias[0] || "" };
+  const filtro: Filtro = useMemo(
+    () => ({ ...escolhas, dia: escolhas.dia || dias[0] || "" }),
+    [escolhas, dias],
+  );
 
   const doDia = useMemo(
-    () => (data?.bilhetes ?? []).filter(b => b.dia === filtro.dia), [data, filtro.dia]);
+    () => (data?.bilhetes ?? []).filter(b => b.dia === filtro.dia),
+    [data, filtro.dia],
+  );
   // O placar do dia conta o dia inteiro, com o resultado de fora (ele e o
   // proprio filtro de resultado); a lista, so o que passa em tudo.
-  const resumo = useMemo(() => resumoDoDia(
-    doDia.filter(b => passaNoFiltro(b, { ...filtro, resultado: "todos" }, jogos)), jogos),
-  [doDia, jogos, filtro.forma, filtro.nivel]);
+  const resumo = useMemo(
+    () =>
+      resumoDoDia(
+        doDia.filter(b => passaNoFiltro(b, { ...filtro, resultado: "todos" }, jogos)),
+        jogos,
+      ),
+    [doDia, jogos, filtro],
+  );
   const secoes = useMemo(() => {
     const visiveis = doDia.filter(b => passaNoFiltro(b, filtro, jogos));
     return SECOES.map(([fase, titulo]) => ({
-      fase, titulo,
-      lista: visiveis.filter(b => faseDoBilhete(b, jogos) === fase)
-        .sort(ordemDaSecao(fase, jogos)),
+      fase,
+      titulo,
+      lista: visiveis.filter(b => faseDoBilhete(b, jogos) === fase).sort(ordemDaSecao(fase, jogos)),
     })).filter(s => s.lista.length);
-  }, [doDia, jogos, filtro.forma, filtro.nivel, filtro.resultado]);
+  }, [doDia, jogos, filtro]);
 
-  if (!data) return <section><Carregando erro={error} esqueleto={<EsqueletoDeBilhetes />} /></section>;
+  if (!data)
+    return (
+      <section>
+        <Carregando erro={error} esqueleto={<EsqueletoDeBilhetes />} />
+      </section>
+    );
   const quantos = secoes.reduce((soma, s) => soma + s.lista.length, 0);
   const recomeco = `${filtro.dia}|${filtro.forma}|${filtro.nivel}|${filtro.resultado}`;
   const mudar = (mudanca: Partial<Filtro>) => setEscolhas(atual => ({ ...atual, ...mudanca }));
@@ -93,13 +128,23 @@ export function TelaBilhetes() {
       <Estrategias lista={data.estrategias} />
       <Familias lista={data.familias} />
       <Filtros filtro={filtro} dias={dias} quantos={quantos} aoMudar={mudar} />
-      <ResumoDoDia resumo={resumo} escolhido={filtro.resultado}
-        aoEscolher={resultado => mudar({ resultado })} />
+      <ResumoDoDia
+        resumo={resumo}
+        escolhido={filtro.resultado}
+        aoEscolher={resultado => mudar({ resultado })}
+      />
       {secoes.map(({ fase, titulo, lista }) => (
         <div key={fase}>
-          <div className="av-grupo">{titulo} · {lista.length}</div>
-          <Mosaico itens={lista} chave={chaveDoBilhete} peso={pesoDoBilhete} recomeco={recomeco}
-            render={b => <CartaoDoBilhete b={b} jogos={jogos} previstos={previstos} />} />
+          <div className="av-grupo">
+            {titulo} · {lista.length}
+          </div>
+          <Mosaico
+            itens={lista}
+            chave={chaveDoBilhete}
+            peso={pesoDoBilhete}
+            recomeco={recomeco}
+            render={b => <CartaoDoBilhete b={b} jogos={jogos} previstos={previstos} />}
+          />
         </div>
       ))}
       {!quantos && <div className="empty">Nenhum bilhete com esses filtros neste dia.</div>}

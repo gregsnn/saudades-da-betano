@@ -3,11 +3,11 @@
 import "./estilos/estilo.css";
 import "./estilos/app.css";
 import "./estilos/menu.css";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { App } from "./App";
-import { medirComoATelaAnda, vigiarErrosSoltos } from "./util/telemetria";
+import { medirComoATelaAnda, vigiarErrosSoltos } from "./api/telemetria";
 
 const consultas = new QueryClient({
   defaultOptions: {

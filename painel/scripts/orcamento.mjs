@@ -22,7 +22,9 @@ for (const [tipo, limite] of Object.entries(LIMITES_KB)) {
   const kb = total[tipo] / 1024;
   const ok = kb <= limite;
   estourou ||= !ok;
-  console.log(`${ok ? "ok" : "ESTOUROU"}  ${tipo.slice(1).toUpperCase()}: ${kb.toFixed(1)} KB de ${limite} KB`);
+  console.log(
+    `${ok ? "ok" : "ESTOUROU"}  ${tipo.slice(1).toUpperCase()}: ${kb.toFixed(1)} KB de ${limite} KB`,
+  );
 }
 if (estourou) {
   console.error("\nA tela passou do orçamento de peso (painel/scripts/orcamento.mjs).");

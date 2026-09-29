@@ -1,10 +1,9 @@
 // O card de um jogo na lista: fechado, o confronto e a chance de cada
 // resultado; aberto, o jogo inteiro (Corpo.tsx), que so entao e buscado.
 
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import type { JogoDaLista } from "../../api/tipos";
 import { quando } from "../../util/numeros";
-import { CorpoDoJogo } from "./Corpo";
 import { Lado } from "./Lado";
 import { ResumoDestaque } from "./Leitura";
 import { FaixaResultado } from "./Resultado";
@@ -13,7 +12,15 @@ import "./Jogo.css";
 // O valor no JSON vem sem acento ("media"); na tela, com.
 const NOME_DA_CONFIANCA = { alta: "alta", media: "média", baixa: "baixa" } as const;
 
-export function CardDoJogo({ j }: { j: JogoDaLista }) {
+// `corpo`: o card aberto - quem usa o card busca o jogo inteiro e desenha
+// (a aba), e o card so decide quando mostrar.
+export function CardDoJogo({
+  j,
+  corpo,
+}: {
+  j: JogoDaLista;
+  corpo: (fixtureId: number) => ReactNode;
+}) {
   const [aberto, setAberto] = useState(false);
   return (
     <details className="card" onToggle={e => setAberto(e.currentTarget.open)}>
@@ -23,7 +30,9 @@ export function CardDoJogo({ j }: { j: JogoDaLista }) {
           <span className="liga">{j.league_nome}</span>
           <span className="direita">
             <span className={`selo ${j.tag}`}>{j.tag_label}</span>
-            <span className={`selo ${j.confidence}`}>Confiança {NOME_DA_CONFIANCA[j.confidence]}</span>
+            <span className={`selo ${j.confidence}`}>
+              Confiança {NOME_DA_CONFIANCA[j.confidence]}
+            </span>
           </span>
         </div>
         <div className="confronto">
@@ -40,7 +49,7 @@ export function CardDoJogo({ j }: { j: JogoDaLista }) {
           <span className="abrir">ver o jogo inteiro ›</span>
         </div>
       </summary>
-      {aberto && <CorpoDoJogo id={j.fixture_id} />}
+      {aberto && corpo(j.fixture_id)}
     </details>
   );
 }

@@ -14,7 +14,9 @@ const TEXTO_DO_VEREDITO = {
 
 function Veredito({ v }: { v?: keyof typeof TEXTO_DO_VEREDITO | null }) {
   const valor = v ?? "aprendendo";
-  return <span className={`bl-veredito ${valor.replace(/ /g, "-")}`}>{TEXTO_DO_VEREDITO[valor]}</span>;
+  return (
+    <span className={`bl-veredito ${valor.replace(/ /g, "-")}`}>{TEXTO_DO_VEREDITO[valor]}</span>
+  );
 }
 
 // Todos os mercados conferidos do banco, por familia: onde o modelo erra.
@@ -23,7 +25,15 @@ export function Familias({ lista }: { lista?: FamiliaDeMercado[] }) {
   return (
     <div className="bl-estrategias">
       <table>
-        <thead><tr><th>Família de mercado</th><th>Mercados</th><th>Previsto</th><th>Aconteceu</th><th>Situação</th></tr></thead>
+        <thead>
+          <tr>
+            <th>Família de mercado</th>
+            <th>Mercados</th>
+            <th>Previsto</th>
+            <th>Aconteceu</th>
+            <th>Situação</th>
+          </tr>
+        </thead>
         <tbody>
           {lista.map(f => (
             <tr key={f.familia}>
@@ -31,7 +41,9 @@ export function Familias({ lista }: { lista?: FamiliaDeMercado[] }) {
               <td className="num">{f.mercados}</td>
               <td className="num">{pct(f.previsto)}</td>
               <td className="num">{pct(f.aconteceu)}</td>
-              <td><Veredito v={f.veredito} /></td>
+              <td>
+                <Veredito v={f.veredito} />
+              </td>
             </tr>
           ))}
         </tbody>
@@ -46,16 +58,31 @@ export function Estrategias({ lista }: { lista?: PlacarDaEstrategia[] }) {
   return (
     <div className="bl-estrategias">
       <table>
-        <thead><tr><th>Selo</th><th>Bilhetes</th><th>Bateram</th><th>Colocado</th><th>Voltou</th><th>Situação</th></tr></thead>
+        <thead>
+          <tr>
+            <th>Selo</th>
+            <th>Bilhetes</th>
+            <th>Bateram</th>
+            <th>Colocado</th>
+            <th>Voltou</th>
+            <th>Situação</th>
+          </tr>
+        </thead>
         <tbody>
           {fechadas.map(e => (
             <tr key={e.estrategia}>
               <td>{e.estrategia}</td>
               <td className="num">{e.conferidos}</td>
-              <td className="num">{e.bateram} <i>de {num(e.bateram_esperado)} esperados</i></td>
+              <td className="num">
+                {e.bateram} <i>de {num(e.bateram_esperado)} esperados</i>
+              </td>
               <td className="num">{num(e.pontos_esperados, 0)}</td>
-              <td className={`num ${e.pontos >= e.pontos_esperados ? "bl-acima" : "bl-abaixo"}`}>{num(e.pontos)}</td>
-              <td><Veredito v={e.veredito} /></td>
+              <td className={`num ${e.pontos >= e.pontos_esperados ? "bl-acima" : "bl-abaixo"}`}>
+                {num(e.pontos)}
+              </td>
+              <td>
+                <Veredito v={e.veredito} />
+              </td>
             </tr>
           ))}
         </tbody>

@@ -21,16 +21,19 @@ function estadoDo(m: MercadoDoJogo, vivo?: JogoAoVivo): EstadoDoMercado {
 }
 
 const MARCA: Record<EstadoDoMercado, string> = {
-  bateu: "✓", caiu: "✗", batendo: "•", faltando: "•", esperando: "…",
+  bateu: "✓",
+  caiu: "✗",
+  batendo: "•",
+  faltando: "•",
+  esperando: "…",
 };
-
 
 function PassoDoMercado({ m, j, vivo }: { m: MercadoDoJogo; j: JogoDetalhado; vivo?: JogoAoVivo }) {
   const p = passo(m.chave, j.casa ?? "Mandante", j.fora ?? "Visitante");
   const estado = estadoDo(m, vivo);
   return (
     <li className={`bt-passo ${estado}`}>
-      <span className="bt-ponto" aria-label={estado} />
+      <span className="bt-ponto" role="img" aria-label={estado} />
       <div className="bt-passo-texto">
         <b>{p.mercado ? p.linha : m.rotulo}</b>
         <span>{p.mercado || m.familia}</span>
@@ -54,11 +57,19 @@ export function Destaques({ j, vivo }: { j: JogoDetalhado; vivo?: JogoAoVivo }) 
   return (
     <section className="bt-jogo">
       <div className="av2-titulo mj2-titulo">
-        <span>Os mais prováveis<i>chance de antes do jogo</i></span>
-        {decididos > 0 && <b>{bateram} de {decididos} bateram</b>}
+        <span>
+          Os mais prováveis<i>chance de antes do jogo</i>
+        </span>
+        {decididos > 0 && (
+          <b>
+            {bateram} de {decididos} bateram
+          </b>
+        )}
       </div>
       <ol className="bt-passos">
-        {lista.map(m => <PassoDoMercado key={m.chave} m={m} j={j} vivo={vivo} />)}
+        {lista.map(m => (
+          <PassoDoMercado key={m.chave} m={m} j={j} vivo={vivo} />
+        ))}
       </ol>
     </section>
   );
@@ -92,7 +103,9 @@ export function TodosOsMercados({ j, vivo }: { j: JogoDetalhado; vivo?: JogoAoVi
                   <li key={m.chave} className={estado}>
                     <span>{linha}</span>
                     <b>{pct(m.prob)}</b>
-                    <i aria-label={estado}>{MARCA[estado]}</i>
+                    <i role="img" aria-label={estado}>
+                      {MARCA[estado]}
+                    </i>
                   </li>
                 );
               })}

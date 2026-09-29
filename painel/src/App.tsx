@@ -3,34 +3,37 @@
 // Onde a pessoa esta (aba e campeonato) mora no endereco - navegacao.ts:
 // recarregar a pagina ou mandar o link abre no mesmo lugar.
 
-import { ModalDoJogo } from "./componentes/modal/ModalDoJogo";
 import { memo, useEffect, useState } from "react";
-import { Barreira } from "./componentes/Barreira";
-import { Conexao } from "./componentes/Conexao";
-import { useAoVivo, useMeta } from "./api/consultas";
 import { TelaAoVivo } from "./abas/AoVivo";
 import { TelaBilhetes } from "./abas/Bilhetes";
 import { TelaDesempenho } from "./abas/Desempenho";
 import { TelaJogos } from "./abas/Jogos";
 import { TelaResultados } from "./abas/Resultados";
 import { TelaRevisao } from "./abas/Revisao";
-import { Menu, useCampeonatos } from "./componentes/Menu";
+import { useAoVivo, useMeta } from "./api/consultas";
+import { Conexao } from "./casca/Conexao";
+import { Menu, useCampeonatos } from "./casca/Menu";
+import { ModalDoJogo } from "./casca/ModalDoJogo";
+import { Barreira } from "./componentes/Barreira";
 import { ABAS, endereco, useRota } from "./navegacao";
 
 function Subtitulo() {
   const { data: meta } = useMeta();
   if (!meta) return <div className="sub">&nbsp;</div>;
   const quando = new Date(meta.atualizado_em).toLocaleString("pt-BR", {
-    day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit",
+    day: "2-digit",
+    month: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
   });
   const fora = meta.ignorados
-    ? ` ${meta.ignorados} ${meta.ignorados === 1 ? "jogo ficou" : "jogos ficaram"} de fora`
-      + " por falta de histórico do campeonato."
+    ? ` ${meta.ignorados} ${meta.ignorados === 1 ? "jogo ficou" : "jogos ficaram"} de fora` +
+      " por falta de histórico do campeonato."
     : "";
   return (
     <div className="sub">
-      {meta.jogos} jogos nos próximos dias, em {meta.ligas} campeonatos.
-      Atualizado em {quando}.{fora}
+      {meta.jogos} jogos nos próximos dias, em {meta.ligas} campeonatos. Atualizado em {quando}.
+      {fora}
     </div>
   );
 }
@@ -56,12 +59,14 @@ export function App() {
   const { nomes } = useCampeonatos(aoVivo.data);
   const aba = ABAS.find(a => a.id === rota.aba)!;
   const campeonato = rota.campeonato;
-  const nomeDoCampeonato = campeonato ? nomes.get(campeonato) ?? campeonato : null;
+  const nomeDoCampeonato = campeonato ? (nomes.get(campeonato) ?? campeonato) : null;
 
   // Gaveta aberta no celular: Esc fecha, e a pagina nao rola por baixo.
   useEffect(() => {
     if (!gaveta) return;
-    const aoTeclar = (e: KeyboardEvent) => { if (e.key === "Escape") setGaveta(false); };
+    const aoTeclar = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setGaveta(false);
+    };
     addEventListener("keydown", aoTeclar);
     document.body.classList.add("gaveta-aberta");
     return () => {
@@ -71,7 +76,10 @@ export function App() {
   }, [gaveta]);
 
   // Trocou de aba ou campeonato: volta para o topo.
-  useEffect(() => { scrollTo({ top: 0 }); }, [rota.aba, rota.campeonato]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a aba e o campeonato sao o gatilho, nao entram no corpo.
+  useEffect(() => {
+    scrollTo({ top: 0 });
+  }, [rota.aba, rota.campeonato]);
 
   return (
     <div className="casca">
@@ -83,20 +91,36 @@ export function App() {
           <Menu rota={rota} aoVivo={aoVivo.data} aoEscolher={() => setGaveta(false)} />
         </Barreira>
       </aside>
-      {gaveta && <div className="lateral-fundo" onClick={() => setGaveta(false)} />}
+      {gaveta && (
+        // biome-ignore lint/a11y/noStaticElementInteractions: o fundo e atalho do mouse; o teclado fecha com Esc.
+        // biome-ignore lint/a11y/useKeyWithClickEvents: idem.
+        <div className="lateral-fundo" onClick={() => setGaveta(false)} />
+      )}
 
       <main className={`conteudo${ABAS_LARGAS.has(rota.aba) ? " larga" : ""}`}>
         <header>
-          <button className="abrir-menu" aria-label="Abrir o menu" aria-expanded={gaveta}
-            onClick={() => setGaveta(true)}>
+          <button
+            type="button"
+            className="abrir-menu"
+            aria-label="Abrir o menu"
+            aria-expanded={gaveta}
+            onClick={() => setGaveta(true)}
+          >
             <span aria-hidden="true">☰</span> Menu
           </button>
-          <h1>Chance de gol nos próximos jogos<span className="ponto">.</span></h1>
+          <h1>
+            Chance de gol nos próximos jogos<span className="ponto">.</span>
+          </h1>
           <Subtitulo />
           <Conexao />
           <div className="trilha">
             <a href={endereco(aba.id)}>{aba.nome}</a>
-            {nomeDoCampeonato && <> <span aria-hidden="true">›</span> <b>{nomeDoCampeonato}</b></>}
+            {nomeDoCampeonato && (
+              <>
+                {" "}
+                <span aria-hidden="true">›</span> <b>{nomeDoCampeonato}</b>
+              </>
+            )}
           </div>
         </header>
         <Barreira onde={`aba ${rota.aba}`} recomeco={`${rota.aba}|${campeonato}`}>
@@ -109,7 +133,9 @@ export function App() {
           {rota.aba === "desempenho" && <Desempenho />}
           {rota.aba === "bilhetes" && <Bilhetes />}
         </Barreira>
-        <Barreira onde="modal do jogo"><ModalDoJogo /></Barreira>
+        <Barreira onde="modal do jogo">
+          <ModalDoJogo />
+        </Barreira>
       </main>
     </div>
   );

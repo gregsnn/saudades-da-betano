@@ -1682,7 +1682,18 @@ As partes de cálculo são testáveis sem rede:
 pip install -r requirements-dev.txt
 .venv\Scripts\python.exe -m pytest -q
 .venv\Scripts\python.exe -m ruff check .
+.venv\Scripts\python.exe -m mypy
+.venv\Scripts\lint-imports
+cd painel && npm run lint && npm test
 ```
+
+As camadas não ficam só no combinado: `lint-imports` (`.importlinter`)
+reprova quem importar para cima - `nucleo` < `modelo`/`fontes` <
+`coleta`/`saida` < `pipeline`/`servidor`. As três setas ao contrário que
+ainda existem (`modelo` lendo de `fontes`) estão listadas lá e saem no
+passo seguinte. No painel, o Biome (`painel/biome.jsonc`) faz o mesmo:
+componente não busca dados, `util/` não conhece React, `api/` não conhece
+tela.
 
 ## Como o projeto é organizado
 
@@ -1768,19 +1779,23 @@ servidor/               entrega os dados e a tela (FastAPI)
   nuvem.py              na nuvem, os dados vêm do ramo dados do GitHub
 
 painel/                 a tela (React + TypeScript + Vite)
-  src/App.tsx           a casca: menu lateral, cabeçalho, aba aberta
-  src/componentes/Menu.tsx  o menu em árvore: aba > região > campeonato
+  src/App.tsx           o esqueleto: menu lateral, cabeçalho, aba aberta
+  src/casca/            o que é do app inteiro e busca dados: o menu em
+                        árvore, a faixa de conexão, o modal do jogo
   src/navegacao.ts      a rota no endereço (#jogos/campeonato-brasileiro-serie-a)
+                        e abrir o modal de um jogo de qualquer tela
   src/util/ligas.ts     nome curto e região de cada campeonato
-  src/abas/             uma aba por arquivo (Jogos.tsx, Bilhetes.tsx...): só
-                        montam as peças
+  src/abas/             uma aba por arquivo (Jogos.tsx, Bilhetes.tsx...):
+                        buscam os dados e montam as peças
   src/componentes/      as peças, por área (jogo/, bilhetes/, modal/, aovivo/)
                         e as comuns (Brasao, Passo, Mosaico, Barreira...),
-                        cada uma com o seu CSS ao lado
+                        cada uma com o seu CSS ao lado; só desenham o que
+                        recebem, não buscam nada
   src/util/             a lógica sem desenho (bilhetes.ts: selo, resultado,
                         ordem; conferir.ts; passos.ts), com testes
   src/api/tipos.ts      o formato de cada JSON de dados/
   src/api/consultas.ts  as consultas ao servidor (TanStack Query)
+  src/api/telemetria.ts os erros e as medidas que a tela manda ao servidor
   src/estilos/          o sistema de design: tokens e o que é de todas as telas
   dist/                 a tela compilada, que o servidor entrega
 
@@ -1866,7 +1881,7 @@ os novos. `/api/docs` lista tudo.
   dele, com "tentar de novo", e nunca mais a tela inteira em branco;
 - **prazo** de 20 s por pedido (`api/consultas.ts`): passou, desiste e
   tenta de novo, em vez de esqueleto eterno;
-- **faixa de conexão** (`componentes/Conexao.tsx`): sem internet ou com o
+- **faixa de conexão** (`casca/Conexao.tsx`): sem internet ou com o
   servidor sem responder, diz que o que está na tela é guardado, e de que
   horas;
 - as abas que não dependem do ao vivo não são redesenhadas a cada leitura
@@ -1875,7 +1890,7 @@ os novos. `/api/docs` lista tudo.
 - o cache offline (`public/sw.js`) guarda as 6 últimas versões da tela e os
   40 últimos jogos abertos (antes, tudo para sempre).
 
-**Medida do que a pessoa sente** (`util/telemetria.ts` →
+**Medida do que a pessoa sente** (`api/telemetria.ts` →
 `servidor/telemetria.py`): a tela manda ao servidor os erros que as
 barreiras pegaram e as Core Web Vitals do Google (biblioteca `web-vitals`):
 quanto demora para o principal aparecer (LCP), para um toque responder

@@ -29,7 +29,13 @@ const POUCOS = 30;
 const x = (v: number) => MARGEM.esquerda + v * AREA;
 const y = (v: number) => MARGEM.topo + (1 - v) * ALTURA;
 
-export function GraficoDeCalibracao({ pontos, titulo }: { pontos: PontoDeCalibracao[]; titulo: string }) {
+export function GraficoDeCalibracao({
+  pontos,
+  titulo,
+}: {
+  pontos: PontoDeCalibracao[];
+  titulo: string;
+}) {
   const [ativo, setAtivo] = useState<number | null>(null);
   if (!pontos.length) return null;
   const maiorN = Math.max(...pontos.map(p => p.jogos));
@@ -42,22 +48,34 @@ export function GraficoDeCalibracao({ pontos, titulo }: { pontos: PontoDeCalibra
     <figure className="calibracao">
       <figcaption className="calibracao-titulo">{titulo}</figcaption>
       <div className="calibracao-area">
-        <svg viewBox={`0 0 ${LADO} ${MARGEM.topo + ALTURA + MARGEM.baixo}`} role="img"
+        <svg
+          viewBox={`0 0 ${LADO} ${MARGEM.topo + ALTURA + MARGEM.baixo}`}
+          role="img"
           aria-label={`${titulo}. A tabela abaixo tem os mesmos números.`}
-          onMouseLeave={() => setAtivo(null)}>
+          onMouseLeave={() => setAtivo(null)}
+        >
           {MARCAS.map(m => (
             <g key={m} className="calibracao-grade">
               <line x1={x(0)} x2={x(1)} y1={y(m)} y2={y(m)} />
               <line x1={x(m)} x2={x(m)} y1={y(0)} y2={y(1)} />
-              <text x={MARGEM.esquerda - 6} y={y(m)} dy="0.32em" textAnchor="end">{pct(m)}</text>
-              <text x={x(m)} y={y(0) + 16} textAnchor="middle">{pct(m)}</text>
+              <text x={MARGEM.esquerda - 6} y={y(m)} dy="0.32em" textAnchor="end">
+                {pct(m)}
+              </text>
+              <text x={x(m)} y={y(0) + 16} textAnchor="middle">
+                {pct(m)}
+              </text>
             </g>
           ))}
           <text className="calibracao-eixo" x={x(0.5)} y={y(0) + 32} textAnchor="middle">
             o que o modelo disse
           </text>
-          <text className="calibracao-eixo" transform={`translate(10 ${y(0.5)}) rotate(-90)`}
-            textAnchor="middle">o que aconteceu</text>
+          <text
+            className="calibracao-eixo"
+            transform={`translate(10 ${y(0.5)}) rotate(-90)`}
+            textAnchor="middle"
+          >
+            o que aconteceu
+          </text>
 
           <line className="calibracao-diagonal" x1={x(0)} y1={y(0)} x2={x(1)} y2={y(1)} />
           <text className="calibracao-nota" x={x(0.97)} y={y(0.97) - 6} textAnchor="end">
@@ -65,31 +83,48 @@ export function GraficoDeCalibracao({ pontos, titulo }: { pontos: PontoDeCalibra
           </text>
 
           {pontos.map((p, i) => (
-            <g key={p.rotulo} tabIndex={0} className="calibracao-ponto"
-              onMouseEnter={() => setAtivo(i)} onFocus={() => setAtivo(i)} onBlur={() => setAtivo(null)}>
+            // biome-ignore lint/a11y/noStaticElementInteractions: o ponto recebe foco (tabIndex) e a dica abre no foco; o mouse e atalho.
+            <g
+              key={p.rotulo}
+              tabIndex={0}
+              className="calibracao-ponto"
+              onMouseEnter={() => setAtivo(i)}
+              onFocus={() => setAtivo(i)}
+              onBlur={() => setAtivo(null)}
+            >
               {/* Alvo maior que o ponto: ninguem precisa acertar 8 px. */}
               <circle cx={x(p.previsto)} cy={y(p.aconteceu)} r={14} className="calibracao-alvo" />
-              <circle cx={x(p.previsto)} cy={y(p.aconteceu)} r={raio(p.jogos)}
-                className={p.jogos < POUCOS ? "poucos" : ""} />
+              <circle
+                cx={x(p.previsto)}
+                cy={y(p.aconteceu)}
+                r={raio(p.jogos)}
+                className={p.jogos < POUCOS ? "poucos" : ""}
+              />
             </g>
           ))}
         </svg>
         {destaque && (
-          <div className="calibracao-dica"
+          <div
+            className="calibracao-dica"
             style={{
               left: `${(x(destaque.previsto) / LADO) * 100}%`,
               top: `${(y(destaque.aconteceu) / (MARGEM.topo + ALTURA + MARGEM.baixo)) * 100}%`,
-            }}>
+            }}
+          >
             <b>{destaque.rotulo}</b>
             <span>{destaque.jogos} conferidos</span>
-            <span>disse {pct(destaque.previsto)} · aconteceu {pct(destaque.aconteceu)}</span>
+            <span>
+              disse {pct(destaque.previsto)} · aconteceu {pct(destaque.aconteceu)}
+            </span>
             {destaque.veredito && <span>{destaque.veredito}</span>}
           </div>
         )}
       </div>
       {temPoucos && (
-        <p className="calibracao-legenda">Ponto vazado: menos de {POUCOS} conferidos naquela
-          faixa, ainda mais sorte que sinal. O tamanho do ponto acompanha quantos foram conferidos.</p>
+        <p className="calibracao-legenda">
+          Ponto vazado: menos de {POUCOS} conferidos naquela faixa, ainda mais sorte que sinal. O
+          tamanho do ponto acompanha quantos foram conferidos.
+        </p>
       )}
     </figure>
   );

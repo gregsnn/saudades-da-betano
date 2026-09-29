@@ -5,8 +5,15 @@ import type { ReactNode } from "react";
 export function Escudo({ url }: { url?: string | null }) {
   if (!url) return <div className="escudo" />;
   return (
-    <img className="escudo" src={url} alt="" loading="lazy"
-      onError={e => { e.currentTarget.style.visibility = "hidden"; }} />
+    <img
+      className="escudo"
+      src={url}
+      alt=""
+      loading="lazy"
+      onError={e => {
+        e.currentTarget.style.visibility = "hidden";
+      }}
+    />
   );
 }
 
@@ -22,7 +29,12 @@ export function Aviso({ children }: { children: ReactNode }) {
 }
 
 // Uma lista de escolha: [[valor, rotulo], ...].
-export function Escolha({ valor, opcoes, aoTrocar, rotulo }: {
+export function Escolha({
+  valor,
+  opcoes,
+  aoTrocar,
+  rotulo,
+}: {
   valor: string;
   opcoes: readonly (readonly [string, string])[];
   aoTrocar: (v: string) => void;
@@ -31,33 +43,55 @@ export function Escolha({ valor, opcoes, aoTrocar, rotulo }: {
 }) {
   return (
     <select value={valor} aria-label={rotulo} onChange={e => aoTrocar(e.currentTarget.value)}>
-      {opcoes.map(([v, r]) => <option key={v} value={v}>{r}</option>)}
+      {opcoes.map(([v, r]) => (
+        <option key={v} value={v}>
+          {r}
+        </option>
+      ))}
     </select>
   );
 }
 
-export function Busca({ valor, aoTrocar, dica = "Buscar time..." }: {
+export function Busca({
+  valor,
+  aoTrocar,
+  dica = "Buscar time...",
+}: {
   valor: string;
   aoTrocar: (v: string) => void;
   dica?: string;
 }) {
   return (
-    <input className="busca" type="search" placeholder={dica}
-      value={valor} onChange={e => aoTrocar(e.currentTarget.value)} />
+    <input
+      className="busca"
+      type="search"
+      placeholder={dica}
+      value={valor}
+      onChange={e => aoTrocar(e.currentTarget.value)}
+    />
   );
 }
 
 // Uma tabela simples: cabecalho e linhas de texto.
-export function Tabela({ cabecalho, linhas }: {
-  cabecalho: string[];
-  linhas: ReactNode[][];
-}) {
+export function Tabela({ cabecalho, linhas }: { cabecalho: string[]; linhas: ReactNode[][] }) {
   return (
     <div className="tabela-rolavel">
       <table>
-        <thead><tr>{cabecalho.map((c, i) => <th key={i}>{c}</th>)}</tr></thead>
+        <thead>
+          <tr>
+            {cabecalho.map((c, i) => (
+              <th key={i}>{c}</th>
+            ))}
+          </tr>
+        </thead>
         <tbody>
-          {linhas.map((l, i) => <tr key={i}>{l.map((c, j) => <td key={j}>{c}</td>)}</tr>)}
+          {linhas.map((l, i) => (
+            <tr key={i}>
+              {l.map((c, j) => (
+                <td key={j}>{c}</td>
+              ))}
+            </tr>
+          ))}
         </tbody>
       </table>
     </div>

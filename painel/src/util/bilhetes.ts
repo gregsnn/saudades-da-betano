@@ -26,7 +26,10 @@ export const FORMAS = ["simples", "múltipla", "ao vivo"] as const;
 export type Forma = (typeof FORMAS)[number];
 
 const FORMA_DO_TIPO: Record<NonNullable<Bilhete["tipo"]>, Forma> = {
-  simples: "simples", segura: "múltipla", arriscada: "múltipla", ao_vivo: "ao vivo",
+  simples: "simples",
+  segura: "múltipla",
+  arriscada: "múltipla",
+  ao_vivo: "ao vivo",
 };
 
 export function formaDe(b: Bilhete): Forma {
@@ -99,14 +102,18 @@ export function ordemDaSecao(fase: FaseDoBilhete, jogos: JogosAoVivo) {
     if (fase === "esperando") return Math.min(...inicios(x)) - Math.min(...inicios(y));
     if (fase === "rolando") {
       const vivo = (b: Bilhete) => (b.tipo === "ao_vivo" ? 0 : 1);
-      return vivo(x) - vivo(y)
-        || (vivo(x) === 0 ? y.criado_em.localeCompare(x.criado_em) : 0)
-        || Math.max(...inicios(y)) - Math.max(...inicios(x));
+      return (
+        vivo(x) - vivo(y) ||
+        (vivo(x) === 0 ? y.criado_em.localeCompare(x.criado_em) : 0) ||
+        Math.max(...inicios(y)) - Math.max(...inicios(x))
+      );
     }
     const caiu = (b: Bilhete) => (resultadoDe(b, jogos) === "caiu" ? 1 : 0);
-    return caiu(x) - caiu(y)
-      || quandoSeDecidiu(y, jogos) - quandoSeDecidiu(x, jogos)
-      || y.criado_em.localeCompare(x.criado_em);
+    return (
+      caiu(x) - caiu(y) ||
+      quandoSeDecidiu(y, jogos) - quandoSeDecidiu(x, jogos) ||
+      y.criado_em.localeCompare(x.criado_em)
+    );
   };
 }
 
@@ -120,7 +127,9 @@ export type Filtro = {
 
 export function passaNoFiltro(b: Bilhete, f: Filtro, jogos: JogosAoVivo) {
   if (b.dia !== f.dia) return false;
-  if (f.forma === "manual" ? b.origem !== "manual" : f.forma !== "todas" && formaDe(b) !== f.forma) {
+  if (
+    f.forma === "manual" ? b.origem !== "manual" : f.forma !== "todas" && formaDe(b) !== f.forma
+  ) {
     return false;
   }
   if (f.nivel !== "todos" && nivelDe(b.chance) !== f.nivel) return false;
@@ -131,7 +140,8 @@ export function passaNoFiltro(b: Bilhete, f: Filtro, jogos: JogosAoVivo) {
 // pontos dos que ja se decidiram (colocado e voltou, oficial ou provisorio).
 export function resumoDoDia(lista: Bilhete[], jogos: JogosAoVivo) {
   const contagem: Record<Resultado, number> = { bateu: 0, caiu: 0, rolando: 0, esperando: 0 };
-  let colocado = 0, voltou = 0;
+  let colocado = 0,
+    voltou = 0;
   for (const b of lista) {
     const r = resultadoDe(b, jogos);
     contagem[r] += 1;

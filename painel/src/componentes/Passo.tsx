@@ -15,8 +15,12 @@ export function contagemDoPasso(p: Passo, jogo?: JogoAoVivo) {
 }
 
 const NOME_DA_CONTA: Record<string, string> = {
-  escanteios: "escanteios", cartoes: "amarelos", chutes: "chutes",
-  chutes_no_gol: "no gol", faltas: "faltas", defesas: "defesas",
+  escanteios: "escanteios",
+  cartoes: "amarelos",
+  chutes: "chutes",
+  chutes_no_gol: "no gol",
+  faltas: "faltas",
+  defesas: "defesas",
 };
 
 // Quanto ja saiu da linha, enchendo ate o alvo. No "mais de", verde quando
@@ -24,16 +28,20 @@ const NOME_DA_CONTA: Record<string, string> = {
 export function BarraDaLinha({ p, n }: { p: Passo; n: number }) {
   if (!p.alvo) return null;
   const chegou = n >= p.alvo;
-  const estado = p.mais ? (chegou ? "bateu" : "") : (chegou ? "caiu" : "dentro");
+  const estado = p.mais ? (chegou ? "bateu" : "") : chegou ? "caiu" : "dentro";
   const texto = p.mais
     ? `${Math.min(n, p.alvo)} de ${p.alvo}`
-    : chegou ? `${n}, passou de ${p.alvo - 1}` : `${n} de no máximo ${p.alvo - 1}`;
+    : chegou
+      ? `${n}, passou de ${p.alvo - 1}`
+      : `${n} de no máximo ${p.alvo - 1}`;
   return (
     <span className={`bt-barra ${estado}`} title={`${p.mercado}: ${n} até agora`}>
       <span className="bt-barra-trilho">
         <span className="bt-barra-cheia" style={{ width: `${Math.min(n / p.alvo, 1) * 100}%` }} />
       </span>
-      <span className="bt-barra-texto">{texto} {NOME_DA_CONTA[p.familia ?? ""] ?? ""}</span>
+      <span className="bt-barra-texto">
+        {texto} {NOME_DA_CONTA[p.familia ?? ""] ?? ""}
+      </span>
     </span>
   );
 }

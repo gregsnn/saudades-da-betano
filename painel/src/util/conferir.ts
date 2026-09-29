@@ -67,7 +67,10 @@ const DE_GOL: Record<string, [(c: number, f: number) => boolean, Monotono]> = {
 // Os de cada tempo (modelo/gols/conferencia.py, _com_ht): pelos gols do 1o
 // tempo (o placar do intervalo, ou o de agora com o 1o tempo rolando) e os
 // do 2o (o de agora menos o do intervalo).
-const DE_TEMPO: Record<string, [(primeiro: number, segundo: number) => boolean, "1t" | "2t" | "os dois"]> = {
+const DE_TEMPO: Record<
+  string,
+  [(primeiro: number, segundo: number) => boolean, "1t" | "2t" | "os dois"]
+> = {
   ht_over_0_5: [p => p >= 1, "1t"],
   ht_over_1_5: [p => p >= 2, "1t"],
   ht_under_0_5: [p => p === 0, "1t"],
@@ -92,8 +95,11 @@ function porTempo(chave: string, jogo: JogoAoVivo): Avaliacao | null {
   if (!regra) return null;
   const [condicao, tempo] = regra;
   const total = jogo.placar[0] + jogo.placar[1];
-  const intervalo = jogo.placar_1t ? jogo.placar_1t[0] + jogo.placar_1t[1]
-    : jogo.fase !== "1t" ? golsDoPrimeiroTempo(jogo) : null;
+  const intervalo = jogo.placar_1t
+    ? jogo.placar_1t[0] + jogo.placar_1t[1]
+    : jogo.fase !== "1t"
+      ? golsDoPrimeiroTempo(jogo)
+      : null;
   if (intervalo === null) {
     // Sem o placar do intervalo so da para dizer algo com o 1o tempo rolando.
     if (jogo.fase !== "1t") return { estado: "sem_dado", texto: "sem o placar do intervalo" };
@@ -101,22 +107,33 @@ function porTempo(chave: string, jogo: JogoAoVivo): Avaliacao | null {
     const agora = condicao(total, 0);
     if (agora && chave !== "ht_under_0_5") return { estado: "bateu", texto: "já bateu" };
     if (!agora && chave === "ht_under_0_5") return { estado: "caiu", texto: "já caiu" };
-    return agora ? { estado: "batendo", texto: "batendo agora" } : { estado: "faltando", texto: "falta gol no 1º tempo" };
+    return agora
+      ? { estado: "batendo", texto: "batendo agora" }
+      : { estado: "faltando", texto: "falta gol no 1º tempo" };
   }
   const segundo = total - intervalo;
   const agora = condicao(intervalo, segundo);
   // O 1o tempo ja acabou: o dele esta decidido; o resto, so gol a mais.
-  if (tempo === "1t" || acabou(jogo)) return agora ? { estado: "bateu", texto: "bateu" } : { estado: "caiu", texto: "não bateu" };
-  if (tempo === "os dois" && intervalo === 0) return { estado: "caiu", texto: "sem gol no 1º tempo" };
-  return agora ? { estado: "bateu", texto: "já bateu" } : { estado: "faltando", texto: "falta gol no 2º tempo" };
+  if (tempo === "1t" || acabou(jogo))
+    return agora ? { estado: "bateu", texto: "bateu" } : { estado: "caiu", texto: "não bateu" };
+  if (tempo === "os dois" && intervalo === 0)
+    return { estado: "caiu", texto: "sem gol no 1º tempo" };
+  return agora
+    ? { estado: "bateu", texto: "já bateu" }
+    : { estado: "faltando", texto: "falta gol no 2º tempo" };
 }
 
 // Familia da chave -> onde o numero mora no retrato do ao vivo.
 const EXTRAS: Record<string, string> = {
-  cartoes: "amarelos", escanteios: "escanteios", chutes_no_gol: "chutes_no_gol",
-  chutes: "chutes", faltas: "faltas", defesas: "defesas",
+  cartoes: "amarelos",
+  escanteios: "escanteios",
+  chutes_no_gol: "chutes_no_gol",
+  chutes: "chutes",
+  faltas: "faltas",
+  defesas: "defesas",
 };
-const PADRAO_EXTRA = /^(cartoes|escanteios|chutes_no_gol|chutes|faltas|defesas)(?:_(casa|fora))?_(over|under)_(\d+)_5$/;
+const PADRAO_EXTRA =
+  /^(cartoes|escanteios|chutes_no_gol|chutes|faltas|defesas)(?:_(casa|fora))?_(over|under)_(\d+)_5$/;
 
 const RODANDO = new Set(["1t", "intervalo", "2t"]);
 
@@ -130,7 +147,9 @@ function acabou(jogo: JogoAoVivo) {
 export function contagem(jogo: JogoAoVivo, familia: string): Placar | null {
   if (familia === "cartoes" && jogo.lances?.length) {
     const lados = ["casa", "fora"] as const;
-    return lados.map(l => jogo.lances!.filter(x => x.tipo === "amarelo" && x.lado === l).length) as Placar;
+    return lados.map(
+      l => jogo.lances!.filter(x => x.tipo === "amarelo" && x.lado === l).length,
+    ) as Placar;
   }
   const par = jogo.estatisticas?.[EXTRAS[familia] as keyof NonNullable<JogoAoVivo["estatisticas"]>];
   return par ? [Number(par[0]), Number(par[1])] : null;
@@ -142,10 +161,13 @@ export function umaParte(chave: string, jogo: JogoAoVivo): Avaliacao {
   if (regra) {
     const [condicao, monotono] = regra;
     const agora = condicao(jogo.placar[0], jogo.placar[1]);
-    if (fim) return agora ? { estado: "bateu", texto: "bateu" } : { estado: "caiu", texto: "não bateu" };
+    if (fim)
+      return agora ? { estado: "bateu", texto: "bateu" } : { estado: "caiu", texto: "não bateu" };
     if (agora && monotono === "sempre") return { estado: "bateu", texto: "já bateu" };
     if (!agora && monotono === "nunca") return { estado: "caiu", texto: "já caiu" };
-    return agora ? { estado: "batendo", texto: "batendo agora" } : { estado: "faltando", texto: "não está batendo agora" };
+    return agora
+      ? { estado: "batendo", texto: "batendo agora" }
+      : { estado: "faltando", texto: "não está batendo agora" };
   }
   const doTempo = porTempo(chave, jogo);
   if (doTempo) return doTempo;
@@ -161,7 +183,8 @@ export function umaParte(chave: string, jogo: JogoAoVivo): Avaliacao {
     if (fim) return { estado: "caiu", texto: `não bateu (${valor})` };
     return { estado: "faltando", texto: `${valor} até agora, falta ${Math.ceil(linha - valor)}` };
   }
-  if (valor > linha) return { estado: "caiu", texto: fim ? `não bateu (${valor})` : `já caiu (${valor})` };
+  if (valor > linha)
+    return { estado: "caiu", texto: fim ? `não bateu (${valor})` : `já caiu (${valor})` };
   if (fim) return { estado: "bateu", texto: "bateu" };
   return { estado: "batendo", texto: `${valor} até agora, dentro` };
 }

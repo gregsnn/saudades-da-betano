@@ -11,11 +11,17 @@ export function ErrarOEsperado({ faixas }: { faixas?: Bilhetes["resumo"]["faixas
       <GraficoDeCalibracao
         titulo="Errar só o esperado: cada seleção, o que o sistema disse contra o que bateu"
         pontos={faixas.map(f => ({
-          rotulo: f.faixa, previsto: f.previsto, aconteceu: f.bateu, jogos: f.selecoes,
-        }))} />
-      <p className="bl-explica">Na diagonal, as chances estão certas: das seleções de 70%,
-        umas 70% batem; das de 10%, uma em dez. Acima dela, o sistema foi tímido; abaixo,
-        confiante demais. Faixa com menos de 30 seleções ainda é sorteio.</p>
+          rotulo: f.faixa,
+          previsto: f.previsto,
+          aconteceu: f.bateu,
+          jogos: f.selecoes,
+        }))}
+      />
+      <p className="bl-explica">
+        Na diagonal, as chances estão certas: das seleções de 70%, umas 70% batem; das de 10%, uma
+        em dez. Acima dela, o sistema foi tímido; abaixo, confiante demais. Faixa com menos de 30
+        seleções ainda é sorteio.
+      </p>
     </div>
   );
 }

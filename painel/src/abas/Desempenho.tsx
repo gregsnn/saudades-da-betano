@@ -15,24 +15,39 @@ function Acerto({ metricas }: { metricas: Desempenho["metricas"] }) {
     return (
       <>
         <h2>O quanto estas contas acertam</h2>
-        <p>Nenhum jogo previsto terminou ainda. Assim que a primeira rodada
-          passar, esta tabela começa a comparar o que foi previsto com o que
-          aconteceu.</p>
+        <p>
+          Nenhum jogo previsto terminou ainda. Assim que a primeira rodada passar, esta tabela
+          começa a comparar o que foi previsto com o que aconteceu.
+        </p>
       </>
     );
   }
   return (
     <>
       <h2>O quanto estas contas acertam</h2>
-      <p>As duas primeiras colunas medem o tamanho do erro — quanto menor, melhor
-        — e a segunda castiga com força quem crava um número alto e erra. A
-        coluna que importa é a última: ela compara estas contas com o chute
-        preguiçoso de sempre responder a taxa histórica do mercado (a de todos
-        os jogos encerrados que o painel conhece). <b>0% quer dizer que o
-        modelo não acrescenta nada</b>; negativo quer dizer que atrapalha.</p>
+      <p>
+        As duas primeiras colunas medem o tamanho do erro — quanto menor, melhor — e a segunda
+        castiga com força quem crava um número alto e erra. A coluna que importa é a última: ela
+        compara estas contas com o chute preguiçoso de sempre responder a taxa histórica do mercado
+        (a de todos os jogos encerrados que o painel conhece).{" "}
+        <b>0% quer dizer que o modelo não acrescenta nada</b>; negativo quer dizer que atrapalha.
+      </p>
       <Tabela
-        cabecalho={["O que foi previsto", "Jogos", "Erro médio", "Erro com castigo", "Ganho sobre o chute"]}
-        linhas={metricas.map(m => [m.mercado, m.jogos, m.brier.toFixed(3), m.log_loss.toFixed(3), ganho(m.ganho)])} />
+        cabecalho={[
+          "O que foi previsto",
+          "Jogos",
+          "Erro médio",
+          "Erro com castigo",
+          "Ganho sobre o chute",
+        ]}
+        linhas={metricas.map(m => [
+          m.mercado,
+          m.jogos,
+          m.brier.toFixed(3),
+          m.log_loss.toFixed(3),
+          ganho(m.ganho),
+        ])}
+      />
     </>
   );
 }
@@ -49,12 +64,15 @@ function Calibracao({ calibracao }: { calibracao: Desempenho["calibracao"] }) {
   return (
     <>
       <h2>Quando o modelo diz 70%, acontece 70% das vezes?</h2>
-      <p>Cada linha junta os jogos em que a previsão de <b>saírem 3 gols ou
-        mais</b> caiu naquela faixa. Se as duas últimas colunas forem parecidas,
-        o número é confiável; se forem distantes, ele está torto para mais ou
-        para menos.</p>
-      <Tabela cabecalho={["Faixa de chance", "Jogos", "Previsto", "Aconteceu"]}
-        linhas={calibracao.map(c => [c.faixa, c.jogos, pct(c.previsto), pct(c.observado)])} />
+      <p>
+        Cada linha junta os jogos em que a previsão de <b>saírem 3 gols ou mais</b> caiu naquela
+        faixa. Se as duas últimas colunas forem parecidas, o número é confiável; se forem distantes,
+        ele está torto para mais ou para menos.
+      </p>
+      <Tabela
+        cabecalho={["Faixa de chance", "Jogos", "Previsto", "Aconteceu"]}
+        linhas={calibracao.map(c => [c.faixa, c.jogos, pct(c.previsto), pct(c.observado)])}
+      />
     </>
   );
 }
@@ -65,31 +83,47 @@ function TodosOsMercados({ acerto }: { acerto: Desempenho["mercados"] }) {
     return (
       <>
         <h2>Todos os mercados, em todas as faixas</h2>
-        <p>Cada mercado de cada previsão fica guardado, com qualquer chance, e é
-          conferido depois do jogo. {acerto.pendentes} esperando o apito final.</p>
+        <p>
+          Cada mercado de cada previsão fica guardado, com qualquer chance, e é conferido depois do
+          jogo. {acerto.pendentes} esperando o apito final.
+        </p>
       </>
     );
   }
   const cabecalho = ["", "conferidos", "previsto", "aconteceu", ""];
-  const linha = (rotulo: string, m: MercadoConferido) =>
-    [rotulo, m.jogos, pct(m.previsto), pct(m.aconteceu), m.veredito];
+  const linha = (rotulo: string, m: MercadoConferido) => [
+    rotulo,
+    m.jogos,
+    pct(m.previsto),
+    pct(m.aconteceu),
+    m.veredito,
+  ];
   return (
     <>
       <h2>Todos os mercados, em todas as faixas</h2>
-      <p>Cada mercado de cada previsão, com qualquer chance, conferido depois do
-        jogo. {acerto.conferidos} conferidos, {acerto.pendentes} esperando.
-        "Dentro do esperado" é a diferença que o sorteio explica (menos de dois
-        desvios); com menos de 30 conferidos, nenhum veredito.</p>
+      <p>
+        Cada mercado de cada previsão, com qualquer chance, conferido depois do jogo.{" "}
+        {acerto.conferidos} conferidos, {acerto.pendentes} esperando. "Dentro do esperado" é a
+        diferença que o sorteio explica (menos de dois desvios); com menos de 30 conferidos, nenhum
+        veredito.
+      </p>
       <h3>Por faixa de chance</h3>
-      <GraficoDeCalibracao titulo="Todos os mercados: o que o modelo disse contra o que aconteceu"
+      <GraficoDeCalibracao
+        titulo="Todos os mercados: o que o modelo disse contra o que aconteceu"
         pontos={acerto.faixas.map(f => ({
-          rotulo: f.faixa ?? "", previsto: f.previsto, aconteceu: f.aconteceu,
-          jogos: f.jogos, veredito: f.veredito,
-        }))} />
+          rotulo: f.faixa ?? "",
+          previsto: f.previsto,
+          aconteceu: f.aconteceu,
+          jogos: f.jogos,
+          veredito: f.veredito,
+        }))}
+      />
       <Tabela cabecalho={cabecalho} linhas={acerto.faixas.map(f => linha(f.faixa ?? "", f))} />
       <h3>Por mercado</h3>
-      <Tabela cabecalho={cabecalho}
-        linhas={acerto.mercados.map(m => linha(m.rotulo ?? m.chave ?? "", m))} />
+      <Tabela
+        cabecalho={cabecalho}
+        linhas={acerto.mercados.map(m => linha(m.rotulo ?? m.chave ?? "", m))}
+      />
     </>
   );
 }
@@ -99,17 +133,34 @@ function Recalibracao({ r }: { r: Desempenho["recalibracao"] }) {
   return (
     <>
       <h2>Calibração, remedida sozinha</h2>
-      <p>Quando o modelo diz 70%, acontece 70%? A inclinação responde: 1,00 é
-        calibrado, abaixo disso o modelo está confiante demais, acima, tímido
-        demais. Com 500 previsões conferidas ou mais e evidência forte, o ajuste
-        do mercado é feito sozinho (o 1X2 só é avisado, nunca ajustado).</p>
-      <p>{r.novo
-        ? <><b>Ajuste novo hoje</b> em {r.novo.mercados.join(", ")}: vale a partir da próxima atualização.</>
-        : r.ajuste?.quando ? `Último ajuste automático em ${r.ajuste.quando}.`
-        : "Nenhum ajuste automático até agora: os valores são os do backtest."}</p>
-      <Tabela cabecalho={["mercado", "jogos", "previsto", "aconteceu", "inclinação", ""]}
-        linhas={r.medicao.map(m => [m.mercado, m.jogos, talvez(m.previsto, pct),
-          talvez(m.aconteceu, pct), talvez(m.inclinacao, v => v.toFixed(2)), m.veredito])} />
+      <p>
+        Quando o modelo diz 70%, acontece 70%? A inclinação responde: 1,00 é calibrado, abaixo disso
+        o modelo está confiante demais, acima, tímido demais. Com 500 previsões conferidas ou mais e
+        evidência forte, o ajuste do mercado é feito sozinho (o 1X2 só é avisado, nunca ajustado).
+      </p>
+      <p>
+        {r.novo ? (
+          <>
+            <b>Ajuste novo hoje</b> em {r.novo.mercados.join(", ")}: vale a partir da próxima
+            atualização.
+          </>
+        ) : r.ajuste?.quando ? (
+          `Último ajuste automático em ${r.ajuste.quando}.`
+        ) : (
+          "Nenhum ajuste automático até agora: os valores são os do backtest."
+        )}
+      </p>
+      <Tabela
+        cabecalho={["mercado", "jogos", "previsto", "aconteceu", "inclinação", ""]}
+        linhas={r.medicao.map(m => [
+          m.mercado,
+          m.jogos,
+          talvez(m.previsto, pct),
+          talvez(m.aconteceu, pct),
+          talvez(m.inclinacao, v => v.toFixed(2)),
+          m.veredito,
+        ])}
+      />
     </>
   );
 }
@@ -118,29 +169,38 @@ function DeOndeVem() {
   return (
     <>
       <h2>De onde vêm esses números</h2>
-      <p>A conta parte do que os dois times já fizeram: quantos gols o mandante
-        costuma marcar jogando em casa, quantos o visitante costuma levar jogando
-        fora, e assim por diante. Cruzando as duas coisas sai quantos gols cada
-        lado deve fazer neste jogo. A partir daí, dá para calcular a chance de
-        cada placar possível — e de tudo o mais: o total de gols, os dois times
-        marcarem, quem ganha, o primeiro tempo.</p>
-      <p>Jogos antigos contam, mas contam menos: um jogo de um ano atrás vale
-        metade de um de hoje. E time com pouco histórico tem os números puxados
-        para a média do campeonato, porque com quatro ou cinco jogos a diferença
-        entre um time e outro ainda é quase sorteio. É isso que a etiqueta de
-        confiança em cada jogo está dizendo.</p>
-      <p>Seleções são diferentes: elas quase não se cruzam entre confederações,
-        então a força delas vem do ranking Elo (eloratings.net), não dos gols.</p>
+      <p>
+        A conta parte do que os dois times já fizeram: quantos gols o mandante costuma marcar
+        jogando em casa, quantos o visitante costuma levar jogando fora, e assim por diante.
+        Cruzando as duas coisas sai quantos gols cada lado deve fazer neste jogo. A partir daí, dá
+        para calcular a chance de cada placar possível — e de tudo o mais: o total de gols, os dois
+        times marcarem, quem ganha, o primeiro tempo.
+      </p>
+      <p>
+        Jogos antigos contam, mas contam menos: um jogo de um ano atrás vale metade de um de hoje. E
+        time com pouco histórico tem os números puxados para a média do campeonato, porque com
+        quatro ou cinco jogos a diferença entre um time e outro ainda é quase sorteio. É isso que a
+        etiqueta de confiança em cada jogo está dizendo.
+      </p>
+      <p>
+        Seleções são diferentes: elas quase não se cruzam entre confederações, então a força delas
+        vem do ranking Elo (eloratings.net), não dos gols.
+      </p>
       <h2>E o árbitro?</h2>
-      <p>Nos <b>gols</b>, ele não entra: descontada a liga, a variação de gols
-        entre árbitros é <b>menor</b> que a de um sorteio aleatório.</p>
-      <p>Nos <b>cartões</b>, entra. Quando a fonte já publicou quem apita, os
-        cartões esperados são corrigidos pelo histórico do árbitro, encolhido
-        como se ele tivesse mais 40 jogos na média. Medido em 5.813 jogos:
-        melhora pequena (+0,5% nas linhas de cartões), mas acima do que o
-        sorteio explica.</p>
-      <p>Tudo aqui descreve o que já aconteceu em campo. Não entra escalação,
-        lesão, suspensão, importância do jogo nem troca de técnico.</p>
+      <p>
+        Nos <b>gols</b>, ele não entra: descontada a liga, a variação de gols entre árbitros é{" "}
+        <b>menor</b> que a de um sorteio aleatório.
+      </p>
+      <p>
+        Nos <b>cartões</b>, entra. Quando a fonte já publicou quem apita, os cartões esperados são
+        corrigidos pelo histórico do árbitro, encolhido como se ele tivesse mais 40 jogos na média.
+        Medido em 5.813 jogos: melhora pequena (+0,5% nas linhas de cartões), mas acima do que o
+        sorteio explica.
+      </p>
+      <p>
+        Tudo aqui descreve o que já aconteceu em campo. Não entra escalação, lesão, suspensão,
+        importância do jogo nem troca de técnico.
+      </p>
     </>
   );
 }
@@ -152,23 +212,39 @@ function Regua({ r }: { r: Desempenho["regua"] }) {
   return (
     <>
       <h2>Contra o mercado de fechamento</h2>
-      <p>A odd de fechamento, tirada a margem da casa, é o melhor palpite público
-        sobre a chance de cada resultado. Aqui ela serve de régua: quanto o modelo
-        erra a mais que ela, nos mesmos jogos. <b>Não é para apostar</b>; é para
-        saber o tamanho da distância e se ela cai quando o modelo melhora. Só as
-        ligas com odd nas planilhas públicas (as europeias e o Brasileirão).</p>
-      <p>No passado (5.675 jogos, andando no tempo), o modelo errou <b>3,6% a
-        mais</b> que o fechamento no resultado e <b>2,7% a mais</b> no mais de 2.5
-        gols. Misturar o modelo ao preço piorou o preço: ele ainda não sabe nada
-        que o mercado não saiba.</p>
+      <p>
+        A odd de fechamento, tirada a margem da casa, é o melhor palpite público sobre a chance de
+        cada resultado. Aqui ela serve de régua: quanto o modelo erra a mais que ela, nos mesmos
+        jogos. <b>Não é para apostar</b>; é para saber o tamanho da distância e se ela cai quando o
+        modelo melhora. Só as ligas com odd nas planilhas públicas (as europeias e o Brasileirão).
+      </p>
+      <p>
+        No passado (5.675 jogos, andando no tempo), o modelo errou <b>3,6% a mais</b> que o
+        fechamento no resultado e <b>2,7% a mais</b> no mais de 2.5 gols. Misturar o modelo ao preço
+        piorou o preço: ele ainda não sabe nada que o mercado não saiba.
+      </p>
       {r ? (
         <Tabela
-          cabecalho={["Mercado", "Jogos", "Erro do modelo", "Erro do fechamento", "Modelo erra a mais", "Intervalo de 90%"]}
+          cabecalho={[
+            "Mercado",
+            "Jogos",
+            "Erro do modelo",
+            "Erro do fechamento",
+            "Modelo erra a mais",
+            "Intervalo de 90%",
+          ]}
           linhas={r.linhas.map(l => [
-            l.mercado, l.jogos, l.modelo.toFixed(3), l.fechamento.toFixed(3), pontos(l.diferenca),
+            l.mercado,
+            l.jogos,
+            l.modelo.toFixed(3),
+            l.fechamento.toFixed(3),
+            pontos(l.diferenca),
             l.lo != null && l.hi != null ? `${pontos(l.lo)} a ${pontos(l.hi)}` : "poucos jogos",
-          ])} />
-      ) : <p>Nenhuma previsão conferida casou com uma odd de fechamento ainda.</p>}
+          ])}
+        />
+      ) : (
+        <p>Nenhuma previsão conferida casou com uma odd de fechamento ainda.</p>
+      )}
     </>
   );
 }
@@ -179,10 +255,9 @@ export function TelaDesempenho() {
   return (
     <section>
       <Aviso>
-        <b>O modelo pode ser bom e o painel, ruim — ou o contrário.</b> Aqui é
-        onde as duas coisas são medidas separadamente, contra o que de fato
-        aconteceu. Nenhum número aqui é opinião: cada linha é conferida sozinha,
-        a cada rodada, contra o placar real.
+        <b>O modelo pode ser bom e o painel, ruim — ou o contrário.</b> Aqui é onde as duas coisas
+        são medidas separadamente, contra o que de fato aconteceu. Nenhum número aqui é opinião:
+        cada linha é conferida sozinha, a cada rodada, contra o placar real.
       </Aviso>
       <div className="painel-desempenho">
         <Acerto metricas={data.metricas} />

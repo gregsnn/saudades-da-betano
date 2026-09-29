@@ -6,7 +6,12 @@
 import { normalizar } from "./numeros";
 
 export const REGIOES = [
-  "Brasil", "América do Sul", "Copas europeias", "Europa", "Seleções", "Outros",
+  "Brasil",
+  "América do Sul",
+  "Copas europeias",
+  "Europa",
+  "Seleções",
+  "Outros",
 ] as const;
 export type Regiao = (typeof REGIOES)[number];
 
@@ -32,8 +37,14 @@ const REGRAS: [RegExp, Regiao][] = [
   // "champions league", e nao "champions": a Championship inglesa e liga.
   [/champions league|europa league|conference/, "Copas europeias"],
   [/brasil/, "Brasil"],
-  [/argentin|urugua|colombi|chilen|paragua|equatorian|peruan|bolivian|venezuelan|libertadores|sul-americana/, "América do Sul"],
-  [/premier|championship|divisao|primera|serie a|bundesliga|ligue|eredivisie|primeira|belga|escoces|grego|turco|dinamarques|tcheco|norueg|austriac|suico|polones|croata|ucranian|servio|romeno|hungaro|israel|sueco|eslovac|esloven|cipriot|bulgar|azerbaij|armeni|finland|georgian|cazaque|letao|lituan|albanes|bosnio/, "Europa"],
+  [
+    /argentin|urugua|colombi|chilen|paragua|equatorian|peruan|bolivian|venezuelan|libertadores|sul-americana/,
+    "América do Sul",
+  ],
+  [
+    /premier|championship|divisao|primera|serie a|bundesliga|ligue|eredivisie|primeira|belga|escoces|grego|turco|dinamarques|tcheco|norueg|austriac|suico|polones|croata|ucranian|servio|romeno|hungaro|israel|sueco|eslovac|esloven|cipriot|bulgar|azerbaij|armeni|finland|georgian|cazaque|letao|lituan|albanes|bosnio/,
+    "Europa",
+  ],
 ];
 
 export function regiao(liga: string): Regiao {
@@ -44,7 +55,9 @@ export function regiao(liga: string): Regiao {
 // "Campeonato Brasileiro Série A" -> "campeonato-brasileiro-serie-a": o que
 // vai no endereco (#jogos/campeonato-brasileiro-serie-a).
 export function slug(liga: string) {
-  return normalizar(liga).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  return normalizar(liga)
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
 }
 
 export interface ItemDoMenu {

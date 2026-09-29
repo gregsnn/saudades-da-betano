@@ -21,7 +21,9 @@ export function opcoesDeDia(lista: Pick<Jogo, "utc_date">[], hoje = new Date()) 
   const nomes: Record<number, string> = { 0: "Hoje", 1: "Amanhã", 2: "Depois de amanhã" };
   const opcoes: [string, string][] = [];
   if (tem("3")) opcoes.push(["3", "Próximos 3 dias"]);
-  [0, 1, 2].forEach(d => { if (dias.includes(d)) opcoes.push([String(d), nomes[d]!]); });
+  [0, 1, 2].forEach(d => {
+    if (dias.includes(d)) opcoes.push([String(d), nomes[d]!]);
+  });
   if (tem("7") && dias.some(d => d > 2)) opcoes.push(["7", "Próximos 7 dias"]);
   if (dias.some(d => d > 6)) opcoes.push(["todos", "Tudo o que já tem data"]);
   return opcoes.length ? opcoes : [["todos", "Tudo o que já tem data"] as [string, string]];
@@ -50,14 +52,21 @@ export function doCampeonato(j: Pick<Jogo, "league">, campeonato: string | null)
 }
 
 export function casaComBusca(
-  jogo: Pick<Jogo, "home" | "away" | "home_short" | "away_short">, termo: string,
+  jogo: Pick<Jogo, "home" | "away" | "home_short" | "away_short">,
+  termo: string,
 ) {
   if (!termo) return true;
   const alvo = normalizar(`${jogo.home_short} ${jogo.away_short} ${jogo.home} ${jogo.away}`);
-  return normalizar(termo).split(/\s+/).every(parte => alvo.includes(parte));
+  return normalizar(termo)
+    .split(/\s+/)
+    .every(parte => alvo.includes(parte));
 }
 
-export function ChipsDia({ opcoes, atual, aoTrocar }: {
+export function ChipsDia({
+  opcoes,
+  atual,
+  aoTrocar,
+}: {
   opcoes: [string, string][];
   atual: string;
   aoTrocar: (v: string) => void;
@@ -65,7 +74,12 @@ export function ChipsDia({ opcoes, atual, aoTrocar }: {
   return (
     <div className="chips">
       {opcoes.map(([v, r]) => (
-        <button key={v} className={`chip${v === atual ? " on" : ""}`} onClick={() => aoTrocar(v)}>
+        <button
+          type="button"
+          key={v}
+          className={`chip${v === atual ? " on" : ""}`}
+          onClick={() => aoTrocar(v)}
+        >
           {r}
         </button>
       ))}

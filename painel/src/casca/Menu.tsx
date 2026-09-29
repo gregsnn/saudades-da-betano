@@ -18,7 +18,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useMeta } from "../api/consultas";
 import type { AoVivo } from "../api/tipos";
 import { ABAS, endereco, type IdDaAba, type Rota } from "../navegacao";
-import { agrupar, nomeCurto, slug, type ItemDoMenu } from "../util/ligas";
+import { agrupar, type ItemDoMenu, nomeCurto, slug } from "../util/ligas";
 
 const RODANDO = new Set(["1t", "intervalo", "2t"]);
 
@@ -26,7 +26,10 @@ function contar(ligas: string[], curtos: Map<string, string>, rolando?: Set<stri
   const n = new Map<string, number>();
   for (const liga of ligas) n.set(liga, (n.get(liga) ?? 0) + 1);
   return [...n].map(([liga, total]) => ({
-    liga, curto: nomeCurto(liga, curtos.get(liga)), n: total, aoVivo: rolando?.has(liga),
+    liga,
+    curto: nomeCurto(liga, curtos.get(liga)),
+    n: total,
+    aoVivo: rolando?.has(liga),
   }));
 }
 
@@ -39,18 +42,29 @@ export function useCampeonatos(aoVivo?: AoVivo) {
     const prontos = meta?.campeonatos;
     const curtos = new Map<string, string>();
     for (const c of prontos?.jogos ?? []) if (c.curto) curtos.set(c.liga, c.curto);
-    const rolando = new Set((aoVivo?.jogos ?? []).filter(j => RODANDO.has(j.fase)).map(j => j.liga));
+    const rolando = new Set(
+      (aoVivo?.jogos ?? []).filter(j => RODANDO.has(j.fase)).map(j => j.liga),
+    );
     const itens = (lista?: { liga: string; n: number }[]): ItemDoMenu[] =>
-      (lista ?? []).map(c => ({ liga: c.liga, curto: nomeCurto(c.liga, curtos.get(c.liga)), n: c.n }));
+      (lista ?? []).map(c => ({
+        liga: c.liga,
+        curto: nomeCurto(c.liga, curtos.get(c.liga)),
+        n: c.n,
+      }));
 
     const porAba: Partial<Record<IdDaAba, ItemDoMenu[]>> = {
       jogos: itens(prontos?.jogos),
-      "ao-vivo": contar((aoVivo?.jogos ?? []).map(j => j.liga), curtos, rolando),
+      "ao-vivo": contar(
+        (aoVivo?.jogos ?? []).map(j => j.liga),
+        curtos,
+        rolando,
+      ),
       resultados: itens(prontos?.resultados),
       revisao: itens(prontos?.revisao),
     };
     const nomes = new Map<string, string>();
-    for (const itens of Object.values(porAba)) for (const i of itens ?? []) nomes.set(slug(i.liga), i.curto);
+    for (const itens of Object.values(porAba))
+      for (const i of itens ?? []) nomes.set(slug(i.liga), i.curto);
     return { porAba, nomes };
   }, [meta, aoVivo]);
 }
@@ -75,7 +89,11 @@ function Icone({ aba }: { aba: IdDaAba }) {
   );
 }
 
-export function Menu({ rota, aoVivo, aoEscolher }: {
+export function Menu({
+  rota,
+  aoVivo,
+  aoEscolher,
+}: {
   rota: Rota;
   aoVivo?: AoVivo;
   aoEscolher: () => void;
@@ -85,13 +103,15 @@ export function Menu({ rota, aoVivo, aoEscolher }: {
   // pela seta fecha a anterior; assim a lista de 27 campeonatos nao empurra
   // as outras abas para fora da tela.
   const [aberta, setAberta] = useState<IdDaAba | null>(rota.aba);
-  useEffect(() => { setAberta(rota.aba); }, [rota.aba]);
+  useEffect(() => {
+    setAberta(rota.aba);
+  }, [rota.aba]);
 
   return (
     <nav className="menu" aria-label="Seções do painel">
       <ul className="menu-abas">
         {ABAS.map(aba => {
-          const itens = aba.porCampeonato ? porAba[aba.id] ?? [] : [];
+          const itens = aba.porCampeonato ? (porAba[aba.id] ?? []) : [];
           const temSub = itens.length > 0;
           const estaAberta = aberta === aba.id && temSub;
           const naAba = rota.aba === aba.id;
@@ -100,18 +120,27 @@ export function Menu({ rota, aoVivo, aoEscolher }: {
           return (
             <li key={aba.id} className={`menu-aba${naAba ? " dentro" : ""}`}>
               <div className="menu-linha">
-                <a href={endereco(aba.id)} onClick={aoEscolher}
+                <a
+                  href={endereco(aba.id)}
+                  onClick={aoEscolher}
                   className={`menu-pai${noTopo ? " atual" : ""}`}
-                  aria-current={noTopo ? "page" : undefined}>
+                  aria-current={noTopo ? "page" : undefined}
+                >
                   <Icone aba={aba.id} />
                   <span className="menu-nome">{aba.nome}</span>
                   {rolando && <span className="vivo-ponto" title="Tem jogo rolando" />}
                 </a>
                 {temSub && (
-                  <button className="menu-seta" aria-expanded={estaAberta}
+                  <button
+                    type="button"
+                    className="menu-seta"
+                    aria-expanded={estaAberta}
                     aria-label={`${estaAberta ? "Fechar" : "Abrir"} os campeonatos de ${aba.nome}`}
-                    onClick={() => setAberta(estaAberta ? null : aba.id)}>
-                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" /></svg>
+                    onClick={() => setAberta(estaAberta ? null : aba.id)}
+                  >
+                    <svg viewBox="0 0 16 16" aria-hidden="true">
+                      <path d="M6 3.5 10.5 8 6 12.5" />
+                    </svg>
                   </button>
                 )}
               </div>
@@ -125,9 +154,12 @@ export function Menu({ rota, aoVivo, aoEscolher }: {
                           const atual = naAba && rota.campeonato === slug(i.liga);
                           return (
                             <li key={i.liga}>
-                              <a href={endereco(aba.id, slug(i.liga))} onClick={aoEscolher}
+                              <a
+                                href={endereco(aba.id, slug(i.liga))}
+                                onClick={aoEscolher}
                                 className={`menu-campeonato${atual ? " atual" : ""}`}
-                                aria-current={atual ? "page" : undefined}>
+                                aria-current={atual ? "page" : undefined}
+                              >
                                 <span className="menu-nome">{i.curto}</span>
                                 {i.aoVivo && <span className="vivo-ponto" title="Rolando agora" />}
                                 <span className="menu-n">{i.n}</span>

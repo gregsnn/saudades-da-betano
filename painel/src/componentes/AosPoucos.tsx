@@ -19,26 +19,33 @@ export function useAosPoucos<T>(lista: T[], recomeco: string, passo = PASSO) {
   const [quantos, setQuantos] = useState(passo);
   const fim = useRef<HTMLDivElement>(null);
 
-  useEffect(() => { setQuantos(passo); }, [recomeco, passo]);
+  // Filtro novo: volta ao primeiro lote (no proprio desenho, sem efeito).
+  const [recomecoAtual, setRecomecoAtual] = useState(recomeco);
+  if (recomecoAtual !== recomeco) {
+    setRecomecoAtual(recomeco);
+    setQuantos(passo);
+  }
 
   const faltam = quantos < lista.length;
   // Um observador novo a cada lote: ele avisa logo de cara se o fim ainda
   // esta perto (tela alta, lote curto), e o lote seguinte entra sozinho.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `quantos` e o gatilho (um lote novo pede um observador novo).
   useEffect(() => {
     const elemento = fim.current;
     if (!elemento || !faltam) return;
-    const observador = new IntersectionObserver(([visto]) => {
-      if (visto?.isIntersecting) {
-        // Transicao: um toque ou uma tecla no meio do desenho passa na frente.
-        startTransition(() => setQuantos(q => q + passo));
-      }
-    }, { rootMargin: `0px 0px ${ANTES_DO_FIM} 0px` });
+    const observador = new IntersectionObserver(
+      ([visto]) => {
+        if (visto?.isIntersecting) {
+          // Transicao: um toque ou uma tecla no meio do desenho passa na frente.
+          startTransition(() => setQuantos(q => q + passo));
+        }
+      },
+      { rootMargin: `0px 0px ${ANTES_DO_FIM} 0px` },
+    );
     observador.observe(elemento);
     return () => observador.disconnect();
   }, [quantos, faltam, passo]);
 
-  const fimDaLista = faltam
-    ? <div ref={fim} className="aos-poucos" aria-hidden="true" />
-    : null;
+  const fimDaLista = faltam ? <div ref={fim} className="aos-poucos" aria-hidden="true" /> : null;
   return { visiveis: faltam ? lista.slice(0, quantos) : lista, fimDaLista };
 }

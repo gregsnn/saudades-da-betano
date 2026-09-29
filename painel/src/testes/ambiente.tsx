@@ -15,22 +15,38 @@ export type Respostas = Record<string, unknown>;
 
 export function servidorFalso(respostas: Respostas) {
   const pedidos: string[] = [];
-  vi.stubGlobal("fetch", vi.fn(async (url: string) => {
-    const caminho = String(url);
-    pedidos.push(caminho);
-    if (!(caminho in respostas)) {
-      return new Response(JSON.stringify({ detail: `sem ${caminho}` }), { status: 404 });
-    }
-    return new Response(JSON.stringify(respostas[caminho]), {
-      status: 200, headers: { "Content-Type": "application/json" },
-    });
-  }));
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string) => {
+      const caminho = String(url);
+      pedidos.push(caminho);
+      if (!(caminho in respostas)) {
+        return new Response(JSON.stringify({ detail: `sem ${caminho}` }), { status: 404 });
+      }
+      return new Response(JSON.stringify(respostas[caminho]), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }),
+  );
   return pedidos;
 }
 
 export function semObservadores() {
-  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
-  vi.stubGlobal("IntersectionObserver", class { observe() {} disconnect() {} });
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  );
+  vi.stubGlobal(
+    "IntersectionObserver",
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  );
 }
 
 export function desenhar(tela: ReactNode) {

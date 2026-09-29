@@ -13,19 +13,36 @@ import "./bilhetes/Bilhetes.css";
 export function Brasao({ url, nome }: { url?: string | null; nome: string }) {
   const [falhou, setFalhou] = useState(false);
   if (!url || falhou) {
-    return <span className="bt-brasao vazio" aria-hidden="true">{nome.slice(0, 1)}</span>;
+    return (
+      <span className="bt-brasao vazio" aria-hidden="true">
+        {nome.slice(0, 1)}
+      </span>
+    );
   }
-  return <img className="bt-brasao" src={url} alt="" loading="lazy" onError={() => setFalhou(true)} />;
+  return (
+    <img className="bt-brasao" src={url} alt="" loading="lazy" onError={() => setFalhou(true)} />
+  );
 }
 
 // O minuto do jogo rolando, "Intervalo", "Fim" ou a hora marcada.
 // `encerrado`: o pipeline ja conferiu o placar final (o jogo pode nem estar
 // mais no ao vivo, se foi em outro dia).
-export function Relogio({ jogo, inicio, encerrado = false }: {
-  jogo?: JogoAoVivo; inicio: string; encerrado?: boolean;
+export function Relogio({
+  jogo,
+  inicio,
+  encerrado = false,
+}: {
+  jogo?: JogoAoVivo;
+  inicio: string;
+  encerrado?: boolean;
 }) {
   if (jogo?.fase === "fim" || (!jogo && encerrado)) return <span className="bt-hora">Fim</span>;
   if (!jogo || jogo.fase === "antes") return <span className="bt-hora">{hora(inicio)}</span>;
   if (jogo.fase === "intervalo") return <span className="bt-vivo">Intervalo</span>;
-  return <span className="bt-vivo"><i aria-hidden="true">⚡</i>{jogo.minuto}</span>;
+  return (
+    <span className="bt-vivo">
+      <i aria-hidden="true">⚡</i>
+      {jogo.minuto}
+    </span>
+  );
 }

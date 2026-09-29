@@ -1,0 +1,27 @@
+# As camadas do Python: cada uma so importa as de baixo (lint-imports, no
+# GitHub a cada envio). ferramentas/, tests/ e os scripts da raiz ficam de
+# fora: eles juntam tudo de proposito.
+[importlinter]
+root_packages =
+    nucleo
+    fontes
+    coleta
+    modelo
+    saida
+    pipeline
+    servidor
+
+[importlinter:contract:camadas]
+name = Camadas: aplicacao > coleta e saida > modelo e fontes > nucleo
+type = layers
+layers =
+    pipeline | servidor
+    coleta | saida
+    modelo | fontes
+    nucleo
+# O modelo (dominio) nao pode depender das fontes: estas tres setas ao
+# contrario saem no passo seguinte da reorganizacao (29/09/2026).
+ignore_imports =
+    modelo.banco.jogos -> fontes.fonte_fotmob
+    modelo.regua -> fontes.fonte_football_data_uk
+    modelo.tabela_de_times -> fontes.fonte_understat

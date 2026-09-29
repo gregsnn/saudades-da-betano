@@ -2,11 +2,24 @@ import { describe, expect, it } from "vitest";
 import type { JogoAoVivo } from "../api/tipos";
 import { avaliar } from "./conferir";
 
-function jogo(placar: [number, number], fase: JogoAoVivo["fase"] = "2t",
-  extra: Partial<JogoAoVivo> = {}): JogoAoVivo {
+function jogo(
+  placar: [number, number],
+  fase: JogoAoVivo["fase"] = "2t",
+  extra: Partial<JogoAoVivo> = {},
+): JogoAoVivo {
   return {
-    id: 1, liga: "L", casa: "A", fora: "B", inicio: "2026-09-27T18:00:00Z",
-    fase, minuto: "60'", placar, antes: {}, agora: {}, eventos: [], ...extra,
+    id: 1,
+    liga: "L",
+    casa: "A",
+    fora: "B",
+    inicio: "2026-09-27T18:00:00Z",
+    fase,
+    minuto: "60'",
+    placar,
+    antes: {},
+    agora: {},
+    eventos: [],
+    ...extra,
   };
 }
 
@@ -23,7 +36,13 @@ describe("conferencia provisoria", () => {
   });
 
   it("cartoes pelos lances, escanteios pela estatistica", () => {
-    const lance = { tipo: "amarelo" as const, lado: "casa" as const, minuto: "10'", jogador: "", placar: [0, 0] as [number, number] };
+    const lance = {
+      tipo: "amarelo" as const,
+      lado: "casa" as const,
+      minuto: "10'",
+      jogador: "",
+      placar: [0, 0] as [number, number],
+    };
     const j = jogo([0, 0], "2t", {
       lances: [lance, lance, { ...lance, lado: "fora" }],
       estatisticas: { amarelos: [0, 0], escanteios: [6, 3] },
@@ -60,14 +79,23 @@ describe("conferencia provisoria", () => {
     expect(avaliar("sh_over_1_5", fim)?.estado).toBe("bateu");
     expect(avaliar("gol_nos_dois_tempos", fim)?.estado).toBe("bateu");
     // 0x0 no intervalo: gol nos dois tempos ja caiu no 2o.
-    expect(avaliar("gol_nos_dois_tempos", jogo([1, 0], "2t", { placar_1t: [0, 0] }))?.estado).toBe("caiu");
+    expect(avaliar("gol_nos_dois_tempos", jogo([1, 0], "2t", { placar_1t: [0, 0] }))?.estado).toBe(
+      "caiu",
+    );
   });
 
   it("sem o placar do intervalo, os gols do 1o tempo saem dos lances", () => {
-    const gol = (lado: "casa" | "fora", minuto: string) =>
-      ({ tipo: "gol" as const, lado, minuto, jogador: "", placar: [0, 0] as [number, number] });
+    const gol = (lado: "casa" | "fora", minuto: string) => ({
+      tipo: "gol" as const,
+      lado,
+      minuto,
+      jogador: "",
+      placar: [0, 0] as [number, number],
+    });
     // 1x2 aos 54', com um gol aos 38' (1o tempo, contando "45+2" tambem).
-    const j = jogo([1, 2], "2t", { lances: [gol("fora", "38'"), gol("casa", "45+2'"), gol("fora", "51'")] });
+    const j = jogo([1, 2], "2t", {
+      lances: [gol("fora", "38'"), gol("casa", "45+2'"), gol("fora", "51'")],
+    });
     expect(avaliar("ht_under_0_5", j)?.estado).toBe("caiu");
     expect(avaliar("ht_over_1_5", j)?.estado).toBe("bateu");
     // Lances incompletos (menos gols que o placar): nao arrisca.

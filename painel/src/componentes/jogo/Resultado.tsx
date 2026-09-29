@@ -14,9 +14,15 @@ export function FaixaResultado({ j }: { j: JogoDaLista }) {
         <i style={{ width: `${j.away_win * 100}%`, background: "var(--fora)" }} />
       </div>
       <div className="faixa-legenda">
-        <span className="l-casa"><b>{pct(j.home_win)}</b> {j.home_short}</span>
-        <span>empate <b>{pct(j.draw)}</b></span>
-        <span className="l-fora">{j.away_short} <b>{pct(j.away_win)}</b></span>
+        <span className="l-casa">
+          <b>{pct(j.home_win)}</b> {j.home_short}
+        </span>
+        <span>
+          empate <b>{pct(j.draw)}</b>
+        </span>
+        <span className="l-fora">
+          {j.away_short} <b>{pct(j.away_win)}</b>
+        </span>
       </div>
     </div>
   );

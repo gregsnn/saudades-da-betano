@@ -22,9 +22,13 @@ let erros = 0;
 export function enviar(evento: Evento) {
   try {
     const corpo = JSON.stringify(evento);
-    if (!navigator.sendBeacon?.("/api/telemetria", new Blob([corpo], { type: "application/json" }))) {
+    if (
+      !navigator.sendBeacon?.("/api/telemetria", new Blob([corpo], { type: "application/json" }))
+    ) {
       void fetch("/api/telemetria", {
-        method: "POST", body: corpo, keepalive: true,
+        method: "POST",
+        body: corpo,
+        keepalive: true,
         headers: { "Content-Type": "application/json" },
       }).catch(() => {});
     }
@@ -37,7 +41,12 @@ export function avisarErro(onde: string, erro: unknown) {
   if (erros >= MAXIMO_DE_ERROS) return;
   erros += 1;
   const mensagem = erro instanceof Error ? erro.message : String(erro);
-  enviar({ tipo: "erro", onde, mensagem: mensagem.slice(0, 300), pagina: location.hash || "#jogos" });
+  enviar({
+    tipo: "erro",
+    onde,
+    mensagem: mensagem.slice(0, 300),
+    pagina: location.hash || "#jogos",
+  });
 }
 
 // Os erros que escapam das barreiras: codigo fora do desenho (um clique, uma
@@ -50,10 +59,14 @@ export function vigiarErrosSoltos() {
 // Cada medida sai uma vez por visita, quando o navegador a fecha (o INP e o
 // CLS so fecham quando a pessoa sai da pagina ou esconde a aba).
 export function medirComoATelaAnda() {
-  const mandar = (m: Metric) => enviar({
-    tipo: "medida", nome: m.name, valor: Math.round(m.value * 1000) / 1000,
-    nota: m.rating, pagina: location.hash || "#jogos",
-  });
+  const mandar = (m: Metric) =>
+    enviar({
+      tipo: "medida",
+      nome: m.name,
+      valor: Math.round(m.value * 1000) / 1000,
+      nota: m.rating,
+      pagina: location.hash || "#jogos",
+    });
   onLCP(mandar);
   onINP(mandar);
   onCLS(mandar);

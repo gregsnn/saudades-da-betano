@@ -162,10 +162,6 @@ h1, h2, h3, .painel-titulo { text-wrap: balance; }
 .av-eventos li > span:nth-child(2) { flex: 1 1 12em; min-width: 0; }
 .av-eventos .numeros { white-space: nowrap; }
 .painel-desempenho td:last-child { white-space: nowrap; }
-/* Destaques: no celular o resumo do jogo vai para a linha de baixo, inteiro,
-   em vez de dividir a linha com o nome do jogo e ficar em 165 px. */
-@media (max-width: 620px) {
-}
 
 /* ------------------------------------------------------------------
    Ao vivo: estatisticas e linha do tempo do FotMob

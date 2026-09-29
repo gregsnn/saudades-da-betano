@@ -1,16 +1,22 @@
 // Aba Jogos: os proximos jogos, um card por jogo.
 
-import { useDeferredValue, useEffect, useMemo, useState } from "react";
-import { useJogos } from "../api/consultas";
+import { useDeferredValue, useMemo, useState } from "react";
+import { useJogoInteiro, useJogos } from "../api/consultas";
 import type { JogoDaLista } from "../api/tipos";
 import { useAosPoucos } from "../componentes/AosPoucos";
 import { Barreira } from "../componentes/Barreira";
 import { Busca, Carregando, Escolha } from "../componentes/basicos";
-import { EsqueletoDeJogos } from "../componentes/Esqueletos";
+import { EsqueletoDeJogos, EsqueletoDoCorpo } from "../componentes/Esqueletos";
 import {
-  casaComBusca, ChipsDia, doCampeonato, opcoesDeDia, opcoesDeLiga, passaNoDia,
+  ChipsDia,
+  casaComBusca,
+  doCampeonato,
+  opcoesDeDia,
+  opcoesDeLiga,
+  passaNoDia,
 } from "../componentes/filtros";
 import { CardDoJogo } from "../componentes/jogo/CardDoJogo";
+import { Corpo } from "../componentes/jogo/Corpo";
 import { irPara } from "../navegacao";
 
 const ORDENS: Record<string, (j: JogoDaLista) => number | string> = {
@@ -32,6 +38,22 @@ const OPCOES_DE_ORDEM = [
   ["under", "Maior chance de sair no máximo 2 gols"],
 ] as const;
 
+// O card aberto: o jogo inteiro so vem entao (a lista traz o que o card
+// fechado mostra); o esqueleto segura o lugar enquanto ele chega.
+function CorpoDoJogo({ id }: { id: number }) {
+  const { data: j, error } = useJogoInteiro(id);
+  if (error)
+    return (
+      <div className="corpo">
+        <Carregando erro={error} />
+      </div>
+    );
+  if (!j) return <EsqueletoDoCorpo />;
+  return <Corpo j={j} />;
+}
+
+const corpoDoJogo = (id: number) => <CorpoDoJogo id={id} />;
+
 export function TelaJogos({ campeonato }: { campeonato: string | null }) {
   const { data: jogos, error } = useJogos();
   const [dia, setDia] = useState<string | null>(null);
@@ -44,9 +66,16 @@ export function TelaJogos({ campeonato }: { campeonato: string | null }) {
   // O campeonato vem do endereco (menu lateral). Os dias sao os dele: um
   // campeonato que so joga daqui a cinco dias abre no dia em que joga.
   const doEscolhido = useMemo(
-    () => (jogos ?? []).filter(j => doCampeonato(j, campeonato)), [jogos, campeonato],
+    () => (jogos ?? []).filter(j => doCampeonato(j, campeonato)),
+    [jogos, campeonato],
   );
-  useEffect(() => { setDia(null); }, [campeonato]);
+  // Outro campeonato: o dia volta para o primeiro dele (no proprio desenho,
+  // sem efeito - senao a tela desenha uma vez com o dia velho).
+  const [doCampeonato_, setDoCampeonato] = useState(campeonato);
+  if (doCampeonato_ !== campeonato) {
+    setDoCampeonato(campeonato);
+    setDia(null);
+  }
   const dias = useMemo(() => opcoesDeDia(doEscolhido), [doEscolhido]);
   const ligas = useMemo(() => (jogos ? opcoesDeLiga(jogos) : []), [jogos]);
   const diaAtivo = dia ?? dias[0]?.[0] ?? "todos";
@@ -59,7 +88,9 @@ export function TelaJogos({ campeonato }: { campeonato: string | null }) {
   }, [doEscolhido, diaAtivo, buscaDaLista, ordem]);
 
   const { visiveis, fimDaLista } = useAosPoucos(
-    lista, `${campeonato}|${diaAtivo}|${buscaDaLista}|${ordem}`);
+    lista,
+    `${campeonato}|${diaAtivo}|${buscaDaLista}|${ordem}`,
+  );
 
   if (!jogos) return <Carregando erro={error} esqueleto={<EsqueletoDeJogos />} />;
 
@@ -69,21 +100,32 @@ export function TelaJogos({ campeonato }: { campeonato: string | null }) {
         <ChipsDia opcoes={dias} atual={diaAtivo} aoTrocar={setDia} />
         <div className="barra-filtros">
           <Busca valor={busca} aoTrocar={setBusca} />
-          <Escolha valor={campeonato ?? "todas"} opcoes={ligas}
-            aoTrocar={v => irPara("jogos", v === "todas" ? null : v)} />
+          <Escolha
+            valor={campeonato ?? "todas"}
+            opcoes={ligas}
+            aoTrocar={v => irPara("jogos", v === "todas" ? null : v)}
+          />
           <Escolha valor={ordem} opcoes={OPCOES_DE_ORDEM} aoTrocar={setOrdem} />
         </div>
       </div>
-      {lista.length
-        ? <>
-            <div className="grid">{visiveis.map(j => (
-              <Barreira key={j.fixture_id} tamanho="card" onde="card de jogo"><CardDoJogo j={j} /></Barreira>
-            ))}</div>
-            {fimDaLista}
-          </>
-        : <div className="empty">{jogos.length
+      {lista.length ? (
+        <>
+          <div className="grid">
+            {visiveis.map(j => (
+              <Barreira key={j.fixture_id} tamanho="card" onde="card de jogo">
+                <CardDoJogo j={j} corpo={corpoDoJogo} />
+              </Barreira>
+            ))}
+          </div>
+          {fimDaLista}
+        </>
+      ) : (
+        <div className="empty">
+          {jogos.length
             ? "Nenhum jogo nesse dia. Tente outro filtro."
-            : "Nenhum jogo marcado para os próximos dias."}</div>}
+            : "Nenhum jogo marcado para os próximos dias."}
+        </div>
+      )}
     </section>
   );
 }

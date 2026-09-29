@@ -3,8 +3,11 @@ import { passos } from "./passos";
 
 describe("passos do bilhete", () => {
   it("parte a chave composta em linha e mercado, com os times", () => {
-    const p = passos("under_4_5+draw_or_away+escanteios_under_10_5+cartoes_under_6_5",
-      "Atlético", "Real Madrid");
+    const p = passos(
+      "under_4_5+draw_or_away+escanteios_under_10_5+cartoes_under_6_5",
+      "Atlético",
+      "Real Madrid",
+    );
     expect(p.map(x => [x.linha, x.mercado])).toEqual([
       ["Menos de 4.5", "Total de gols"],
       ["Real Madrid ou empate", "Chance dupla"],
@@ -25,7 +28,10 @@ describe("passos do bilhete", () => {
 
   it("defesas sao de um goleiro; o total antigo diz que e dos dois", () => {
     const [time] = passos("defesas_casa_over_2_5", "Criciúma", "Avaí");
-    expect([time?.linha, time?.mercado]).toEqual(["Goleiro do Criciúma: mais de 2.5", "Defesas do goleiro"]);
+    expect([time?.linha, time?.mercado]).toEqual([
+      "Goleiro do Criciúma: mais de 2.5",
+      "Defesas do goleiro",
+    ]);
     const [total] = passos("defesas_over_7_5", "Criciúma", "Avaí");
     expect([total?.linha, total?.mercado]).toEqual(["Mais de 7.5", "Defesas dos dois goleiros"]);
   });

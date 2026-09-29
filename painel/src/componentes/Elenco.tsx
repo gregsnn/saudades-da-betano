@@ -29,15 +29,30 @@ function ListaDeDesfalques({ lista }: { lista: Desfalque[] }) {
 }
 
 export function Elenco({ j }: { j: Jogo }) {
-  return <ElencoDoJogo casa={j.home_short} fora={j.away_short}
-    desfalques={j.desfalques} escalacao={j.escalacao} />;
+  return (
+    <ElencoDoJogo
+      casa={j.home_short}
+      fora={j.away_short}
+      desfalques={j.desfalques}
+      escalacao={j.escalacao}
+    />
+  );
 }
 
-export function ElencoDoJogo({ casa, fora, desfalques, escalacao, nota = "o modelo ainda não leva em conta" }: {
-  casa: string; fora: string; desfalques?: Desfalques | null;
-  escalacao?: Escalacao | null; nota?: string;
+export function ElencoDoJogo({
+  casa,
+  fora,
+  desfalques,
+  escalacao,
+  nota = "o modelo ainda não leva em conta",
+}: {
+  casa: string;
+  fora: string;
+  desfalques?: Desfalques | null;
+  escalacao?: Escalacao | null;
+  nota?: string;
 }) {
-  const temDesfalque = !!desfalques && (desfalques.casa.length + desfalques.fora.length) > 0;
+  const temDesfalque = !!desfalques && desfalques.casa.length + desfalques.fora.length > 0;
   if (!temDesfalque && !escalacao) return null;
   const lados = [
     { nome: casa, fora: desfalques?.casa ?? [], time: escalacao?.casa },
@@ -53,7 +68,8 @@ export function ElencoDoJogo({ casa, fora, desfalques, escalacao, nota = "o mode
         {lados.map(l => (
           <div key={l.nome} className="elenco-lado">
             <div className="elenco-time">
-              {l.nome}{l.time?.formacao && <i> {l.time.formacao}</i>}
+              {l.nome}
+              {l.time?.formacao && <i> {l.time.formacao}</i>}
             </div>
             {l.time && <p className="elenco-titulares">{l.time.titulares.join(", ")}</p>}
             {desfalques && <ListaDeDesfalques lista={l.fora} />}

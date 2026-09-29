@@ -7,20 +7,25 @@ import { useAosPoucos } from "./AosPoucos";
 let avisos: (() => void)[] = [];
 beforeEach(() => {
   avisos = [];
-  vi.stubGlobal("IntersectionObserver", class {
-    constructor(private aviso: (e: { isIntersecting: boolean }[]) => void) {}
-    observe() { avisos.push(() => this.aviso([{ isIntersecting: true }])); }
-    disconnect() {}
-  });
+  vi.stubGlobal(
+    "IntersectionObserver",
+    class {
+      constructor(private aviso: (e: { isIntersecting: boolean }[]) => void) {}
+      observe() {
+        avisos.push(() => this.aviso([{ isIntersecting: true }]));
+      }
+      disconnect() {}
+    },
+  );
 });
 afterEach(() => vi.unstubAllGlobals());
 
 const cem = Array.from({ length: 100 }, (_, i) => i);
 
 test("desenha um lote e volta ao comeco so quando o filtro muda", () => {
-  const { result, rerender } = renderHook(
-    ({ lista, filtro }) => useAosPoucos(lista, filtro, 30),
-    { initialProps: { lista: cem, filtro: "a" } });
+  const { result, rerender } = renderHook(({ lista, filtro }) => useAosPoucos(lista, filtro, 30), {
+    initialProps: { lista: cem, filtro: "a" },
+  });
   expect(result.current.visiveis).toHaveLength(30);
   expect(result.current.fimDaLista).not.toBeNull();
 
@@ -35,7 +40,14 @@ test("desenha um lote e volta ao comeco so quando o filtro muda", () => {
 
 function Lista({ itens }: { itens: number[] }) {
   const { visiveis, fimDaLista } = useAosPoucos(itens, "a", 30);
-  return <ul>{visiveis.map(i => <li key={i}>{i}</li>)}{fimDaLista}</ul>;
+  return (
+    <ul>
+      {visiveis.map(i => (
+        <li key={i}>{i}</li>
+      ))}
+      {fimDaLista}
+    </ul>
+  );
 }
 
 test("o fim da lista a vista traz o lote seguinte, ate acabar", () => {

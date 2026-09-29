@@ -2,7 +2,7 @@
 // "todos"). Mora no endereco - #jogos, #jogos/campeonato-brasileiro-serie-a -
 // para recarregar a pagina ou mandar o link abrir no mesmo lugar.
 
-import { useEffect, useState } from "react";
+import { type KeyboardEvent, useEffect, useState } from "react";
 
 export const ABAS = [
   { id: "jogos", nome: "Jogos", porCampeonato: true },
@@ -42,4 +42,28 @@ export function useRota() {
     return () => removeEventListener("hashchange", aoMudar);
   }, []);
   return rota;
+}
+
+// Abrir o modal de um jogo, de qualquer tela: o modal (casca/ModalDoJogo)
+// mora uma vez so, no App, e escuta este evento.
+export const EVENTO_ABRIR_JOGO = "abrir-jogo";
+
+export function abrirJogo(id: number) {
+  window.dispatchEvent(new CustomEvent<number>(EVENTO_ABRIR_JOGO, { detail: id }));
+}
+
+// Uma linha de jogo que abre o modal: clique, Enter ou espaco.
+export function propsDeAbrir(id: number) {
+  return {
+    role: "button",
+    tabIndex: 0,
+    title: "ver o jogo completo",
+    onClick: () => abrirJogo(id),
+    onKeyDown: (e: KeyboardEvent) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        abrirJogo(id);
+      }
+    },
+  };
 }

@@ -5,7 +5,15 @@
 
 import { useQuery } from "@tanstack/react-query";
 import type {
-  AoVivo, Bilhetes, Desempenho, Jogo, JogoDaLista, JogoDetalhado, Meta, Resultados, Revisao,
+  AoVivo,
+  Bilhetes,
+  Desempenho,
+  Jogo,
+  JogoDaLista,
+  JogoDetalhado,
+  Meta,
+  Resultados,
+  Revisao,
 } from "./tipos";
 
 export class ErroDoServidor extends Error {}
@@ -18,15 +26,18 @@ const PRAZO = 20_000;
 
 async function buscar<T>(caminho: string, cancelado?: AbortSignal): Promise<T> {
   const controle = new AbortController();
-  const prazo = setTimeout(() => controle.abort(new ErroDoServidor(
-    "o servidor demorou demais para responder")), PRAZO);
+  const prazo = setTimeout(
+    () => controle.abort(new ErroDoServidor("o servidor demorou demais para responder")),
+    PRAZO,
+  );
   // Trocou de tela antes de chegar (o TanStack cancela): cancela aqui tambem.
   cancelado?.addEventListener("abort", () => controle.abort(cancelado.reason));
   try {
     return await pedir<T>(caminho, controle.signal);
   } catch (erro) {
     throw controle.signal.aborted && controle.signal.reason instanceof ErroDoServidor
-      ? controle.signal.reason : erro;
+      ? controle.signal.reason
+      : erro;
   } finally {
     clearTimeout(prazo);
   }

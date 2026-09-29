@@ -2,13 +2,18 @@
 // natural na conta (modelo/revisao.py).
 
 import { useRevisao } from "../api/consultas";
-import { propsDeAbrir } from "../componentes/modal/ModalDoJogo";
 import type {
-  GolsRevisados, JogoRevisado, LigaRevisada, MercadoRevisado, ResumoRevisado,
-  SurpresaRevisada, Veredito as TipoVeredito,
+  GolsRevisados,
+  JogoRevisado,
+  LigaRevisada,
+  MercadoRevisado,
+  ResumoRevisado,
+  SurpresaRevisada,
+  Veredito as TipoVeredito,
 } from "../api/tipos";
 import { Aviso, Carregando } from "../componentes/basicos";
 import { EsqueletoDeTabela } from "../componentes/Esqueletos";
+import { propsDeAbrir } from "../navegacao";
 import { slug } from "../util/ligas";
 import { diaMes, pct } from "../util/numeros";
 import "./Revisao.css";
@@ -26,18 +31,24 @@ function Veredito({ v }: { v: TipoVeredito }) {
 function Gols({ g }: { g?: GolsRevisados | null }) {
   if (!g) return null;
   return (
-    <div className="rv-linha">Gols por jogo: previsto{" "}
-      <b>{g.por_jogo_esperado.toFixed(2)}</b>, saiu <b>{g.por_jogo_saiu.toFixed(2)}</b>{" "}
-      <Veredito v={g.veredito} /></div>
+    <div className="rv-linha">
+      Gols por jogo: previsto <b>{g.por_jogo_esperado.toFixed(2)}</b>, saiu{" "}
+      <b>{g.por_jogo_saiu.toFixed(2)}</b> <Veredito v={g.veredito} />
+    </div>
   );
 }
 
 function Surpresa({ s }: { s?: SurpresaRevisada | null }) {
   if (!s) return null;
-  const texto = s.real > s.esperada
-    ? "os resultados surpreenderam mais do que o modelo esperava"
-    : "os resultados surpreenderam menos do que o modelo esperava";
-  return <div className="rv-linha">Quem venceu: {texto} <Veredito v={s.veredito} /></div>;
+  const texto =
+    s.real > s.esperada
+      ? "os resultados surpreenderam mais do que o modelo esperava"
+      : "os resultados surpreenderam menos do que o modelo esperava";
+  return (
+    <div className="rv-linha">
+      Quem venceu: {texto} <Veredito v={s.veredito} />
+    </div>
+  );
 }
 
 function Mercados({ mercados }: { mercados: MercadoRevisado[] }) {
@@ -46,17 +57,28 @@ function Mercados({ mercados }: { mercados: MercadoRevisado[] }) {
   // dentro dela mesma, como as tabelas do Desempenho.
   return (
     <div className="tabela-rolavel">
-    <table className="rv-tabela">
-      <thead><tr><th>mercado</th><th>previsto</th><th>aconteceu</th><th /></tr></thead>
-      <tbody>
-        {mercados.map(m => (
-          <tr key={m.mercado}>
-            <td>{m.mercado}</td><td>{pct(m.previsto)}</td><td>{pct(m.aconteceu)}</td>
-            <td><Veredito v={m.veredito} /></td>
+      <table className="rv-tabela">
+        <thead>
+          <tr>
+            <th>mercado</th>
+            <th>previsto</th>
+            <th>aconteceu</th>
+            <th />
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {mercados.map(m => (
+            <tr key={m.mercado}>
+              <td>{m.mercado}</td>
+              <td>{pct(m.previsto)}</td>
+              <td>{pct(m.aconteceu)}</td>
+              <td>
+                <Veredito v={m.veredito} />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
@@ -75,8 +97,14 @@ function JogoConferido({ j }: { j: JogoRevisado }) {
   const id = j.fixture_id;
   return (
     <div className={`rv-jogo${id ? " abre-jogo" : ""}`} {...(id ? propsDeAbrir(id) : {})}>
-      <span>{diaMes(j.data)} · {j.casa} <b>{j.gols_casa}–{j.gols_fora}</b> {j.fora}
-        {j.gols_esperados != null && ` · previstos ${j.gols_esperados.toFixed(1)} gols`}</span>
+      <span>
+        {diaMes(j.data)} · {j.casa}{" "}
+        <b>
+          {j.gols_casa}–{j.gols_fora}
+        </b>{" "}
+        {j.fora}
+        {j.gols_esperados != null && ` · previstos ${j.gols_esperados.toFixed(1)} gols`}
+      </span>
       <span>
         {j.chance_do_resultado != null && `o resultado tinha ${pct(j.chance_do_resultado)} `}
         {j.rotulo && (
@@ -90,17 +118,24 @@ function JogoConferido({ j }: { j: JogoRevisado }) {
 function Liga({ l, aberta }: { l: LigaRevisada; aberta: boolean }) {
   const a = l.acumulado;
   // Liga com erro sistematico abre sozinha: e o que precisa ser visto.
-  const alerta = [a.gols, a.surpresa_1x2, ...a.mercados]
-    .filter(x => x && x.veredito === "erro sistemático").length;
+  const alerta = [a.gols, a.surpresa_1x2, ...a.mercados].filter(
+    x => x && x.veredito === "erro sistemático",
+  ).length;
   const n = l.competicoes?.length ?? 0;
   return (
     <details className="rv-liga" open={aberta || alerta > 0}>
       <summary>
         <span className="rv-nome">{l.liga}</span>
-        {n > 0 && <span className="rv-sub">soma de {n} {n === 1 ? "competição" : "competições"}</span>}
-        {alerta
-          ? <Veredito v="erro sistemático" />
-          : <span className="rv-sub">{a.jogos} jogos conferidos</span>}
+        {n > 0 && (
+          <span className="rv-sub">
+            soma de {n} {n === 1 ? "competição" : "competições"}
+          </span>
+        )}
+        {alerta ? (
+          <Veredito v="erro sistemático" />
+        ) : (
+          <span className="rv-sub">{a.jogos} jogos conferidos</span>
+        )}
       </summary>
       <div className="rv-corpo">
         <div className="rv-titulo">Tudo que já foi conferido nesta liga · {a.jogos} jogos</div>
@@ -109,11 +144,14 @@ function Liga({ l, aberta }: { l: LigaRevisada; aberta: boolean }) {
           <div key={r.de}>
             <div className="rv-titulo">
               {i === 0 ? "Última rodada" : "Rodada anterior"} ·{" "}
-              {r.de === r.ate ? diaMes(r.de) : `${diaMes(r.de)} a ${diaMes(r.ate)}`} · {r.resumo.jogos} jogos
+              {r.de === r.ate ? diaMes(r.de) : `${diaMes(r.de)} a ${diaMes(r.ate)}`} ·{" "}
+              {r.resumo.jogos} jogos
             </div>
             <Resumo r={r.resumo} />
             <div className="rv-titulo">Do mais surpreendente ao mais esperado</div>
-            {r.jogos.map((j, k) => <JogoConferido key={k} j={j} />)}
+            {r.jogos.map((j, k) => (
+              <JogoConferido key={k} j={j} />
+            ))}
           </div>
         ))}
       </div>
@@ -128,21 +166,24 @@ export function TelaRevisao({ campeonato }: { campeonato: string | null }) {
   return (
     <section>
       <Aviso>
-        <b>O modelo errou, ou só deu azar?</b> Chance não é certeza: 60% de
-        vitória quer dizer que em 4 de cada 10 jogos assim o favorito <b>não</b>{" "}
-        vence. Por isso cada número aqui é comparado com o que o próprio modelo
-        esperava, <b>contando a variação natural</b>.
-        <br /><br />
+        <b>O modelo errou, ou só deu azar?</b> Chance não é certeza: 60% de vitória quer dizer que
+        em 4 de cada 10 jogos assim o favorito <b>não</b> vence. Por isso cada número aqui é
+        comparado com o que o próprio modelo esperava, <b>contando a variação natural</b>.
+        <br />
+        <br />
         <Veredito v="dentro do esperado" /> a rodada ficou na faixa normal de sorteio.{" "}
-        <Veredito v="fora do esperado" /> passou de dois desvios: vale olhar, mas uma
-        rodada assim em cada vinte é puro acaso.{" "}
-        <Veredito v="erro sistemático" /> o mesmo desvio se repete em 30 jogos ou mais
-        da liga: aí é o modelo, não o sorteio.
+        <Veredito v="fora do esperado" /> passou de dois desvios: vale olhar, mas uma rodada assim
+        em cada vinte é puro acaso. <Veredito v="erro sistemático" /> o mesmo desvio se repete em 30
+        jogos ou mais da liga: aí é o modelo, não o sorteio.
       </Aviso>
-      {ligas.length
-        ? ligas.map(l => <Liga key={l.liga} l={l} aberta={!!campeonato} />)
-        : <div className="empty">Ainda não há jogos conferidos. A revisão aparece
-            depois da primeira rodada com previsão registrada.</div>}
+      {ligas.length ? (
+        ligas.map(l => <Liga key={l.liga} l={l} aberta={!!campeonato} />)
+      ) : (
+        <div className="empty">
+          Ainda não há jogos conferidos. A revisão aparece depois da primeira rodada com previsão
+          registrada.
+        </div>
+      )}
     </section>
   );
 }

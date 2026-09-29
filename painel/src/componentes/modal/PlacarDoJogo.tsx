@@ -12,26 +12,48 @@ export function PlacarDoJogo({ j, vivo }: { j: JogoDetalhado; vivo?: JogoAoVivo 
   const casa = j.casa ?? "Mandante";
   const fora = j.fora ?? "Visitante";
   const placar = j.placar ?? (vivo && vivo.fase !== "antes" ? vivo.placar : null);
-  const [escudoCasa, escudoFora] = (j.escudos?.some(Boolean) ? j.escudos : vivo?.escudos) ?? [null, null];
+  const [escudoCasa, escudoFora] = (j.escudos?.some(Boolean) ? j.escudos : vivo?.escudos) ?? [
+    null,
+    null,
+  ];
   const [lc, lf] = j.gols_esperados;
-  const saiu = !placar ? null
-    : placar[0] > placar[1] ? "casa" : placar[0] === placar[1] ? "empate" : "fora";
+  const saiu = !placar
+    ? null
+    : placar[0] > placar[1]
+      ? "casa"
+      : placar[0] === placar[1]
+        ? "empate"
+        : "fora";
   const opcoes = [
-    ["casa", casa, j.chances.casa], ["empate", "Empate", j.chances.empate],
+    ["casa", casa, j.chances.casa],
+    ["empate", "Empate", j.chances.empate],
     ["fora", fora, j.chances.fora],
   ] as const;
   return (
     <section className="bt-jogo">
       <div className="bt-confronto">
         <span className="bt-times mj2-times">
-          <span><Brasao url={escudoCasa} nome={casa} />{casa}</span>
-          <span><Brasao url={escudoFora} nome={fora} />{fora}</span>
+          <span>
+            <Brasao url={escudoCasa} nome={casa} />
+            {casa}
+          </span>
+          <span>
+            <Brasao url={escudoFora} nome={fora} />
+            {fora}
+          </span>
         </span>
-        {placar && <span className="bt-gols mj2-gols"><b>{placar[0]}</b><b>{placar[1]}</b></span>}
+        {placar && (
+          <span className="bt-gols mj2-gols">
+            <b>{placar[0]}</b>
+            <b>{placar[1]}</b>
+          </span>
+        )}
       </div>
       <div className="mj2-previsto">
         {lc != null && lf != null && (
-          <span>O modelo esperava <b>{num2(lc + lf)}</b> gols ({num2(lc)} × {num2(lf)})</span>
+          <span>
+            O modelo esperava <b>{num2(lc + lf)}</b> gols ({num2(lc)} × {num2(lf)})
+          </span>
         )}
         <div className="mj-1x2">
           {opcoes.map(([chave, nome, p]) => (

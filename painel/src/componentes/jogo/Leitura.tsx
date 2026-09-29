@@ -9,17 +9,19 @@ export function Leitura({ j }: { j: Jogo }) {
   const pontos = Math.round((h.delta ?? 0) * 100);
   if (Math.abs(pontos) < 3) {
     return (
-      <div className="leitura">Nada neste jogo foge do que costuma acontecer no
-        campeonato. <b>Pelos números, é uma partida comum.</b></div>
+      <div className="leitura">
+        Nada neste jogo foge do que costuma acontecer no campeonato.{" "}
+        <b>Pelos números, é uma partida comum.</b>
+      </div>
     );
   }
   const iv = j.intervals?.[h.chave];
   const faixa = iv ? ` (faixa ${Math.round(iv.lo * 100)}–${Math.round(iv.hi * 100)}%)` : "";
   return (
     <div className="leitura">
-      O que mais chama atenção: <b>{h.market}</b> tem <b>{pct(h.prob)}</b> de
-      chance{faixa}. No {j.league_nome} isso acontece em {pct(h.base)} dos jogos
-      — {Math.abs(pontos)} pontos {pontos > 0 ? "acima" : "abaixo"} do normal.
+      O que mais chama atenção: <b>{h.market}</b> tem <b>{pct(h.prob)}</b> de chance{faixa}. No{" "}
+      {j.league_nome} isso acontece em {pct(h.base)} dos jogos — {Math.abs(pontos)} pontos{" "}
+      {pontos > 0 ? "acima" : "abaixo"} do normal.
     </div>
   );
 }
@@ -30,10 +32,17 @@ export function ResumoDestaque({ j }: { j: JogoDaLista }) {
   const pontos = Math.round(h.delta * 100);
   if (Math.abs(pontos) < 3) return <span>nada foge do normal</span>;
   return (
-    <span><b>{h.market}</b>{" "}
-      <span className="junto">{pct(h.prob)}{" "}
-        <i className={`delta ${pontos > 0 ? "up" : "down"}`}
-          style={{ display: "inline", fontStyle: "normal" }}>{sinal(pontos)}</i></span>
+    <span>
+      <b>{h.market}</b>{" "}
+      <span className="junto">
+        {pct(h.prob)}{" "}
+        <i
+          className={`delta ${pontos > 0 ? "up" : "down"}`}
+          style={{ display: "inline", fontStyle: "normal" }}
+        >
+          {sinal(pontos)}
+        </i>
+      </span>
     </span>
   );
 }

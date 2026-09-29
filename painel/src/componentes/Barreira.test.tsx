@@ -3,8 +3,11 @@ import { useState } from "react";
 import { afterEach, expect, test, vi } from "vitest";
 import { Barreira } from "./Barreira";
 
-vi.mock("../util/telemetria", () => ({ avisarErro: vi.fn() }));
-afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+vi.mock("../api/telemetria", () => ({ avisarErro: vi.fn() }));
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 let quebrar = true;
 function Card() {
@@ -14,10 +17,12 @@ function Card() {
 
 test("um card que quebra vira aviso, o vizinho segue, e tentar de novo desenha", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
-  const { avisarErro } = await import("../util/telemetria");
+  const { avisarErro } = await import("../api/telemetria");
   render(
     <>
-      <Barreira tamanho="card" onde="card de teste"><Card /></Barreira>
+      <Barreira tamanho="card" onde="card de teste">
+        <Card />
+      </Barreira>
       <p>vizinho</p>
     </>,
   );
@@ -37,8 +42,18 @@ test("trocar o recomeco (outra aba) tenta desenhar de novo sozinho", () => {
     const [aba, setAba] = useState("a");
     return (
       <>
-        <button onClick={() => { quebrar = false; setAba("b"); }}>trocar</button>
-        <Barreira onde="aba" recomeco={aba}><Card /></Barreira>
+        <button
+          type="button"
+          onClick={() => {
+            quebrar = false;
+            setAba("b");
+          }}
+        >
+          trocar
+        </button>
+        <Barreira onde="aba" recomeco={aba}>
+          <Card />
+        </Barreira>
       </>
     );
   }

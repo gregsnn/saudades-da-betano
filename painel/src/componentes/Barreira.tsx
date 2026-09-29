@@ -8,7 +8,7 @@
 // mudou (outra aba, outro campeonato), a barreira tenta desenhar de novo.
 
 import { Component, type ErrorInfo, type ReactNode } from "react";
-import { avisarErro } from "../util/telemetria";
+import { avisarErro } from "../api/telemetria";
 import "./Barreira.css";
 
 type Props = {
@@ -42,9 +42,13 @@ export class Barreira extends Component<Props, { erro: Error | null }> {
     const card = this.props.tamanho === "card";
     return (
       <div className={card ? "barreira barreira-card" : "barreira"} role="alert">
-        <b>{card ? "Não deu para mostrar este item." : "Esta parte do painel falhou ao desenhar."}</b>
+        <b>
+          {card ? "Não deu para mostrar este item." : "Esta parte do painel falhou ao desenhar."}
+        </b>
         <span>O resto do painel segue funcionando.</span>
-        <button type="button" onClick={() => this.setState({ erro: null })}>Tentar de novo</button>
+        <button type="button" onClick={() => this.setState({ erro: null })}>
+          Tentar de novo
+        </button>
       </div>
     );
   }

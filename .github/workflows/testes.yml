@@ -28,6 +28,9 @@ jobs:
       # Os tipos (mypy.ini): o basico em tudo, completo nos pacotes da lista.
       - run: mypy
 
+      # As camadas (.importlinter): o modelo nao importa as fontes, etc.
+      - run: lint-imports
+
       - run: python -m pytest -q
 
   # A tela: tipos, testes e build (o mesmo build que o Render faz).
@@ -54,6 +57,10 @@ jobs:
         run: |
           npm run contrato
           git diff --exit-code -- src/api/contrato.ts
+
+      # Formato, regras e fronteiras (componentes nao buscam dados, util/ sem
+      # React, api/ sem tela): painel/biome.jsonc.
+      - run: npm run lint
 
       - run: npm test
 

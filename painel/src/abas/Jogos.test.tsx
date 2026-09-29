@@ -1,9 +1,9 @@
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { Jogo, JogoDaLista } from "../api/tipos";
+import { desenhar, semObservadores, servidorFalso } from "../testes/ambiente";
 import inteirosDoArquivo from "../testes/amostras/jogos_inteiros.json";
 import listaDoArquivo from "../testes/amostras/lista_de_jogos.json";
-import { desenhar, semObservadores, servidorFalso } from "../testes/ambiente";
 import { TelaJogos } from "./Jogos";
 
 // Os tres jogos amanha, para cairem no filtro padrao (proximos 3 dias)
@@ -14,7 +14,10 @@ const inteiros = (inteirosDoArquivo as unknown as Jogo[]).map(j => ({ ...j, utc_
 const [primeiro, segundo] = lista;
 
 beforeEach(semObservadores);
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 function servidorComOsJogos() {
   return servidorFalso({
@@ -35,8 +38,9 @@ test("a busca deixa so o jogo do time digitado", async () => {
   servidorComOsJogos();
   const { container } = desenhar(<TelaJogos campeonato={null} />);
   await waitFor(() => expect(container.querySelectorAll("details.card")).toHaveLength(3));
-  fireEvent.change(screen.getByPlaceholderText("Buscar time..."),
-    { target: { value: segundo!.home } });
+  fireEvent.change(screen.getByPlaceholderText("Buscar time..."), {
+    target: { value: segundo!.home },
+  });
   await waitFor(() => expect(container.querySelectorAll("details.card")).toHaveLength(1));
   expect(container.querySelector("details.card")!.textContent).toContain(segundo!.home_short);
 });

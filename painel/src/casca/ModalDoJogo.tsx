@@ -9,33 +9,17 @@
 // Qualquer tela abre com abrirJogo(id); o modal mora uma vez so, no App.
 
 import { useQuery } from "@tanstack/react-query";
-import { type KeyboardEvent, useEffect, useRef, useState } from "react";
-import { useJogo } from "../../api/consultas";
-import type { AoVivo, EstatisticasAoVivo, JogoDetalhado, Lance } from "../../api/tipos";
-import { quando } from "../../util/numeros";
-import { ElencoDoJogo } from "../Elenco";
-import { EsqueletoDeTabela } from "../Esqueletos";
-import { Estatisticas, LinhaDoTempo } from "../aovivo/LancesAoVivo";
-import { Destaques, TodosOsMercados } from "./Mercados";
-import { PlacarDoJogo } from "./PlacarDoJogo";
+import { useEffect, useRef, useState } from "react";
+import { useJogo } from "../api/consultas";
+import type { AoVivo, EstatisticasAoVivo, JogoDetalhado, Lance } from "../api/tipos";
+import { Estatisticas, LinhaDoTempo } from "../componentes/aovivo/LancesAoVivo";
+import { ElencoDoJogo } from "../componentes/Elenco";
+import { EsqueletoDeTabela } from "../componentes/Esqueletos";
+import { Destaques, TodosOsMercados } from "../componentes/modal/Mercados";
+import { PlacarDoJogo } from "../componentes/modal/PlacarDoJogo";
+import { EVENTO_ABRIR_JOGO } from "../navegacao";
+import { quando } from "../util/numeros";
 import "./ModalDoJogo.css";
-
-const EVENTO = "abrir-jogo";
-
-export function abrirJogo(id: number) {
-  window.dispatchEvent(new CustomEvent<number>(EVENTO, { detail: id }));
-}
-
-// Uma linha de jogo que abre o modal: clique, Enter ou espaco.
-export function propsDeAbrir(id: number) {
-  return {
-    role: "button", tabIndex: 0, title: "ver o jogo completo",
-    onClick: () => abrirJogo(id),
-    onKeyDown: (e: KeyboardEvent) => {
-      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); abrirJogo(id); }
-    },
-  };
-}
 
 // Os cartoes contados pelos lances, quando ha lances: em algumas ligas a
 // estatistica do FotMob vem zerada com cartao na linha do tempo.
@@ -56,7 +40,8 @@ function Conteudo({ id }: { id: number }) {
   const { data: aoVivo } = useQuery<AoVivo>({ queryKey: ["ao-vivo"], enabled: false });
   const vivo = aoVivo?.jogos.find(x => x.id === id);
   if (isLoading) return <EsqueletoDeTabela blocos={2} linhas={4} />;
-  if (error || !j) return <p className="mj-aviso">Não deu para abrir este jogo: {String(error?.message ?? "")}</p>;
+  if (error || !j)
+    return <p className="mj-aviso">Não deu para abrir este jogo: {String(error?.message ?? "")}</p>;
   const casa = j.casa ?? "Mandante";
   const fora = j.fora ?? "Visitante";
   const estatisticas = comCartoesDosLances(j) ?? vivo?.estatisticas;
@@ -66,24 +51,44 @@ function Conteudo({ id }: { id: number }) {
   return (
     <>
       <header className="bt-topo mj2-topo">
-        <span className="bt-bola" aria-hidden="true">⚽</span>
+        <span className="bt-bola" aria-hidden="true">
+          ⚽
+        </span>
         <b className="bt-nome">{j.liga}</b>
-        <span className="mj2-quando">{quando(j.data)}{j.arbitro && ` · Árbitro: ${j.arbitro}`}</span>
+        <span className="mj2-quando">
+          {quando(j.data)}
+          {j.arbitro && ` · Árbitro: ${j.arbitro}`}
+        </span>
       </header>
       <PlacarDoJogo j={j} vivo={vivo} />
       <Destaques j={j} vivo={vivo} />
-      {estatisticas && <section className="bt-jogo"><Estatisticas e={estatisticas} /></section>}
+      {estatisticas && (
+        <section className="bt-jogo">
+          <Estatisticas e={estatisticas} />
+        </section>
+      )}
       {lances?.length ? (
         <section className="bt-jogo">
           <div className="av2-titulo">Lances</div>
           <LinhaDoTempo lances={lances} />
         </section>
-      ) : !estatisticas && (
-        <p className="bt-jogo mj-aviso">Sem lances e números deste jogo: a liga não tem a página no FotMob, ou o pipeline ainda não passou por ele.</p>
+      ) : (
+        !estatisticas && (
+          <p className="bt-jogo mj-aviso">
+            Sem lances e números deste jogo: a liga não tem a página no FotMob, ou o pipeline ainda
+            não passou por ele.
+          </p>
+        )
       )}
       {(elenco || temDesfalque) && (
         <section className="bt-jogo">
-          <ElencoDoJogo casa={casa} fora={fora} nota="" escalacao={elenco} desfalques={j.desfalques} />
+          <ElencoDoJogo
+            casa={casa}
+            fora={fora}
+            nota=""
+            escalacao={elenco}
+            desfalques={j.desfalques}
+          />
         </section>
       )}
       <TodosOsMercados j={j} vivo={vivo} />
@@ -97,8 +102,8 @@ export function ModalDoJogo() {
 
   useEffect(() => {
     const abrir = (e: Event) => setId((e as CustomEvent<number>).detail);
-    window.addEventListener(EVENTO, abrir);
-    return () => window.removeEventListener(EVENTO, abrir);
+    window.addEventListener(EVENTO_ABRIR_JOGO, abrir);
+    return () => window.removeEventListener(EVENTO_ABRIR_JOGO, abrir);
   }, []);
 
   useEffect(() => {
@@ -109,10 +114,19 @@ export function ModalDoJogo() {
   }, [id]);
 
   return (
-    <dialog ref={dialogo} className="modal-jogo" onClose={() => setId(null)}
-      onClick={e => { if (e.target === e.currentTarget) setId(null); }}>
+    // biome-ignore lint/a11y/useKeyWithClickEvents: clicar fora da caixa e atalho do mouse; o dialog fecha com Esc sozinho.
+    <dialog
+      ref={dialogo}
+      className="modal-jogo"
+      onClose={() => setId(null)}
+      onClick={e => {
+        if (e.target === e.currentTarget) setId(null);
+      }}
+    >
       <div className="mj-caixa">
-        <button className="mj-fechar" aria-label="Fechar" onClick={() => setId(null)}>×</button>
+        <button type="button" className="mj-fechar" aria-label="Fechar" onClick={() => setId(null)}>
+          ×
+        </button>
         {id !== null && <Conteudo id={id} />}
       </div>
     </dialog>

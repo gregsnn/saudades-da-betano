@@ -14,7 +14,10 @@ function useOnline() {
     const nao = () => setOnline(false);
     addEventListener("online", sim);
     addEventListener("offline", nao);
-    return () => { removeEventListener("online", sim); removeEventListener("offline", nao); };
+    return () => {
+      removeEventListener("online", sim);
+      removeEventListener("offline", nao);
+    };
   }, []);
   return online;
 }
@@ -49,9 +52,14 @@ export function Conexao() {
   return (
     <div className="conexao" role="status">
       <span className="conexao-ponto" aria-hidden="true" />
-      {online
-        ? <>O servidor não respondeu à última leitura.{quando} Tentando de novo sozinho.</>
-        : <>Sem internet.{quando || " Mostrando o que já estava guardado."} Volta sozinho quando a conexão voltar.</>}
+      {online ? (
+        <>O servidor não respondeu à última leitura.{quando} Tentando de novo sozinho.</>
+      ) : (
+        <>
+          Sem internet.{quando || " Mostrando o que já estava guardado."} Volta sozinho quando a
+          conexão voltar.
+        </>
+      )}
     </div>
   );
 }

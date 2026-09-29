@@ -1,14 +1,14 @@
 // Aba Ja aconteceram: as duas ultimas rodadas de cada campeonato, quanto
 // saiu de gol, contra a media da propria temporada.
 
-import { useAosPoucos } from "../componentes/AosPoucos";
-import { Barreira } from "../componentes/Barreira";
 import { useDeferredValue, useMemo, useState } from "react";
 import { useResultados } from "../api/consultas";
-import { propsDeAbrir } from "../componentes/modal/ModalDoJogo";
 import type { Campeonato, JogoEncerrado, ResumoDaRodada, RodadaEncerrada } from "../api/tipos";
+import { useAosPoucos } from "../componentes/AosPoucos";
+import { Barreira } from "../componentes/Barreira";
 import { Aviso, Busca, Carregando, Escolha } from "../componentes/basicos";
 import { EsqueletoDeTabela } from "../componentes/Esqueletos";
+import { propsDeAbrir } from "../navegacao";
 import { slug } from "../util/ligas";
 import { diaMes, pct } from "../util/numeros";
 import "./Resultados.css";
@@ -27,7 +27,8 @@ function ContraAMedia({ diferenca }: { diferenca?: number | null }) {
   const acima = diferenca > 0;
   return (
     <span className={`contra ${acima ? "acima" : "abaixo"}`}>
-      {acima ? "+" : ""}{diferenca.toFixed(2)} {acima ? "acima" : "abaixo"} da média
+      {acima ? "+" : ""}
+      {diferenca.toFixed(2)} {acima ? "acima" : "abaixo"} da média
     </span>
   );
 }
@@ -38,12 +39,19 @@ function ContraATemporada({ valor, base }: { valor: number; base?: number }) {
   if (Math.abs(d) < 0.05) return <span className="contra igual">igual à temporada</span>;
   return (
     <span className={`contra ${d > 0 ? "acima" : "abaixo"}`}>
-      {d > 0 ? "+" : ""}{Math.round(d * 100)} pontos
+      {d > 0 ? "+" : ""}
+      {Math.round(d * 100)} pontos
     </span>
   );
 }
 
-function Numeros({ rodada, temporada }: { rodada: RodadaEncerrada; temporada?: ResumoDaRodada | null }) {
+function Numeros({
+  rodada,
+  temporada,
+}: {
+  rodada: RodadaEncerrada;
+  temporada?: ResumoDaRodada | null;
+}) {
   const r = rodada.resumo;
   return (
     <div className="numeros">
@@ -76,32 +84,54 @@ function Numeros({ rodada, temporada }: { rodada: RodadaEncerrada; temporada?: R
 function Placar({ j }: { j: JogoEncerrado }) {
   return (
     // So o jogo que o modelo previu esta no banco: e o que abre o modal.
-    <div className={`placar${j.previmos ? " abre-jogo" : ""}`}
-      {...(j.previmos ? propsDeAbrir(j.fixture_id) : {})}>
-      <span className="placar-times">{j.casa}{" "}
-        <i style={{ color: "var(--dim)", fontStyle: "normal" }}>x</i> {j.fora}</span>
-      <span className={`placar-gols${j.total >= 4 ? " muitos-gols" : ""}`}>{j.gols_casa}–{j.gols_fora}</span>
-      {j.previmos && <span className="placar-previmos">previmos {j.previmos.gols_esperados.toFixed(1)}</span>}
+    <div
+      className={`placar${j.previmos ? " abre-jogo" : ""}`}
+      {...(j.previmos ? propsDeAbrir(j.fixture_id) : {})}
+    >
+      <span className="placar-times">
+        {j.casa} <i style={{ color: "var(--dim)", fontStyle: "normal" }}>x</i> {j.fora}
+      </span>
+      <span className={`placar-gols${j.total >= 4 ? " muitos-gols" : ""}`}>
+        {j.gols_casa}–{j.gols_fora}
+      </span>
+      {j.previmos && (
+        <span className="placar-previmos">previmos {j.previmos.gols_esperados.toFixed(1)}</span>
+      )}
     </div>
   );
 }
 
-function Rodada({ rodada, temporada, posicao }: {
-  rodada: RodadaEncerrada; temporada?: ResumoDaRodada | null; posicao: number;
+function Rodada({
+  rodada,
+  temporada,
+  posicao,
+}: {
+  rodada: RodadaEncerrada;
+  temporada?: ResumoDaRodada | null;
+  posicao: number;
 }) {
   // Sem o numero da rodada, "Ultima" e "Anterior" e a unica ordenacao honesta.
   const nome = rodada.numero_exato
     ? `Rodada ${rodada.numero}`
-    : posicao === 0 ? "Última rodada (agrupada por data)" : "Rodada anterior (agrupada por data)";
-  const datas = rodada.de === rodada.ate ? diaMes(rodada.de) : `${diaMes(rodada.de)} a ${diaMes(rodada.ate)}`;
+    : posicao === 0
+      ? "Última rodada (agrupada por data)"
+      : "Rodada anterior (agrupada por data)";
+  const datas =
+    rodada.de === rodada.ate ? diaMes(rodada.de) : `${diaMes(rodada.de)} a ${diaMes(rodada.ate)}`;
   return (
     <div className="rodada">
       <div className="rodada-topo">
         <span className="rodada-nome">{nome}</span>
-        <span className="rodada-datas">{datas} · {rodada.resumo.jogos} jogos</span>
+        <span className="rodada-datas">
+          {datas} · {rodada.resumo.jogos} jogos
+        </span>
       </div>
       <Numeros rodada={rodada} temporada={temporada} />
-      <div className="placares">{rodada.jogos.map(j => <Placar key={j.fixture_id} j={j} />)}</div>
+      <div className="placares">
+        {rodada.jogos.map(j => (
+          <Placar key={j.fixture_id} j={j} />
+        ))}
+      </div>
     </div>
   );
 }
@@ -113,13 +143,15 @@ function CampeonatoEncerrado({ c }: { c: Campeonato }) {
       <summary>
         <span className="campeonato-nome">{c.liga}</span>
         {t && (
-          <span className="campeonato-media">na temporada:{" "}
-            <b>{t.gols_por_jogo.toFixed(2)}</b> gols por jogo ·{" "}
-            3 gols ou mais em <b>{pct(t.over_2_5)}</b> ·{" "}
-            os dois marcam em <b>{pct(t.btts)}</b> · {t.jogos} jogos</span>
+          <span className="campeonato-media">
+            na temporada: <b>{t.gols_por_jogo.toFixed(2)}</b> gols por jogo · 3 gols ou mais em{" "}
+            <b>{pct(t.over_2_5)}</b> · os dois marcam em <b>{pct(t.btts)}</b> · {t.jogos} jogos
+          </span>
         )}
       </summary>
-      {c.rodadas.map((r, i) => <Rodada key={r.de} rodada={r} temporada={t} posicao={i} />)}
+      {c.rodadas.map((r, i) => (
+        <Rodada key={r.de} rodada={r} temporada={t} posicao={i} />
+      ))}
     </details>
   );
 }
@@ -136,9 +168,14 @@ export function TelaResultados({ campeonato }: { campeonato: string | null }) {
     const termo = buscaDaLista.trim().toLowerCase();
     const filtrados = data.campeonatos
       .filter(c => !campeonato || slug(c.liga) === campeonato)
-      .filter(c => !termo
-      || c.liga.toLowerCase().includes(termo)
-      || c.rodadas.some(r => r.jogos.some(j => `${j.casa} ${j.fora}`.toLowerCase().includes(termo))));
+      .filter(
+        c =>
+          !termo ||
+          c.liga.toLowerCase().includes(termo) ||
+          c.rodadas.some(r =>
+            r.jogos.some(j => `${j.casa} ${j.fora}`.toLowerCase().includes(termo)),
+          ),
+      );
     const primeira = (c: Campeonato) => c.rodadas[0];
     const chave = {
       recente: (c: Campeonato) => c.ultimo_jogo,
@@ -157,16 +194,16 @@ export function TelaResultados({ campeonato }: { campeonato: string | null }) {
   return (
     <section>
       <Aviso>
-        <b>Isto é contexto.</b> Cada campeonato aqui mostra as <b>duas últimas
-        rodadas</b> e quanto saiu de gol nelas, ao lado da média da própria
-        temporada. A comparação é sempre do campeonato com ele mesmo: a
-        Bundesliga sempre teve mais gol que a Serie A, e saber disso não ajuda
-        em nada. O que ajuda é saber que a Serie A saiu 3,9 gols por jogo numa
-        rodada em que a média dela é 2,5.
-        <br /><br />
-        Dez jogos não viram tendência: eles mostram o que aconteceu. Se uma
-        rodada saiu muito acima da média, o mais provável é que a seguinte volte
-        para perto dela, não que o campeonato tenha mudado.
+        <b>Isto é contexto.</b> Cada campeonato aqui mostra as <b>duas últimas rodadas</b> e quanto
+        saiu de gol nelas, ao lado da média da própria temporada. A comparação é sempre do
+        campeonato com ele mesmo: a Bundesliga sempre teve mais gol que a Serie A, e saber disso não
+        ajuda em nada. O que ajuda é saber que a Serie A saiu 3,9 gols por jogo numa rodada em que a
+        média dela é 2,5.
+        <br />
+        <br />
+        Dez jogos não viram tendência: eles mostram o que aconteceu. Se uma rodada saiu muito acima
+        da média, o mais provável é que a seguinte volte para perto dela, não que o campeonato tenha
+        mudado.
       </Aviso>
       <div className="controls">
         <div className="barra-filtros">
@@ -174,13 +211,18 @@ export function TelaResultados({ campeonato }: { campeonato: string | null }) {
           <Escolha valor={ordem} opcoes={OPCOES_DE_ORDEM} aoTrocar={setOrdem} />
         </div>
       </div>
-      {lista.length
-        ? <>{visiveis.map(c => (
+      {lista.length ? (
+        <>
+          {visiveis.map(c => (
             <Barreira key={c.liga} tamanho="card" onde="campeonato encerrado">
               <CampeonatoEncerrado c={c} />
             </Barreira>
-          ))}{fimDaLista}</>
-        : <div className="empty">Nenhum campeonato encontrado.</div>}
+          ))}
+          {fimDaLista}
+        </>
+      ) : (
+        <div className="empty">Nenhum campeonato encontrado.</div>
+      )}
     </section>
   );
 }

@@ -53,7 +53,10 @@ export function Estatisticas({ e }: { e?: EstatisticasAoVivo | null }) {
 }
 
 const NOME_DO_LANCE: Record<Lance["tipo"], string> = {
-  gol: "Gol", gol_contra: "Gol contra", amarelo: "Amarelo", vermelho: "Vermelho",
+  gol: "Gol",
+  gol_contra: "Gol contra",
+  amarelo: "Amarelo",
+  vermelho: "Vermelho",
 };
 
 // O FotMob manda "<TBD>" quando nao sabe quem fez (selecoes pequenas); o
@@ -64,13 +67,21 @@ const semNome = (nome: string) => !nome || /^\W*(tbd|unknown)?\W*$/i.test(nome.t
 // acontecer (o evento dele tem o mesmo placar).
 function chanceNoGol(lance: Lance, eventos: EventoAoVivo[]) {
   if (!lance.tipo.startsWith("gol")) return null;
-  const e = eventos.find(x => x.tipo.startsWith("gol")
-    && x.placar[0] === lance.placar[0] && x.placar[1] === lance.placar[1]);
+  const e = eventos.find(
+    x =>
+      x.tipo.startsWith("gol") &&
+      x.placar[0] === lance.placar[0] &&
+      x.placar[1] === lance.placar[1],
+  );
   return e ? `+2.5 ${pct(e.chances.over_2_5 ?? 0)} · ambas ${pct(e.chances.btts ?? 0)}` : null;
 }
 
-export function LinhaDoTempo({ lances, eventos = [] }: {
-  lances?: Lance[] | null; eventos?: EventoAoVivo[];
+export function LinhaDoTempo({
+  lances,
+  eventos = [],
+}: {
+  lances?: Lance[] | null;
+  eventos?: EventoAoVivo[];
 }) {
   if (!lances?.length) return null;
   return (
@@ -80,10 +91,15 @@ export function LinhaDoTempo({ lances, eventos = [] }: {
         return (
           <li key={i} className={`av-lance ${l.lado} ${l.tipo}`}>
             <span className="av-lance-minuto">{l.minuto}</span>
-            <span className="av-lance-marca" aria-label={NOME_DO_LANCE[l.tipo]} />
+            <span className="av-lance-marca" role="img" aria-label={NOME_DO_LANCE[l.tipo]} />
             <span className="av-lance-texto">
               <b>{semNome(l.jogador) ? NOME_DO_LANCE[l.tipo] : l.jogador}</b>
-              {l.tipo.startsWith("gol") && <> · {l.placar[0]}x{l.placar[1]}</>}
+              {l.tipo.startsWith("gol") && (
+                <>
+                  {" "}
+                  · {l.placar[0]}x{l.placar[1]}
+                </>
+              )}
               {l.tipo === "gol_contra" && " (contra)"}
               {chance && <span className="av-lance-chance">{chance}</span>}
             </span>

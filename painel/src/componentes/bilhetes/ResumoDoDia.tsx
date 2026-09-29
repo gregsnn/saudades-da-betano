@@ -16,27 +16,42 @@ const CASAS: [Resultado, string, string][] = [
   ["esperando", "a começar", "neutro"],
 ];
 
-export function ResumoDoDia({ resumo, escolhido, aoEscolher }: {
+export function ResumoDoDia({
+  resumo,
+  escolhido,
+  aoEscolher,
+}: {
   resumo: Resumo;
   escolhido: Resultado | "todos";
   aoEscolher: (r: Resultado | "todos") => void;
 }) {
   const decididos = resumo.bateu + resumo.caiu;
   return (
-    <div className="rd" aria-label="Resultado dos bilhetes do dia">
+    <div className="rd" role="toolbar" aria-label="Resultado dos bilhetes do dia">
       {CASAS.map(([resultado, rotulo, cor]) => (
-        <button key={resultado} type="button"
+        <button
+          key={resultado}
+          type="button"
           className={`rd-casa ${cor}${escolhido === resultado ? " on" : ""}`}
           aria-pressed={escolhido === resultado}
-          onClick={() => aoEscolher(escolhido === resultado ? "todos" : resultado)}>
-          <b>{resumo[resultado]}</b><span>{rotulo}</span>
+          onClick={() => aoEscolher(escolhido === resultado ? "todos" : resultado)}
+        >
+          <b>{resumo[resultado]}</b>
+          <span>{rotulo}</span>
         </button>
       ))}
       <div className="rd-pontos">
-        {decididos
-          ? <><b>{num(resumo.voltou)}</b><span>pontos de volta de {num(resumo.colocado, 0)} colocados
-              · {Math.round((resumo.bateu / decididos) * 100)}% dos decididos bateram</span></>
-          : <span>Nenhum bilhete do dia decidido ainda.</span>}
+        {decididos ? (
+          <>
+            <b>{num(resumo.voltou)}</b>
+            <span>
+              pontos de volta de {num(resumo.colocado, 0)} colocados ·{" "}
+              {Math.round((resumo.bateu / decididos) * 100)}% dos decididos bateram
+            </span>
+          </>
+        ) : (
+          <span>Nenhum bilhete do dia decidido ainda.</span>
+        )}
       </div>
     </div>
   );

@@ -62,10 +62,15 @@ const GOLS: Record<string, [string, string]> = {
 };
 
 const FAMILIAS: Record<string, string> = {
-  cartoes: "Cartões amarelos", escanteios: "Escanteios", chutes_no_gol: "Chutes no gol",
-  chutes: "Chutes", faltas: "Faltas", defesas: "Defesas do goleiro",
+  cartoes: "Cartões amarelos",
+  escanteios: "Escanteios",
+  chutes_no_gol: "Chutes no gol",
+  chutes: "Chutes",
+  faltas: "Faltas",
+  defesas: "Defesas do goleiro",
 };
-const PADRAO = /^(cartoes|escanteios|chutes_no_gol|chutes|faltas|defesas)(?:_(casa|fora))?_(over|under)_(\d+)_5$/;
+const PADRAO =
+  /^(cartoes|escanteios|chutes_no_gol|chutes|faltas|defesas)(?:_(casa|fora))?_(over|under)_(\d+)_5$/;
 
 export function passo(chave: string, casa: string, fora: string): Passo {
   const nomes = (t: string) => t.replace("{casa}", casa).replace("{fora}", fora);
@@ -81,15 +86,23 @@ export function passo(chave: string, casa: string, fora: string): Passo {
     // dos dois (so em bilhetes antigos) diz que e dos dois.
     if (familia === "defesas") {
       return {
-        chave, linha: time ? `Goleiro do ${time}: ${linha.toLowerCase()}` : linha,
+        chave,
+        linha: time ? `Goleiro do ${time}: ${linha.toLowerCase()}` : linha,
         mercado: time ? "Defesas do goleiro" : "Defesas dos dois goleiros",
-        familia, quem, alvo: Number(inteiro) + 1, mais: sentido === "over",
+        familia,
+        quem,
+        alvo: Number(inteiro) + 1,
+        mais: sentido === "over",
       };
     }
     return {
-      chave, linha: time ? `${time}: ${linha.toLowerCase()}` : linha,
-      mercado: FAMILIAS[familia] ?? familia, familia, quem,
-      alvo: Number(inteiro) + 1, mais: sentido === "over",
+      chave,
+      linha: time ? `${time}: ${linha.toLowerCase()}` : linha,
+      mercado: FAMILIAS[familia] ?? familia,
+      familia,
+      quem,
+      alvo: Number(inteiro) + 1,
+      mais: sentido === "over",
     };
   }
   return { chave, linha: chave, mercado: "" };

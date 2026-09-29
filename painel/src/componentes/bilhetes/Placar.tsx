@@ -7,32 +7,52 @@ export function Placar({ r }: { r: Bilhetes["resumo"] }) {
   if (!r.conferidos) {
     return (
       <div className="bl-placar">
-        <p>{r.bilhetes
-          ? `${r.bilhetes} ${r.bilhetes === 1 ? "bilhete esperando" : "bilhetes esperando"} os jogos.`
-          : "Nenhum bilhete ainda. O pipeline monta os do dia sozinho depois das 6h."}</p>
+        <p>
+          {r.bilhetes
+            ? `${r.bilhetes} ${r.bilhetes === 1 ? "bilhete esperando" : "bilhetes esperando"} os jogos.`
+            : "Nenhum bilhete ainda. O pipeline monta os do dia sozinho depois das 6h."}
+        </p>
       </div>
     );
   }
   const diferenca = r.pontos - r.pontos_esperados;
   // Dentro de um desvio para cada lado, a diferenca ainda e sorte.
-  const leitura = Math.abs(diferenca) <= r.desvio
-    ? "dentro do que a sorte explica"
-    : diferenca > 0 ? "acima do esperado: o modelo pode estar pessimista"
-      : "abaixo do esperado: o modelo pode estar otimista";
+  const leitura =
+    Math.abs(diferenca) <= r.desvio
+      ? "dentro do que a sorte explica"
+      : diferenca > 0
+        ? "acima do esperado: o modelo pode estar pessimista"
+        : "abaixo do esperado: o modelo pode estar otimista";
   return (
     <div className="bl-placar">
       <div className="bl-numeros">
-        <div><b>{num(r.pontos)}</b><span>pontos de volta, de {num(r.pontos_esperados, 0)} colocados em {r.conferidos} bilhetes</span>
-          <i>esperado {num(r.pontos_esperados)} ± {num(r.desvio)} · {leitura}</i></div>
-        <div><b>{r.bateram}</b><span>bilhetes bateram</span>
-          <i>esperado {num(r.bateram_esperado)}</i></div>
-        <div><b>{r.selecoes_bateram}/{r.selecoes}</b><span>seleções bateram</span>
-          <i>esperado {num(r.selecoes_esperado)}</i></div>
+        <div>
+          <b>{num(r.pontos)}</b>
+          <span>
+            pontos de volta, de {num(r.pontos_esperados, 0)} colocados em {r.conferidos} bilhetes
+          </span>
+          <i>
+            esperado {num(r.pontos_esperados)} ± {num(r.desvio)} · {leitura}
+          </i>
+        </div>
+        <div>
+          <b>{r.bateram}</b>
+          <span>bilhetes bateram</span>
+          <i>esperado {num(r.bateram_esperado)}</i>
+        </div>
+        <div>
+          <b>
+            {r.selecoes_bateram}/{r.selecoes}
+          </b>
+          <span>seleções bateram</span>
+          <i>esperado {num(r.selecoes_esperado)}</i>
+        </div>
       </div>
-      <p className="bl-explica">Bilhete que bate devolve os pontos colocados ÷ a chance
-        combinada (10 pontos numa múltipla de 10% devolvem 100). Se as chances do modelo
-        estiverem certas, cada bilhete devolve em média o que foi colocado, então o
-        retorno tende ao total colocado.</p>
+      <p className="bl-explica">
+        Bilhete que bate devolve os pontos colocados ÷ a chance combinada (10 pontos numa múltipla
+        de 10% devolvem 100). Se as chances do modelo estiverem certas, cada bilhete devolve em
+        média o que foi colocado, então o retorno tende ao total colocado.
+      </p>
     </div>
   );
 }
@@ -45,9 +65,9 @@ export function Falhas({ f }: { f: Bilhetes["resumo"]["falhas"] }) {
   if (!total) return null;
   return (
     <p className="bl-falhas">
-      Das {total} seleções que falharam: <b className="bl-azar">{f.azar} azar</b> (o xG
-      deu razão ao modelo), <b className="bl-leitura">{f.leitura} leitura errada</b> (o
-      jogo foi outro), {f.indefinido} equilibradas e {f.sem_xg} sem xG para dizer.
+      Das {total} seleções que falharam: <b className="bl-azar">{f.azar} azar</b> (o xG deu razão ao
+      modelo), <b className="bl-leitura">{f.leitura} leitura errada</b> (o jogo foi outro),{" "}
+      {f.indefinido} equilibradas e {f.sem_xg} sem xG para dizer.
     </p>
   );
 }
