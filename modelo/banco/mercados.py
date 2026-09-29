@@ -111,7 +111,7 @@ def acerto_dos_mercados(db_path, minimo_para_veredito=30):
     conn = _abrir(db_path)
     conn.executescript(ESTRUTURA_DOS_MERCADOS)
     # As somas de cada (chave, faixa): das linhas vivas e das compactadas.
-    somas = {}
+    somas: dict[tuple, list] = {}
     for chave, prob, bateu in conn.execute(
         "SELECT chave, prob, bateu FROM mercados WHERE bateu IS NOT NULL"
     ):
@@ -145,7 +145,8 @@ def acerto_dos_mercados(db_path, minimo_para_veredito=30):
             "veredito": veredito,
         }
 
-    por_chave, por_faixa = {}, {}
+    por_chave: dict = {}
+    por_faixa: dict = {}
     for (chave, faixa), grupo in somas.items():
         _somar(por_chave, chave, *grupo)
         _somar(por_faixa, faixa, *grupo)
@@ -205,7 +206,9 @@ def compactar_mercados(db_path, protegidos=(), agora=None,
     if not linhas:
         conn.close()
         return 0
-    por_chave, por_familia, por_jogo = {}, {}, {}
+    por_chave: dict = {}
+    por_familia: dict[str, list] = {}
+    por_jogo: dict[tuple, float] = {}
     for fixture_id, chave, prob, bateu in linhas:
         _somar(por_chave, (chave, _faixa(prob)), 1, prob, bateu,
                (prob - bateu) ** 2, prob * (1 - prob))
@@ -216,7 +219,7 @@ def compactar_mercados(db_path, protegidos=(), agora=None,
         atual[2] += bateu
         por_jogo[(familia, fixture_id)] = por_jogo.get((familia, fixture_id), 0.0) \
             + (bateu - prob)
-    quadrados = {}
+    quadrados: dict[str, float] = {}
     for (familia, _), diferenca in por_jogo.items():
         quadrados[familia] = quadrados.get(familia, 0.0) + diferenca * diferenca
     with conn:

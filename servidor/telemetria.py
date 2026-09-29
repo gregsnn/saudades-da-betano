@@ -32,7 +32,7 @@ class Medida(BaseModel):
     pagina: str = Field(max_length=120)
 
 
-_eventos = deque(maxlen=GUARDADOS)
+_eventos: deque[tuple[float, Erro | Medida]] = deque(maxlen=GUARDADOS)
 
 
 def registrar(evento, agora=None):

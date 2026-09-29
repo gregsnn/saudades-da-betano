@@ -1,5 +1,9 @@
 -r requirements-servidor.txt
 pytest>=8.0
 ruff>=0.6
+# O verificador de tipos (mypy.ini) e os tipos das bibliotecas.
+mypy>=1.18
+pandas-stubs
+types-requests
 # O TestClient do FastAPI (tests/test_servidor.py).
 httpx2>=2.13

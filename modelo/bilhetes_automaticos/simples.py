@@ -114,7 +114,7 @@ def _grupo(chave):
 
 def _partes_do_jogo(jogo):
     """grupo -> [(chave, chance)] das linhas do jogo que servem numa simples."""
-    por_grupo = {}
+    por_grupo: dict[str, list] = {}
     chaves = list(DE_GOL_NA_SIMPLES) + list(MERCADOS_OFERECIDOS)
     for chave in chaves:
         chance = jogo.get(chave)

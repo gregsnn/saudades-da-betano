@@ -167,7 +167,7 @@ PARTES_USADAS = ("details", "allAvailableSeasons", "fixtures")
 
 # Dentro de uma execucao, a temporada atual de uma liga e pedida por mais de
 # um lugar (coleta, escudos, ligacao de jogos, reserva). Uma vez basta.
-_nesta_execucao = {}
+_nesta_execucao: dict = {}
 
 
 def _enxugar(dados):

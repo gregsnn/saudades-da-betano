@@ -153,7 +153,7 @@ def calibracao_medida(db_path, coluna="p_over_2_5", faixas=5):
             return gc > gf
         return False
 
-    baldes = [[] for _ in range(faixas)]
+    baldes: list[list] = [[] for _ in range(faixas)]
     for p, gc, gf in linhas:
         idx = min(int(p * faixas), faixas - 1)
         baldes[idx].append((p, aconteceu(gc, gf)))

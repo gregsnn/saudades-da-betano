@@ -157,7 +157,7 @@ def jogo(fixture_id: int):
 # e guardado: o jogos.json tem 6 MB, e comprimir a cada pedido gastaria a CPU
 # pequena do Render. A etiqueta (ETag) e o hash do conteudo: o navegador
 # pergunta "mudou?" e, se nao, recebe 304 sem corpo.
-_comprimidos = {}
+_comprimidos: dict[tuple, tuple[bytes, str]] = {}
 _trava_compressao = threading.Lock()
 
 

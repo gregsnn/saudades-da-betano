@@ -61,7 +61,7 @@ sessao.headers.update({
     "Referer": ENDERECO + "/",
 })
 _ultima = 0.0
-_nesta_execucao = {}
+_nesta_execucao: dict = {}
 
 
 class ErroDoFlashscore(RuntimeError):

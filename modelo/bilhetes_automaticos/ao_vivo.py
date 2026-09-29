@@ -305,7 +305,7 @@ def montar_ao_vivo_se_der(partidas, db_path, agora, pasta=bilhetes.PASTA,
         liga: banco.media_de_gols_da_liga(db_path, liga)
         for liga in {v["liga"] for v in previstos.values()}
     }
-    detalhes = {}
+    detalhes: dict = {}
 
     def detalhe_de(partida):
         if partida["id"] not in detalhes:
@@ -318,13 +318,13 @@ def montar_ao_vivo_se_der(partidas, db_path, agora, pasta=bilhetes.PASTA,
         return detalhes[partida["id"]]
 
     def usados_ate_aqui():
-        usados = {}
+        usados: dict[str, int] = {}
         for b in ao_vivo_do_dia + novos:
             for s in b["selecoes"]:
                 usados[s["chave"]] = usados.get(s["chave"], 0) + 1
         return usados
 
-    novos = []
+    novos: list[dict] = []
     for partida in na_janela:
         momento = momento_do_minuto(partida["minute"])
         if len(novos) >= vagas or (partida["id"], momento.nome) in feitos:

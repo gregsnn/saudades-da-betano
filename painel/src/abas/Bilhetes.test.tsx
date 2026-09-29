@@ -1,0 +1,51 @@
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import type { Bilhetes } from "../api/tipos";
+import doArquivo from "../testes/dados/bilhetes.json";
+import { desenhar, semObservadores, servidorFalso } from "../testes/ambiente";
+import { TelaBilhetes } from "./Bilhetes";
+
+// 8 bilhetes de um dia de verdade: 2 simples, 2 multiplas de nivel, 2
+// multiplas bingo e 2 ao vivo.
+const dados = doArquivo as unknown as Bilhetes;
+const NIVEIS = ["barbada", "equilibrada", "zebra", "bingo"];
+
+beforeEach(semObservadores);
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+
+function abrir(bilhetes: Bilhetes = dados) {
+  servidorFalso({
+    "/api/bilhetes": bilhetes,
+    "/api/ao-vivo": { jogos: [] },
+    "/api/jogos": [],
+  });
+  return desenhar(<TelaBilhetes />);
+}
+
+test("todos os bilhetes do dia, cada um com o selo de forma e nivel", async () => {
+  const { container } = abrir();
+  await waitFor(() => expect(container.querySelectorAll(".bt")).toHaveLength(8));
+  for (const selo of container.querySelectorAll(".bt-tipo")) {
+    const [forma, nivel] = selo.textContent!.split(" · ");
+    expect(["simples", "múltipla", "ao vivo"]).toContain(forma);
+    expect(NIVEIS).toContain(nivel);
+  }
+  expect(screen.getByText("8 bilhetes")).toBeTruthy();
+});
+
+test("o filtro de tipo deixa so as multiplas bingo", async () => {
+  const { container } = abrir();
+  await waitFor(() => expect(container.querySelectorAll(".bt")).toHaveLength(8));
+  const [, tipo] = screen.getAllByRole("combobox");
+  fireEvent.change(tipo!, { target: { value: "arriscada" } });
+  await waitFor(() => expect(container.querySelectorAll(".bt")).toHaveLength(2));
+  expect(screen.getByText("2 bilhetes")).toBeTruthy();
+});
+
+test("os encerrados ficam na secao deles", async () => {
+  abrir();
+  const secao = await screen.findByText(/^Encerrados ·/);
+  const encerrados = dados.bilhetes.filter(b => b.situacao !== "aguardando").length;
+  expect(secao.textContent).toContain(String(encerrados));
+  expect(within(document.body).getByText("Banca")).toBeTruthy();
+});

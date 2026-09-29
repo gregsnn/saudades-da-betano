@@ -25,6 +25,9 @@ jobs:
 
       - run: ruff check .
 
+      # Os tipos (mypy.ini): o basico em tudo, completo nos pacotes da lista.
+      - run: mypy
+
       - run: python -m pytest -q
 
   # A tela: tipos, testes e build (o mesmo build que o Render faz).

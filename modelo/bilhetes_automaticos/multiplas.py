@@ -37,6 +37,21 @@ ZEBRA = Faixa(0.15, 0.395, 0.25, 5, 2)
 ARRISCADA = Faixa(0.07, 0.145, 1 / 9, 6)
 
 
+class Escolha:
+    """
+    Quais mercados de um jogo servem a uma estrategia: chamada com o jogo,
+    devolve [(chave, chance)]. `preferida` e a chance que a busca procura
+    primeiro: a que, repetida, cai perto do alvo do bilhete.
+    """
+
+    def __init__(self, escolher, preferida):
+        self.escolher = escolher
+        self.preferida = preferida
+
+    def __call__(self, jogo):
+        return self.escolher(jogo)
+
+
 def _entre(minimo, maximo, *chaves, preferida):
     """
     Os mercados do jogo entre `minimo` e `maximo`, todos. `preferida` e a
@@ -46,8 +61,7 @@ def _entre(minimo, maximo, *chaves, preferida):
     def escolher(jogo):
         return [(c, jogo[c]) for c in chaves
                 if isinstance(jogo.get(c), float) and minimo <= jogo[c] <= maximo]
-    escolher.preferida = preferida
-    return escolher
+    return Escolha(escolher, preferida)
 
 
 # As combinacoes do mesmo jogo que a "Criar aposta" tenta, todas decididas
@@ -80,8 +94,7 @@ def _combinacoes(minimo, maximo, preferida=0.48):
             if minimo <= chance <= maximo:
                 opcoes.append((bilhetes.SEPARADOR.join(pedacos), chance))
         return opcoes
-    escolher.preferida = preferida
-    return escolher
+    return Escolha(escolher, preferida)
 
 
 # --------------------------------------------------------------------------
@@ -161,8 +174,7 @@ def _roteiros(minimo, maximo, preferida):
             if minimo <= chance <= maximo:
                 opcoes.append((bilhetes.SEPARADOR.join(pedacos), chance))
         return opcoes
-    escolher.preferida = preferida
-    return escolher
+    return Escolha(escolher, preferida)
 
 
 # Os mercados de chance alta de um jogo, para as multiplas de selecoes soltas.
@@ -268,12 +280,12 @@ def _alternados(candidatos, preferida, limite=None):
     chance que a estrategia procura, alternando entre os mercados - senao
     os 16 podem ser todos do mesmo ("2 ou 3 gols") e a variedade nem entra.
     """
-    por_mercado = {}
+    por_mercado: dict[str, list] = {}
     for c in sorted(candidatos, key=lambda c: (abs(c[2] - preferida),
                                                c[0]["fixture_id"], c[1])):
         por_mercado.setdefault(_mercado(c[1]), []).append(c)
     filas = list(por_mercado.values())
-    saida = []
+    saida: list = []
     limite = limite or CANDIDATOS
     while len(saida) < limite and any(filas):
         for fila in filas:
@@ -340,7 +352,9 @@ def montar_multiplas(jogos, todos, usos, dia, agora, vereditos=None):
         return (_um_bilhete(jogos, usos, estrategia, faixa, tipo, nome, agora)
                 or _um_bilhete(todos, usos, estrategia, faixa, tipo, nome, agora))
 
-    multiplas, feitas, vezes = [], {}, {}
+    multiplas: list[dict] = []
+    feitas: dict[str, int] = {}
+    vezes: dict[str, int] = {}
     rodizio = _em_rodizio(dia, vereditos)
     for _ in range(MULTIPLAS_POR_NIVEL):
         for nome, descricao, escolher, faixa in MULTIPLAS_POR_FAIXA:

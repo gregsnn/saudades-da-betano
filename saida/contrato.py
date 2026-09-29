@@ -209,7 +209,9 @@ CAMPOS_DA_LISTA = (
     "away_forma", "home_sequencia", "away_sequencia", "home_saldo_recente",
     "away_saldo_recente",
 )
-JogoDaLista = create_model(
+# (O pydantic tipa create_model campo a campo; montado de um dict, o
+# verificador de tipos nao acha a variante - a de verdade e a com __base__.)
+JogoDaLista = create_model(  # type: ignore[call-overload]
     "JogoDaLista", __base__=Modelo,
     **{c: (Jogo.model_fields[c].annotation, Jogo.model_fields[c])
        for c in CAMPOS_DA_LISTA},
