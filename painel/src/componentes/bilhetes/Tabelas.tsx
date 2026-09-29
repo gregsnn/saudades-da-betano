@@ -1,0 +1,65 @@
+// As tabelas do placar: por selo (forma e nivel) e por familia de mercado.
+
+import type { FamiliaDeMercado, PlacarDaEstrategia } from "../../api/tipos";
+import { num, pct } from "../../util/numeros";
+
+// O veredito so sai depois de 30 conferencias e fora de dois desvios
+// (modelo/bilhetes._veredito): antes disso, e so rodizio.
+const TEXTO_DO_VEREDITO = {
+  aprendendo: "aprendendo (menos de 30)",
+  "dentro do esperado": "dentro do esperado",
+  acima: "acima do esperado",
+  abaixo: "abaixo do esperado",
+} as const;
+
+function Veredito({ v }: { v?: keyof typeof TEXTO_DO_VEREDITO | null }) {
+  const valor = v ?? "aprendendo";
+  return <span className={`bl-veredito ${valor.replace(/ /g, "-")}`}>{TEXTO_DO_VEREDITO[valor]}</span>;
+}
+
+// Todos os mercados conferidos do banco, por familia: onde o modelo erra.
+export function Familias({ lista }: { lista?: FamiliaDeMercado[] }) {
+  if (!lista?.length) return null;
+  return (
+    <div className="bl-estrategias">
+      <table>
+        <thead><tr><th>Família de mercado</th><th>Mercados</th><th>Previsto</th><th>Aconteceu</th><th>Situação</th></tr></thead>
+        <tbody>
+          {lista.map(f => (
+            <tr key={f.familia}>
+              <td>{f.familia}</td>
+              <td className="num">{f.mercados}</td>
+              <td className="num">{pct(f.previsto)}</td>
+              <td className="num">{pct(f.aconteceu)}</td>
+              <td><Veredito v={f.veredito} /></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+export function Estrategias({ lista }: { lista?: PlacarDaEstrategia[] }) {
+  const fechadas = (lista ?? []).filter(e => e.conferidos > 0);
+  if (!fechadas.length) return null;
+  return (
+    <div className="bl-estrategias">
+      <table>
+        <thead><tr><th>Selo</th><th>Bilhetes</th><th>Bateram</th><th>Colocado</th><th>Voltou</th><th>Situação</th></tr></thead>
+        <tbody>
+          {fechadas.map(e => (
+            <tr key={e.estrategia}>
+              <td>{e.estrategia}</td>
+              <td className="num">{e.conferidos}</td>
+              <td className="num">{e.bateram} <i>de {num(e.bateram_esperado)} esperados</i></td>
+              <td className="num">{num(e.pontos_esperados, 0)}</td>
+              <td className={`num ${e.pontos >= e.pontos_esperados ? "bl-acima" : "bl-abaixo"}`}>{num(e.pontos)}</td>
+              <td><Veredito v={e.veredito} /></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}

@@ -3,6 +3,9 @@
 
 export const pct = (v: number) => `${Math.round(v * 100)}%`;
 
+// Numero com virgula, como se le no Brasil (1,5 e nao 1.5).
+export const num = (v: number, casas = 1) => v.toFixed(casas).replace(".", ",");
+
 export function sinal(pontos: number) {
   return `${pontos > 0 ? "+" : ""}${pontos}`;
 }

@@ -36,12 +36,21 @@ MONITOR_RODANDO = timedelta(minutes=35)
 
 
 class AoVivoSobDemanda:
+    """
+    O retrato dos jogos de hoje, lido quando alguem abre a tela. So a
+    primeira leitura do dia faz o pedido esperar: dali em diante, quando
+    passa a hora da proxima, a tela recebe na hora o retrato que ja esta
+    aqui e a leitura nova corre numa thread (ate 28/09/2026 o pedido que
+    pegava a hora vencida esperava a football-data e o FotMob, ~4 s).
+    """
+
     def __init__(self):
         self._trava = threading.Lock()
         self._dia = None
         self._acompanhamento = None
         self._proxima = None
         self._retrato = None
+        self._lendo: threading.Thread | None = None
 
     def _do_dia(self, agora):
         """O acompanhamento de hoje: o salvo, se houver, ou um novo."""
@@ -57,9 +66,27 @@ class AoVivoSobDemanda:
         """O estado dos jogos de hoje, lendo o placar so se ja for a hora."""
         agora = agora or datetime.now(UTC)
         with self._trava:
-            acompanhamento = self._do_dia(agora)
+            self._do_dia(agora)
             ainda_vale = self._proxima is None or agora < self._proxima
-            if self._retrato is not None and ainda_vale:
+            if self._retrato is not None:
+                if not ainda_vale and not (self._lendo and self._lendo.is_alive()):
+                    self._lendo = threading.Thread(target=self._ler, args=(agora,),
+                                                   name="ler-ao-vivo", daemon=True)
+                    self._lendo.start()
+                return self._retrato
+        return self._ler(agora)
+
+    def esperar_leitura(self, segundos=10):
+        """Espera a leitura em segundo plano terminar (os testes usam)."""
+        if self._lendo:
+            self._lendo.join(segundos)
+
+    def _ler(self, agora):
+        with self._trava:
+            acompanhamento = self._do_dia(agora)
+            # Outro pedido leu enquanto este esperava a vez: vale o dele.
+            if self._retrato is not None and (self._proxima is None
+                                              or agora < self._proxima):
                 return self._retrato
             if not opcoes.CHAVE_DA_API:
                 return {"jogos": [], "erro": "sem chave da football-data.org"}

@@ -164,10 +164,13 @@ def test_ao_vivo_sob_demanda_so_le_quando_passou_a_hora(tmp_path, monkeypatch):
     leituras = _leitura_falsa(monkeypatch, [], agora + timedelta(minutes=1))
 
     monitor = AoVivoSobDemanda()
-    monitor.retrato(agora)
+    primeiro = monitor.retrato(agora)                 # a primeira espera a leitura
+    assert len(leituras) == 1
     monitor.retrato(agora + timedelta(seconds=30))   # ainda nao: mesmo retrato
     assert len(leituras) == 1
-    monitor.retrato(agora + timedelta(seconds=61))   # passou a hora: le de novo
+    # Passou a hora: devolve na hora o que ja tinha e le em segundo plano.
+    assert monitor.retrato(agora + timedelta(seconds=61)) is primeiro
+    monitor.esperar_leitura()
     assert len(leituras) == 2
 
 

@@ -1064,6 +1064,16 @@
 
   .bl-filtros { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2); }
   .bl-contagem { color: var(--ink-3); font-size: var(--t-p); margin-left: auto; }
+  .bl-limpar {
+    padding: 6px 10px;
+    border-radius: var(--r-p);
+    border: 1px solid var(--linha);
+    background: transparent;
+    color: var(--ink-2);
+    font: inherit; font-size: var(--t-p);
+    cursor: pointer;
+  }
+  .bl-limpar:hover { background: var(--sup-2); color: var(--ink); }
 
   /* --- os cards: colunas independentes (componentes/Mosaico), sem o
      buraco que a linha deixava embaixo do card mais baixo --- */

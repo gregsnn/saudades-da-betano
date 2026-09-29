@@ -6,29 +6,15 @@
 // lado; e, no rodape, os pontos e quanto volta se bater.
 
 import type { Bilhete, JogoAoVivo, JogoDaLista, Selecao } from "../api/tipos";
-import { type Estado, avaliar, contagem, umaParte } from "../util/conferir";
-import { hora, pct } from "../util/numeros";
+import { type Estado, contagem, umaParte } from "../util/conferir";
+import {
+  type JogosAoVivo, faseDoBilhete, formaDe, nivelDe, situacaoProvisoria,
+} from "../util/bilhetes";
+import { hora, num, pct } from "../util/numeros";
 import { type Passo, passos } from "../util/passos";
 import { abrirJogo } from "./ModalDoJogo";
 
-export type JogosAoVivo = Map<number, JogoAoVivo>;
 export type JogosPrevistos = Map<number, JogoDaLista>;
-
-const num = (v: number, casas = 1) => v.toFixed(casas).replace(".", ",");
-
-// O selo do card: a forma do bilhete e o nivel, pela chance dele - a mesma
-// escada dos nomes (modelo/bilhetes.RENOMEADOS): barbada 60%+, equilibrada
-// 40% a 60%, zebra 15% a 40%, bingo abaixo de 15%.
-const FORMA = {
-  simples: "simples", segura: "múltipla", arriscada: "múltipla", ao_vivo: "ao vivo",
-} as const;
-
-function nivel(chance: number) {
-  if (chance >= 0.6) return "barbada";
-  if (chance >= 0.4) return "equilibrada";
-  if (chance >= 0.15) return "zebra";
-  return "bingo";
-}
 
 // O estado de cada passo: a conferencia oficial da selecao, quando ja veio;
 // senao, a provisoria pelo ao vivo; senao, esperando.
@@ -152,34 +138,6 @@ function JogoDoBilhete({ s, jogo, previsto }: {
   );
 }
 
-// O bilhete ainda sem conferencia oficial: ja caiu ou ja bateu pelo ao vivo?
-export function situacaoProvisoria(b: Bilhete, jogos: JogosAoVivo) {
-  if (b.situacao !== "aguardando") return null;
-  const estados = b.selecoes.map(s => {
-    if (s.situacao === "anulada" || s.situacao === "bateu") return "bateu";
-    if (s.situacao === "nao_bateu") return "caiu";
-    const jogo = jogos.get(s.fixture_id);
-    return (jogo && avaliar(s.chave, jogo)?.estado) ?? "esperando";
-  });
-  if (estados.includes("caiu")) return "caiu";
-  if (estados.every(e => e === "bateu")) return "bateu";
-  return null;
-}
-
-// Em que pe o bilhete esta: decidido (oficial, ou provisorio pelo ao vivo:
-// ja deu green ou red), rolando (algum jogo ja comecou) ou esperando (nenhum
-// comecou). Sem o jogo no ao vivo, vale o horario marcado.
-export type FaseDoBilhete = "decidido" | "rolando" | "esperando";
-
-export function faseDoBilhete(b: Bilhete, jogos: JogosAoVivo, agora = Date.now()): FaseDoBilhete {
-  if (b.situacao !== "aguardando" || situacaoProvisoria(b, jogos)) return "decidido";
-  const comecou = b.selecoes.some(s => {
-    const jogo = jogos.get(s.fixture_id);
-    return jogo ? jogo.fase !== "antes" : Date.parse(s.inicio) <= agora;
-  });
-  return comecou ? "rolando" : "esperando";
-}
-
 // O que o bilhete faz na banca: o oficial, depois da conferencia do
 // pipeline; antes dela, o que vai fazer pela conferencia provisoria; e,
 // com o jogo ainda indefinido, "em jogo".
@@ -191,18 +149,6 @@ function movimentoNaTela(b: Bilhete, provisorio: "bateu" | "caiu" | null, paga: 
     return `${sinal(vai)} (provisório)`;
   }
   return "em jogo";
-}
-
-// Quando o bilhete se decidiu (aproximado pelo horario dos jogos): se caiu,
-// o inicio do primeiro jogo que o derrubou; se bateu, o do ultimo jogo.
-export function quandoSeDecidiu(b: Bilhete, jogos: JogosAoVivo) {
-  const inicios = (lista: Selecao[]) => lista.map(s => Date.parse(s.inicio));
-  const caidas = b.selecoes.filter(s => {
-    if (s.situacao === "nao_bateu") return true;
-    const jogo = jogos.get(s.fixture_id);
-    return !!jogo && avaliar(s.chave, jogo)?.estado === "caiu";
-  });
-  return caidas.length ? Math.min(...inicios(caidas)) : Math.max(...inicios(b.selecoes));
 }
 
 export function CartaoDoBilhete({ b, jogos, previstos }: {
@@ -221,9 +167,8 @@ export function CartaoDoBilhete({ b, jogos, previstos }: {
         <span className="bt-bola" aria-hidden="true">⚽</span>
         <b className="bt-nome" title={b.estrategia ?? b.nome}>{b.titulo ?? b.estrategia ?? b.nome}</b>
         {b.chance != null && (
-          <span className={`bt-tipo ${nivel(b.chance)}`}>
-            {b.tipo ? FORMA[b.tipo] : b.selecoes.length > 1 ? "múltipla" : "simples"}
-            {" · "}{nivel(b.chance)}</span>
+          <span className={`bt-tipo ${nivelDe(b.chance)}`}>
+            {formaDe(b)}{" · "}{nivelDe(b.chance)}</span>
         )}
         {paga && <span className="bt-odd" title="Quanto paga: 1 ÷ a chance">{num(paga, 2)}</span>}
       </header>

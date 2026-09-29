@@ -8,14 +8,71 @@
 // altura de cada card e uma estimativa (`peso`); desenhado, cada um e medido
 // e a divisao e refeita com a altura de verdade (as colunas tem a mesma
 // largura, entao trocar de coluna nao muda a altura de ninguem).
+//
+// As alturas chegam por ResizeObserver: o navegador avisa quando um card
+// muda de tamanho, depois de ele mesmo calcular o layout. Ate 28/09/2026 cada
+// redesenho (o ao vivo redesenha a cada 30 s) lia a altura de todos os cards
+// na hora, o que obriga o navegador a refazer o layout inteiro ali mesmo.
 
-import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, type RefObject, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useAosPoucos } from "./AosPoucos";
 import { Barreira } from "./Barreira";
 
 const LARGURA_MINIMA = 300;
 const MAXIMO_DE_COLUNAS = 3;
 const VAO = 16;
+// Diferenca de altura que nao muda nada na divisao (evita redesenhar por 1px).
+const TOLERANCIA = 2;
+
+// Quantas colunas cabem na largura da caixa.
+function useColunas(caixa: RefObject<HTMLDivElement | null>) {
+  const [cabem, setCabem] = useState(MAXIMO_DE_COLUNAS);
+  useLayoutEffect(() => {
+    const elemento = caixa.current;
+    if (!elemento) return;
+    const medir = () => {
+      const largura = elemento.clientWidth;
+      if (!largura) return;
+      setCabem(Math.max(1, Math.min(MAXIMO_DE_COLUNAS,
+        Math.floor((largura + VAO) / (LARGURA_MINIMA + VAO)))));
+    };
+    medir();
+    const observador = new ResizeObserver(medir);
+    observador.observe(elemento);
+    return () => observador.disconnect();
+  }, [caixa]);
+  return cabem;
+}
+
+// A altura de cada card desenhado, pela chave. `arrumacao` muda quando um
+// card entra, sai ou troca de coluna (ai o elemento e outro, e e observado
+// de novo).
+function useAlturas(caixa: RefObject<HTMLDivElement | null>, arrumacao: string) {
+  const [alturas, setAlturas] = useState<Map<string, number>>(new Map());
+  useLayoutEffect(() => {
+    const elemento = caixa.current;
+    if (!elemento) return;
+    const observador = new ResizeObserver(entradas => {
+      setAlturas(antes => {
+        let depois: Map<string, number> | null = null;
+        for (const entrada of entradas) {
+          const card = entrada.target as HTMLElement;
+          const chave = card.dataset.mosaico!;
+          const altura = entrada.borderBoxSize?.[0]?.blockSize ?? card.offsetHeight;
+          if (Math.abs((antes.get(chave) ?? -99) - altura) > TOLERANCIA) {
+            depois ??= new Map(antes);
+            depois.set(chave, altura);
+          }
+        }
+        return depois ?? antes;
+      });
+    });
+    elemento.querySelectorAll<HTMLElement>("[data-mosaico]")
+      .forEach(card => observador.observe(card));
+    return () => observador.disconnect();
+  }, [caixa, arrumacao]);
+  return alturas;
+}
 
 // Com `recomeco` (o filtro da lista), os cards entram aos poucos
 // (AosPoucos): um card novo so entra embaixo, entao os ja desenhados nao
@@ -30,63 +87,41 @@ export function Mosaico<T>({ itens: todos, chave, peso, render, recomeco }: {
   const { visiveis: itens, fimDaLista } = useAosPoucos(
     todos, recomeco ?? "", recomeco === undefined ? Number.MAX_SAFE_INTEGER : undefined);
   const caixa = useRef<HTMLDivElement>(null);
-  const [cabem, setCabem] = useState(MAXIMO_DE_COLUNAS);
-  const [medidas, setMedidas] = useState<Map<string, number>>(new Map());
+  const cabem = useColunas(caixa);
+  const [arrumacao, setArrumacao] = useState("");
+  const alturas = useAlturas(caixa, arrumacao);
 
-  useLayoutEffect(() => {
-    const elemento = caixa.current;
-    if (!elemento) return;
-    const medir = () => {
-      const largura = elemento.clientWidth;
-      if (!largura) return;
-      setCabem(Math.max(1, Math.min(MAXIMO_DE_COLUNAS,
-        Math.floor((largura + VAO) / (LARGURA_MINIMA + VAO)))));
-    };
-    medir();
-    const observador = new ResizeObserver(medir);
-    observador.observe(elemento);
-    return () => observador.disconnect();
-  }, []);
+  const colunas = useMemo(() => {
+    const quantas = Math.max(1, Math.min(cabem, itens.length));
+    const saida: T[][] = Array.from({ length: quantas }, () => []);
+    const somas = new Array<number>(quantas).fill(0);
+    for (const item of itens) {
+      const maisCurta = somas.indexOf(Math.min(...somas));
+      saida[maisCurta]!.push(item);
+      somas[maisCurta]! += (alturas.get(String(chave(item))) ?? peso(item)) + VAO;
+    }
+    return saida;
+  }, [itens, cabem, alturas, chave, peso]);
 
-  // Depois de cada desenho: a altura de verdade de cada card. So muda o
-  // estado se alguma mudou (mais de 2px) - senao o desenho seguinte mediria
-  // de novo, para sempre.
-  useLayoutEffect(() => {
-    const elemento = caixa.current;
-    if (!elemento) return;
-    const novas = new Map<string, number>();
-    elemento.querySelectorAll<HTMLElement>("[data-mosaico]").forEach(card => {
-      novas.set(card.dataset.mosaico!, card.offsetHeight);
-    });
-    const mudou = novas.size !== medidas.size
-      || [...novas].some(([k, v]) => Math.abs((medidas.get(k) ?? -99) - v) > 2);
-    if (mudou) setMedidas(novas);
-  });
-
-  const quantas = Math.max(1, Math.min(cabem, itens.length));
-  const colunas: T[][] = Array.from({ length: quantas }, () => []);
-  const alturas = new Array<number>(quantas).fill(0);
-  for (const item of itens) {
-    const maisCurta = alturas.indexOf(Math.min(...alturas));
-    colunas[maisCurta]!.push(item);
-    alturas[maisCurta]! += (medidas.get(String(chave(item))) ?? peso(item)) + VAO;
-  }
+  // A arrumacao desenhada: quando ela muda, os cards sao observados de novo.
+  const desenhada = colunas.map(c => c.map(chave).join(",")).join("|");
+  useLayoutEffect(() => { setArrumacao(desenhada); }, [desenhada]);
 
   return (
     <>
-    <div ref={caixa} className="mosaico"
-      style={{ gridTemplateColumns: `repeat(${quantas}, minmax(0, 1fr))` }}>
-      {colunas.map((coluna, i) => (
-        <div key={i} className="mosaico-coluna">
-          {coluna.map(item => (
-            <div key={chave(item)} data-mosaico={String(chave(item))}>
-              <Barreira tamanho="card" onde="card do mosaico">{render(item)}</Barreira>
-            </div>
-          ))}
-        </div>
-      ))}
-    </div>
-    {fimDaLista}
+      <div ref={caixa} className="mosaico"
+        style={{ gridTemplateColumns: `repeat(${colunas.length}, minmax(0, 1fr))` }}>
+        {colunas.map((coluna, i) => (
+          <div key={i} className="mosaico-coluna">
+            {coluna.map(item => (
+              <div key={chave(item)} data-mosaico={String(chave(item))}>
+                <Barreira tamanho="card" onde="card do mosaico">{render(item)}</Barreira>
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+      {fimDaLista}
     </>
   );
 }

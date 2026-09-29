@@ -15,7 +15,7 @@ import type {
   AoVivo, EstatisticasAoVivo, JogoAoVivo, JogoDetalhado, Lance, MercadoDoJogo,
 } from "../api/tipos";
 import { umaParte } from "../util/conferir";
-import { pct, quando } from "../util/numeros";
+import { num, pct, quando } from "../util/numeros";
 import { passo } from "../util/passos";
 import { Brasao } from "./CartaoDoBilhete";
 import { ElencoDoJogo } from "./Elenco";
@@ -23,6 +23,9 @@ import { EsqueletoDeTabela } from "./Esqueletos";
 import { Estatisticas, LinhaDoTempo } from "./LancesAoVivo";
 
 const EVENTO = "abrir-jogo";
+
+// Os gols esperados e medias do modal, com duas casas.
+const num2 = (v: number) => num(v, 2);
 
 export function abrirJogo(id: number) {
   window.dispatchEvent(new CustomEvent<number>(EVENTO, { detail: id }));
@@ -39,7 +42,6 @@ export function propsDeAbrir(id: number) {
   };
 }
 
-const num = (v: number) => v.toFixed(2).replace(".", ",");
 
 type EstadoDoMercado = "bateu" | "caiu" | "batendo" | "faltando" | "esperando";
 
@@ -81,7 +83,7 @@ function Placar({ j, vivo }: { j: JogoDetalhado; vivo?: JogoAoVivo }) {
       </div>
       <div className="mj2-previsto">
         {lc != null && lf != null && (
-          <span>O modelo esperava <b>{num(lc + lf)}</b> gols ({num(lc)} × {num(lf)})</span>
+          <span>O modelo esperava <b>{num2(lc + lf)}</b> gols ({num2(lc)} × {num2(lf)})</span>
         )}
         <div className="mj-1x2">
           {opcoes.map(([chave, nome, p]) => (

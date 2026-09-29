@@ -33,13 +33,29 @@ test("todos os bilhetes do dia, cada um com o selo de forma e nivel", async () =
   expect(screen.getByText("8 bilhetes")).toBeTruthy();
 });
 
-test("o filtro de tipo deixa so as multiplas bingo", async () => {
+test("filtros de forma e nivel: so as multiplas bingo", async () => {
   const { container } = abrir();
   await waitFor(() => expect(container.querySelectorAll(".bt")).toHaveLength(8));
-  const [, tipo] = screen.getAllByRole("combobox");
-  fireEvent.change(tipo!, { target: { value: "arriscada" } });
-  await waitFor(() => expect(container.querySelectorAll(".bt")).toHaveLength(2));
-  expect(screen.getByText("2 bilhetes")).toBeTruthy();
+  fireEvent.change(screen.getByLabelText("Forma"), { target: { value: "múltipla" } });
+  fireEvent.change(screen.getByLabelText("Nível"), { target: { value: "bingo" } });
+  await waitFor(() => {
+    const selos = [...container.querySelectorAll(".bt-tipo")].map(s => s.textContent);
+    expect(selos.length).toBeGreaterThan(0);
+    expect(new Set(selos)).toEqual(new Set(["múltipla · bingo"]));
+  });
+  fireEvent.click(screen.getByText("Limpar filtros"));
+  await waitFor(() => expect(container.querySelectorAll(".bt")).toHaveLength(8));
+});
+
+test("o placar do dia conta bateram e cairam, e clicar filtra", async () => {
+  const { container } = abrir();
+  await waitFor(() => expect(container.querySelectorAll(".bt")).toHaveLength(8));
+  const caiu = screen.getByRole("button", { name: /caíram/ });
+  const quantos = Number(caiu.querySelector("b")!.textContent);
+  expect(quantos).toBeGreaterThan(0);
+  fireEvent.click(caiu);
+  await waitFor(() => expect(container.querySelectorAll(".bt")).toHaveLength(quantos));
+  expect(caiu.getAttribute("aria-pressed")).toBe("true");
 });
 
 test("os encerrados ficam na secao deles", async () => {
