@@ -34,6 +34,9 @@ def linha_de_resultado(partida, liga, pais, temporada):
         # A football-data.org informa o numero da rodada; a outra fonte nao,
         # e la o agrupamento e por data. A aba de resultados usa os dois.
         "matchday": partida.get("matchday"),
+        # A fase (Apertura, Clausura, oitavas...): o mesmo numero de rodada
+        # se repete em fases diferentes da mesma temporada.
+        "stage": partida.get("stage"),
     }
 
 

@@ -72,6 +72,24 @@ def _minuto(bruta):
     return base, extra
 
 
+def fase_e_rodada(rodada):
+    """
+    O "round" do FotMob em (fase, numero). Ele mistura as duas coisas: "7",
+    "Clausura - Round 7", "Round of 16", "Final". Ate 29/09/2026 so o numero
+    puro era lido - o Clausura colombiano inteiro ficava sem rodada e virava
+    uma "rodada" de quatro meses na aba Ja aconteceram.
+    """
+    texto = str(rodada or "").strip()
+    if not texto:
+        return None, None
+    if texto.isdigit():
+        return None, int(texto)
+    com_numero = re.fullmatch(r"(?:(.+?)\s*-\s*)?Round\s+(\d+)", texto)
+    if com_numero:
+        return (com_numero.group(1) or None), int(com_numero.group(2))
+    return texto, None
+
+
 def como_partida(bruta, codigo, nome, pais):
     """Uma partida do FotMob no formato da football-data.org."""
     casa, fora = bruta.get("home") or {}, bruta.get("away") or {}
@@ -82,12 +100,13 @@ def como_partida(bruta, codigo, nome, pais):
     status = _status(bruta)
     if status == "FINISHED" and gols_casa is None:
         return None
-    rodada = str(bruta.get("round") or "")
+    fase, rodada = fase_e_rodada(bruta.get("round"))
     partida = {
         "id": id_do_projeto(bruta["id"]),
         "utcDate": _instante(quando),
         "status": status,
-        "matchday": int(rodada) if rodada.isdigit() else None,
+        "matchday": rodada,
+        "stage": fase,
         "competition": {"name": nome, "code": codigo},
         "area": {"name": pais},
         "homeTeam": {"id": id_do_projeto(casa.get("id") or 0), "name": casa["name"],

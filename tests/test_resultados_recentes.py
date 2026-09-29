@@ -24,8 +24,9 @@ from modelo import resultados_recentes as rr
 
 
 def _jogo(liga, dia, casa, fora, gc, gf, temporada=2026, rodada=None,
-          fixture_id=None):
+          fixture_id=None, fase=None):
     return {
+        "stage": fase,
         "league": liga,
         "date": dia.isoformat() if isinstance(dia, date) else dia,
         "home": casa,
@@ -267,3 +268,54 @@ def test_sem_banco_a_previsao_simplesmente_nao_aparece():
     resultado = rr.montar(jogos, db_path=None, rodadas=1)
     jogo = resultado["campeonatos"][0]["rodadas"][0]["jogos"][0]
     assert "previmos" not in jogo
+
+
+# --------------------------------------------------------------------------
+# Regressao (29/09/2026): fase, mata-mata e jogo sem numero longe demais
+# --------------------------------------------------------------------------
+
+
+def _rodada_cheia(liga, dia, n, rodada, fase=None, fixture_base=0):
+    """n jogos de times diferentes no mesmo dia."""
+    return [_jogo(liga, dia, f"C{i}", f"F{i}", 1, 0, rodada=rodada, fase=fase,
+                  fixture_id=fixture_base + i) for i in range(n)]
+
+
+def test_apertura_e_clausura_com_o_mesmo_numero_sao_rodadas_diferentes():
+    # Paraguaio: a rodada 10 do Apertura e a 10 do Clausura, mesma temporada.
+    jogos = (_rodada_cheia("Liga", date(2026, 4, 10), 3, 10, "Apertura")
+             + _rodada_cheia("Liga", date(2026, 9, 10), 3, 10, "Clausura", 100))
+    grupos = rr._separar_em_rodadas(rr._normalizar(jogos))
+    assert [len(j) for _, j, _ in grupos] == [3, 3]
+    assert grupos[0][1][0]["fase"] == "Clausura"          # o mais recente primeiro
+
+
+def test_mata_mata_sem_numero_e_agrupado_pela_fase():
+    jogos = (_rodada_cheia("Liga", date(2026, 3, 1), 4, 8)
+             + _rodada_cheia("Liga", date(2026, 4, 1), 2, None, "Quarter-final", 100)
+             + _rodada_cheia("Liga", date(2026, 5, 1), 1, None, "Final", 200))
+    grupos = rr._separar_em_rodadas(rr._normalizar(jogos))
+    assert [(len(j), j[0]["fase"]) for _, j, _ in grupos] == [
+        (1, "Final"), (2, "Quarter-final"), (4, None)]
+
+
+def test_jogos_sem_numero_longe_de_qualquer_rodada_nao_viram_uma_rodada_de_meses():
+    # Colombiano: o Clausura inteiro sem numero na fonte ia para a ultima
+    # rodada numerada (maio) e virava uma "rodada" de 129 jogos.
+    jogos = _rodada_cheia("Liga", date(2026, 5, 1), 4, 19)
+    for semana in range(8):
+        dia = date(2026, 7, 1 + 3 * semana)
+        jogos += _rodada_cheia("Liga", dia, 4, None, fixture_base=100 + 10 * semana)
+    grupos = rr._separar_em_rodadas(rr._normalizar(jogos))
+    assert max(len(j) for _, j, _ in grupos) <= 4
+    assert str(grupos[0][1][0]["data"]) >= "2026-07-22"
+
+
+def test_fase_e_rodada_do_fotmob():
+    from fontes.fonte_fotmob.jogos import fase_e_rodada
+
+    assert fase_e_rodada("7") == (None, 7)
+    assert fase_e_rodada("Clausura - Round 7") == ("Clausura", 7)
+    assert fase_e_rodada("Round 3") == (None, 3)
+    assert fase_e_rodada("Round of 16") == ("Round of 16", None)
+    assert fase_e_rodada(None) == (None, None)

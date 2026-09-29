@@ -58,6 +58,7 @@ def _normalizar(resultados):
             "liga": linha["league"],
             "temporada": linha.get("season"),
             "rodada": linha.get("matchday"),
+            "fase": linha.get("stage"),
             "data": _quando(linha["date"]),
             "casa": linha["home"],
             "fora": linha["away"],
@@ -71,55 +72,89 @@ def _normalizar(resultados):
     return limpos
 
 
+def _chave(jogo):
+    """
+    O que identifica a rodada de um jogo: temporada, fase e numero. A fase
+    separa o Apertura do Clausura (a rodada 10 de cada um e outra rodada) e
+    identifica sozinha o mata-mata (oitavas, final), que nao tem numero.
+    None quando a fonte nao diz nada.
+    """
+    if jogo["rodada"] is not None:
+        return (jogo["temporada"], jogo["fase"] or "", jogo["rodada"])
+    if jogo["fase"]:
+        return (jogo["temporada"], jogo["fase"], None)
+    return None
+
+
+def _mediana(jogos):
+    """A data da rodada: a mediana (a de baixo), que um jogo adiado nao move."""
+    datas = sorted(j["data"] for j in jogos)
+    return datas[(len(datas) - 1) // 2]
+
+
 def _separar_em_rodadas(jogos_da_liga):
     """
     Agrupa os jogos de um campeonato em rodadas, da mais recente para tras.
 
-    Duas armadilhas, as duas ja tendo mordido:
+    Tres armadilhas, as tres ja tendo mordido:
 
-    **A rodada so identifica um jogo junto com a temporada.** A rodada 38 de
-    2025 e a 38 de 2026 tem o mesmo numero e nao tem nada a ver uma com a
-    outra. E ordenar por numero faria a 38 do ano passado passar na frente
-    da rodada 5 de agora, que e a que interessa - por isso a ordem e pela
-    data, sempre.
+    **A rodada so identifica um jogo junto com a temporada e a fase.** A
+    rodada 38 de 2025 e a 38 de 2026 nao tem nada a ver uma com a outra, nem
+    a rodada 10 do Apertura com a 10 do Clausura (Paraguaio, 29/09/2026).
 
     **Nem todo jogo traz o numero.** No Championship sao seis em mil e
-    duzentos. Exigir que todos tenham jogaria o campeonato inteiro no modo
-    aproximado por causa de seis jogos; o jogo sem numero e encaixado na
-    rodada mais proxima em data.
+    duzentos: o jogo sem numero vai para a rodada a ate DIAS_ENTRE_RODADAS
+    dias dele. Mais longe que isso ele nao e daquela rodada - ate 29/09/2026
+    ia para a mais proxima sem limite, e o Clausura colombiano inteiro (sem
+    numero na fonte) virou uma rodada de quatro meses. Os que sobram sao
+    agrupados por data.
+
+    **Rodada com mais jogos do que o campeonato tem de times e agrupamento
+    errado** (fonte que repete o numero): ela e refeita por data.
+
+    A ordem e pela data mediana de cada rodada: um jogo adiado nao arrasta a
+    rodada inteira para frente.
     """
     por_data = sorted(jogos_da_liga, key=lambda j: j["data"], reverse=True)
-    com_numero = [j for j in por_data if j["rodada"] is not None]
+    com_chave = [j for j in por_data if _chave(j) is not None]
 
-    # Metade dos jogos com numero ja basta: abaixo disso a fonte nao informa
+    # Metade dos jogos com rodada ja basta: abaixo disso a fonte nao informa
     # rodada nesta competicao e o agrupamento por data e o unico caminho.
-    if len(com_numero) < len(por_data) / 2:
+    if len(com_chave) < len(por_data) / 2:
         return _agrupar_por_data(por_data)
 
     grupos = defaultdict(list)
-    for jogo in com_numero:
-        grupos[(jogo["temporada"], jogo["rodada"])].append(jogo)
+    for jogo in com_chave:
+        grupos[_chave(jogo)].append(jogo)
 
-    # O jogo sem numero vai para a rodada cuja janela de datas o contem, ou
-    # para a mais proxima dela.
+    soltos = []
     for jogo in por_data:
-        if jogo["rodada"] is not None:
+        if _chave(jogo) is not None:
             continue
-        vizinha = min(
-            grupos,
-            key=lambda chave: min(
-                abs((jogo["data"] - outro["data"]).days)
-                for outro in grupos[chave]
-            ),
-        )
-        grupos[vizinha].append(jogo)
+        def distancia(chave, jogo=jogo):
+            return min(abs((jogo["data"] - outro["data"]).days)
+                       for outro in grupos[chave])
 
-    # Ordena por temporada e numero, e nao pela data mais recente do grupo:
-    # uma partida adiada joga a data do grupo inteiro para frente, e a
-    # rodada 21 com um jogo remarcado apareceria na frente da 27. Dentro de
-    # uma temporada o numero ja e a ordem cronologica.
-    ordenados = sorted(grupos.items(), key=lambda item: item[0], reverse=True)
-    return [(chave[1], jogos, True) for chave, jogos in ordenados]
+        vizinha = min(grupos, key=distancia)
+        if distancia(vizinha) <= DIAS_ENTRE_RODADAS:
+            grupos[vizinha].append(jogo)
+        else:
+            soltos.append(jogo)
+
+    times = {j["casa"] for j in por_data} | {j["fora"] for j in por_data}
+    cabem = max(1, len(times) // 2)
+    rodadas = []
+    for chave, jogos in grupos.items():
+        if len(jogos) > cabem:
+            do_mais_novo = sorted(jogos, key=lambda j: j["data"], reverse=True)
+            rodadas += _agrupar_por_data(do_mais_novo)
+        else:
+            rodadas.append((chave[2], jogos, True))
+    if soltos:
+        rodadas += _agrupar_por_data(soltos)
+    rodadas.sort(key=lambda r: (r[1][0]["temporada"] or 0, _mediana(r[1])),
+                 reverse=True)
+    return rodadas
 
 
 def _agrupar_por_data(por_data):
