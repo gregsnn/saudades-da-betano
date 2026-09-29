@@ -6,6 +6,7 @@ le), os jogos de um dia e os que estao rolando agora.
 import re
 from datetime import UTC, datetime, timedelta
 
+from fontes.contratos import Partida, validos
 from fontes.fonte_fotmob import rede
 from fontes.fonte_fotmob.ids import codigo, escudo, id_do_projeto
 
@@ -134,7 +135,8 @@ def partidas(dados, codigo, nome):
     """Todas as partidas de uma temporada, ja traduzidas."""
     pais = (dados.get("details") or {}).get("country") or ""
     brutas = ((dados.get("fixtures") or {}).get("allMatches")) or []
-    return [p for p in (como_partida(b, codigo, nome, pais) for b in brutas) if p]
+    traduzidas = [p for p in (como_partida(b, codigo, nome, pais) for b in brutas) if p]
+    return validos(traduzidas, Partida, f"FotMob {nome}")
 
 # O amistoso de selecoes no FotMob: tem termo proprio no modelo de Elo.
 AMISTOSOS_DE_SELECOES = 114
@@ -167,7 +169,7 @@ def jogos_do_dia(dia, ligas, selecoes=()):
             partida = como_partida(bruta, cod, nome, bloco.get("ccode") or "")
             if partida:
                 saida.append(partida)
-    return saida
+    return validos(saida, Partida, "FotMob (jogos do dia)")
 
 
 def jogos_de_agora(agora, ligas, selecoes=()):

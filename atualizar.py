@@ -27,7 +27,7 @@ import time
 
 from fontes import fonte_football_data_org as api
 from modelo import modelo_de_gols as previsao
-from nucleo import opcoes
+from nucleo import opcoes, registro
 from pipeline import (
     avisar_se_o_principal_e_o_github,
     coletar_tudo,
@@ -69,4 +69,5 @@ def main():
 
 
 if __name__ == "__main__":
+    registro.configurar()
     main()

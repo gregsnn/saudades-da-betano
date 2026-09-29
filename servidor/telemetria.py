@@ -7,11 +7,14 @@ escreve cada um numa linha do log - no Render, o log e o que sobrevive: o
 servidor gratuito dorme e, ao acordar, comeca com a memoria vazia.
 """
 
+import logging
 import time
 from collections import Counter, deque
 from typing import Literal
 
 from pydantic import BaseModel, Field
+
+log = logging.getLogger(__name__)
 
 GUARDADOS = 2000
 UM_DIA = 24 * 3600
@@ -39,10 +42,10 @@ def registrar(evento, agora=None):
     agora = agora or time.time()
     _eventos.append((agora, evento))
     if isinstance(evento, Erro):
-        print(f"  telemetria: ERRO em {evento.onde} ({evento.pagina}): "
+        log.warning(f"  telemetria: ERRO em {evento.onde} ({evento.pagina}): "
               f"{evento.mensagem}")
     else:
-        print(f"  telemetria: {evento.nome} {evento.valor:g} "
+        log.info(f"  telemetria: {evento.nome} {evento.valor:g} "
               f"({evento.nota}, {evento.pagina})")
 
 

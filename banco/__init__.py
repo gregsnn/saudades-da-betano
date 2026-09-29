@@ -29,12 +29,12 @@ Tudo aqui recebe o caminho do banco como parametro, em vez de ler das
 opcoes: e o que deixa os testes rodarem cada um no seu arquivo temporario.
 """
 
-from modelo.banco.bilhetes_do_dia import (  # noqa: F401
+from banco.bilhetes_do_dia import (  # noqa: F401
     ESTRUTURA_DOS_BILHETES,
     bilhetes_gravados,
     gravar_bilhetes,
 )
-from modelo.banco.conexao import (  # noqa: F401
+from banco.conexao import (  # noqa: F401
     ESTRUTURA_DAS_PREVISOES,
     ESTRUTURA_DO_ANTES_DO_JOGO,
     ESTRUTURA_DO_DEPOIS_DO_JOGO,
@@ -42,7 +42,7 @@ from modelo.banco.conexao import (  # noqa: F401
     _abrir,
     enxugar_arquivo,
 )
-from modelo.banco.jogos import (  # noqa: F401
+from banco.jogos import (  # noqa: F401
     conferir_extras,
     contagens_do_fotmob,
     encerrados_sem_detalhe,
@@ -53,7 +53,7 @@ from modelo.banco.jogos import (  # noqa: F401
     jogos_com_extra_pendente,
     placar_e_xg,
 )
-from modelo.banco.mercados import (  # noqa: F401
+from banco.mercados import (  # noqa: F401
     DIAS_DE_MERCADO_VIVO,
     FAIXAS_DE_CHANCE,
     acerto_dos_mercados,
@@ -64,7 +64,7 @@ from modelo.banco.mercados import (  # noqa: F401
     fixtures_com_mercados_pendentes,
     guardar_mercados,
 )
-from modelo.banco.previsoes import (  # noqa: F401
+from banco.previsoes import (  # noqa: F401
     EPS,
     JOGOS_MINIMOS_PARA_MEDIA,
     MERCADOS_AVALIADOS,

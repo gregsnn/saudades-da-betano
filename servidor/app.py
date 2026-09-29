@@ -44,7 +44,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
-from nucleo import opcoes
+from nucleo import opcoes, registro
 from saida.contrato import CAMPOS_DA_LISTA
 from servidor import jogo as jogo_encerrado
 from servidor import nuvem, seguranca, telemetria
@@ -70,6 +70,9 @@ ABAS = (
 # navegador guardaria a versao velha; com isto ele pergunta sempre, e o
 # ETag faz a resposta ser vazia (304) quando nada mudou.
 SEM_GUARDAR = {"Cache-Control": "no-cache"}
+
+# O log das camadas (ao vivo, nuvem, telemetria) no log do Render.
+registro.configurar()
 
 app = FastAPI(title="Futebol Gols", docs_url="/api/docs", redoc_url=None)
 # Tudo comprimido para quem aceita (o navegador sempre aceita): JSON e

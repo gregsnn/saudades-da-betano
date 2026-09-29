@@ -25,6 +25,7 @@ from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from casos import bilhetes as guardados  # noqa: E402
 from modelo import bilhetes  # noqa: E402
 from modelo.gols.conferencia import VERIFICADORES  # noqa: E402
 from modelo.modelo_de_gols import ENTRADAS  # noqa: E402
@@ -106,7 +107,7 @@ def montar(nome, comentario, pedidos, valor=1.0):
         "valor": valor,
         "selecoes": selecoes,
     }
-    arquivo = bilhetes.PASTA / f"{agora.date().isoformat()}.json"
+    arquivo = guardados.PASTA / f"{agora.date().isoformat()}.json"
     arquivo.parent.mkdir(exist_ok=True)
     do_dia = json.loads(arquivo.read_text(encoding="utf-8")) if arquivo.exists() else []
     do_dia.append(bilhete)

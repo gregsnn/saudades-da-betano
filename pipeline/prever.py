@@ -3,8 +3,14 @@ De estatistica para probabilidade, e da probabilidade para a tela: prever,
 guardar, conferir o que terminou, montar os bilhetes e recalibrar.
 """
 
+import logging
 from datetime import UTC, datetime
 
+import banco
+from casos import bilhetes as bilhetes_guardados
+from casos import bilhetes_automaticos as casos_automaticos
+from casos import recalibracao as ajuste_guardado
+from casos import resultados_recentes
 from coleta.do_fotmob import (
     completar_com_detalhes_do_fotmob,
     completar_escudos,
@@ -17,12 +23,9 @@ from coleta.do_fotmob import (
 from fontes import fonte_football_data_uk as planilhas_publicas
 from fontes import fonte_fotmob as fotmob
 from modelo import (
-    banco,
-    bilhetes,
     bilhetes_automaticos,
     recalibracao,
     regua,
-    resultados_recentes,
     revisao,
 )
 from modelo import modelo_de_gols as previsao
@@ -33,6 +36,8 @@ from pipeline.extras import (
     construir_ajustes_de_estilo,
     contagens_dos_jogos,
 )
+
+log = logging.getLogger(__name__)
 
 
 def _medias_das_ligas(resultados):
@@ -54,12 +59,12 @@ def _historico_de_estatisticas(resultados):
     try:
         historico = planilhas_publicas.carregar()
     except Exception as erro:
-        print(f"  (sem chutes a gol nem escanteios/cartões desta vez: {erro})")
+        log.warning(f"  (sem chutes a gol nem escanteios/cartões desta vez: {erro})")
         historico = []
     try:
         historico = list(historico) + linhas_de_mercado_do_fotmob(resultados)
     except Exception as erro:
-        print(f"  (sem escanteios/cartões do FotMob desta vez: {erro})")
+        log.warning(f"  (sem escanteios/cartões do FotMob desta vez: {erro})")
     return historico
 
 
@@ -74,11 +79,11 @@ def _completar_e_guardar(previsoes, historico_das_planilhas):
     try:
         anexar_escanteios_e_cartoes(previsoes, historico_das_planilhas)
     except Exception as erro:
-        print(f"  (sem escanteios/cartões desta vez: {erro})")
+        log.warning(f"  (sem escanteios/cartões desta vez: {erro})")
     try:
         completar_escudos(previsoes)
     except Exception as erro:
-        print(f"  (sem escudos extras desta vez: {erro})")
+        log.warning(f"  (sem escudos extras desta vez: {erro})")
     banco.guardar_previsoes(opcoes.BANCO, previsoes)
     banco.guardar_mercados(opcoes.BANCO, previsoes)
     banco.guardar_antes_do_jogo(opcoes.BANCO, previsoes)
@@ -96,14 +101,15 @@ def _conferir_o_que_terminou(todos_os_resultados, historico_das_planilhas):
     conferidos = banco.conferir_previsoes(opcoes.BANCO, todos_os_resultados)
     mercados_conferidos = banco.conferir_mercados(opcoes.BANCO, todos_os_resultados)
     banco.guardar_depois_do_jogo(opcoes.BANCO, detalhes_dos_encerrados(
-        todos_os_resultados, banco.encerrados_sem_detalhe(opcoes.BANCO)
+        todos_os_resultados,
+        banco.encerrados_sem_detalhe(opcoes.BANCO, fotmob.VERSAO_DO_RESUMO),
     ))
     try:
         banco.conferir_extras(
             opcoes.BANCO, contagens_dos_jogos(historico_das_planilhas)
         )
     except Exception as erro:
-        print(f"  (sem conferir cartões e escanteios desta vez: {erro})")
+        log.warning(f"  (sem conferir cartões e escanteios desta vez: {erro})")
     return conferidos, mercados_conferidos
 
 
@@ -115,14 +121,14 @@ def _compactar_o_banco():
     """
     try:
         compactados = banco.compactar_mercados(
-            opcoes.BANCO, bilhetes.jogos_em_bilhetes(opcoes.BANCO)
+            opcoes.BANCO, bilhetes_guardados.jogos_em_bilhetes(opcoes.BANCO)
         )
         if compactados:
-            print(f"  {compactados} mercados antigos compactados em somas")
+            log.info(f"  {compactados} mercados antigos compactados em somas")
         if banco.enxugar_arquivo(opcoes.BANCO):
-            print("  banco enxugado (espaço vazio devolvido ao arquivo)")
+            log.info("  banco enxugado (espaço vazio devolvido ao arquivo)")
     except Exception as erro:
-        print(f"  (sem compactar mercados desta vez: {erro})")
+        log.warning(f"  (sem compactar mercados desta vez: {erro})")
 
 
 def _montar_os_bilhetes(previsoes):
@@ -132,22 +138,22 @@ def _montar_os_bilhetes(previsoes):
     derruba a previsao.
     """
     try:
-        novos = bilhetes_automaticos.montar_se_for_a_hora(
+        novos = casos_automaticos.montar_se_for_a_hora(
             previsoes, opcoes.BANCO, datetime.now(UTC)
         )
         if novos:
-            print("Bilhetes do dia:")
-            print(bilhetes_automaticos.resumo_para_o_log(novos))
+            log.info("Bilhetes do dia:")
+            log.info(bilhetes_automaticos.resumo_para_o_log(novos))
         agora = datetime.now(UTC)
-        ao_vivos = bilhetes_automaticos.montar_ao_vivo_se_der(
+        ao_vivos = casos_automaticos.montar_ao_vivo_se_der(
             partidas_ao_vivo(agora, opcoes.BANCO), opcoes.BANCO, agora,
             detalhar=detalhe_ao_vivo,
         )
         if ao_vivos:
-            print("Bilhetes ao vivo:")
-            print(bilhetes_automaticos.resumo_para_o_log(ao_vivos))
+            log.info("Bilhetes ao vivo:")
+            log.info(bilhetes_automaticos.resumo_para_o_log(ao_vivos))
     except Exception as erro:
-        print(f"  (sem bilhetes automáticos desta vez: {erro})")
+        log.warning(f"  (sem bilhetes automáticos desta vez: {erro})")
 
 
 def _recalibrar(ajuste_de_calibracao):
@@ -163,10 +169,11 @@ def _recalibrar(ajuste_de_calibracao):
         recalibracao.versao(previsao.MODEL_VERSION, ajuste_de_calibracao),
     )
     novo_ajuste = recalibracao.aplicar_medicao(
-        medicao, ajuste_de_calibracao, previsao.CALIBRACAO
+        medicao, ajuste_de_calibracao, previsao.CALIBRACAO,
+        datetime.now(opcoes.BRASILIA).date(),
     )
     if novo_ajuste:
-        recalibracao.gravar_ajuste(opcoes.ARQUIVO_CALIBRACAO, novo_ajuste)
+        ajuste_guardado.gravar_ajuste(opcoes.ARQUIVO_CALIBRACAO, novo_ajuste)
     return conferidas, medicao, novo_ajuste
 
 
@@ -184,7 +191,7 @@ def prever_os_jogos(times, quadro, resultados, marcados, arbitros,
     historico_das_planilhas = _historico_de_estatisticas(resultados)
     # A calibracao que esta valendo: a do backtest, mais o que a
     # recalibracao automatica ja ajustou (modelo.recalibracao).
-    ajuste_de_calibracao = recalibracao.ler_ajuste(opcoes.ARQUIVO_CALIBRACAO)
+    ajuste_de_calibracao = ajuste_guardado.ler_ajuste(opcoes.ARQUIVO_CALIBRACAO)
 
     previsoes, ignorados = previsao.montar_previsoes(
         times, proximos, _medias_das_ligas(resultados), arbitros,
@@ -206,7 +213,7 @@ def prever_os_jogos(times, quadro, resultados, marcados, arbitros,
     try:
         anexar_classificacao(previsoes, resultados)
     except Exception as erro:
-        print(f"  (sem colocação/forma desta vez: {erro})")
+        log.warning(f"  (sem colocação/forma desta vez: {erro})")
 
     return {
         "previsoes": previsoes,
@@ -230,7 +237,8 @@ def prever_os_jogos(times, quadro, resultados, marcados, arbitros,
             } | {"European Championship", "FIFA World Cup"},
         }),
         # O modelo contra o preco de fechamento, nos mesmos jogos.
-        "regua": regua.medir(conferidas, historico_das_planilhas),
+        "regua": regua.medir(conferidas, planilhas_publicas.fechamento_das_conferidas(
+            conferidas, historico_das_planilhas)),
         "recalibracao": {
             "medicao": medicao,
             "ajuste": ajuste_de_calibracao,

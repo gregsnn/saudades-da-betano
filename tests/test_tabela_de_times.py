@@ -317,37 +317,11 @@ def test_sem_coluna_de_intervalo_as_metricas_de_tempo_ficam_vazias():
 
 
 # --------------------------------------------------------------------------
-# misturar_xg_nos_jogos: aceita partidas ja buscadas
+# misturar_xg_nos_jogos: recebe as partidas ja buscadas (o modelo nao busca)
 # --------------------------------------------------------------------------
-#
-# ajustes_de_estilo (deep completions) precisa das mesmas partidas da
-# Understat que o xG usa. Sem o parametro `partidas`, cada um buscaria e
-# casaria nome por conta propria - a mesma fonte, duas vezes por execucao.
 
 
 def _games_de_um_jogo():
     return pd.DataFrame(tabela_de_times.uma_linha_por_time(
         [make_fixture(1, 2, 0, home="A", away="B", date="2026-08-01T00:00:00Z")]
     ))
-
-
-def test_partidas_explicitas_nao_buscam_de_novo(monkeypatch):
-    monkeypatch.setattr(
-        tabela_de_times.fonte_de_xg, "carregar",
-        lambda *_a, **_k: (_ for _ in ()).throw(AssertionError("buscou de novo")),
-    )
-    games, casados = tabela_de_times.misturar_xg_nos_jogos(
-        _games_de_um_jogo(), partidas=[]
-    )
-    assert casados == 0
-    assert "gf_modelo" in games.columns
-
-
-def test_sem_partidas_busca_sozinho(monkeypatch):
-    chamou = []
-    monkeypatch.setattr(
-        tabela_de_times.fonte_de_xg, "carregar",
-        lambda *_a, **_k: chamou.append(1) or [],
-    )
-    tabela_de_times.misturar_xg_nos_jogos(_games_de_um_jogo())
-    assert chamou == [1]

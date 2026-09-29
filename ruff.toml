@@ -2,7 +2,7 @@ line-length = 88
 target-version = "py311"
 
 [lint]
-select = ["E", "F", "W", "I", "UP", "B", "SIM", "C4", "RET", "ARG"]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "C4", "RET", "ARG", "T20"]
 
 [lint.per-file-ignores]
 # Estes modulos sao quase todos template HTML/CSS/JS dentro de uma string.
@@ -11,3 +11,11 @@ select = ["E", "F", "W", "I", "UP", "B", "SIM", "C4", "RET", "ARG"]
 "saida/painel_html.py" = ["E501"]
 "saida/painel_entradas.py" = ["E501"]
 "saida/painel_resultados.py" = ["E501"]
+
+# print so em quem fala com o terminal: os scripts da raiz, as ferramentas e
+# os testes. As camadas escrevem em logging (nucleo/registro.py).
+"./atualizar.py" = ["T20"]
+"./atualizar_ao_vivo.py" = ["T20"]
+"./acompanhar.py" = ["T20"]
+"ferramentas/**" = ["T20"]
+"tests/**" = ["T20"]

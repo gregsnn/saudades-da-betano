@@ -8,7 +8,7 @@ vivo so vale em janelas de ~25 minutos do jogo - que uma execucao de 2 em 2
 horas pega pouco. Este roda de 30 em 30 minutos nos horarios de jogo
 (.github/workflows/ao_vivo.yml) e faz so isto: le os jogos rolando no
 FotMob (de todas as ligas, coleta.do_fotmob.partidas_ao_vivo), monta os
-bilhetes ao vivo que der (bilhetes_automaticos.montar_ao_vivo_se_der: uma
+bilhetes ao vivo que der (casos/bilhetes_automaticos.montar_ao_vivo_se_der: uma
 simples por momento de cada jogo - 1o tempo, 2o tempo, reta final -, ate
 60 por dia, com cartoes, escanteios e chutes do detalhe ao vivo) e
 reescreve dados/bilhetes.json.
@@ -28,9 +28,11 @@ import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
+from casos import bilhetes
+from casos import bilhetes_automaticos as casos_automaticos
 from coleta.do_fotmob import detalhe_ao_vivo, partidas_ao_vivo
-from modelo import bilhetes, bilhetes_automaticos
-from nucleo import opcoes
+from modelo import bilhetes_automaticos
+from nucleo import opcoes, registro
 from saida import dados_json
 
 if hasattr(sys.stdout, "reconfigure"):
@@ -45,7 +47,7 @@ def os_do_dia_se_faltarem(agora):
     if not arquivo.exists():
         return []
     previsoes = json.loads(arquivo.read_text(encoding="utf-8"))
-    return bilhetes_automaticos.montar_se_for_a_hora(previsoes, opcoes.BANCO, agora)
+    return casos_automaticos.montar_se_for_a_hora(previsoes, opcoes.BANCO, agora)
 
 
 def main():
@@ -57,7 +59,7 @@ def main():
         print(bilhetes_automaticos.resumo_para_o_log(do_dia))
     partidas = partidas_ao_vivo(agora, opcoes.BANCO)
     rolando = [p for p in partidas if p.get("status") in bilhetes_automaticos.RODANDO]
-    novos = bilhetes_automaticos.montar_ao_vivo_se_der(
+    novos = casos_automaticos.montar_ao_vivo_se_der(
         partidas, opcoes.BANCO, agora, detalhar=detalhe_ao_vivo,
     )
     local = agora.astimezone(bilhetes_automaticos.BRASILIA).strftime("%d/%m %H:%M")
@@ -74,4 +76,5 @@ def main():
 
 
 if __name__ == "__main__":
+    registro.configurar()
     main()

@@ -29,8 +29,6 @@ isso a nao mostrar nada nas catorze divisoes que so aquela fonte cobre.
 from collections import defaultdict
 from datetime import date, datetime
 
-from modelo import banco
-
 # Jogos separados por mais que isto sao de rodadas diferentes. Tres dias
 # cobrem uma rodada que comeca sexta e termina segunda.
 DIAS_ENTRE_RODADAS = 3
@@ -213,19 +211,11 @@ def _media_da_temporada(jogos_da_liga):
     return _resumo(desta_temporada) if desta_temporada else None
 
 
-def _o_que_previmos(db_path, ids):
-    """
-    O que dissemos antes daqueles jogos, quando havia previsao.
-
-    So le. A conferencia de resultado acontece em `banco.conferir_previsoes`,
-    e duplicar a regra aqui seria pedir para as duas versoes divergirem.
-    """
-    return banco.previsto_antes(db_path, ids)
-
-
-def montar(resultados, db_path=None, rodadas=RODADAS):
+def montar(resultados, o_que_previmos, rodadas=RODADAS):
     """
     As ultimas rodadas de cada campeonato, com placar e com o que previmos.
+    `o_que_previmos(ids)`: fixture_id -> o que dissemos antes do jogo
+    (casos/resultados_recentes.py le do banco).
 
     Devolve uma lista de campeonatos, cada um com as suas rodadas e a media
     da temporada ao lado - que e a unica comparacao que informa alguma coisa.
@@ -251,7 +241,7 @@ def montar(resultados, db_path=None, rodadas=RODADAS):
         ultimo_jogo = max(j["data"] for j in todos).isoformat()
 
         ids = {j["fixture_id"] for _, lista, _ in grupos for j in lista}
-        previsoes = _o_que_previmos(db_path, ids)
+        previsoes = o_que_previmos(ids)
 
         rodadas_prontas = []
         for numero, lista, exata in grupos:

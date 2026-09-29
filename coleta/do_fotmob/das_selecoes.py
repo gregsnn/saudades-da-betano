@@ -3,6 +3,8 @@ As selecoes: os jogos pelo FotMob e os gols esperados pelo Elo (as de
 clube nao servem: selecao joga pouco e contra adversarios de outro nivel).
 """
 
+import logging
+
 from coleta.do_fotmob.ligas import anotar_antes_do_jogo
 from coleta.principais import linha_de_resultado
 from fontes import fonte_eloratings as eloratings
@@ -10,6 +12,8 @@ from fontes import fonte_football_data_org as api
 from fontes import fonte_fotmob as fotmob
 from modelo import selecoes
 from nucleo import opcoes
+
+log = logging.getLogger(__name__)
 
 
 def _onde_vai_ser(partidas, dias=3, teto=60):
@@ -45,13 +49,13 @@ def coletar_selecoes_do_fotmob():
     competicoes = fotmob.ler_competicoes_de_selecoes()
     if not competicoes:
         return marcados, encerrados
-    print()
-    print("Jogos de seleção (FotMob; gols esperados pelo Elo)")
+    log.info("")
+    log.info("Jogos de seleção (FotMob; gols esperados pelo Elo)")
     for liga, nome in competicoes:
         try:
             dados = fotmob.temporada(liga)
         except fotmob.ErroDoFotmob as erro:
-            print(f"  [AVISO] {nome}: {erro}")
+            log.warning(f"  [AVISO] {nome}: {erro}")
             continue
         todas = fotmob.partidas(dados, fotmob.codigo(liga, de_selecoes=True), nome)
         a_jogar = [
@@ -65,7 +69,7 @@ def coletar_selecoes_do_fotmob():
             linha_de_resultado(p, nome, "", opcoes.TEMPORADA_ATUAL)
             for p in todas if p["status"] == "FINISHED"
         )
-        print(f"  {nome}: {len(a_jogar)} jogos marcados")
+        log.info(f"  {nome}: {len(a_jogar)} jogos marcados")
     return marcados, encerrados
 
 
@@ -90,13 +94,13 @@ def gols_esperados_das_selecoes(marcados):
         elo = eloratings.elo_atual()
         nomes = eloratings.nomes_das_selecoes()
     except eloratings.ErroDoEloratings as erro:
-        print(f"  [AVISO] sem Elo das seleções desta vez: {erro}")
+        log.warning(f"  [AVISO] sem Elo das seleções desta vez: {erro}")
         return {}
     modelo = selecoes.ModeloDeSelecoes()
     if not modelo.ajustar(historico):
         # Em voz alta: calado, os jogos de selecao somem do painel sem que
         # ninguem saiba por que (aconteceu na primeira execucao no GitHub).
-        print(
+        log.warning(
             f"  [AVISO] modelo das seleções não ajustou: {len(historico)} jogos "
             f"no histórico do eloratings, {len(elo)} no ranking, "
             f"{len(nomes)} nomes"
@@ -107,7 +111,7 @@ def gols_esperados_das_selecoes(marcados):
         jogos, modelo, elo, selecoes.codigos_por_nome(nomes, elo), amistosos
     )
     if len(saida) < len(jogos):
-        print(
+        log.warning(
             f"  [AVISO] Elo em {len(saida)} de {len(jogos)} jogos de seleção "
             f"(os outros: nome sem par no eloratings)"
         )

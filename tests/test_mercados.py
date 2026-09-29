@@ -13,7 +13,7 @@ import sqlite3
 
 import pytest
 
-from modelo import banco
+import banco
 
 
 def _previsao(fixture_id=1, **probs):
@@ -133,7 +133,7 @@ def test_banco_antigo_de_mercados_passa_para_o_formato_novo(tmp_path):
 def test_compactar_guarda_as_somas_e_poupa_os_bilhetes(tmp_path):
     from datetime import UTC, datetime
 
-    from modelo import bilhetes
+    from casos import bilhetes
 
     db = tmp_path / "h.db"
     conn = banco._abrir(db)
@@ -149,11 +149,11 @@ def test_compactar_guarda_as_somas_e_poupa_os_bilhetes(tmp_path):
     banco.conferir_mercados(db, [{"fixture_id": f, "home_goals": 2, "away_goals": 1}
                                  for f in (1, 2)])
     antes = banco.acerto_dos_mercados(db)
-    familias = bilhetes.calibracao_por_familia(db)
+    familias = bilhetes.calibracao(db)
     agora = datetime(2026, 9, 27, tzinfo=UTC)
     assert banco.compactar_mercados(db, protegidos={2}, agora=agora) == 2
     conn = banco._abrir(db)
     assert {f for (f,) in conn.execute("SELECT fixture_id FROM mercados")} == {2}
     conn.close()
     assert banco.acerto_dos_mercados(db) == antes
-    assert bilhetes.calibracao_por_familia(db) == familias
+    assert bilhetes.calibracao(db) == familias

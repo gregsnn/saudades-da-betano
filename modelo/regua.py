@@ -18,8 +18,6 @@ import math
 
 import numpy as np
 
-from fontes import fonte_football_data_uk as planilhas
-
 EPS = 1e-9
 # Abaixo disto o intervalo de confianca nao diz nada: fica de fora.
 MINIMO_PARA_INTERVALO = 30
@@ -56,27 +54,19 @@ def _linha(nome, pares):
     }
 
 
-def medir(conferidas, linhas_de_mercado):
+def medir(conferidas, fechamento):
     """
     Log loss do modelo e do fechamento, por mercado (1X2 e mais de 2.5), nas
-    previsoes conferidas que casam com uma linha de planilha com odd de
-    fechamento. None quando nenhuma casa.
+    previsoes conferidas que tem fechamento. `fechamento`: fixture_id ->
+    chances sem a margem (home_win, draw, away_win e, quando ha,
+    over_2_5) - fonte_football_data_uk.fechamento_das_conferidas. None
+    quando nenhuma tem.
     """
-    como_previsao = [
-        {"fixture_id": c["fixture_id"], "league": c["liga"], "utc_date": c["data_jogo"],
-         "home": c["casa"], "away": c["fora"]}
-        for c in conferidas if c.get("p_casa") is not None
-    ]
-    com_fechamento = [x for x in linhas_de_mercado if x.get("fechamento")]
-    achados = planilhas.casar_com_previsoes(como_previsao, com_fechamento)
     por_id = {c["fixture_id"]: c for c in conferidas}
 
     um_x_dois, mais_de_2 = [], []
-    for fixture_id, linha in achados.items():
-        mercado = planilhas.chances_do_mercado(linha)
+    for fixture_id, mercado in fechamento.items():
         c = por_id[fixture_id]
-        if not mercado:
-            continue
         gc, gf = c["gols_casa"], c["gols_fora"]
         saiu = 0 if gc > gf else 1 if gc == gf else 2
         nosso = (c["p_casa"], c["p_empate"], c["p_fora"])

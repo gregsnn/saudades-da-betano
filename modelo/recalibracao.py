@@ -31,10 +31,7 @@ somar 100%, e calibrar um deles separado ja quebrou isso uma vez (o empate
 calibrado sozinho dava 102%).
 """
 
-import json
 import math
-from datetime import date
-from pathlib import Path
 
 PREVISOES_MINIMAS = 500
 AFASTAMENTO_MINIMO = 0.10
@@ -163,27 +160,12 @@ def medir(previsoes_conferidas, versao):
 # --------------------------------------------------------------------------
 
 
-def ler_ajuste(caminho):
-    """
-    {"quando": "2026-11-02", "fatores": {"over_2_5": 0.88, ...}} ou vazio.
-    Os fatores multiplicam os k de CALIBRACAO.
-    """
-    caminho = Path(caminho)
-    if not caminho.exists():
-        return {"quando": None, "fatores": {}}
-    try:
-        dados = json.loads(caminho.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {"quando": None, "fatores": {}}
-    return {"quando": dados.get("quando"), "fatores": dados.get("fatores") or {}}
-
-
-def aplicar_medicao(medicao, ajuste_atual, calibracao_base, hoje=None):
+def aplicar_medicao(medicao, ajuste_atual, calibracao_base, hoje):
     """
     O ajuste novo, se alguma linha pediu; senao None (nada muda).
 
     `calibracao_base`: o CALIBRACAO de modelo_de_gols, para prender o k
-    resultante entre K_MINIMO e K_MAXIMO.
+    resultante entre K_MINIMO e K_MAXIMO. `hoje`: a data que o ajuste leva.
     """
     fatores = dict(ajuste_atual.get("fatores") or {})
     mudou = []
@@ -201,18 +183,10 @@ def aplicar_medicao(medicao, ajuste_atual, calibracao_base, hoje=None):
     if not mudou:
         return None
     return {
-        "quando": (hoje or date.today()).isoformat(),
+        "quando": hoje.isoformat(),
         "fatores": fatores,
         "mercados": mudou,
     }
-
-
-def gravar_ajuste(caminho, ajuste):
-    caminho = Path(caminho)
-    caminho.parent.mkdir(parents=True, exist_ok=True)
-    caminho.write_text(
-        json.dumps(ajuste, ensure_ascii=False, indent=2), encoding="utf-8"
-    )
 
 
 def versao(base, ajuste):

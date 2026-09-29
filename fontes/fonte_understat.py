@@ -30,6 +30,7 @@ from datetime import datetime
 
 import requests
 
+from fontes.contratos import PartidaComXg, validos
 from nucleo import opcoes
 
 # Nome na Understat -> nome do campeonato como o resto do projeto o chama.
@@ -167,4 +168,4 @@ def carregar(anos=(2022, 2023, 2024, 2025, 2026), ligas=None):
             except requests.HTTPError:
                 # Temporada que ainda nao existe, ou liga que parou.
                 continue
-    return sorted(partidas, key=lambda p: p["data"])
+    return validos(sorted(partidas, key=lambda p: p["data"]), PartidaComXg, "Understat")

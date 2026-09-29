@@ -30,7 +30,7 @@ def test_compara_o_modelo_com_o_fechamento_no_mesmo_jogo():
     linhas = [{"liga": "Premier League", "data": date(2026, 9, 20), "casa": "Arsenal",
                "fora": "Chelsea", "fechamento": True, "odd_casa": 1.6,
                "odd_empate": 4.0, "odd_fora": 6.0}]
-    r = regua.medir(conferidas, linhas)
+    r = regua.medir(conferidas, planilhas.fechamento_das_conferidas(conferidas, linhas))
     assert r["jogos"] == 1
     [linha] = r["linhas"]
     esperado = 1 / (1 + 1.6 / 4.0 + 1.6 / 6.0)
@@ -40,4 +40,4 @@ def test_compara_o_modelo_com_o_fechamento_no_mesmo_jogo():
 
 
 def test_nada_casa():
-    assert regua.medir([], []) is None
+    assert regua.medir([], {}) is None

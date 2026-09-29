@@ -6,22 +6,20 @@ root_packages =
     nucleo
     fontes
     coleta
+    casos
+    banco
     modelo
     saida
     pipeline
     servidor
 
 [importlinter:contract:camadas]
-name = Camadas: aplicacao > coleta e saida > modelo e fontes > nucleo
+name = Camadas: aplicacao > coleta e saida > casos > banco > modelo e fontes > nucleo
 type = layers
 layers =
     pipeline | servidor
     coleta | saida
+    casos
+    banco
     modelo | fontes
     nucleo
-# O modelo (dominio) nao pode depender das fontes: estas tres setas ao
-# contrario saem no passo seguinte da reorganizacao (29/09/2026).
-ignore_imports =
-    modelo.banco.jogos -> fontes.fonte_fotmob
-    modelo.regua -> fontes.fonte_football_data_uk
-    modelo.tabela_de_times -> fontes.fonte_understat

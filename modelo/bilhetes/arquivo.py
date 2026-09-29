@@ -1,33 +1,28 @@
 """
 O bilhetes.json da tela: todos os bilhetes conferidos, a banca e os placares.
+Quem le os bilhetes e o banco e casos/bilhetes.py.
 """
 
-from modelo import banco
 from modelo.bilhetes.banca import aplicar_banca
-from modelo.bilhetes.conferencia import conferir
-from modelo.bilhetes.guardados import PASTA, ler, ler_do_banco
-from modelo.bilhetes.placar import calibracao_por_familia, por_tag, resumo
+from modelo.bilhetes.placar import por_tag, resumo
 
 
-def _completar_escudos(conferidos, db_path):
-    """O escudo que a selecao nao guardou (bilhete antigo), da previsao."""
+def sem_escudo(conferidos):
+    """Os jogos de selecao sem escudo guardado (bilhete antigo)."""
+    return {s["fixture_id"] for b in conferidos for s in b["selecoes"]
+            if not s.get("escudos")}
 
-    faltando = {s["fixture_id"] for b in conferidos for s in b["selecoes"]
-                if not s.get("escudos")}
-    escudos = banco.escudos_dos_jogos(db_path, faltando) if faltando else {}
+
+def completar_escudos(conferidos, escudos):
+    """O escudo que a selecao nao guardou, da previsao (fixture_id -> escudos)."""
     for b in conferidos:
         for s in b["selecoes"]:
             if not s.get("escudos") and s["fixture_id"] in escudos:
                 s["escudos"] = escudos[s["fixture_id"]]
 
 
-def montar_arquivo(db_path=None, pasta=PASTA):
+def arquivo_da_tela(conferidos, familias):
     """O conteudo de dados/bilhetes.json: o resumo e os bilhetes, do mais novo."""
-    from nucleo import opcoes
-
-    db_path = db_path or opcoes.BANCO
-    conferidos = conferir(ler(pasta) + ler_do_banco(db_path), db_path)
-    _completar_escudos(conferidos, db_path)
     from modelo import historias
 
     for b in conferidos:
@@ -35,7 +30,7 @@ def montar_arquivo(db_path=None, pasta=PASTA):
     banca = aplicar_banca(conferidos)
     return {
         "banca": banca,
-        "familias": calibracao_por_familia(db_path),
+        "familias": familias,
         "resumo": resumo(conferidos),
         # Por selo, na tela (por_tag); o rodizio usa por_estrategia.
         "estrategias": por_tag(conferidos),

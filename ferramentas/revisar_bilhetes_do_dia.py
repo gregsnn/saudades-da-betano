@@ -17,6 +17,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from casos import bilhetes as guardados  # noqa: E402
 from modelo import bilhetes  # noqa: E402
 from nucleo import opcoes  # noqa: E402
 
@@ -39,8 +40,8 @@ def _linha(rotulo, casos):
 
 
 def main(dia):
-    feitos = bilhetes.conferir(bilhetes.ler_do_banco(opcoes.BANCO, dia)
-                               + [b for b in bilhetes.ler() if b.get("dia") == dia],
+    feitos = guardados.conferir(guardados.ler_do_banco(opcoes.BANCO, dia)
+                               + [b for b in guardados.ler() if b.get("dia") == dia],
                                opcoes.BANCO)
     fechados = [b for b in feitos if b["situacao"] in ("bateu", "nao_bateu")]
     print(f"Bilhetes de {dia}: {len(feitos)} ({len(fechados)} conferidos, "

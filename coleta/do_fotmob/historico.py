@@ -4,13 +4,16 @@ defesas de cada jogo (FotMob, e o Flashscore para o que o FotMob nao tem), aos
 poucos por execucao, e o depois de cada jogo encerrado.
 """
 
+import logging
 from datetime import date, datetime
 
+import banco
 from fontes import fonte_flashscore as flashscore
 from fontes import fonte_fotmob as fotmob
 from fontes import pares_fotmob
-from modelo import banco
 from nucleo import opcoes
+
+log = logging.getLogger(__name__)
 
 
 def completar_com_detalhes_do_fotmob(resultados):
@@ -29,7 +32,7 @@ def completar_com_detalhes_do_fotmob(resultados):
         try:
             resumo = fotmob.detalhes(linha["fixture_id"] - fotmob.BASE_ID)
         except fotmob.ErroDoFotmob as erro:
-            print(f"  [AVISO] detalhes do FotMob fora desta vez: {erro}")
+            log.warning(f"  [AVISO] detalhes do FotMob fora desta vez: {erro}")
             break
         if resumo.get("intervalo"):
             linha["home_goals_ht"], linha["away_goals_ht"] = resumo["intervalo"]
@@ -37,7 +40,7 @@ def completar_com_detalhes_do_fotmob(resultados):
         if resumo.get("arbitro") and not linha.get("referee"):
             linha["referee"] = resumo["arbitro"]
     if completados:
-        print(f"  placar do intervalo de {completados} jogos do FotMob")
+        log.info(f"  placar do intervalo de {completados} jogos do FotMob")
 
 
 # Ligas da football-data.org cujos cartoes, escanteios e arbitro vem do
@@ -130,7 +133,7 @@ def _ids_no_fotmob(resultados):
                 [r for r in resultados if r["league"] == liga], liga
             ))
         except fotmob.ErroDoFotmob as erro:
-            print(f"  [AVISO] sem par no FotMob para {liga} desta vez: {erro}")
+            log.warning(f"  [AVISO] sem par no FotMob para {liga} desta vez: {erro}")
     return ids
 
 
@@ -159,13 +162,13 @@ def _do_cache_e_recentes(resultados, ids, buscar_ate, dias_recentes):
                 resumo = fotmob.detalhes(id_fotmob)
                 buscados += 1
             except fotmob.ErroDoFotmob as erro:
-                print(f"  [AVISO] detalhes do FotMob fora desta vez: {erro}")
+                log.warning(f"  [AVISO] detalhes do FotMob fora desta vez: {erro}")
                 caiu = True
         if resumo and pela_reserva < FLASHSCORE_POR_EXECUCAO:
             try:
                 pela_reserva += completar_com_flashscore(resultado, resumo, id_fotmob)
             except flashscore.ErroDoFlashscore as erro:
-                print(f"  [AVISO] Flashscore fora desta vez: {erro}")
+                log.warning(f"  [AVISO] Flashscore fora desta vez: {erro}")
                 pela_reserva = FLASHSCORE_POR_EXECUCAO
         if resumo:
             linhas.append(fotmob.linha_de_mercado(resultado, resumo))
@@ -198,7 +201,7 @@ def _completar_o_historico(antigos, linhas, historico_ate):
         try:
             resumo = fotmob.detalhes(id_fotmob)
         except fotmob.ErroDoFotmob as erro:
-            print(f"  [AVISO] histórico do FotMob fora desta vez: {erro}")
+            log.warning(f"  [AVISO] histórico do FotMob fora desta vez: {erro}")
             break
         completados += 1
         linha = fotmob.linha_de_mercado(resultado, resumo)
@@ -223,11 +226,11 @@ def linhas_de_mercado_do_fotmob(resultados, buscar_ate=60, dias_recentes=30,
     completados, pulados = _completar_o_historico(
         antigos, linhas, 0 if caiu else historico_ate)
     if antigos:
-        print(f"  histórico do FotMob: {completados} jogos completados, "
+        log.info(f"  histórico do FotMob: {completados} jogos completados, "
               f"{len(antigos) - completados - pulados} ainda faltam"
               + (f" ({pulados} de ligas sem números, pulados)" if pulados else ""))
     if pela_reserva:
-        print(f"  números de {pela_reserva} jogos pela reserva (Flashscore)")
+        log.info(f"  números de {pela_reserva} jogos pela reserva (Flashscore)")
     return linhas
 
 
@@ -249,7 +252,7 @@ def detalhes_dos_encerrados(resultados, fixture_ids, buscar_ate=40):
         try:
             id_la.update(pares_fotmob.ids_dos_jogos(daqui, liga))
         except fotmob.ErroDoFotmob as erro:
-            print(f"  [AVISO] sem par no FotMob para {liga} desta vez: {erro}")
+            log.warning(f"  [AVISO] sem par no FotMob para {liga} desta vez: {erro}")
 
     saida, buscados = {}, 0
     for fixture_id in pedidos:
@@ -270,7 +273,7 @@ def detalhes_dos_encerrados(resultados, fixture_ids, buscar_ate=40):
                 resumo = fotmob.detalhes(id_fotmob, refazer=True)
                 buscados += 1
             except fotmob.ErroDoFotmob as erro:
-                print(f"  [AVISO] detalhes do FotMob fora desta vez: {erro}")
+                log.warning(f"  [AVISO] detalhes do FotMob fora desta vez: {erro}")
                 buscar_ate = 0
         if resumo and "lances" in resumo:
             saida[fixture_id] = {

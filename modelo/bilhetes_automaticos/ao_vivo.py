@@ -4,13 +4,15 @@ do placar (modelo/ao_vivo.py). A simples de cada jogo em cada momento e os
 de varios jogos, ate MAXIMO_AO_VIVO no dia.
 """
 
-import json
+import logging
 import math
 from collections import namedtuple
 
 from modelo import bilhetes
-from modelo.bilhetes_automaticos.comum import BRASILIA, VALOR, Faixa, Usos, _agora_utc
+from modelo.bilhetes_automaticos.comum import VALOR, Faixa, Usos, _agora_utc
 from modelo.escanteios_e_cartoes import MERCADOS_DOS_EXTRAS, MERCADOS_OFERECIDOS
+
+log = logging.getLogger(__name__)
 
 # --------------------------------------------------------------------------
 # Os ao vivo
@@ -273,21 +275,15 @@ def montar_multipla_ao_vivo(jogos, agora, numero, niveis, usos, usados_no_dia):
 
 class _LeituraAoVivo:
     """
-    Uma leitura dos jogos rolando: o que o dia ja tem (as vagas, os mercados
+    Uma leitura dos jogos rolando (o que casos/bilhetes_automaticos.py leu
+    do banco): o que o dia ja tem (as vagas, os mercados
     usados, que jogo ja tem a simples de cada momento), os jogos na janela
     com previsao, e os bilhetes montados nesta leitura.
     """
 
-    def __init__(self, partidas, db_path, agora, pasta, detalhar):
-        from modelo import banco
-
+    def __init__(self, do_dia, janela, previstos, medias, agora, detalhar):
         self.agora = agora
         self.detalhar = detalhar
-        self.dia = agora.astimezone(BRASILIA).date().isoformat()
-        do_dia = bilhetes.ler_do_banco(db_path, self.dia)
-        arquivo = pasta / f"{self.dia}.json"
-        if arquivo.exists():
-            do_dia += json.loads(arquivo.read_text(encoding="utf-8"))
         self.do_dia = [b for b in do_dia if b.get("tipo") == "ao_vivo"]
         self.vagas = MAXIMO_AO_VIVO - len(self.do_dia)
         # So a simples conta para "este jogo ja tem o do momento": um jogo que
@@ -296,13 +292,8 @@ class _LeituraAoVivo:
                        for b in self.do_dia if len(b["selecoes"]) == 1
                        for s in b["selecoes"]}
         self.varios_no_dia = sum(len(b["selecoes"]) > 1 for b in self.do_dia)
-        na_janela = list({
-            p["id"]: p for p in partidas
-            if p.get("status") in RODANDO and momento_do_minuto(p.get("minute"))
-        }.values())
-        ids = [p["id"] for p in na_janela]
-        self.previstos = banco.previsoes_dos_jogos(db_path, ids)
-        self.na_janela = [p for p in na_janela if p["id"] in self.previstos
+        self.previstos = previstos
+        self.na_janela = [p for p in janela if p["id"] in self.previstos
                           and self.previstos[p["id"]].get("lambda_casa")]
         # As vagas e os mercados ja usados, so entre os ao vivo do jogo: sem
         # repetir mercado.
@@ -310,10 +301,7 @@ class _LeituraAoVivo:
         for b in self.do_dia:
             for s in b["selecoes"]:
                 self.usos.marcar(s["fixture_id"], s["chave"])
-        self.medias = {
-            liga: banco.media_de_gols_da_liga(db_path, liga)
-            for liga in {v["liga"] for v in self.previstos.values()}
-        }
+        self.medias = medias
         self._detalhes: dict = {}
         self.novos: list[dict] = []
 
@@ -325,7 +313,7 @@ class _LeituraAoVivo:
                 try:
                     self._detalhes[partida["id"]] = self.detalhar(partida)
                 except Exception as erro:  # FotMob fora: segue so com gols
-                    print(f"  (sem detalhe ao vivo de {partida['id']}: {erro})")
+                    log.warning(f"  (sem detalhe ao vivo de {partida['id']}: {erro})")
         return self._detalhes[partida["id"]]
 
     def _usados_ate_aqui(self):
@@ -389,22 +377,29 @@ class _LeituraAoVivo:
             feitos += 1
 
 
-def montar_ao_vivo_se_der(partidas, db_path, agora, pasta=bilhetes.PASTA,
-                          detalhar=None):
+def na_janela(partidas):
+    """Os jogos rolando num minuto de montar ao vivo, um por jogo."""
+    return list({
+        p["id"]: p for p in partidas
+        if p.get("status") in RODANDO and momento_do_minuto(p.get("minute"))
+    }.values())
+
+
+def montar_ao_vivo_do_dia(do_dia, janela, previstos, medias, agora, detalhar=None):
     """
-    Monta e grava os ao vivo dos jogos rolando: a simples de cada jogo que
-    ainda nao tem a do momento em que esta, e ate
-    MULTIPLAS_AO_VIVO_POR_LEITURA de varios jogos (um mercado de cada) - tudo
-    ate MAXIMO_AO_VIVO no dia. `detalhar(partida)`: o detalhe ao vivo do
-    FotMob (lances e estatisticas) - sem ele, so mercados de gol. Devolve a
-    lista dos montados.
+    Os ao vivo dos jogos rolando: a simples de cada jogo que ainda nao tem a
+    do momento em que esta, e ate MULTIPLAS_AO_VIVO_POR_LEITURA de varios
+    jogos (um mercado de cada) - tudo ate MAXIMO_AO_VIVO no dia.
+
+    `do_dia`: os bilhetes que o dia ja tem (os do banco e os feitos a mao);
+    `janela`: na_janela(partidas); `previstos`: fixture_id -> previsao;
+    `medias`: liga -> media de gols. `detalhar(partida)`: o detalhe ao vivo
+    do FotMob (lances e estatisticas) - sem ele, so mercados de gol.
+    Devolve a lista dos montados; gravar e com quem chama.
     """
-    leitura = _LeituraAoVivo(partidas, db_path, agora, pasta, detalhar)
+    leitura = _LeituraAoVivo(do_dia, janela, previstos, medias, agora, detalhar)
     if leitura.vagas <= 0:
         return []
     leitura.montar_simples()
     leitura.montar_de_varios_jogos()
-    if leitura.novos:
-        bilhetes.gravar_no_banco(db_path, leitura.dia, leitura.novos,
-                                 acrescentar=True)
     return leitura.novos

@@ -6,6 +6,8 @@ ela falhar) e as planilhas da football-data.co.uk (as divisoes que a API nao
 cobre).
 """
 
+import logging
+
 from fontes import fonte_football_data_org as api
 from fontes import fonte_football_data_uk as planilhas_publicas
 from fontes import fonte_fotmob as fotmob
@@ -13,6 +15,8 @@ from fontes import reserva_fotmob
 from modelo import modelo_de_gols as previsao
 from modelo import tabela_de_times
 from nucleo import nomes_de_times, opcoes
+
+log = logging.getLogger(__name__)
 
 
 def linha_de_resultado(partida, liga, pais, temporada):
@@ -57,7 +61,7 @@ def _temporada_com_reserva(codigo, temporada, pode_ficar_em_cache):
             resposta = reserva_fotmob.temporada(codigo, temporada)
         except fotmob.ErroDoFotmob:
             raise erro from None
-        print(
+        log.warning(
             f"  [RESERVA] football-data.org falhou em {codigo} {temporada} "
             f"({erro}); temporada veio do FotMob"
         )
@@ -80,8 +84,8 @@ def coletar_da_api():
     marcados: list = []
 
     for codigo, temporada_inicial in api.ler_competicoes_escolhidas():
-        print()
-        print(previsao.nome_da_liga(codigo)[1])
+        log.info("")
+        log.info(previsao.nome_da_liga(codigo)[1])
 
         for passado in range(opcoes.TEMPORADAS_ANTERIORES + 1):
             temporada = temporada_inicial - passado
@@ -104,7 +108,7 @@ def coletar_da_api():
                 marcados.extend(a_jogar)
 
                 if not encerradas:
-                    print(
+                    log.info(
                         f"  temporada {temporada}: nenhum jogo encerrado ainda."
                     )
                     continue
@@ -135,7 +139,7 @@ def coletar_da_api():
                 extra = (
                     f" (+{len(a_jogar)} ainda por jogar)" if a_jogar else ""
                 )
-                print(
+                log.info(
                     f"  temporada {temporada}: {len(encerradas)} jogos "
                     f"{origem}{extra}"
                 )
@@ -143,7 +147,7 @@ def coletar_da_api():
             except api.ErroQueInterrompeTudo as erro:
                 raise SystemExit(f"\nExecução interrompida - {erro}") from erro
             except Exception as erro:
-                print(f"  [AVISO] {codigo} {temporada}: {erro}")
+                log.warning(f"  [AVISO] {codigo} {temporada}: {erro}")
 
     return jogos_por_time, resultados, marcados
 
@@ -164,8 +168,8 @@ def coletar_das_planilhas_publicas():
     jogos_por_time: list = []
     resultados: list = []
     marcados: list = []
-    print()
-    print("Divisões da segunda fonte")
+    log.info("")
+    log.info("Divisões da segunda fonte")
     houve_jogo_marcado = False
 
     for codigo, (liga, pais) in planilhas_publicas.NOVAS_LIGAS.items():
@@ -193,17 +197,17 @@ def coletar_das_planilhas_publicas():
         )
 
         extra = f" (+{len(a_jogar)} ainda por jogar)" if a_jogar else ""
-        print(f"  {liga}: {len(encerradas)} jogos{extra}")
+        log.info(f"  {liga}: {len(encerradas)} jogos{extra}")
 
     if jogos_por_time and not houve_jogo_marcado:
         # Silencio aqui parece defeito, e nao e. O arquivo de proximos jogos
         # desta fonte so enche perto da rodada; em parada de selecao ele fica
         # com a rodada que passou, e nenhuma destas divisoes tem jogo marcado.
-        print(
+        log.info(
             "  (nenhuma delas tem jogo marcado agora: o arquivo de próximos "
             "jogos desta fonte só enche perto da rodada."
         )
-        print(
+        log.info(
             "   O histórico delas já está valendo para escanteios e cartões.)"
         )
 

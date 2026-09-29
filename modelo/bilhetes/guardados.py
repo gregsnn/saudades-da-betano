@@ -1,28 +1,13 @@
 """
-Onde os bilhetes moram: os feitos a mao (bilhetes/*.json) e os automaticos
-(o banco), lidos sempre com o nome de hoje (o degrau da chance).
+Os bilhetes guardados lidos sempre com o nome de hoje (o degrau da chance).
+Onde eles moram (a pasta bilhetes/ e o banco) e com casos/bilhetes.py.
 """
 
-import json
 import math
-from pathlib import Path
 
-from modelo import banco
 from modelo.bilhetes.niveis import nivel_de
 
-# Os bilhetes feitos a mao: a pasta bilhetes/ na raiz do projeto.
-PASTA = Path(__file__).resolve().parents[2] / "bilhetes"
-
 MONTADOS_A_MAO = "Montados à mão"
-
-
-def ler(pasta=PASTA):
-    """Os bilhetes montados a mao, de todos os dias."""
-    bilhetes = []
-    for arquivo in sorted(Path(pasta).glob("*.json")):
-        for b in json.loads(arquivo.read_text(encoding="utf-8")):
-            bilhetes.append({**b, "dia": arquivo.stem, "origem": "manual"})
-    return bilhetes
 
 
 # Os nomes pela escada de nivel, na giria de quem aposta: barbada (60%+),
@@ -57,7 +42,7 @@ def _forma_do_nome(estrategia):
     return None
 
 
-def _com_nome_novo(bilhete):
+def com_nome_novo(bilhete):
     velho = bilhete.get("estrategia") or ""
     forma = _forma_do_nome(velho)
     novo: str | None
@@ -71,20 +56,3 @@ def _com_nome_novo(bilhete):
         if bilhete.get("nome", "").startswith(velho):
             bilhete["nome"] = novo + bilhete["nome"][len(velho):]
     return bilhete
-
-
-def ler_do_banco(db_path, dia=None):
-    """Os bilhetes automaticos (de um dia, ou todos), com os nomes de hoje."""
-    return [_com_nome_novo({**b, "dia": d})
-            for d, b in banco.bilhetes_gravados(db_path, dia)]
-
-
-def gravar_no_banco(db_path, dia, bilhetes, acrescentar=False):
-    """Grava os bilhetes do dia; `acrescentar` poe depois dos que ja estao la."""
-    banco.gravar_bilhetes(db_path, dia, bilhetes, acrescentar)
-
-
-def jogos_em_bilhetes(db_path, pasta=PASTA):
-    """Os fixture_id de todos os bilhetes: os mercados deles ficam linha a linha."""
-    return {s["fixture_id"] for b in ler(pasta) + ler_do_banco(db_path)
-            for s in b["selecoes"]}

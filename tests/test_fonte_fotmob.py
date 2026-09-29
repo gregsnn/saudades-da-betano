@@ -173,7 +173,7 @@ def test_pipeline_completa_o_intervalo_so_de_quem_precisa(monkeypatch):
     from coleta import do_fotmob
 
     pedido = []
-    from modelo import banco
+    import banco
 
     monkeypatch.setattr(banco, "fixtures_com_mercados_pendentes",
                         lambda *_a, **_k: {fotmob.BASE_ID + 7})
@@ -516,9 +516,9 @@ def test_resumo_buscado_de_novo_guarda_os_numeros_do_flashscore(monkeypatch, tmp
 def test_ao_vivo_pega_as_ligas_da_football_data_pelo_par(monkeypatch, tmp_path):
     from datetime import UTC, datetime
 
+    import banco
     from coleta import do_fotmob
     from fontes import pares_fotmob
-    from modelo import banco
 
     agora = datetime(2026, 10, 3, 19, 30, tzinfo=UTC)
     monkeypatch.setattr(fotmob, "ler_ligas_escolhidas", lambda: [(8814, "Série B")])

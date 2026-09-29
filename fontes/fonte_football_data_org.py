@@ -15,13 +15,17 @@ disco e nunca e rebaixada.
 """
 
 import json
+import logging
 import time
 from collections import deque
 from datetime import UTC, datetime, timedelta
 
 import requests
 
+from fontes.contratos import Partida, validos
 from nucleo import opcoes
+
+log = logging.getLogger(__name__)
 
 ENDERECO = "https://api.football-data.org/v4"
 
@@ -75,7 +79,7 @@ class ControleDeRitmo:
         if len(self.instantes) >= self.por_minuto:
             espera = 60 - (agora - self.instantes[0]) + 0.2
             if espera > 0:
-                print(f"  [limite de requisições] aguardando {espera:.0f}s...")
+                log.warning(f"  [limite de requisições] aguardando {espera:.0f}s...")
                 time.sleep(espera)
             while self.instantes and time.monotonic() - self.instantes[0] > 60:
                 self.instantes.popleft()
@@ -118,7 +122,7 @@ def buscar(caminho, filtros=None, pode_repetir=True):
             espera = None
 
         if pode_repetir and espera and espera <= 70:
-            print(f"  [429] aguardando {espera:.0f}s e repetindo...")
+            log.warning(f"  [429] aguardando {espera:.0f}s e repetindo...")
             time.sleep(espera + 0.5)
             return buscar(caminho, filtros, pode_repetir=False)
 
@@ -151,7 +155,7 @@ def avisar_codigo_desconhecido(codigo):
     """Avisa na leitura do arquivo, antes de gastar requisicao."""
     if codigo in CODIGOS_CONHECIDOS or (codigo.isdigit() and len(codigo) == 4):
         return
-    print(
+    log.warning(
         f"[AVISO] '{codigo}' nao consta nos codigos do plano Free "
         f"({', '.join(sorted(CODIGOS_CONHECIDOS))}). A consulta deve voltar 404."
     )
@@ -182,7 +186,7 @@ def ler_competicoes_escolhidas():
                 avisar_codigo_desconhecido(codigo)
                 escolhidas.append((codigo, int(temporada)))
                 continue
-            print(
+            log.warning(
                 f"[AVISO] linha ignorada em {opcoes.ARQUIVO_DE_LIGAS}: "
                 f"{linha_crua.strip()}"
             )
@@ -233,6 +237,20 @@ def temporada_atual_ainda_vale(resposta, guardada_em, agora):
 
 
 def buscar_temporada(codigo, temporada, pode_ficar_em_cache):
+    """
+    Partidas de uma temporada (_temporada_guardada_ou_buscada), cada uma
+    conferida pelo contrato (fontes/contratos.Partida).
+    """
+    resposta, do_cache = _temporada_guardada_ou_buscada(codigo, temporada,
+                                                        pode_ficar_em_cache)
+    partidas = resposta.get("matches") or []
+    validas = validos(partidas, Partida, f"football-data.org {codigo} {temporada}")
+    if len(validas) != len(partidas):
+        resposta = {**resposta, "matches": validas}
+    return resposta, do_cache
+
+
+def _temporada_guardada_ou_buscada(codigo, temporada, pode_ficar_em_cache):
     """
     Partidas encerradas de uma temporada, do disco quando possivel.
 

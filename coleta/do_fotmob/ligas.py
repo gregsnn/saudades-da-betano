@@ -4,6 +4,8 @@ marcados, no formato da football-data.org, com o antes de cada jogo (desfalques,
 escalacao) e o arbitro escalado.
 """
 
+import logging
+
 from coleta.do_fotmob.historico import LIGAS_COM_DETALHES_DO_FOTMOB
 from coleta.principais import linha_de_resultado
 from fontes import fonte_football_data_org as api
@@ -12,6 +14,8 @@ from fontes import pares_fotmob
 from modelo import modelo_de_gols as previsao
 from modelo import tabela_de_times
 from nucleo import opcoes
+
+log = logging.getLogger(__name__)
 
 
 def anotar_antes_do_jogo(partida, id_fotmob):
@@ -80,7 +84,7 @@ def _tradutores(nomes_por_liga, copas):
             para_copas = pares_fotmob.nossos_por_id(nomes_por_liga)
         para_ligas = pares_fotmob.nossos_por_id(continentais)
     except fotmob.ErroDoFotmob as erro:
-        print(f"  [AVISO] sem tradução de nomes do FotMob: {erro}")
+        log.warning(f"  [AVISO] sem tradução de nomes do FotMob: {erro}")
     return para_copas, para_ligas
 
 
@@ -121,7 +125,7 @@ def _juntar(dados, qual, codigo, nome, e_a_atual, tradutor, coletado):
                       "season": ano})
         jogos_por_time.append(linha)
     resultados.extend(linha_de_resultado(p, nome, pais, ano) for p in encerradas)
-    print(f"  {nome} {qual}: {len(encerradas)} jogos")
+    log.info(f"  {nome} {qual}: {len(encerradas)} jogos")
 
 
 def coletar_do_fotmob(nomes_por_liga=None):
@@ -143,20 +147,20 @@ def coletar_do_fotmob(nomes_por_liga=None):
     copas = fotmob.ids_de_copas()
     para_copas, para_ligas = _tradutores(nomes_por_liga, copas)
 
-    print()
-    print("Ligas da terceira fonte (FotMob)")
+    log.info("")
+    log.info("Ligas da terceira fonte (FotMob)")
     for liga, nome in ligas:
         try:
             temporadas = _temporadas(liga)
         except fotmob.ErroDoFotmob as erro:
-            print(f"  [AVISO] {nome}: {erro}")
+            log.warning(f"  [AVISO] {nome}: {erro}")
             continue
         tradutor = para_copas if liga in copas else para_ligas
         for i, (dados, qual) in enumerate(temporadas):
             _juntar(dados, qual, fotmob.codigo(liga), nome, i == 0, tradutor, coletado)
     marcados = coletado[2]
     if marcados:
-        print(f"  ({len(marcados)} jogos marcados nos próximos "
+        log.info(f"  ({len(marcados)} jogos marcados nos próximos "
               f"{opcoes.DIAS_A_FRENTE} dias)")
     return coletado
 
@@ -185,4 +189,4 @@ def escalar_arbitros_da_football_data(marcados, dias=3, teto=30):
                 if partida["id"] in id_la:
                     anotar_antes_do_jogo(partida, id_la[partida["id"]])
         except fotmob.ErroDoFotmob as erro:
-            print(f"  [AVISO] sem árbitro de {liga} desta vez: {erro}")
+            log.warning(f"  [AVISO] sem árbitro de {liga} desta vez: {erro}")

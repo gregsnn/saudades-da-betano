@@ -25,6 +25,7 @@ from pathlib import Path
 
 import requests
 
+from fontes.contratos import JogoDoFlashscore, validos
 from nucleo import opcoes
 
 ENDERECO = "https://www.flashscore.com"
@@ -136,7 +137,8 @@ def jogos_da_temporada(liga, ano=None):
         return _nesta_execucao[(liga, ano)]
     arquivo = _cache_da_temporada(liga, ano)
     if ano is not None and arquivo.exists():
-        return json.loads(arquivo.read_text(encoding="utf-8"))
+        guardados = json.loads(arquivo.read_text(encoding="utf-8"))
+        return validos(guardados, JogoDoFlashscore, f"Flashscore {liga} {ano}")
 
     pagina = _buscar(_endereco_da_temporada(liga, ano))
     pais = re.search(r"country_id\s*=\s*(\d+)", pagina)
@@ -161,7 +163,8 @@ def jogos_da_temporada(liga, ano=None):
             break
         for r in _encerrados(novos):
             por_id.setdefault(r["id"], r)
-    jogos = sorted(por_id.values(), key=lambda j: j["inicio"])
+    jogos = validos(sorted(por_id.values(), key=lambda j: j["inicio"]),
+                    JogoDoFlashscore, f"Flashscore {liga} {ano or 'atual'}")
     _nesta_execucao[(liga, ano)] = jogos
     if ano is not None:
         arquivo.parent.mkdir(parents=True, exist_ok=True)

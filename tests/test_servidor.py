@@ -293,7 +293,7 @@ def test_instalar_no_celular_nao_pede_senha(cliente, monkeypatch):
 def test_jogo_encerrado_junta_previsao_mercados_e_lances(
     cliente, tmp_path, monkeypatch
 ):
-    from modelo import banco
+    import banco
 
     http, _ = cliente
     db = tmp_path / "h.db"
@@ -324,7 +324,7 @@ def test_jogo_encerrado_junta_previsao_mercados_e_lances(
 
 
 def test_jogo_de_banco_velho_sem_tabelas_novas(cliente, tmp_path, monkeypatch):
-    from modelo import banco
+    import banco
 
     http, _ = cliente
     db = tmp_path / "h.db"

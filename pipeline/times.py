@@ -3,6 +3,8 @@ Dos jogos para os times: uma linha por time por competicao, com os jogos
 antigos valendo menos, e o aviso de quem ficou de fora por falta de historico.
 """
 
+import logging
+
 import pandas as pd
 
 from coleta.do_fotmob import (
@@ -13,6 +15,8 @@ from modelo import (
     tabela_de_times,
 )
 from nucleo import opcoes
+
+log = logging.getLogger(__name__)
 
 # --------------------------------------------------------------------------
 # Dos jogos para os times
@@ -55,8 +59,8 @@ def montar_os_times(jogos_por_time, resultados):
     try:
         partidas_da_understat = fonte_understat.carregar()
     except Exception as erro:
-        print()
-        print(f"  (sem xG nem ajuste de profundidade desta vez: {erro})")
+        log.info("")
+        log.warning(f"  (sem xG nem ajuste de profundidade desta vez: {erro})")
         partidas_da_understat = []
 
     # O xG do FotMob nas ligas que o Understat nao cobre (Brasileirao A e B,
@@ -65,8 +69,8 @@ def montar_os_times(jogos_por_time, resultados):
     try:
         partidas_do_fotmob = xg_do_fotmob(resultados)
     except Exception as erro:
-        print()
-        print(f"  (sem o xG do FotMob desta vez: {erro})")
+        log.info("")
+        log.warning(f"  (sem o xG do FotMob desta vez: {erro})")
         partidas_do_fotmob = []
 
     try:
@@ -74,11 +78,11 @@ def montar_os_times(jogos_por_time, resultados):
             quadro, list(partidas_da_understat) + partidas_do_fotmob
         )
         if com_xg:
-            print()
-            print(f"  xG em {com_xg} de {len(quadro)} partidas coletadas")
+            log.info("")
+            log.info(f"  xG em {com_xg} de {len(quadro)} partidas coletadas")
     except Exception as erro:
-        print()
-        print(f"  (sem xG desta vez: {erro})")
+        log.info("")
+        log.warning(f"  (sem xG desta vez: {erro})")
         quadro["gf_modelo"] = quadro["gf"].astype(float)
         quadro["ga_modelo"] = quadro["ga"].astype(float)
 
@@ -108,7 +112,7 @@ def _avisar_sobre_times_de_fora(todos, mantidos):
     if de_fora.empty:
         return
 
-    print()
+    log.info("")
     for liga, subconjunto in de_fora.groupby("league"):
         restaram = (
             int((mantidos["league"] == liga).sum())
@@ -118,11 +122,11 @@ def _avisar_sobre_times_de_fora(todos, mantidos):
             "liga inteira fora do relatório" if restaram == 0
             else f"{restaram} times mantidos"
         )
-        print(
+        log.warning(
             f"  [AVISO] {liga}: {len(subconjunto)} times com menos de "
             f"{opcoes.JOGOS_MINIMOS} jogos - {destino}"
         )
-    print(
+    log.info(
         f"  Para incluir esses times, reduza MIN_GAMES "
         f"(hoje {opcoes.JOGOS_MINIMOS}) no arquivo .env."
     )

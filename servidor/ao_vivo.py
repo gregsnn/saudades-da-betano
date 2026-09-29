@@ -19,6 +19,7 @@ evento nenhum.
 """
 
 import contextlib
+import logging
 import threading
 import time
 from datetime import UTC, datetime, timedelta
@@ -29,6 +30,8 @@ from fontes import fonte_football_data_org as api
 from modelo import ao_vivo
 from modelo.acompanhamento import mercados_do_card
 from nucleo import opcoes
+
+log = logging.getLogger(__name__)
 
 # O ao_vivo.json conta como "monitor rodando" se foi escrito ha menos disto:
 # o monitor reescreve a cada leitura, no maximo a cada 30 minutos.
@@ -102,7 +105,7 @@ class AoVivoSobDemanda:
                 partidas = []
                 espera = timedelta(seconds=opcoes.INTERVALO_AO_VIVO * 2)
                 self._proxima = agora + espera
-                print(f"  (ao vivo: leitura falhou: {erro})")
+                log.warning(f"  (ao vivo: leitura falhou: {erro})")
             else:
                 self._proxima = acompanhar.proxima_leitura(
                     acompanhamento, partidas, agora

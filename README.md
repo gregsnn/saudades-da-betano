@@ -1688,10 +1688,8 @@ cd painel && npm run lint && npm test
 ```
 
 As camadas não ficam só no combinado: `lint-imports` (`.importlinter`)
-reprova quem importar para cima - `nucleo` < `modelo`/`fontes` <
-`coleta`/`saida` < `pipeline`/`servidor`. As três setas ao contrário que
-ainda existem (`modelo` lendo de `fontes`) estão listadas lá e saem no
-passo seguinte. No painel, o Biome (`painel/biome.jsonc`) faz o mesmo:
+reprova quem importar para cima - `nucleo` < `modelo`/`fontes` < `banco` <
+`casos` < `coleta`/`saida` < `pipeline`/`servidor`. No painel, o Biome (`painel/biome.jsonc`) faz o mesmo:
 componente não busca dados, `util/` não conhece React, `api/` não conhece
 tela.
 
@@ -1702,13 +1700,23 @@ sabe que existem fontes de dados; `modelo` não sabe que existe tela; `saida`
 não sabe de onde os números vieram. Trocar uma fonte, ou acrescentar uma
 terceira, não toca no modelo.
 
+Desde 29/09/2026, o **modelo só calcula**: recebe os dados e devolve o
+resultado, sem abrir banco nem arquivo e sem olhar o relógio (o dia vem de
+quem chama). Quem lê o banco e a pasta `bilhetes/`, chama o modelo e grava
+o que sai são os **casos de uso** (`casos/`). As entradas de fora passam
+por um **contrato** na saída de cada fonte (`fontes/contratos.py`,
+pydantic): registro fora do formato para ali, com um aviso. E as camadas
+**não usam print**: escrevem em `logging`, e quem roda (os scripts da raiz,
+o servidor, as ferramentas) chama `nucleo/registro.configurar()` - o ruff
+reprova `print` fora deles.
+
 Três combinados de código (28/09/2026):
 
 - **nomes em português.** O código antigo tem funções em inglês
   (`league_bases`, `expected_goals`); cada uma é traduzida quando o arquivo
   dela já está sendo mexido, nunca numa troca geral. Os campos dos dados
   (`home_win`, `fixture_id`) ficam: são o contrato com a tela;
-- **o SQLite só passa por `modelo/banco/`** (a exceção é
+- **o SQLite só passa por `banco/`** (a exceção é
   `ferramentas/ja_tem_ao_vivo.py`, que roda sem dependência nenhuma);
 - **arquivo que passa de ~500 linhas vira pacote**, com o mesmo nome, e
   função que não cabe numa tela vira etapas com nome. Quem importa não muda.
@@ -1726,8 +1734,10 @@ nucleo/                 o que não depende de fonte nem de tela
   forca_mle.py          ataque/defesa por máxima verossimilhança
   forca_entre_ligas.py  quanto vale cada liga, nos jogos continentais
   nomes_de_times.py     casa o nome do time entre fontes diferentes
+  registro.py           o log: a mensagem pura na saída padrão
 
 fontes/                 tudo que fala com o mundo lá fora
+  contratos.py                 o formato que cada fonte promete (pydantic)
   fonte_football_data_org.py   a API: 13 competições, cota, cache
   fonte_football_data_uk.py    planilhas: odds, escanteios, 14 divisões
   fonte_understat.py           xG, deep completions
@@ -1749,17 +1759,24 @@ modelo/                 de estatística para probabilidade
   escanteios_e_cartoes.py
   resultados_recentes.py  as duas últimas rodadas de cada campeonato
   classificacao.py       colocação na tabela e forma recente (V/E/D)
-  banco/                a única porta do SQLite: guarda o previsto e confere
-                        com o que aconteceu, uma tabela por arquivo
-                        (previsoes, mercados, jogos, bilhetes_do_dia)
-  bilhetes/             os bilhetes: selecoes, niveis (a escada), guardados,
-                        conferencia, placar, banca, arquivo
+  bilhetes/             os bilhetes: selecoes, niveis (a escada), guardados
+                        (os nomes), conferencia, placar, banca, arquivo, tipos
   bilhetes_automaticos/ os bilhetes do dia: multiplas, simples, ao_vivo, comum
   ao_vivo.py            o resto do jogo, a partir do minuto e do placar
   acompanhamento.py     de leitura em leitura da API, os eventos do jogo
   revisao.py            depois da rodada: azar ou erro do modelo
   recalibracao.py       a calibração remedida nas previsões conferidas
   selecoes.py           gols esperados de seleções pelo Elo
+
+banco/                  a única porta do SQLite: guarda o previsto e confere
+                        com o que aconteceu, uma tabela por arquivo
+                        (previsoes, mercados, jogos, bilhetes_do_dia)
+
+casos/                  os casos de uso: juntam banco, arquivos e modelo
+  bilhetes.py           ler (bilhetes/ e banco), conferir, o bilhetes.json
+  bilhetes_automaticos.py  montar e gravar os do dia e os ao vivo
+  resultados_recentes.py   as rodadas, com o que previmos
+  recalibracao.py       o ajuste da calibração, no disco
 
 coleta/                 as fontes, juntas no formato que o modelo lê
   principais.py         football-data.org e as planilhas

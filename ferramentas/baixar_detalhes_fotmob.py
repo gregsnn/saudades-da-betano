@@ -73,4 +73,7 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
+    from nucleo import registro
+
+    registro.configurar()
     main()

@@ -2,10 +2,13 @@
 O que o FotMob completa nos dados das outras fontes: os escudos e o xG.
 """
 
+import logging
 from datetime import date, datetime
 
 from fontes import fonte_fotmob as fotmob
 from fontes import pares_fotmob
+
+log = logging.getLogger(__name__)
 
 
 def completar_escudos(previsoes):
@@ -30,7 +33,7 @@ def completar_escudos(previsoes):
                 sem_escudo, pares_fotmob.times_da_liga(id_da_liga)
             )
         except fotmob.ErroDoFotmob as erro:
-            print(f"  [AVISO] escudos de {liga} fora desta vez: {erro}")
+            log.warning(f"  [AVISO] escudos de {liga} fora desta vez: {erro}")
             continue
         for p in previsoes:
             if p["league"] != liga:
@@ -41,7 +44,7 @@ def completar_escudos(previsoes):
                     p[f"{lado}_crest"] = fotmob.escudo(par[1])
                     completados += 1
     if completados:
-        print(f"  escudos completados pelo FotMob: {completados}")
+        log.info(f"  escudos completados pelo FotMob: {completados}")
 
 
 # Ligas em que o xG do FotMob entra na forca do time (tabela_de_times.
@@ -78,7 +81,7 @@ def xg_do_fotmob(resultados, buscar_ate=40, dias_recentes=30):
                 [r for r in das_ligas if r["league"] == liga], liga
             ))
         except fotmob.ErroDoFotmob as erro:
-            print(f"  [AVISO] sem par no FotMob para o xG de {liga}: {erro}")
+            log.warning(f"  [AVISO] sem par no FotMob para o xG de {liga}: {erro}")
 
     partidas, buscados = [], 0
     for r in das_ligas:
@@ -98,7 +101,7 @@ def xg_do_fotmob(resultados, buscar_ate=40, dias_recentes=30):
                 resumo = fotmob.detalhes(id_fotmob, refazer=resumo is not None)
                 buscados += 1
             except fotmob.ErroDoFotmob as erro:
-                print(f"  [AVISO] detalhes do FotMob fora desta vez: {erro}")
+                log.warning(f"  [AVISO] detalhes do FotMob fora desta vez: {erro}")
                 buscar_ate = 0
         xg = (resumo or {}).get("xg")
         if xg:

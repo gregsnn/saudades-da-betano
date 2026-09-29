@@ -9,8 +9,7 @@ import sqlite3
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from fontes.fonte_fotmob import VERSAO_DO_RESUMO
-from modelo.banco.conexao import (
+from banco.conexao import (
     ESTRUTURA_DO_ANTES_DO_JOGO,
     ESTRUTURA_DO_DEPOIS_DO_JOGO,
     ESTRUTURA_DOS_MERCADOS,
@@ -52,12 +51,12 @@ def guardar_antes_do_jogo(db_path, previsoes):
     conn.close()
 
 
-def encerrados_sem_detalhe(db_path, dias=10, dias_para_nome=3):
+def encerrados_sem_detalhe(db_path, versao_do_resumo, dias=10, dias_para_nome=3):
     """
     Jogos previstos, ja com placar, dos ultimos `dias`, ainda sem detalhe -
     e os dos ultimos `dias_para_nome` com lance sem nome de jogador: o
     FotMob manda "<TBD>" e as vezes preenche horas depois - e os guardados
-    com uma versao de resumo mais velha (campo novo).
+    com uma versao de resumo mais velha que `versao_do_resumo` (campo novo).
     """
     desde = (datetime.now(UTC) - timedelta(days=dias)).isoformat()[:19]
     desde_nome = (datetime.now(UTC) - timedelta(days=dias_para_nome)).isoformat()[:19]
@@ -75,7 +74,7 @@ def encerrados_sem_detalhe(db_path, dias=10, dias_para_nome=3):
                    OR (d.estatisticas NOT LIKE ?
                        AND substr(p.data_jogo, 1, 19) >= ?))
             """,
-            (desde, desde_nome, f'%"versao": {VERSAO_DO_RESUMO}%', desde),
+            (desde, desde_nome, f'%"versao": {versao_do_resumo}%', desde),
         )
     ]
     conn.close()

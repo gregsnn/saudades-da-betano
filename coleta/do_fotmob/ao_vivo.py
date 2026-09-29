@@ -2,11 +2,14 @@
 Os jogos rolando agora, para os bilhetes ao vivo, e o detalhe de cada um.
 """
 
+import logging
 from datetime import timedelta
 
+import banco
 from fontes import fonte_fotmob as fotmob
 from fontes import pares_fotmob
-from modelo import banco
+
+log = logging.getLogger(__name__)
 
 
 def partidas_ao_vivo(agora, db_path):
@@ -47,7 +50,7 @@ def partidas_ao_vivo(agora, db_path):
         try:
             par = pares_fotmob.ids_dos_jogos(linhas, liga)
         except fotmob.ErroDoFotmob as erro:
-            print(f"  (sem par ao vivo para {liga}: {erro})")
+            log.warning(f"  (sem par ao vivo para {liga}: {erro})")
             continue
         nosso_do_fotmob = {id_la: nosso for nosso, id_la in par.items()}
         for partida in lista:

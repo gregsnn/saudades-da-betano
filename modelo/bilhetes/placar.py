@@ -5,7 +5,6 @@ estrategia (o rodizio) e por familia de mercado, cada um com o veredito.
 
 import math
 
-from modelo import banco
 from modelo.bilhetes.guardados import MONTADOS_A_MAO
 from modelo.bilhetes.niveis import NIVEIS, tag_de
 from modelo.escanteios_e_cartoes import MERCADOS_DOS_EXTRAS
@@ -173,13 +172,13 @@ def familia_de(chave):
     return "Combinadas"
 
 
-def calibracao_por_familia(db_path):
+def calibracao_por_familia(lido):
     """
     Cada familia de mercado, com todos os mercados conferidos do banco (nao
     so os dos bilhetes): quantos, a chance media prevista, quanto aconteceu
     e o veredito - o que diz onde o modelo erra, familia por familia.
+    `lido`: banco.conferidos_e_familias_antigas.
     """
-    lido = banco.conferidos_e_familias_antigas(db_path)
     if lido is None:
         return []
     linhas, antigas = lido

@@ -15,7 +15,7 @@ que o dia ja tenha bilhetes feitos a mao), saem:
     contra a corrente, criar aposta, margem e handicap, gols de cada time,
     escanteios, roteiros, cartoes).
 
-E, com os jogos rolando, os AO VIVO (ao_vivo.py, montar_ao_vivo_se_der):
+E, com os jogos rolando, os AO VIVO (ao_vivo.py, montar_ao_vivo_do_dia):
 uma simples por jogo que passa pela janela, e os de varios jogos, ate
 MAXIMO_AO_VIVO por dia. O que os tres usam junto (a faixa, as vagas de cada
 jogo, os jogos do dia) mora em comum.py.
@@ -49,11 +49,13 @@ Regras:
 Ate 28/09/2026 era um arquivo so, de 1.150 linhas.
 """
 
-import json
 import math
 
-from modelo import bilhetes
-from modelo.bilhetes_automaticos.ao_vivo import RODANDO, montar_ao_vivo_se_der
+from modelo.bilhetes_automaticos.ao_vivo import (
+    RODANDO,
+    montar_ao_vivo_do_dia,
+    na_janela,
+)
 from modelo.bilhetes_automaticos.comum import (
     BRASILIA,
     HORA_DE_MONTAR,
@@ -66,8 +68,8 @@ from modelo.bilhetes_automaticos.multiplas import montar_multiplas
 from modelo.bilhetes_automaticos.simples import montar_simples
 
 # O que o pipeline usa daqui (atualizar.py, atualizar_ao_vivo.py).
-__all__ = ["BRASILIA", "RODANDO", "montar", "montar_ao_vivo_se_der",
-           "montar_se_for_a_hora", "resumo_para_o_log"]
+__all__ = ["BRASILIA", "HORA_DE_MONTAR", "RODANDO", "montar", "montar_ao_vivo_do_dia",
+           "na_janela", "resumo_para_o_log"]
 
 
 def montar(previsoes, agora, vereditos=None, ja_no_dia=()):
@@ -88,33 +90,6 @@ def montar(previsoes, agora, vereditos=None, ja_no_dia=()):
     multiplas = montar_multiplas(jogos, todos, usos, dia, agora, vereditos)
     usos.maximo = MAXIMO_POR_JOGO
     return multiplas + montar_simples(todos, agora, usos)
-
-
-def montar_se_for_a_hora(previsoes, db_path, agora, pasta=bilhetes.PASTA):
-    """
-    Monta e grava os bilhetes do dia, se ja passou das 6h e o dia ainda nao
-    tem os automaticos (os ao vivo e os feitos a mao nao contam). Devolve os
-    montados.
-    """
-    local = agora.astimezone(BRASILIA)
-    dia = local.date().isoformat()
-    if local.hour < HORA_DE_MONTAR:
-        return []
-    do_dia = bilhetes.ler_do_banco(db_path, dia)
-    if any(b.get("tipo") != "ao_vivo" for b in do_dia):
-        return []
-    arquivo = pasta / f"{dia}.json"
-    feitos_a_mao = (json.loads(arquivo.read_text(encoding="utf-8"))
-                    if arquivo.exists() else [])
-    ja_no_dia = [s for b in feitos_a_mao + do_dia for s in b["selecoes"]]
-    # O que os bilhetes ja ensinaram ordena o rodizio das arriscadas.
-    feitos = bilhetes.conferir(bilhetes.ler(pasta) + bilhetes.ler_do_banco(db_path),
-                               db_path)
-    vereditos = {e["estrategia"]: e["veredito"]
-                 for e in bilhetes.por_estrategia(feitos)}
-    novos = montar(previsoes, agora, vereditos, ja_no_dia)
-    bilhetes.gravar_no_banco(db_path, dia, novos, acrescentar=True)
-    return novos
 
 
 def resumo_para_o_log(novos):

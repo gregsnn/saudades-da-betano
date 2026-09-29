@@ -10,7 +10,7 @@ import sqlite3
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from modelo.banco.conexao import _abrir
+from banco.conexao import _abrir
 from modelo.modelo_de_gols import MODEL_VERSION
 
 

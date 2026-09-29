@@ -11,7 +11,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from modelo import banco
+import banco
 from modelo import modelo_de_gols as previsao  # noqa: E402
 from nucleo import poisson  # noqa: E402
 
@@ -1222,7 +1222,7 @@ def test_jogo_com_lance_sem_nome_volta_para_a_fila(tmp_path):
         2: {"lances": [{**lance, "jogador": "Tony Kaltack"}],
             "estatisticas": {"versao": fotmob.VERSAO_DO_RESUMO}},
     })
-    assert banco.encerrados_sem_detalhe(db) == [1]
+    assert banco.encerrados_sem_detalhe(db, fotmob.VERSAO_DO_RESUMO) == [1]
 
 
 def test_resumo_de_versao_velha_volta_para_a_fila(tmp_path):
@@ -1243,7 +1243,7 @@ def test_resumo_de_versao_velha_volta_para_a_fila(tmp_path):
         1: {"lances": [], "estatisticas": {"versao": 1}},
         2: {"lances": [], "estatisticas": {"versao": fotmob.VERSAO_DO_RESUMO}},
     })
-    assert banco.encerrados_sem_detalhe(db) == [1]
+    assert banco.encerrados_sem_detalhe(db, fotmob.VERSAO_DO_RESUMO) == [1]
 
 
 def test_mesmo_nome_em_dois_continentes_pega_a_liga_do_continente_da_copa():

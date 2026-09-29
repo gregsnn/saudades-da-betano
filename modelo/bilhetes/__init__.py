@@ -5,7 +5,8 @@ dinheiro nenhum - um jogo de pontos que tambem testa as probabilidades.
 Vem de dois lugares: os montados a mao (bilhetes/AAAA-MM-DD.json, por
 ferramentas/bilhete.py; o Git guarda quando cada um entrou) e os que o
 pipeline monta sozinho todo dia (modelo/bilhetes_automaticos/, tabela
-bilhetes_automaticos do banco).
+bilhetes_automaticos do banco). Ler e gravar e com casos/bilhetes.py;
+aqui so a conta.
 
 Os pontos: cada bilhete leva um valor em pontos (1, se nao disser); o que
 bate devolve valor / (chance combinada), o que nao bate, 0. Uma multipla
@@ -31,7 +32,9 @@ Somado por meses, e isso que separa a zebra do calculo errado.
 """
 
 from modelo.bilhetes.arquivo import (  # noqa: F401
-    montar_arquivo,
+    arquivo_da_tela,
+    completar_escudos,
+    sem_escudo,
 )
 from modelo.bilhetes.banca import (  # noqa: F401
     BANCA_INICIAL,
@@ -39,18 +42,15 @@ from modelo.bilhetes.banca import (  # noqa: F401
     aplicar_banca,
 )
 from modelo.bilhetes.conferencia import (  # noqa: F401
+    a_perguntar,
     conferir,
     por_que_falhou,
 )
 from modelo.bilhetes.guardados import (  # noqa: F401
     FORMA_DO_NOME,
     MONTADOS_A_MAO,
-    PASTA,
     RENOMEADOS,
-    gravar_no_banco,
-    jogos_em_bilhetes,
-    ler,
-    ler_do_banco,
+    com_nome_novo,
 )
 from modelo.bilhetes.niveis import (  # noqa: F401
     FORMAS,

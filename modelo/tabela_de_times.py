@@ -25,7 +25,6 @@ gol nenhum.
 
 import pandas as pd
 
-from fontes import fonte_understat as fonte_de_xg
 from nucleo import nomes_de_times as nomes
 from nucleo import opcoes
 
@@ -206,7 +205,7 @@ def metricas(x):
 PESO_XG = opcoes.PESO_DO_XG
 
 
-def misturar_xg_nos_jogos(games, partidas=None):
+def misturar_xg_nos_jogos(games, partidas):
     """
     Mistura xG com gol na coluna que alimenta a forca de cada time.
 
@@ -222,15 +221,13 @@ def misturar_xg_nos_jogos(games, partidas=None):
     Sao seis campeonatos com xG, de treze. Os outros seguem com gol puro, e
     a coluna nova simplesmente repete `gf` para eles.
 
-    `partidas` aceita o resultado ja buscado de `fonte_understat.carregar()`
-    - quem chama e `ajustes_de_estilo` (deep completions) precisam dos mesmos
-    dados, e sem isto cada um buscaria e casaria nome por conta propria.
-    Omitido, busca sozinho - mantido para quem so quer chamar esta funcao.
+    `partidas`: as partidas com xG ja buscadas (Understat e FotMob, por
+    pipeline/times.py) - quem chama e `ajustes_de_estilo` (deep completions)
+    precisam dos mesmos dados, e o modelo nao busca nada.
     """
     games["gf_modelo"] = games["gf"].astype(float)
     games["ga_modelo"] = games["ga"].astype(float)
 
-    partidas = fonte_de_xg.carregar() if partidas is None else partidas
     if not partidas:
         return games, 0
 

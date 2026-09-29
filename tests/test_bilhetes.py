@@ -11,7 +11,10 @@ import math
 
 import pytest
 
-from modelo import banco, bilhetes
+import banco
+from casos import bilhetes as guardados
+from casos import bilhetes_automaticos as casos_auto
+from modelo import bilhetes
 
 
 def _selecao(fixture_id, chave, prob, inicio="2026-09-27T16:00:00Z"):
@@ -40,7 +43,7 @@ def _bilhete(*selecoes, criado_em="2026-09-27T10:00:00Z"):
 
 
 def test_multipla_que_bate_vale_um_sobre_a_chance(db):
-    [b] = bilhetes.conferir([_bilhete(_selecao(1, "over_1_5", 0.8),
+    [b] = guardados.conferir([_bilhete(_selecao(1, "over_1_5", 0.8),
                                       _selecao(2, "btts", 0.5))], db)
     assert b["situacao"] == "bateu"
     assert b["chance"] == pytest.approx(0.4)
@@ -48,19 +51,19 @@ def test_multipla_que_bate_vale_um_sobre_a_chance(db):
 
 
 def test_uma_selecao_errada_zera_o_bilhete(db):
-    [b] = bilhetes.conferir([_bilhete(_selecao(1, "over_1_5", 0.8),
+    [b] = guardados.conferir([_bilhete(_selecao(1, "over_1_5", 0.8),
                                       _selecao(3, "home_win", 0.6))], db)
     assert b["situacao"] == "nao_bateu" and b["pontos"] == 0
 
 
 def test_selecao_sem_resultado_espera(db):
-    [b] = bilhetes.conferir([_bilhete(_selecao(1, "over_1_5", 0.8),
+    [b] = guardados.conferir([_bilhete(_selecao(1, "over_1_5", 0.8),
                                       _selecao(9, "btts", 0.5))], db)
     assert b["situacao"] == "aguardando" and b["pontos"] is None
 
 
 def test_selecao_montada_depois_do_inicio_e_anulada(db):
-    [b] = bilhetes.conferir([_bilhete(
+    [b] = guardados.conferir([_bilhete(
         _selecao(1, "over_1_5", 0.8),
         _selecao(2, "btts", 0.5, inicio="2026-09-27T09:00:00.000Z"),
     )], db)
@@ -70,7 +73,7 @@ def test_selecao_montada_depois_do_inicio_e_anulada(db):
 
 
 def test_resumo_espera_um_ponto_por_bilhete(db):
-    conferidos = bilhetes.conferir([
+    conferidos = guardados.conferir([
         _bilhete(_selecao(1, "over_1_5", 0.8)),
         _bilhete(_selecao(3, "home_win", 0.6)),
     ], db)
@@ -85,7 +88,7 @@ def test_resumo_espera_um_ponto_por_bilhete(db):
 def test_valor_multiplica_o_retorno_e_o_esperado(db):
     b = {**_bilhete(_selecao(1, "over_1_5", 0.8), _selecao(2, "btts", 0.5)),
          "valor": 10}
-    conferidos = bilhetes.conferir([b], db)
+    conferidos = guardados.conferir([b], db)
     assert conferidos[0]["pontos"] == pytest.approx(25)
     r = bilhetes.resumo(conferidos)
     assert r["pontos_esperados"] == 10
@@ -96,7 +99,7 @@ def test_le_os_arquivos_de_cada_dia(tmp_path):
     (tmp_path / "2026-09-27.json").write_text(json.dumps([
         {"nome": "Simples", "criado_em": "x", "selecoes": []},
     ]), encoding="utf-8")
-    assert bilhetes.ler(tmp_path)[0]["dia"] == "2026-09-27"
+    assert guardados.ler(tmp_path)[0]["dia"] == "2026-09-27"
 
 
 # --------------------------------------------------------------------------
@@ -146,7 +149,7 @@ def test_sem_xg_so_diz_se_foi_surpresa():
 
 def test_selecao_que_falhou_leva_o_porque(db):
     banco.guardar_depois_do_jogo(db, {3: {"estatisticas": {"xg": [2.0, 0.4]}}})
-    [b] = bilhetes.conferir([_bilhete(_selecao(3, "home_win", 0.6))], db)
+    [b] = guardados.conferir([_bilhete(_selecao(3, "home_win", 0.6))], db)
     assert b["selecoes"][0]["motivo_tipo"] == "azar"
     r = bilhetes.resumo([b])
     assert r["falhas"]["azar"] == 1
@@ -207,10 +210,10 @@ def test_composta_cai_quando_uma_parte_cai(db):
     s = {**_selecao(5, "over_2_5+cartoes_over_1_5", 0.45),
          "partes": [{"chave": "over_2_5", "mercado": "Mais de 2.5"},
                     {"chave": "cartoes_over_1_5", "mercado": "2+ cartões"}]}
-    [b] = bilhetes.conferir([_bilhete(s)], db)
+    [b] = guardados.conferir([_bilhete(s)], db)
     assert b["situacao"] == "aguardando"
     banco.conferir_extras(db, {5: {"cartoes": (1, 0)}})
-    [b] = bilhetes.conferir([_bilhete(s)], db)
+    [b] = guardados.conferir([_bilhete(s)], db)
     assert b["situacao"] == "nao_bateu"
     assert "Caiu em «2+ cartões»" in b["selecoes"][0]["motivo"]
 
@@ -406,7 +409,7 @@ def test_estatisticas_novas_viram_mercado():
 
 
 def test_faixas_das_selecoes_comparam_o_dito_com_o_que_bateu(db):
-    conferidos = bilhetes.conferir([
+    conferidos = guardados.conferir([
         _bilhete(_selecao(1, "over_1_5", 0.8)),   # bateu
         _bilhete(_selecao(2, "btts", 0.5)),       # bateu
         _bilhete(_selecao(3, "home_win", 0.6)),   # nao bateu
@@ -483,7 +486,7 @@ def test_as_faixas_ficam_dentro_do_degrau_do_nome():
 
 def test_nome_de_nivel_segue_a_chance_gravada(tmp_path):
     db = tmp_path / "h.db"
-    bilhetes.gravar_no_banco(db, "2026-09-27", [
+    guardados.gravar_no_banco(db, "2026-09-27", [
         # Da escada antiga: "segura" de 62% e barbada; "bingo" de 25%, zebra.
         {"nome": "Ao vivo 1 · 2º tempo · A x B", "estrategia": "Ao vivo segura",
          "tipo": "ao_vivo", "selecoes": [{"fixture_id": 1, "chave": "over_0_5",
@@ -500,7 +503,7 @@ def test_nome_de_nivel_segue_a_chance_gravada(tmp_path):
              {"fixture_id": 1, "chave": "over_0_5", "prob": 0.8},
              {"fixture_id": 2, "chave": "over_0_5", "prob": 0.76}]},
     ])
-    lidos = bilhetes.ler_do_banco(db, "2026-09-27")
+    lidos = guardados.ler_do_banco(db, "2026-09-27")
     assert [b["estrategia"] for b in lidos] == [
         "Ao vivo barbada", "Ao vivo zebra", "Ao vivo bingo", "Múltipla barbada"]
     assert lidos[3]["nome"] == "Múltipla barbada 1"
@@ -524,11 +527,11 @@ def test_monta_uma_vez_por_dia_e_convive_com_os_feitos_a_mao(tmp_path):
         _bilhete(_selecao(0, "home_win", 0.5, inicio="2026-09-27T23:00:00Z"))
     ]), encoding="utf-8")
     cedo = datetime(2026, 9, 27, 5, 0, tzinfo=BRASILIA)
-    assert auto.montar_se_for_a_hora(jogos, db, cedo, pasta=tmp_path) == []
+    assert casos_auto.montar_se_for_a_hora(jogos, db, cedo, pasta=tmp_path) == []
     hora = datetime(2026, 9, 27, 6, 10, tzinfo=BRASILIA)
-    primeira = auto.montar_se_for_a_hora(jogos, db, hora, pasta=tmp_path)
+    primeira = casos_auto.montar_se_for_a_hora(jogos, db, hora, pasta=tmp_path)
     assert primeira
-    assert auto.montar_se_for_a_hora(jogos, db, hora, pasta=tmp_path) == []
+    assert casos_auto.montar_se_for_a_hora(jogos, db, hora, pasta=tmp_path) == []
     do_jogo_0 = [s["chave"] for b in primeira for s in b["selecoes"]
                  if s["fixture_id"] == 0]
     for chave in do_jogo_0:
@@ -553,7 +556,7 @@ def test_ao_vivo_uma_simples_por_momento_de_cada_jogo_e_nao_se_anula(tmp_path):
     agora = datetime(2026, 9, 27, 16, 0, tzinfo=BRASILIA)
     partidas = [_rolando(1, 35), _rolando(2, 62), _rolando(3, 8),
                 _rolando(4, 89)]
-    todos = auto.montar_ao_vivo_se_der(partidas, db, agora, pasta=tmp_path)
+    todos = casos_auto.montar_ao_vivo_se_der(partidas, db, agora, pasta=tmp_path)
     novos = [b for b in todos if len(b["selecoes"]) == 1]
     # Os de 8' e 89' ficam fora dos momentos.
     assert sorted(b["selecoes"][0]["fixture_id"] for b in novos) == [1, 2]
@@ -568,14 +571,15 @@ def test_ao_vivo_uma_simples_por_momento_de_cada_jogo_e_nao_se_anula(tmp_path):
     assert any(0.60 <= v <= 0.85 for v in chances.values())
     assert len({b["estrategia"] for b in novos}) == 2          # niveis diferentes
     # O mesmo momento do mesmo jogo nao ganha outra simples...
-    de_novo = auto.montar_ao_vivo_se_der(partidas, db, agora, pasta=tmp_path)
+    de_novo = casos_auto.montar_ao_vivo_se_der(partidas, db, agora, pasta=tmp_path)
     assert all(len(b["selecoes"]) > 1 for b in de_novo)
     # ...mas o momento seguinte ganha, com outro mercado.
-    [reta] = auto.montar_ao_vivo_se_der([_rolando(2, 80)], db, agora, pasta=tmp_path)
+    [reta] = casos_auto.montar_ao_vivo_se_der([_rolando(2, 80)], db, agora,
+                                              pasta=tmp_path)
     assert reta["selecoes"][0]["ao_vivo"]["momento"] == "Reta final"
     assert reta["selecoes"][0]["chave"] != next(
         b for b in novos if b["selecoes"][0]["fixture_id"] == 2)["selecoes"][0]["chave"]
-    conferidos = bilhetes.conferir(bilhetes.ler_do_banco(db, "2026-09-27"), db)
+    conferidos = guardados.conferir(guardados.ler_do_banco(db, "2026-09-27"), db)
     assert all(s["situacao"] == "aguardando" for b in conferidos for s in b["selecoes"])
 
 
@@ -587,8 +591,9 @@ def test_ao_vivo_cabe_mesmo_com_o_jogo_cheio_de_bilhetes_de_antes(tmp_path):
     agora = datetime(2026, 9, 27, 16, 0, tzinfo=BRASILIA)
     de_antes = [_bilhete(_selecao(1, chave, 0.5, inicio="2026-09-27T18:00:00Z"))
                 for chave in ("over_1_5", "btts", "home_win")]
-    bilhetes.gravar_no_banco(db, "2026-09-27", de_antes)
-    assert auto.montar_ao_vivo_se_der([_rolando(1, 62)], db, agora, pasta=tmp_path)
+    guardados.gravar_no_banco(db, "2026-09-27", de_antes)
+    assert casos_auto.montar_ao_vivo_se_der([_rolando(1, 62)], db, agora,
+                                            pasta=tmp_path)
 
 
 def test_ao_vivo_com_estatisticas_do_detalhe(tmp_path):
@@ -599,7 +604,7 @@ def test_ao_vivo_com_estatisticas_do_detalhe(tmp_path):
              "placar": [0, 0]}
     detalhe = {"lances": [lance] * 3, "estatisticas": {"escanteios": [4, 3]}}
     agora = datetime(2026, 9, 27, 16, 0, tzinfo=BRASILIA)
-    [b] = auto.montar_ao_vivo_se_der([_rolando(1, 60)], db, agora, pasta=tmp_path,
+    [b] = casos_auto.montar_ao_vivo_se_der([_rolando(1, 60)], db, agora, pasta=tmp_path,
                                      detalhar=lambda _p: detalhe)
     chances, _ = gerador_ao_vivo._chances_ao_vivo(
         _rolando(1, 60), banco.previsoes_dos_jogos(db, [1])[1], {}, detalhe)
@@ -616,9 +621,9 @@ def test_ja_tem_ao_vivo_so_quando_o_dia_encheu(tmp_path):
     assert not ja_tem_ao_vivo.ja_tem(db, agora)
     um = [{"tipo": "ao_vivo", "selecoes": []}]
     quase = um * (gerador_ao_vivo.MAXIMO_AO_VIVO - 1)
-    bilhetes.gravar_no_banco(db, "2026-09-27", quase)
+    guardados.gravar_no_banco(db, "2026-09-27", quase)
     assert not ja_tem_ao_vivo.ja_tem(db, agora)
-    bilhetes.gravar_no_banco(db, "2026-09-27", um, acrescentar=True)
+    guardados.gravar_no_banco(db, "2026-09-27", um, acrescentar=True)
     assert ja_tem_ao_vivo.ja_tem(db, agora)
     assert ja_tem_ao_vivo.MAXIMO == gerador_ao_vivo.MAXIMO_AO_VIVO
     # 23h de Brasilia ja e o dia seguinte em UTC: o dia continua o de Brasilia.
@@ -655,9 +660,9 @@ def test_workflow_leve_sabe_quando_faltam_os_bilhetes_do_dia(tmp_path):
     depois = datetime(2026, 9, 28, 6, 20, tzinfo=BRASILIA)
     assert not ja_tem_ao_vivo.faltam_os_do_dia(db, cedo)     # antes das 6h
     assert ja_tem_ao_vivo.faltam_os_do_dia(db, depois)       # 6h20, nada montado
-    bilhetes.gravar_no_banco(db, "2026-09-28", [{"tipo": "ao_vivo", "selecoes": []}])
+    guardados.gravar_no_banco(db, "2026-09-28", [{"tipo": "ao_vivo", "selecoes": []}])
     assert ja_tem_ao_vivo.faltam_os_do_dia(db, depois)       # ao vivo nao conta
-    bilhetes.gravar_no_banco(db, "2026-09-28", [{"tipo": "simples", "selecoes": []}],
+    guardados.gravar_no_banco(db, "2026-09-28", [{"tipo": "simples", "selecoes": []}],
                              acrescentar=True)
     assert not ja_tem_ao_vivo.faltam_os_do_dia(db, depois)
 
@@ -679,21 +684,21 @@ def test_pipeline_leve_monta_os_do_dia_com_o_jogos_json(tmp_path, monkeypatch):
     monkeypatch.setattr(opcoes, "BANCO", tmp_path / "h.db")
     (tmp_path / "jogos.json").write_text(json.dumps(_dia_de_jogos(8)), encoding="utf-8")
     hora = datetime(2026, 9, 27, 6, 20, tzinfo=BRASILIA)
-    monkeypatch.setattr(auto, "montar_se_for_a_hora",
+    monkeypatch.setattr(casos_auto, "montar_se_for_a_hora",
                         lambda previsoes, *_resto: previsoes[:2])
     assert len(atualizar_ao_vivo.os_do_dia_se_faltarem(hora)) == 2
 
 
 def test_bilhete_gravado_com_nome_velho_e_lido_com_o_novo(tmp_path):
     db = tmp_path / "h.db"
-    bilhetes.gravar_no_banco(db, "2026-09-27", [
+    guardados.gravar_no_banco(db, "2026-09-27", [
         {"nome": "Segura 2", "estrategia": "Segura", "tipo": "segura", "selecoes": []},
         {"nome": "Simples segura · A x B", "estrategia": "Simples segura",
          "tipo": "simples", "selecoes": []},
         {"nome": "Ao vivo 3 · 2º tempo · A x B", "estrategia": "Ao vivo bingo",
          "tipo": "ao_vivo", "selecoes": []},
     ])
-    lidos = bilhetes.ler_do_banco(db, "2026-09-27")
+    lidos = guardados.ler_do_banco(db, "2026-09-27")
     assert [(b["nome"], b["estrategia"]) for b in lidos] == [
         ("Múltipla equilibrada 2", "Múltipla equilibrada"),
         ("Simples equilibrada · A x B", "Simples equilibrada"),
@@ -741,7 +746,7 @@ def test_ao_vivo_varia_o_mercado_entre_jogos_parecidos(tmp_path):
     _com_previsao(db, (1, 2, 3, 4))
     agora = datetime(2026, 9, 27, 16, 0, tzinfo=BRASILIA)
     partidas = [_rolando(i, 15) for i in (1, 2, 3, 4)]
-    todos = auto.montar_ao_vivo_se_der(partidas, db, agora, pasta=tmp_path)
+    todos = casos_auto.montar_ao_vivo_se_der(partidas, db, agora, pasta=tmp_path)
     novos = [b for b in todos if len(b["selecoes"]) == 1]
     chaves = [b["selecoes"][0]["chave"] for b in novos]
     assert len(novos) == 4 and len(set(chaves)) >= 3
@@ -754,7 +759,7 @@ def test_ao_vivo_de_varios_jogos_um_mercado_de_cada(tmp_path):
     _com_previsao(db, (1, 2, 3, 4))
     agora = datetime(2026, 9, 27, 16, 0, tzinfo=BRASILIA)
     partidas = [_rolando(1, 20), _rolando(2, 55), _rolando(3, 60), _rolando(4, 75)]
-    todos = auto.montar_ao_vivo_se_der(partidas, db, agora, pasta=tmp_path)
+    todos = casos_auto.montar_ao_vivo_se_der(partidas, db, agora, pasta=tmp_path)
     varios = [b for b in todos if len(b["selecoes"]) > 1]
     assert 1 <= len(varios) <= gerador_ao_vivo.MULTIPLAS_AO_VIVO_POR_LEITURA
     for b in varios:
@@ -777,7 +782,7 @@ def test_ao_vivo_com_o_mesmo_jogo_duas_vezes_na_lista_nao_repete_entrada(tmp_pat
     _com_previsao(db, (1, 2, 3))
     agora = datetime(2026, 9, 27, 16, 0, tzinfo=BRASILIA)
     partidas = [_rolando(1, 80), _rolando(1, 80), _rolando(2, 75), _rolando(3, 60)]
-    todos = auto.montar_ao_vivo_se_der(partidas, db, agora, pasta=tmp_path)
+    todos = casos_auto.montar_ao_vivo_se_der(partidas, db, agora, pasta=tmp_path)
     for b in todos:
         jogos = [s["fixture_id"] for s in b["selecoes"]]
         assert len(set(jogos)) == len(jogos), b["nome"]
@@ -814,12 +819,12 @@ def test_placar_da_tela_por_selo_forma_e_nivel():
 
 def test_nomes_de_ontem_firme_e_ousada_viram_barbada_e_zebra(tmp_path):
     db = tmp_path / "h.db"
-    bilhetes.gravar_no_banco(db, "2026-09-28", [
+    guardados.gravar_no_banco(db, "2026-09-28", [
         {"nome": "Ao vivo 1 · 1º tempo · A x B", "estrategia": "Ao vivo firme",
          "tipo": "ao_vivo", "selecoes": []},
         {"nome": "Simples ousada · A x B", "estrategia": "Simples ousada",
          "tipo": "simples", "selecoes": []},
     ])
-    lidos = bilhetes.ler_do_banco(db, "2026-09-28")
+    lidos = guardados.ler_do_banco(db, "2026-09-28")
     assert [b["estrategia"] for b in lidos] == ["Ao vivo barbada", "Simples zebra"]
     assert lidos[1]["nome"] == "Simples zebra · A x B"

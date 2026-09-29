@@ -1,24 +1,36 @@
 """
 A conferencia: cada selecao contra o que o banco ja conferiu, o bilhete
-inteiro, e por que falhou (azar ou leitura errada, pelo xG).
+inteiro, e por que falhou (azar ou leitura errada, pelo xG). O banco e lido
+em casos/bilhetes.py; aqui chega a resposta.
 """
 
 import math
 
-from modelo import banco
 from modelo.bilhetes.selecoes import partes
+from modelo.bilhetes.tipos import (
+    Bilhete,
+    BilheteConferido,
+    Jogos,
+    Resultados,
+    Selecao,
+    SelecaoConferida,
+    SituacaoDaSelecao,
+    SituacaoDoBilhete,
+    TipoDoMotivo,
+)
 
 
-def _do_banco(db_path, pares):
-    """(fixture_id, chave) -> bateu, e fixture_id -> (placar, xg)."""
-    if not pares:
-        return {}, {}
+def a_perguntar(bilhetes: list[Bilhete]) -> tuple[set[tuple[int, str]], set[int]]:
+    """
+    O que perguntar ao banco: os mercados simples de cada selecao (a
+    composta, parte a parte) e os jogos.
+    """
+    pares = {(s["fixture_id"], s["chave"]) for b in bilhetes for s in b["selecoes"]}
     simples = {(f, parte) for f, chave in pares for parte in partes(chave)}
-    return (banco.bateu_de_cada(db_path, simples),
-            banco.placar_e_xg(db_path, {f for f, _ in pares}))
+    return simples, {f for f, _ in pares}
 
 
-def _bateu(resultados, fixture_id, chave):
+def _bateu(resultados: Resultados, fixture_id: int, chave: str) -> bool | None:
     """Uma composta bate se todas as partes batem; cai se uma cai."""
     lidos = [resultados.get((fixture_id, parte)) for parte in partes(chave)]
     if any(r is False for r in lidos):
@@ -28,7 +40,8 @@ def _bateu(resultados, fixture_id, chave):
     return None
 
 
-def _situacao(selecao, criado_em, bateu):
+def _situacao(selecao: Selecao, criado_em: str,
+              bateu: bool | None) -> SituacaoDaSelecao:
     # Os dois em UTC; os 19 primeiros caracteres (ate os segundos) comparam
     # certo mesmo com milissegundos num e nao no outro. A selecao ao vivo e
     # montada com o jogo rolando de proposito: ela nao se anula.
@@ -72,7 +85,7 @@ def _xg_concordava(chave, xc, xf):
     return True if sim else False if nao else None
 
 
-def por_que_falhou(selecao, placar, xg):
+def por_que_falhou(selecao: Selecao, placar, xg) -> tuple[TipoDoMotivo, str]:
     """(tipo, texto) de uma selecao que nao bateu: azar, leitura, indefinido, sem_xg."""
     gols = f" ({placar[0]}x{placar[1]})" if placar and placar[0] is not None else ""
     if xg:
@@ -92,24 +105,27 @@ def por_que_falhou(selecao, placar, xg):
     return "sem_xg", f"Dentro do esperado: tinha {chance}{gols}. Sem xG deste jogo."
 
 
-def conferir(bilhetes, db_path):
-    """Cada bilhete com a situacao de cada selecao, a chance, os pontos e o porque."""
-    pares = {(s["fixture_id"], s["chave"]) for b in bilhetes for s in b["selecoes"]}
-    resultados, jogos = _do_banco(db_path, pares)
-    conferidos = []
+def conferir(bilhetes: list[Bilhete], resultados: Resultados,
+             jogos: Jogos) -> list[BilheteConferido]:
+    """
+    Cada bilhete com a situacao de cada selecao, a chance, os pontos e o
+    porque. `resultados`: (fixture_id, chave) -> bateu; `jogos`:
+    fixture_id -> (placar, xg) - o que `a_perguntar` pediu ao banco.
+    """
+    conferidos: list[BilheteConferido] = []
     for b in bilhetes:
-        selecoes = []
+        selecoes: list[SelecaoConferida] = []
         for s in b["selecoes"]:
-            situacao = _situacao(
+            da_selecao = _situacao(
                 s, b["criado_em"], _bateu(resultados, s["fixture_id"], s["chave"])
             )
-            selecao = {**s, "situacao": situacao}
+            selecao: SelecaoConferida = {**s, "situacao": da_selecao}
             placar, xg = jogos.get(s["fixture_id"], (None, None))
             # O placar do jogo encerrado vai junto: o card mostra mesmo
             # depois que o jogo sai do ao vivo (o do dia seguinte).
             if placar and placar[0] is not None and placar[1] is not None:
                 selecao["placar_final"] = [placar[0], placar[1]]
-            if situacao == "nao_bateu":
+            if da_selecao == "nao_bateu":
                 # Na composta, o porque e o da primeira parte que caiu.
                 caiu = next(
                     (p for p in s.get("partes") or []
@@ -126,6 +142,7 @@ def conferir(bilhetes, db_path):
         validas = [s for s in selecoes if s["situacao"] != "anulada"]
         chance = math.prod(s["prob"] for s in validas) if validas else None
         situacoes = {s["situacao"] for s in validas}
+        situacao: SituacaoDoBilhete
         if not validas:
             situacao = "anulado"
         elif "nao_bateu" in situacoes:

@@ -29,11 +29,11 @@ import time
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+import banco
 from fontes import fonte_football_data_org as api
 from fontes import fonte_fotmob as fotmob
-from modelo import banco
 from modelo.acompanhamento import ANTES, Acompanhamento
-from nucleo import opcoes
+from nucleo import opcoes, registro
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -255,4 +255,5 @@ def main():
 
 
 if __name__ == "__main__":
+    registro.configurar()
     main()

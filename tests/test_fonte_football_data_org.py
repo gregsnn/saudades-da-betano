@@ -13,6 +13,14 @@ import pytest
 from fontes import fonte_football_data_org as api
 from nucleo import opcoes
 
+# Uma partida no formato da API (fontes/contratos.Partida).
+PARTIDA = {
+    "id": 1, "utcDate": "2024-09-20T14:00:00Z", "status": "FINISHED",
+    "competition": {"name": "Premier League", "code": "PL"},
+    "homeTeam": {"id": 57, "name": "Arsenal FC"},
+    "awayTeam": {"id": 61, "name": "Chelsea FC"},
+    "score": {"fullTime": {"home": 2, "away": 1}},
+}
 
 def test_temporada_passada_com_404_fica_em_cache_vazio(tmp_path, monkeypatch):
     monkeypatch.setattr(opcoes, "CACHE_DA_API", tmp_path)
@@ -85,10 +93,10 @@ def test_sucesso_de_temporada_passada_continua_em_cache(tmp_path, monkeypatch):
     """Regressao: o cache do sucesso nao pode ter sido afetado pelo cache
     novo do 404."""
     monkeypatch.setattr(opcoes, "CACHE_DA_API", tmp_path)
-    monkeypatch.setattr(api, "buscar", lambda *_a, **_k: {"matches": [{"id": 1}]})
+    monkeypatch.setattr(api, "buscar", lambda *_a, **_k: {"matches": [PARTIDA]})
 
     resposta, do_disco = api.buscar_temporada("PL", 2024, pode_ficar_em_cache=True)
-    assert resposta == {"matches": [{"id": 1}]}
+    assert resposta == {"matches": [PARTIDA]}
     assert do_disco is False
 
     monkeypatch.setattr(
@@ -96,7 +104,7 @@ def test_sucesso_de_temporada_passada_continua_em_cache(tmp_path, monkeypatch):
         lambda *_a, **_k: (_ for _ in ()).throw(AssertionError("bateu na rede")),
     )
     resposta2, do_disco2 = api.buscar_temporada("PL", 2024, pode_ficar_em_cache=True)
-    assert resposta2 == {"matches": [{"id": 1}]}
+    assert resposta2 == {"matches": [PARTIDA]}
     assert do_disco2 is True
 
 

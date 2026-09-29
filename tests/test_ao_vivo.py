@@ -14,8 +14,8 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
+import banco as banco_mod
 from modelo import ao_vivo
-from modelo import banco as banco_mod
 from modelo import modelo_de_gols as previsao
 
 

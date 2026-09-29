@@ -12,14 +12,17 @@ O que mais importa testar aqui:
 """
 import math
 import random
+from datetime import date
 
 import pandas as pd
 import pytest
 
+from casos import recalibracao as ajuste_guardado
 from modelo import modelo_de_gols as previsao
 from modelo import recalibracao
 
 VERSAO = "teste-v1"
+HOJE = date(2026, 9, 29)
 
 
 def _conferidas(n, exagero, semente=1):
@@ -61,7 +64,7 @@ def test_modelo_confiante_demais_tem_o_k_reduzido():
     assert over["ajustar"] is True
 
     ajuste = recalibracao.aplicar_medicao(
-        medicao, {"fatores": {}}, previsao.CALIBRACAO
+        medicao, {"fatores": {}}, previsao.CALIBRACAO, HOJE
     )
     assert ajuste["fatores"]["over_2_5"] < 1
     # O contrario anda junto.
@@ -75,7 +78,7 @@ def test_modelo_honesto_nao_e_mexido():
     medicao = recalibracao.medir(_conferidas(1500, exagero=1.0), VERSAO)
     assert _linha(medicao, "Mais de 2.5 gols")["veredito"] == "calibrado"
     assert recalibracao.aplicar_medicao(
-        medicao, {"fatores": {}}, previsao.CALIBRACAO
+        medicao, {"fatores": {}}, previsao.CALIBRACAO, HOJE
     ) is None
 
 
@@ -104,17 +107,18 @@ def test_1x2_nunca_e_ajustado_sozinho():
 def test_k_ajustado_fica_preso_nos_limites():
     medicao = [{"mercado": "x", "ajustar": True, "inclinacao": 0.01,
                 "chaves": ["over_2_5"]}]
-    ajuste = recalibracao.aplicar_medicao(medicao, {"fatores": {}}, previsao.CALIBRACAO)
+    ajuste = recalibracao.aplicar_medicao(medicao, {"fatores": {}}, previsao.CALIBRACAO,
+                                          HOJE)
     k = previsao.CALIBRACAO["over_2_5"] * ajuste["fatores"]["over_2_5"]
     assert k == pytest.approx(recalibracao.K_MINIMO)
 
 
 def test_ajuste_vai_e_volta_do_disco(tmp_path):
     caminho = tmp_path / "calibracao.json"
-    assert recalibracao.ler_ajuste(caminho) == {"quando": None, "fatores": {}}
+    assert ajuste_guardado.ler_ajuste(caminho) == {"quando": None, "fatores": {}}
     ajuste = {"quando": "2026-11-02", "fatores": {"btts": 0.8}}
-    recalibracao.gravar_ajuste(caminho, ajuste)
-    assert recalibracao.ler_ajuste(caminho)["fatores"] == {"btts": 0.8}
+    ajuste_guardado.gravar_ajuste(caminho, ajuste)
+    assert ajuste_guardado.ler_ajuste(caminho)["fatores"] == {"btts": 0.8}
 
 
 def test_fator_chega_na_previsao_e_muda_a_versao():

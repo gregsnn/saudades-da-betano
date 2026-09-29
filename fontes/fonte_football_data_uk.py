@@ -31,6 +31,7 @@ from datetime import datetime, timedelta
 
 import requests
 
+from fontes.contratos import LinhaDaPlanilha, Partida, validos
 from nucleo import nomes_de_times as nomes
 from nucleo import opcoes
 
@@ -240,7 +241,7 @@ def carregar(temporadas=None):
             if normal and normal["data"] and normal["data"].year in temporadas:
                 linhas.append(normal)
 
-    return linhas
+    return validos(linhas, LinhaDaPlanilha, "football-data.co.uk")
 
 
 URL_PROXIMOS = "https://www.football-data.co.uk/fixtures.csv"
@@ -333,6 +334,24 @@ def casar_com_previsoes(previsoes, linhas_de_mercado):
 BASE_ID = 900_000_000
 
 
+def fechamento_das_conferidas(conferidas, linhas_de_mercado):
+    """
+    As chances do fechamento (sem a margem) de cada previsao conferida que
+    casa com uma linha com odd de fechamento: fixture_id -> chances. O que a
+    regua (modelo/regua.py) compara com o modelo.
+    """
+    como_previsao = [
+        {"fixture_id": c["fixture_id"], "league": c["liga"], "utc_date": c["data_jogo"],
+         "home": c["casa"], "away": c["fora"]}
+        for c in conferidas if c.get("p_casa") is not None
+    ]
+    com_fechamento = [x for x in linhas_de_mercado if x.get("fechamento")]
+    achados = casar_com_previsoes(como_previsao, com_fechamento)
+    chances = {fixture_id: chances_do_mercado(linha)
+               for fixture_id, linha in achados.items()}
+    return {fixture_id: c for fixture_id, c in chances.items() if c}
+
+
 def _identificador(*partes):
     """
     Numero estavel para um jogo ou um time, a partir do nome.
@@ -409,7 +428,7 @@ def temporadas_novas(codigo, temporadas=None):
             partida = _como_partida(bruta, codigo, encerrada=True)
             if partida:
                 partidas.append(partida)
-    return partidas
+    return validos(partidas, Partida, f"football-data.co.uk {codigo}")
 
 
 def proximos_novos():
@@ -440,4 +459,4 @@ def proximos_novos():
         partida = _como_partida(bruta, codigo, encerrada=False)
         if partida and _data(bruta.get("Date")) >= hoje:
             partidas.append(partida)
-    return partidas
+    return validos(partidas, Partida, "football-data.co.uk (proximos)")

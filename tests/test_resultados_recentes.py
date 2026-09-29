@@ -23,6 +23,10 @@ import pytest
 from modelo import resultados_recentes as rr
 
 
+def _nada(_ids):
+    """Nenhuma previsao guardada."""
+    return {}
+
 def _jogo(liga, dia, casa, fora, gc, gf, temporada=2026, rodada=None,
           fixture_id=None, fase=None):
     return {
@@ -50,7 +54,7 @@ def test_jogo_sem_placar_nao_entra():
 
 
 def test_resultados_vazios_nao_quebra():
-    assert rr.montar([]) == {"campeonatos": [], "jogos_no_historico": 0}
+    assert rr.montar([], _nada) == {"campeonatos": [], "jogos_no_historico": 0}
 
 
 # --------------------------------------------------------------------------
@@ -212,7 +216,7 @@ def test_montar_devolve_so_as_rodadas_mais_recentes():
             jogos.append(_jogo("Liga", dia, times[i], times[i + 1], 1, 0,
                                rodada=rodada))
 
-    resultado = rr.montar(jogos, rodadas=2)
+    resultado = rr.montar(jogos, _nada, rodadas=2)
     campeonato = resultado["campeonatos"][0]
     numeros = [r["numero"] for r in campeonato["rodadas"]]
     assert numeros == [4, 3]
@@ -223,7 +227,7 @@ def test_montar_ordena_campeonatos_pelo_jogo_mais_recente():
         _jogo("Liga Antiga", date(2026, 8, 1), "A", "B", 1, 0, rodada=1),
         _jogo("Liga Nova", date(2026, 9, 20), "C", "D", 1, 0, rodada=1),
     ]
-    resultado = rr.montar(jogos)
+    resultado = rr.montar(jogos, _nada)
     assert resultado["campeonatos"][0]["liga"] == "Liga Nova"
 
 
@@ -235,14 +239,15 @@ def test_diferenca_de_gols_compara_rodada_com_a_propria_temporada():
         jogos.append(_jogo("Liga", dia, "A", "B", gols // 2, gols - gols // 2,
                            rodada=rodada))
 
-    resultado = rr.montar(jogos, rodadas=1)
+    resultado = rr.montar(jogos, _nada, rodadas=1)
     rodada_4 = resultado["campeonatos"][0]["rodadas"][0]
     assert rodada_4["numero"] == 4
     assert rodada_4["diferenca_de_gols"] > 0
 
 
 def test_previsao_aparece_junto_do_jogo_quando_existe(tmp_path):
-    from modelo import banco
+    import banco
+    from casos import resultados_recentes as com_o_banco
 
     db = tmp_path / "historico.db"
     banco.guardar_previsoes(db, [{
@@ -257,15 +262,15 @@ def test_previsao_aparece_junto_do_jogo_quando_existe(tmp_path):
 
     jogos = [_jogo("Liga", date(2026, 9, 1), "A", "B", 2, 1, rodada=1,
                    fixture_id=1)]
-    resultado = rr.montar(jogos, db_path=db, rodadas=1)
+    resultado = com_o_banco.montar(jogos, db, rodadas=1)
     jogo = resultado["campeonatos"][0]["rodadas"][0]["jogos"][0]
     assert jogo["previmos"]["gols_esperados"] == pytest.approx(2.7)
 
 
-def test_sem_banco_a_previsao_simplesmente_nao_aparece():
+def test_sem_previsao_o_jogo_vai_sem_previmos():
     jogos = [_jogo("Liga", date(2026, 9, 1), "A", "B", 2, 1, rodada=1,
                    fixture_id=1)]
-    resultado = rr.montar(jogos, db_path=None, rodadas=1)
+    resultado = rr.montar(jogos, _nada, rodadas=1)
     jogo = resultado["campeonatos"][0]["rodadas"][0]["jogos"][0]
     assert "previmos" not in jogo
 

@@ -22,6 +22,7 @@ from pathlib import Path
 
 import requests
 
+from fontes.contratos import JogoDeSelecao, validos
 from nucleo import opcoes
 
 ENDERECO = "https://www.eloratings.net"
@@ -146,7 +147,7 @@ def resultados(desde=2010, ate=None):
             if jogo:
                 jogos.append(jogo)
     jogos.sort(key=lambda j: j["data"])
-    return jogos
+    return validos(jogos, JogoDeSelecao, "eloratings")
 
 
 def elo_atual():

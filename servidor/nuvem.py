@@ -18,6 +18,7 @@ termina de ler o velho.
 """
 
 import io
+import logging
 import os
 import shutil
 import tarfile
@@ -30,6 +31,8 @@ from typing import Any
 import requests
 
 from nucleo import opcoes
+
+log = logging.getLogger(__name__)
 
 REPOSITORIO = os.getenv("GITHUB_REPO", "gregsnn/saudades-da-betano")
 RAMO = "dados"
@@ -122,7 +125,7 @@ def sincronizar(agora=None):
         except (requests.RequestException, KeyError, ValueError, OSError) as erro:
             # Fica com a versao que ja tinha; na proxima conferida tenta de novo.
             _estado["erro"] = str(erro)
-            print(f"  (dados do GitHub: {erro})")
+            log.warning(f"  (dados do GitHub: {erro})")
 
 
 _em_andamento = threading.Event()

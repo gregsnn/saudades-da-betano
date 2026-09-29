@@ -9,7 +9,7 @@ import sqlite3
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from modelo.banco.conexao import ESTRUTURA_DOS_MERCADOS, _abrir, _uma
+from banco.conexao import ESTRUTURA_DOS_MERCADOS, _abrir, _uma
 from modelo.escanteios_e_cartoes import MERCADOS_DOS_EXTRAS
 from modelo.modelo_de_gols import VERIFICADORES
 

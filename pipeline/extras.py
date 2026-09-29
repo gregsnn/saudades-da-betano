@@ -4,15 +4,19 @@ escanteios e cartoes esperados, e os ajustes de estilo (chute a gol, deep
 completions).
 """
 
+import logging
+
+import banco
 from fontes import fonte_football_data_uk as planilhas_publicas
 from modelo import (
     ajustes_de_estilo,
-    banco,
     classificacao,
     escanteios_e_cartoes,
 )
 from nucleo import nomes_de_times as nomes
 from nucleo import opcoes
+
+log = logging.getLogger(__name__)
 
 # --------------------------------------------------------------------------
 # Juncao das fontes na hora de prever
@@ -50,7 +54,7 @@ def anexar_classificacao(previsoes, resultados):
             jogo["away_saldo_recente"] = fora["saldo_recente"]
 
     if com_dado:
-        print(f"  colocação e forma em {com_dado} de {len(previsoes)} jogos")
+        log.info(f"  colocação e forma em {com_dado} de {len(previsoes)} jogos")
     return previsoes
 
 
@@ -135,7 +139,7 @@ def anexar_escanteios_e_cartoes(previsoes, historico_das_planilhas):
             com_numero += 1
 
     if com_numero:
-        print(
+        log.info(
             f"  escanteios e cartões estimados em {com_numero} de "
             f"{len(previsoes)} jogos"
         )
@@ -168,6 +172,6 @@ def construir_ajustes_de_estilo(times, historico_das_planilhas, partidas_da_unde
             )
         )
     except Exception as erro:
-        print(f"  (sem ajuste de profundidade desta vez: {erro})")
+        log.warning(f"  (sem ajuste de profundidade desta vez: {erro})")
 
     return ajustes

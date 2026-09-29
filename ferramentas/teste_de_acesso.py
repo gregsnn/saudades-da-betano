@@ -104,4 +104,7 @@ def main():
 
 
 if __name__ == "__main__":
+    from nucleo import registro
+
+    registro.configurar()
     sys.exit(main())

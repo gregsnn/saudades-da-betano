@@ -8,7 +8,8 @@ a previsao, confere os mercados e guarda o antes (banco.guardar_antes_do_
 jogo) e o depois (banco.guardar_depois_do_jogo). Nada aqui vai a rede.
 """
 
-from modelo import ao_vivo, banco
+import banco
+from modelo import ao_vivo
 from modelo.acompanhamento import escolher_mercados
 from modelo.escanteios_e_cartoes import MERCADOS_OFERECIDOS
 from modelo.gols.entradas import ENTRADAS
