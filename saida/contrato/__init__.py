@@ -20,7 +20,9 @@ tela usa precisa estar.
 
 from saida.contrato.ao_vivo import (  # noqa: F401
     AoVivo,
+    Avaliacao,
     ChancesDoJogo,
+    EstadoDoBilhete,
     EstatisticasAoVivo,
     EventoAoVivo,
     Fase,
@@ -28,6 +30,7 @@ from saida.contrato.ao_vivo import (  # noqa: F401
     JogoDetalhado,
     Lance,
     MercadoDoJogo,
+    Passo,
 )
 from saida.contrato.arquivos import (  # noqa: F401
     ARQUIVOS,

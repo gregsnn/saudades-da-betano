@@ -36,6 +36,7 @@ import json
 import mimetypes
 import os
 import threading
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -44,6 +45,8 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
+from casos.ao_vivo import para_a_tela
+from modelo.bilhetes import pronto_para_a_tela
 from nucleo import opcoes, registro
 from saida.contrato import CAMPOS_DA_LISTA
 from servidor import jogo as jogo_encerrado
@@ -167,8 +170,44 @@ def ao_vivo():
         retrato = json.loads(Path(opcoes.ARQUIVO_AO_VIVO).read_text(encoding="utf-8"))
     else:
         retrato = ao_vivo_sob_demanda.retrato()
-    # Lances e estatisticas do FotMob por cima, venha o retrato de onde vier.
-    return JSONResponse(detalhes_do_fotmob.completar(retrato), headers=SEM_GUARDAR)
+    # Lances e estatisticas do FotMob por cima, venha o retrato de onde vier;
+    # e, com eles, cada mercado conferido e o estado de agora dos bilhetes.
+    completo = detalhes_do_fotmob.completar(retrato)
+    pronto = para_a_tela(completo, _bilhetes_guardados(), datetime.now(UTC))
+    return JSONResponse(pronto, headers=SEM_GUARDAR)
+
+
+# Os bilhetes do bilhetes.json, lidos uma vez por versao do arquivo (ele muda
+# quando o pipeline roda; o ao vivo e pedido a cada 30 s).
+_bilhetes_lidos: dict[tuple, list] = {}
+
+
+def _bilhetes_guardados():
+    arquivo = _pasta_dados() / "bilhetes.json"
+    if not arquivo.exists():
+        return []
+    versao = _versao(arquivo)
+    if versao not in _bilhetes_lidos:
+        _bilhetes_lidos.clear()
+        bruto = _bilhetes_de_antes_completos(arquivo.read_bytes())
+        _bilhetes_lidos[versao] = json.loads(bruto).get("bilhetes", [])
+    return _bilhetes_lidos[versao]
+
+
+def _bilhetes_de_antes_completos(bruto):
+    """
+    O bilhetes.json gravado antes de 29/09/2026 nao tem o que a tela passou a
+    receber pronto (id, selo, estado, passos): completa na hora, ate o
+    pipeline gravar o novo. Do novo em diante, os bytes passam intactos.
+    """
+    arquivo = json.loads(bruto)
+    bilhetes = arquivo.get("bilhetes") or []
+    if all("id" in b for b in bilhetes):
+        return bruto
+    agora = datetime.now(UTC)
+    for b in bilhetes:
+        pronto_para_a_tela(b, agora)
+    return json.dumps(arquivo, ensure_ascii=False).encode()
 
 
 @app.get("/api/jogo/{fixture_id}")
@@ -203,6 +242,8 @@ def _comprimido(arquivo):
     with _trava_compressao:
         if versao not in _comprimidos:
             bruto = arquivo.read_bytes()
+            if arquivo.name == "bilhetes.json":
+                bruto = _bilhetes_de_antes_completos(bruto)
             for velha in [v for v in _comprimidos if v[0] == versao[0]]:
                 del _comprimidos[velha]
             _comprimidos[versao] = (gzip.compress(bruto, mtime=0), _etiqueta(bruto))

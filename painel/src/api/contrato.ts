@@ -16,10 +16,22 @@ export interface Contrato {
 }
 export interface AoVivo {
   atualizado_em?: string | null;
+  bilhetes: {
+    [k: string]: EstadoDoBilhete;
+  };
   encerrado?: boolean | null;
   erro?: string | null;
   jogos: JogoAoVivo[];
   proxima_leitura?: string | null;
+}
+/**
+ * Em que pe o bilhete esta (modelo/bilhetes/agora.py).
+ */
+export interface EstadoDoBilhete {
+  decidido_em?: string | null;
+  fase: "decidido" | "rolando" | "esperando";
+  provisorio?: ("bateu" | "caiu") | null;
+  resultado: "bateu" | "caiu" | "rolando" | "esperando";
 }
 export interface JogoAoVivo {
   agora: {
@@ -29,6 +41,16 @@ export interface JogoAoVivo {
     [k: string]: number;
   };
   casa: string;
+  conferencia: {
+    [k: string]: Avaliacao;
+  };
+  contagens: {
+    /**
+     * @minItems 2
+     * @maxItems 2
+     */
+    [k: string]: [number, number];
+  };
   escudos?: [string | null, string | null] | null;
   estatisticas?: EstatisticasAoVivo | null;
   eventos: EventoAoVivo[];
@@ -40,12 +62,23 @@ export interface JogoAoVivo {
   liga: string;
   mercados?: string[];
   minuto: string;
+  passos: {
+    [k: string]: Passo;
+  };
   /**
    * @minItems 2
    * @maxItems 2
    */
   placar: [number, number];
   placar_1t?: [number, number] | null;
+}
+/**
+ * Um mercado com o jogo como esta (modelo/conferencia_ao_vivo.py): bateu e
+ * caiu sao definitivos; batendo e faltando mudam com o jogo.
+ */
+export interface Avaliacao {
+  estado: "bateu" | "caiu" | "batendo" | "faltando";
+  texto: string;
 }
 /**
  * [casa, fora] de cada numero do jogo agora; so os que o FotMob tem.
@@ -91,6 +124,22 @@ export interface Lance {
   placar: [number, number];
   tipo: "gol" | "gol_contra" | "amarelo" | "vermelho";
 }
+/**
+ * Um mercado como passo de bilhete (modelo/passos.py): a linha em destaque
+ * ("Menos de 4.5") e o mercado embaixo ("Total de gols"). Nos de numero, o
+ * que a contagem ao vivo precisa: a familia, de quem, o alvo (o numero que
+ * decide), o sentido e a palavra da conta ("5 de 6 escanteios").
+ */
+export interface Passo {
+  alvo?: number | null;
+  chave: string;
+  conta?: string | null;
+  familia?: string | null;
+  linha: string;
+  mais?: boolean | null;
+  mercado: string;
+  quem?: ("total" | "casa" | "fora") | null;
+}
 export interface Bilhetes {
   banca?: Banca | null;
   bilhetes: Bilhete[];
@@ -116,9 +165,13 @@ export interface Bilhete {
   comentario?: string | null;
   criado_em: string;
   dia: string;
+  estado: EstadoDoBilhete;
   estrategia?: string | null;
   falharam?: number;
+  forma: "simples" | "múltipla" | "ao vivo";
+  id: string;
   movimento?: number | null;
+  nivel: "barbada" | "equilibrada" | "zebra" | "bingo";
   nome: string;
   origem?: "manual" | "automatico";
   pontos?: number | null;
@@ -141,6 +194,7 @@ export interface Selecao {
   motivo?: string | null;
   motivo_tipo?: ("azar" | "leitura" | "indefinido" | "sem_xg") | null;
   partes?: ParteDaSelecao[] | null;
+  passos: Passo[];
   placar_final?: [number, number] | null;
   prob: number;
   roteiro?: string | null;
@@ -467,6 +521,7 @@ export interface MercadoDoJogo {
   bateu?: boolean | null;
   chave: string;
   familia: string;
+  passo: Passo;
   prob: number;
   rotulo: string;
 }

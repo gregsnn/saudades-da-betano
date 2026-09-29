@@ -5,6 +5,7 @@ modelo (modelo/bilhetes).
 """
 
 import json
+from datetime import UTC, datetime
 from pathlib import Path
 
 import banco
@@ -69,11 +70,12 @@ def calibracao(db_path):
     return calibracao_por_familia(banco.conferidos_e_familias_antigas(db_path))
 
 
-def montar_arquivo(db_path=None, pasta=PASTA):
+def montar_arquivo(db_path=None, pasta=PASTA, agora=None):
     """O conteudo de dados/bilhetes.json: o resumo e os bilhetes, do mais novo."""
     db_path = db_path or opcoes.BANCO
+    agora = agora or datetime.now(UTC)
     conferidos = conferir(ler(pasta) + ler_do_banco(db_path), db_path)
     faltando = sem_escudo(conferidos)
     escudos = banco.escudos_dos_jogos(db_path, faltando) if faltando else {}
     completar_escudos(conferidos, escudos)
-    return arquivo_da_tela(conferidos, calibracao(db_path))
+    return arquivo_da_tela(conferidos, calibracao(db_path), agora)

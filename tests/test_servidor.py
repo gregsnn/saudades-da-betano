@@ -100,7 +100,9 @@ def test_aba_conhecida_sem_arquivo_explica_o_que_fazer(cliente):
 def test_ao_vivo_vira_json(cliente):
     http, tmp_path = cliente
     # Sem o acompanhar.bat rodando, o proprio servidor le.
-    assert http.get("/api/ao-vivo").json() == {"jogos": [], "lido": True}
+    # (e "bilhetes": o estado de agora dos que aguardam - nenhum aqui).
+    esperado = {"jogos": [], "lido": True, "bilhetes": {}}
+    assert http.get("/api/ao-vivo").json() == esperado
 
 
 @pytest.mark.skipif(

@@ -6,6 +6,7 @@
 export type {
   AoVivo,
   Arbitro,
+  Avaliacao,
   Bilhete,
   Bilhetes,
   Campeonato,
@@ -14,6 +15,7 @@ export type {
   Desfalques,
   Destaque,
   Escalacao,
+  EstadoDoBilhete,
   EstatisticasAoVivo,
   EventoAoVivo,
   Extra,
@@ -34,6 +36,7 @@ export type {
   MercadoRevisado,
   Meta,
   Metrica,
+  Passo,
   PlacarDaEstrategia,
   Resultados,
   ResumoDaRodada,

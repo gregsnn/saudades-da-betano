@@ -970,7 +970,8 @@ nenhum**: um jogo de pontos que também testa se as chances se sustentam.
   Desempenho), feita pelo pipeline a cada execução.
 - **Enquanto o pipeline não confere, a aba confere provisoriamente** pelo
   mesmo retrato da aba Ao vivo, relido a cada 30 segundos
-  (`painel/src/util/conferir.ts`, as mesmas regras do Python): cada seleção
+  (`modelo/conferencia_ao_vivo.py`, com as mesmas condições da conferência
+  oficial; o servidor manda pronto em `/api/ao-vivo`): cada seleção
   mostra minuto, placar e "já bateu", "já caiu", "batendo agora" ou "falta
   1". O que já aconteceu não desacontece (gol feito, linha de "mais de"
   passada, linha de "no máximo" estourada), então essas saem como
@@ -1700,7 +1701,14 @@ sabe que existem fontes de dados; `modelo` não sabe que existe tela; `saida`
 não sabe de onde os números vieram. Trocar uma fonte, ou acrescentar uma
 terceira, não toca no modelo.
 
-Desde 29/09/2026, o **modelo só calcula**: recebe os dados e devolve o
+Desde 29/09/2026, **as regras moram só no Python**: a conferência ao vivo
+(`modelo/conferencia_ao_vivo.py`), os rótulos de cada mercado no formato
+de casa de aposta (`modelo/passos.py`), a escada de níveis e em que pé
+cada bilhete está (`modelo/bilhetes/agora.py`). O servidor manda tudo
+pronto - no `bilhetes.json`, no `/api/ao-vivo` e no `/api/jogo` - e a tela
+só desenha.
+
+Também desde 29/09/2026, o **modelo só calcula**: recebe os dados e devolve o
 resultado, sem abrir banco nem arquivo e sem olhar o relógio (o dia vem de
 quem chama). Quem lê o banco e a pasta `bilhetes/`, chama o modelo e grava
 o que sai são os **casos de uso** (`casos/`). As entradas de fora passam
@@ -1760,13 +1768,16 @@ modelo/                 de estatística para probabilidade
   resultados_recentes.py  as duas últimas rodadas de cada campeonato
   classificacao.py       colocação na tabela e forma recente (V/E/D)
   bilhetes/             os bilhetes: selecoes, niveis (a escada), guardados
-                        (os nomes), conferencia, placar, banca, arquivo, tipos
+                        (os nomes), conferencia, placar, banca, arquivo, tipos,
+                        agora (em que pé cada bilhete está)
   bilhetes_automaticos/ os bilhetes do dia: multiplas, simples, ao_vivo, comum
   ao_vivo.py            o resto do jogo, a partir do minuto e do placar
   acompanhamento.py     de leitura em leitura da API, os eventos do jogo
   revisao.py            depois da rodada: azar ou erro do modelo
   recalibracao.py       a calibração remedida nas previsões conferidas
   selecoes.py           gols esperados de seleções pelo Elo
+  conferencia_ao_vivo.py  cada mercado com o jogo rolando: já bateu, já caiu...
+  passos.py             cada mercado como passo de bilhete ("Menos de 4.5")
 
 banco/                  a única porta do SQLite: guarda o previsto e confere
                         com o que aconteceu, uma tabela por arquivo
@@ -1774,6 +1785,8 @@ banco/                  a única porta do SQLite: guarda o previsto e confere
 
 casos/                  os casos de uso: juntam banco, arquivos e modelo
   bilhetes.py           ler (bilhetes/ e banco), conferir, o bilhetes.json
+  ao_vivo.py            o ao vivo pronto para a tela: conferência, contagens,
+                        passos e o estado de agora dos bilhetes
   bilhetes_automaticos.py  montar e gravar os do dia e os ao vivo
   resultados_recentes.py   as rodadas, com o que previmos
   recalibracao.py       o ajuste da calibração, no disco
@@ -1808,8 +1821,10 @@ painel/                 a tela (React + TypeScript + Vite)
                         e as comuns (Brasao, Passo, Mosaico, Barreira...),
                         cada uma com o seu CSS ao lado; só desenham o que
                         recebem, não buscam nada
-  src/util/             a lógica sem desenho (bilhetes.ts: selo, resultado,
-                        ordem; conferir.ts; passos.ts), com testes
+  src/util/             a lógica sem desenho, com testes: ligas, números e,
+                        em bilhetes.ts, só escolher, ordenar e contar - o
+                        selo, o resultado, a conferência ao vivo e os
+                        rótulos de cada mercado vêm prontos do servidor
   src/api/tipos.ts      o formato de cada JSON de dados/
   src/api/consultas.ts  as consultas ao servidor (TanStack Query)
   src/api/telemetria.ts os erros e as medidas que a tela manda ao servidor

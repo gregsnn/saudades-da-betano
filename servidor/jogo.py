@@ -9,6 +9,7 @@ jogo) e o depois (banco.guardar_depois_do_jogo). Nada aqui vai a rede.
 """
 
 import banco
+from casos.ao_vivo import passo_com_nomes
 from modelo import ao_vivo
 from modelo.acompanhamento import escolher_mercados
 from modelo.escanteios_e_cartoes import MERCADOS_OFERECIDOS
@@ -23,6 +24,7 @@ DESTACAVEIS = {c for _, _, c in ao_vivo.MERCADOS_AO_VIVO} | set(MERCADOS_OFERECI
 
 
 def _mercados(linhas, casa, fora):
+    casa, fora = casa or "Mandante", fora or "Visitante"
     saida = []
     for chave, prob, bateu in linhas:
         # As combinadas guardam a propria frase como chave.
@@ -33,6 +35,7 @@ def _mercados(linhas, casa, fora):
             "familia": familia,
             "prob": prob,
             "bateu": None if bateu is None else bool(bateu),
+            "passo": passo_com_nomes(chave, casa, fora),
         })
     saida.sort(key=lambda m: -m["prob"])
     return saida

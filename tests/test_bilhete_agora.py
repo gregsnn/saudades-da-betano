@@ -1,0 +1,62 @@
+"""
+Em que pe cada bilhete esta (modelo/bilhetes/agora.py). Os casos vieram dos
+testes da tela (painel/src/util/bilhetes.test.ts).
+"""
+
+from datetime import UTC, datetime
+
+from modelo.bilhetes.agora import agora_do_bilhete, id_do_bilhete, selo
+
+AGORA = datetime(2026, 9, 28, 15, 0, tzinfo=UTC)
+
+
+def _bilhete(**mudar):
+    bilhete = {
+        "nome": "B", "dia": "2026-09-28", "criado_em": "2026-09-28T09:00:00Z",
+        "valor": 10, "chance": 0.5, "situacao": "aguardando", "tipo": "simples",
+        "origem": "automatico",
+        "selecoes": [{"fixture_id": 1, "chave": "over_2_5", "prob": 0.5,
+                      "situacao": "aguardando", "inicio": "2099-01-01T12:00:00Z"}],
+    }
+    bilhete.update(mudar)
+    return bilhete
+
+
+def _resultado(bilhete, jogos=None):
+    return agora_do_bilhete(bilhete, jogos or {}, AGORA)["resultado"]
+
+
+def test_nivel_pela_escada_e_forma_pelo_tipo():
+    niveis = [selo(_bilhete(chance=c))["nivel"] for c in (0.7, 0.5, 0.2, 0.1, None)]
+    assert niveis == ["barbada", "equilibrada", "zebra", "bingo", "bingo"]
+    assert selo(_bilhete(tipo="arriscada"))["forma"] == "múltipla"
+    assert selo(_bilhete(tipo="ao_vivo"))["forma"] == "ao vivo"
+
+
+def test_resultado_oficial_anulado_conta_como_bateu_e_a_comecar():
+    assert _resultado(_bilhete(situacao="bateu")) == "bateu"
+    assert _resultado(_bilhete(situacao="anulado")) == "bateu"
+    assert _resultado(_bilhete(situacao="nao_bateu")) == "caiu"
+    assert _resultado(_bilhete()) == "esperando"
+
+
+def test_sem_o_jogo_no_ao_vivo_vale_o_horario_marcado():
+    [s] = _bilhete()["selecoes"]
+    comecou = _bilhete(selecoes=[{**s, "inicio": "2026-09-28T14:00:00Z"}])
+    assert agora_do_bilhete(comecou, {}, AGORA)["fase"] == "rolando"
+
+
+def test_o_ao_vivo_decide_antes_da_conferencia_oficial():
+    jogo = {"id": 1, "fase": "2t", "placar": [2, 1]}
+    agora = agora_do_bilhete(_bilhete(), {1: jogo}, AGORA)
+    assert agora == {"resultado": "bateu", "fase": "decidido", "provisorio": "bateu",
+                     "decidido_em": "2099-01-01T12:00:00Z"}
+    menos = _bilhete(selecoes=[{**_bilhete()["selecoes"][0], "chave": "under_2_5"}])
+    assert _resultado(menos, {1: jogo}) == "caiu"
+    rolando = {1: {"id": 1, "fase": "2t", "placar": [1, 0]}}
+    assert _resultado(_bilhete(), rolando) == "rolando"
+
+
+def test_o_id_e_estavel_e_muda_com_o_bilhete():
+    assert id_do_bilhete(_bilhete()) == id_do_bilhete(_bilhete())
+    assert id_do_bilhete(_bilhete()) != id_do_bilhete(_bilhete(nome="Outro"))

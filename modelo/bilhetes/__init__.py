@@ -34,6 +34,7 @@ Somado por meses, e isso que separa a zebra do calculo errado.
 from modelo.bilhetes.arquivo import (  # noqa: F401
     arquivo_da_tela,
     completar_escudos,
+    pronto_para_a_tela,
     sem_escudo,
 )
 from modelo.bilhetes.banca import (  # noqa: F401

@@ -3,21 +3,16 @@
 // veio; antes dela, a provisoria pelo ao vivo.
 
 import type { JogoAoVivo, JogoDetalhado, MercadoDoJogo } from "../../api/tipos";
-import { umaParte } from "../../util/conferir";
 import { pct } from "../../util/numeros";
-import { passo } from "../../util/passos";
 
 type EstadoDoMercado = "bateu" | "caiu" | "batendo" | "faltando" | "esperando";
 
-// A conferencia oficial, quando ja veio; senao, a provisoria pelo ao vivo.
+// A conferencia oficial, quando ja veio; senao, a provisoria pelo ao vivo
+// (pronta no servidor: vivo.conferencia).
 function estadoDo(m: MercadoDoJogo, vivo?: JogoAoVivo): EstadoDoMercado {
   if (m.bateu === true) return "bateu";
   if (m.bateu === false) return "caiu";
-  if (vivo && vivo.fase !== "antes") {
-    const e = umaParte(m.chave, vivo).estado;
-    if (e !== "sem_dado") return e;
-  }
-  return "esperando";
+  return vivo?.conferencia[m.chave]?.estado ?? "esperando";
 }
 
 const MARCA: Record<EstadoDoMercado, string> = {
@@ -28,8 +23,8 @@ const MARCA: Record<EstadoDoMercado, string> = {
   esperando: "…",
 };
 
-function PassoDoMercado({ m, j, vivo }: { m: MercadoDoJogo; j: JogoDetalhado; vivo?: JogoAoVivo }) {
-  const p = passo(m.chave, j.casa ?? "Mandante", j.fora ?? "Visitante");
+function PassoDoMercado({ m, vivo }: { m: MercadoDoJogo; vivo?: JogoAoVivo }) {
+  const p = m.passo;
   const estado = estadoDo(m, vivo);
   return (
     <li className={`bt-passo ${estado}`}>
@@ -68,7 +63,7 @@ export function Destaques({ j, vivo }: { j: JogoDetalhado; vivo?: JogoAoVivo }) 
       </div>
       <ol className="bt-passos">
         {lista.map(m => (
-          <PassoDoMercado key={m.chave} m={m} j={j} vivo={vivo} />
+          <PassoDoMercado key={m.chave} m={m} vivo={vivo} />
         ))}
       </ol>
     </section>
@@ -79,11 +74,9 @@ export function Destaques({ j, vivo }: { j: JogoDetalhado; vivo?: JogoAoVivo }) 
 // cada linha com a chance e o que aconteceu.
 export function TodosOsMercados({ j, vivo }: { j: JogoDetalhado; vivo?: JogoAoVivo }) {
   if (!j.mercados.length) return null;
-  const casa = j.casa ?? "Mandante";
-  const fora = j.fora ?? "Visitante";
   const grupos = new Map<string, { linha: string; m: MercadoDoJogo }[]>();
   for (const m of j.mercados) {
-    const p = passo(m.chave, casa, fora);
+    const p = m.passo;
     const grupo = p.mercado || m.familia;
     const linhas = grupos.get(grupo) ?? [];
     linhas.push({ linha: p.mercado ? p.linha : m.rotulo, m });

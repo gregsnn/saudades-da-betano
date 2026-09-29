@@ -5,35 +5,35 @@
 // ("Total de gols") -, com o estado de cada passo e a contagem ao vivo ao
 // lado; e, no rodape, os pontos e quanto volta se bater.
 
-import type { Bilhete, JogoAoVivo, JogoDaLista, Selecao } from "../../api/tipos";
+import type {
+  Avaliacao,
+  Bilhete,
+  EstadoDoBilhete,
+  JogoAoVivo,
+  JogoDaLista,
+  Passo,
+  Selecao,
+} from "../../api/tipos";
 import { abrirJogo } from "../../navegacao";
-import {
-  faseDoBilhete,
-  formaDe,
-  type JogosAoVivo,
-  nivelDe,
-  situacaoProvisoria,
-} from "../../util/bilhetes";
-import { type Estado, umaParte } from "../../util/conferir";
+import { comNomes, type EstadosAoVivo, estadoDe } from "../../util/bilhetes";
 import { num, pct } from "../../util/numeros";
-import { type Passo, passos } from "../../util/passos";
 import { Brasao, Relogio } from "../Brasao";
 import { BarraDaLinha, contagemDoPasso } from "../Passo";
 import "./Bilhetes.css";
 
 export type JogosPrevistos = Map<number, JogoDaLista>;
+export type JogosAoVivo = Map<number, JogoAoVivo>;
 
 // O estado de cada passo: a conferencia oficial da selecao, quando ja veio;
 // senao, a provisoria pelo ao vivo; senao, esperando.
-type EstadoDoPasso = Estado | "esperando" | "anulada";
+// (A provisoria vem pronta do servidor: jogo.conferencia.)
+type EstadoDoPasso = Avaliacao["estado"] | "esperando" | "anulada";
 
 function estadoDoPasso(s: Selecao, p: Passo, jogo?: JogoAoVivo): EstadoDoPasso {
   if (s.situacao === "anulada") return "anulada";
   if (s.situacao === "bateu") return "bateu";
-  if (jogo && jogo.fase !== "antes" && jogo.fase !== "adiado") {
-    const av = umaParte(p.chave, jogo);
-    if (av.estado !== "sem_dado") return av.estado;
-  }
+  const av = jogo?.conferencia[p.chave];
+  if (av) return av.estado;
   return s.situacao === "nao_bateu" ? "caiu" : "esperando";
 }
 
@@ -68,7 +68,7 @@ function JogoDoBilhete({
     previsto?.home_crest ?? null,
     previsto?.away_crest ?? null,
   ];
-  const lista = passos(s.chave, casa, fora);
+  const lista = s.passos.map(p => comNomes(p, casa, fora));
   // O placar do ao vivo; sem o jogo nele (outro dia), o final da conferencia.
   const placar = jogo && jogo.fase !== "antes" ? jogo.placar : (s.placar_final ?? null);
   return (
@@ -132,7 +132,11 @@ function JogoDoBilhete({
 // O que o bilhete faz na banca: o oficial, depois da conferencia do
 // pipeline; antes dela, o que vai fazer pela conferencia provisoria; e,
 // com o jogo ainda indefinido, "em jogo".
-function movimentoNaTela(b: Bilhete, provisorio: "bateu" | "caiu" | null, paga: number | null) {
+function movimentoNaTela(
+  b: Bilhete,
+  provisorio: EstadoDoBilhete["provisorio"],
+  paga: number | null,
+) {
   const sinal = (v: number) => `${v >= 0 ? "+" : "−"}${num(Math.abs(v), 2)}`;
   if (b.movimento != null) return sinal(b.movimento);
   if (provisorio && b.aposta != null) {
@@ -145,24 +149,27 @@ function movimentoNaTela(b: Bilhete, provisorio: "bateu" | "caiu" | null, paga: 
 export function CartaoDoBilhete({
   b,
   jogos,
+  estados,
   previstos,
 }: {
   b: Bilhete;
   jogos: JogosAoVivo;
+  estados: EstadosAoVivo;
   previstos: JogosPrevistos;
 }) {
-  const provisorio = situacaoProvisoria(b, jogos);
+  const estado = estadoDe(b, estados);
+  const provisorio = estado.provisorio;
   const classe = provisorio ? (provisorio === "bateu" ? "bateu" : "nao_bateu") : b.situacao;
   const situacao = provisorio
     ? `${provisorio === "bateu" ? "Bateu" : "Caiu"} (provisório)`
-    : b.situacao === "aguardando" && faseDoBilhete(b, jogos) === "rolando"
+    : b.situacao === "aguardando" && estado.fase === "rolando"
       ? "Em andamento"
       : { aguardando: "Aguardando", bateu: "Bateu", nao_bateu: "Não bateu", anulado: "Anulado" }[
           b.situacao
         ];
   const paga = b.chance ? 1 / b.chance : null;
   return (
-    <article className={`bt ${classe}${faseDoBilhete(b, jogos) === "rolando" ? " rolando" : ""}`}>
+    <article className={`bt ${classe}${estado.fase === "rolando" ? " rolando" : ""}`}>
       <header className="bt-topo">
         <span className="bt-bola" aria-hidden="true">
           ⚽
@@ -171,10 +178,10 @@ export function CartaoDoBilhete({
           {b.titulo ?? b.estrategia ?? b.nome}
         </b>
         {b.chance != null && (
-          <span className={`bt-tipo ${nivelDe(b.chance)}`}>
-            {formaDe(b)}
+          <span className={`bt-tipo ${b.nivel}`}>
+            {b.forma}
             {" · "}
-            {nivelDe(b.chance)}
+            {b.nivel}
           </span>
         )}
         {paga && (

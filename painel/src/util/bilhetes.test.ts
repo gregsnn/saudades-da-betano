@@ -1,57 +1,43 @@
 import { expect, test } from "vitest";
-import type { Bilhete } from "../api/tipos";
-import {
-  type Filtro,
-  formaDe,
-  nivelDe,
-  ordemDaSecao,
-  passaNoFiltro,
-  resultadoDe,
-  resumoDoDia,
-} from "./bilhetes";
+import type { Bilhete, EstadoDoBilhete } from "../api/tipos";
+import { type Filtro, ordemDaSecao, passaNoFiltro, resumoDoDia } from "./bilhetes";
 
-const sem = new Map();
+// O selo, o resultado e a fase vem prontos do servidor (tests/test_bilhete_
+// agora.py confere a conta); aqui, o que a tela faz com eles.
+const sem = {};
+const RESULTADO_DA_SITUACAO: Record<Bilhete["situacao"], EstadoDoBilhete["resultado"]> = {
+  bateu: "bateu",
+  anulado: "bateu",
+  nao_bateu: "caiu",
+  aguardando: "esperando",
+};
+
 function bilhete(parcial: Partial<Bilhete>): Bilhete {
+  const situacao = parcial.situacao ?? "aguardando";
+  const inicio = parcial.selecoes?.[0]?.inicio ?? "2099-01-01T12:00:00Z";
   return {
+    id: parcial.nome ?? "B",
     nome: "B",
     dia: "2026-09-28",
     criado_em: "2026-09-28T09:00:00Z",
     valor: 10,
     chance: 0.5,
-    situacao: "aguardando",
+    situacao,
     tipo: "simples",
     origem: "automatico",
+    forma: "simples",
+    nivel: "equilibrada",
+    estado: {
+      resultado: RESULTADO_DA_SITUACAO[situacao],
+      fase: situacao === "aguardando" ? "esperando" : "decidido",
+      decidido_em: situacao === "aguardando" ? null : inicio,
+    },
     selecoes: [
-      {
-        fixture_id: 1,
-        chave: "over_2_5",
-        prob: 0.5,
-        situacao: "aguardando",
-        inicio: "2099-01-01T12:00:00Z",
-      },
+      { fixture_id: 1, chave: "over_2_5", prob: 0.5, situacao: "aguardando", inicio, passos: [] },
     ],
     ...parcial,
   } as Bilhete;
 }
-
-test("nivel pela escada e forma pelo tipo", () => {
-  expect([0.7, 0.5, 0.2, 0.1, null].map(nivelDe)).toEqual([
-    "barbada",
-    "equilibrada",
-    "zebra",
-    "bingo",
-    "bingo",
-  ]);
-  expect(formaDe(bilhete({ tipo: "arriscada" }))).toBe("múltipla");
-  expect(formaDe(bilhete({ tipo: "ao_vivo" }))).toBe("ao vivo");
-});
-
-test("resultado: oficial, anulado conta como bateu, e a comecar", () => {
-  expect(resultadoDe(bilhete({ situacao: "bateu" }), sem)).toBe("bateu");
-  expect(resultadoDe(bilhete({ situacao: "anulado" }), sem)).toBe("bateu");
-  expect(resultadoDe(bilhete({ situacao: "nao_bateu" }), sem)).toBe("caiu");
-  expect(resultadoDe(bilhete({}), sem)).toBe("esperando");
-});
 
 test("nos encerrados, os que bateram vem antes dos que cairam", () => {
   const caiuTarde = bilhete({
@@ -68,12 +54,18 @@ test("nos encerrados, os que bateram vem antes dos que cairam", () => {
   expect(ordem).toEqual(["bateu", "caiu"]);
 });
 
+test("o estado de agora do ao vivo vale por cima do de quando o pipeline rodou", () => {
+  const b = bilhete({});
+  const agora = { B: { resultado: "caiu", fase: "decidido", provisorio: "caiu" } as const };
+  expect(resumoDoDia([b], agora)).toMatchObject({ caiu: 1, esperando: 0, colocado: 10 });
+});
+
 test("filtros por dia, forma, nivel e resultado, e o placar do dia", () => {
   const lista = [
-    bilhete({ situacao: "bateu", chance: 0.7 }),
-    bilhete({ situacao: "nao_bateu", tipo: "arriscada", chance: 0.1 }),
-    bilhete({ tipo: "ao_vivo", chance: 0.3 }),
-    bilhete({ dia: "2026-09-27", situacao: "bateu" }),
+    bilhete({ nome: "1", situacao: "bateu", chance: 0.7, nivel: "barbada" }),
+    bilhete({ nome: "2", situacao: "nao_bateu", forma: "múltipla", nivel: "bingo", chance: 0.1 }),
+    bilhete({ nome: "3", tipo: "ao_vivo", forma: "ao vivo", nivel: "zebra", chance: 0.3 }),
+    bilhete({ nome: "4", dia: "2026-09-27", situacao: "bateu" }),
   ];
   const tudo: Filtro = { dia: "2026-09-28", forma: "todas", nivel: "todos", resultado: "todos" };
   const quantos = (f: Partial<Filtro>) =>

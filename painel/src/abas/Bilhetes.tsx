@@ -4,15 +4,20 @@
 // devolve em media o que foi colocado. Os do dia saem sozinhos do pipeline
 // (modelo/bilhetes_automaticos), uma estrategia por bilhete.
 //
-// A aba so monta as pecas (componentes/bilhetes/); o que se sabe de cada
-// bilhete - selo, resultado, ordem - mora em util/bilhetes.ts.
+// A aba so monta as pecas (componentes/bilhetes/); o que cada bilhete e -
+// selo, resultado, fase - vem pronto do servidor, e util/bilhetes.ts so
+// escolhe, ordena e conta.
 
 import { useMemo, useState } from "react";
 import { useAoVivo, useBilhetes, useJogos } from "../api/consultas";
 import type { Bilhete } from "../api/tipos";
 import { Carregando } from "../componentes/basicos";
 import { Banca } from "../componentes/bilhetes/Banca";
-import { CartaoDoBilhete, type JogosPrevistos } from "../componentes/bilhetes/CartaoDoBilhete";
+import {
+  CartaoDoBilhete,
+  type JogosAoVivo,
+  type JogosPrevistos,
+} from "../componentes/bilhetes/CartaoDoBilhete";
 import { ErrarOEsperado } from "../componentes/bilhetes/ErrarOEsperado";
 import { Filtros } from "../componentes/bilhetes/Filtros";
 import { Falhas, Placar } from "../componentes/bilhetes/Placar";
@@ -21,10 +26,10 @@ import { Estrategias, Familias } from "../componentes/bilhetes/Tabelas";
 import { EsqueletoDeBilhetes } from "../componentes/Esqueletos";
 import { Mosaico } from "../componentes/Mosaico";
 import {
+  type EstadosAoVivo,
+  estadoDe,
   type FaseDoBilhete,
   type Filtro,
-  faseDoBilhete,
-  type JogosAoVivo,
   ordemDaSecao,
   passaNoFiltro,
   resumoDoDia,
@@ -52,7 +57,7 @@ const SECOES: [FaseDoBilhete, string][] = [
   ["esperando", "Ainda não começaram"],
 ];
 
-const chaveDoBilhete = (b: Bilhete) => `${b.dia}-${b.criado_em}-${b.nome}`;
+const chaveDoBilhete = (b: Bilhete) => b.id;
 
 export function TelaBilhetes() {
   const { data, error } = useBilhetes();
@@ -70,6 +75,8 @@ export function TelaBilhetes() {
     () => new Map((aoVivo?.jogos ?? []).map(j => [j.id, j])),
     [aoVivo],
   );
+  // O estado de agora dos bilhetes que aguardam (o resto vem no bilhetes.json).
+  const estados: EstadosAoVivo = useMemo(() => aoVivo?.bilhetes ?? {}, [aoVivo]);
   // Os escudos e nomes curtos, dos jogos que o painel ainda tem.
   const previstos: JogosPrevistos = useMemo(
     () => new Map((listaDeJogos ?? []).map(j => [j.fixture_id, j])),
@@ -94,19 +101,21 @@ export function TelaBilhetes() {
   const resumo = useMemo(
     () =>
       resumoDoDia(
-        doDia.filter(b => passaNoFiltro(b, { ...filtro, resultado: "todos" }, jogos)),
-        jogos,
+        doDia.filter(b => passaNoFiltro(b, { ...filtro, resultado: "todos" }, estados)),
+        estados,
       ),
-    [doDia, jogos, filtro],
+    [doDia, estados, filtro],
   );
   const secoes = useMemo(() => {
-    const visiveis = doDia.filter(b => passaNoFiltro(b, filtro, jogos));
+    const visiveis = doDia.filter(b => passaNoFiltro(b, filtro, estados));
     return SECOES.map(([fase, titulo]) => ({
       fase,
       titulo,
-      lista: visiveis.filter(b => faseDoBilhete(b, jogos) === fase).sort(ordemDaSecao(fase, jogos)),
+      lista: visiveis
+        .filter(b => estadoDe(b, estados).fase === fase)
+        .sort(ordemDaSecao(fase, estados)),
     })).filter(s => s.lista.length);
-  }, [doDia, jogos, filtro]);
+  }, [doDia, estados, filtro]);
 
   if (!data)
     return (
@@ -143,7 +152,9 @@ export function TelaBilhetes() {
             chave={chaveDoBilhete}
             peso={pesoDoBilhete}
             recomeco={recomeco}
-            render={b => <CartaoDoBilhete b={b} jogos={jogos} previstos={previstos} />}
+            render={b => (
+              <CartaoDoBilhete b={b} jogos={jogos} estados={estados} previstos={previstos} />
+            )}
           />
         </div>
       ))}

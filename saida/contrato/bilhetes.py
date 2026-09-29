@@ -4,6 +4,7 @@ bilhetes.json: os bilhetes conferidos, a banca e o placar por selo.
 
 from typing import Literal
 
+from saida.contrato.ao_vivo import EstadoDoBilhete, Passo
 from saida.contrato.base import Modelo
 
 
@@ -42,9 +43,18 @@ class Selecao(Modelo):
     # So nas que falharam (modelo/bilhetes.por_que_falhou).
     motivo_tipo: Literal["azar", "leitura", "indefinido", "sem_xg"] | None = None
     motivo: str | None = None
+    # Cada condicao como passo de bilhete, com {casa} e {fora} no lugar dos
+    # nomes (modelo/passos.py).
+    passos: list[Passo]
+
+
+Forma = Literal["simples", "múltipla", "ao vivo"]
+Nivel = Literal["barbada", "equilibrada", "zebra", "bingo"]
 
 
 class Bilhete(Modelo):
+    # Estavel (dia, hora e nome): o servidor manda o estado de agora por ele.
+    id: str
     nome: str
     estrategia: str | None = None
     # A historia do bilhete, para o titulo do card (modelo/historias.py).
@@ -64,6 +74,11 @@ class Bilhete(Modelo):
     # A aposta do bilhete na banca (a fracao da banca do comeco do dia).
     aposta: float | None = None
     movimento: float | None = None
+    # O selo (modelo/bilhetes/niveis.py) e em que pe estava quando o pipeline
+    # rodou (o servidor atualiza os que aguardam, em /api/ao-vivo).
+    forma: Forma
+    nivel: Nivel
+    estado: EstadoDoBilhete
 
 
 class DiaDaBanca(Modelo):

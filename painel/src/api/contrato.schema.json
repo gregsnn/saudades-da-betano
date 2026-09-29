@@ -45,6 +45,12 @@
           ],
           "default": null
         },
+        "bilhetes": {
+          "additionalProperties": {
+            "$ref": "#/$defs/EstadoDoBilhete"
+          },
+          "type": "object"
+        },
         "encerrado": {
           "anyOf": [
             {
@@ -86,7 +92,8 @@
         }
       },
       "required": [
-        "jogos"
+        "jogos",
+        "bilhetes"
       ],
       "title": "AoVivo",
       "type": "object"
@@ -109,6 +116,29 @@
         "fator"
       ],
       "title": "Arbitro",
+      "type": "object"
+    },
+    "Avaliacao": {
+      "description": "Um mercado com o jogo como esta (modelo/conferencia_ao_vivo.py): bateu e\ncaiu sao definitivos; batendo e faltando mudam com o jogo.",
+      "properties": {
+        "estado": {
+          "enum": [
+            "bateu",
+            "caiu",
+            "batendo",
+            "faltando"
+          ],
+          "type": "string"
+        },
+        "texto": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "estado",
+        "texto"
+      ],
+      "title": "Avaliacao",
       "type": "object"
     },
     "Banca": {
@@ -187,6 +217,9 @@
         "dia": {
           "type": "string"
         },
+        "estado": {
+          "$ref": "#/$defs/EstadoDoBilhete"
+        },
         "estrategia": {
           "anyOf": [
             {
@@ -202,6 +235,17 @@
           "default": 0,
           "type": "integer"
         },
+        "forma": {
+          "enum": [
+            "simples",
+            "múltipla",
+            "ao vivo"
+          ],
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
         "movimento": {
           "anyOf": [
             {
@@ -212,6 +256,15 @@
             }
           ],
           "default": null
+        },
+        "nivel": {
+          "enum": [
+            "barbada",
+            "equilibrada",
+            "zebra",
+            "bingo"
+          ],
+          "type": "string"
         },
         "nome": {
           "type": "string"
@@ -283,12 +336,16 @@
         }
       },
       "required": [
+        "id",
         "nome",
         "valor",
         "dia",
         "criado_em",
         "selecoes",
-        "situacao"
+        "situacao",
+        "forma",
+        "nivel",
+        "estado"
       ],
       "title": "Bilhete",
       "type": "object"
@@ -669,6 +726,60 @@
         "fora"
       ],
       "title": "Escalacao",
+      "type": "object"
+    },
+    "EstadoDoBilhete": {
+      "description": "Em que pe o bilhete esta (modelo/bilhetes/agora.py).",
+      "properties": {
+        "decidido_em": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "fase": {
+          "enum": [
+            "decidido",
+            "rolando",
+            "esperando"
+          ],
+          "type": "string"
+        },
+        "provisorio": {
+          "anyOf": [
+            {
+              "enum": [
+                "bateu",
+                "caiu"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "resultado": {
+          "enum": [
+            "bateu",
+            "caiu",
+            "rolando",
+            "esperando"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "resultado",
+        "fase"
+      ],
+      "title": "EstadoDoBilhete",
       "type": "object"
     },
     "EstatisticasAoVivo": {
@@ -1508,6 +1619,23 @@
         "casa": {
           "type": "string"
         },
+        "conferencia": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Avaliacao"
+          },
+          "type": "object"
+        },
+        "contagens": {
+          "additionalProperties": {
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "type": "object"
+        },
         "escudos": {
           "anyOf": [
             {
@@ -1595,6 +1723,12 @@
         "minuto": {
           "type": "string"
         },
+        "passos": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Passo"
+          },
+          "type": "object"
+        },
         "placar": {
           "items": {
             "type": "integer"
@@ -1631,7 +1765,10 @@
         "placar",
         "antes",
         "agora",
-        "eventos"
+        "eventos",
+        "conferencia",
+        "contagens",
+        "passos"
       ],
       "title": "JogoAoVivo",
       "type": "object"
@@ -2490,6 +2627,9 @@
         "familia": {
           "type": "string"
         },
+        "passo": {
+          "$ref": "#/$defs/Passo"
+        },
         "prob": {
           "type": "number"
         },
@@ -2501,7 +2641,8 @@
         "chave",
         "rotulo",
         "familia",
-        "prob"
+        "prob",
+        "passo"
       ],
       "title": "MercadoDoJogo",
       "type": "object"
@@ -2636,6 +2777,87 @@
         "mercado"
       ],
       "title": "ParteDaSelecao",
+      "type": "object"
+    },
+    "Passo": {
+      "description": "Um mercado como passo de bilhete (modelo/passos.py): a linha em destaque\n(\"Menos de 4.5\") e o mercado embaixo (\"Total de gols\"). Nos de numero, o\nque a contagem ao vivo precisa: a familia, de quem, o alvo (o numero que\ndecide), o sentido e a palavra da conta (\"5 de 6 escanteios\").",
+      "properties": {
+        "alvo": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "chave": {
+          "type": "string"
+        },
+        "conta": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "familia": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "linha": {
+          "type": "string"
+        },
+        "mais": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "mercado": {
+          "type": "string"
+        },
+        "quem": {
+          "anyOf": [
+            {
+              "enum": [
+                "total",
+                "casa",
+                "fora"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "chave",
+        "linha",
+        "mercado"
+      ],
+      "title": "Passo",
       "type": "object"
     },
     "PlacarDaEstrategia": {
@@ -3114,6 +3336,12 @@
           ],
           "default": null
         },
+        "passos": {
+          "items": {
+            "$ref": "#/$defs/Passo"
+          },
+          "type": "array"
+        },
         "placar_final": {
           "anyOf": [
             {
@@ -3162,7 +3390,8 @@
         "inicio",
         "mercado",
         "prob",
-        "situacao"
+        "situacao",
+        "passos"
       ],
       "title": "Selecao",
       "type": "object"

@@ -8,9 +8,7 @@
 
 import type { JogoAoVivo } from "../../api/tipos";
 import { abrirJogo } from "../../navegacao";
-import { umaParte } from "../../util/conferir";
 import { hora, pct } from "../../util/numeros";
-import { passo } from "../../util/passos";
 import { Brasao, Relogio } from "../Brasao";
 import { BarraDaLinha, contagemDoPasso } from "../Passo";
 import { Estatisticas, LinhaDoTempo } from "./LancesAoVivo";
@@ -54,11 +52,12 @@ function Eventos({ jogo }: { jogo: JogoAoVivo }) {
 }
 
 function MercadoAoVivo({ jogo, chave }: { jogo: JogoAoVivo; chave: string }) {
-  const p = passo(chave, jogo.casa, jogo.fora);
+  const p = jogo.passos[chave] ?? { chave, linha: chave, mercado: "" };
   const antes = jogo.antes[chave] ?? 0;
   const agora = jogo.agora[chave];
   const n = contagemDoPasso(p, jogo);
-  const estado = jogo.fase === "antes" ? "esperando" : umaParte(chave, jogo).estado;
+  const estado =
+    jogo.fase === "antes" ? "esperando" : (jogo.conferencia[chave]?.estado ?? "sem_dado");
   const fim = jogo.fase === "fim";
   return (
     <li className={`bt-passo ${estado}`}>
