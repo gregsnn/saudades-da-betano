@@ -19,9 +19,13 @@ export function Brasao({ url, nome }: { url?: string | null; nome: string }) {
 }
 
 // O minuto do jogo rolando, "Intervalo", "Fim" ou a hora marcada.
-export function Relogio({ jogo, inicio }: { jogo?: JogoAoVivo; inicio: string }) {
+// `encerrado`: o pipeline ja conferiu o placar final (o jogo pode nem estar
+// mais no ao vivo, se foi em outro dia).
+export function Relogio({ jogo, inicio, encerrado = false }: {
+  jogo?: JogoAoVivo; inicio: string; encerrado?: boolean;
+}) {
+  if (jogo?.fase === "fim" || (!jogo && encerrado)) return <span className="bt-hora">Fim</span>;
   if (!jogo || jogo.fase === "antes") return <span className="bt-hora">{hora(inicio)}</span>;
-  if (jogo.fase === "fim") return <span className="bt-hora">Fim</span>;
   if (jogo.fase === "intervalo") return <span className="bt-vivo">Intervalo</span>;
   return <span className="bt-vivo"><i aria-hidden="true">⚡</i>{jogo.minuto}</span>;
 }

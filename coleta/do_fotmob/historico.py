@@ -50,32 +50,43 @@ LIGAS_COM_DETALHES_DO_FOTMOB = ("Campeonato Brasileiro Série A",)
 # fontes/fonte_flashscore.py): o Uruguaio tem ~900 em tres temporadas, e
 # cada um custa uma requisicao.
 FLASHSCORE_POR_EXECUCAO = 150
+# Logo depois do apito, o Flashscore ainda nao tem o jogo (ou os numeros)
+# na pagina de resultados: ate este tanto de dias, cada execucao tenta de
+# novo. Depois, uma tentativa basta - o historico antigo sem par la nao
+# muda. Ate 28/09/2026 era uma tentativa so: o jogo que acabava minutos
+# antes da execucao ficava sem numeros para sempre, e os bilhetes de
+# chute e escanteio dele, sem conferir.
+DIAS_TENTANDO_O_FLASHSCORE = 3
 
 
 def completar_com_flashscore(resultado, resumo, id_fotmob):
     """
     O resumo do FotMob sem numeros (o Uruguaio vem so com lances): posse,
     chutes, escanteios e cartoes do Flashscore, gravados no mesmo resumo.
-    Devolve True se foi a rede. Tentado uma vez por jogo: sem par la, fica
-    marcado e nao tenta de novo.
+    Devolve True se foi a rede. Sem par la (ou com o par sem numeros),
+    tenta de novo nas execucoes seguintes enquanto o jogo e recente.
     """
     liga = resultado["league"]
-    if (liga not in flashscore.RESERVA or "flashscore" in resumo
+    if (liga not in flashscore.RESERVA or resumo.get("flashscore")
             or (resumo.get("escanteios") or [None])[0] is not None):
         return False
     inicio = datetime.fromisoformat(str(resultado["date"]).replace("Z", "+00:00"))
+    recente = (date.today() - inicio.date()).days <= DIAS_TENTANDO_O_FLASHSCORE
+    if "flashscore" in resumo and not recente:
+        return False
     ano = None if inicio.year == date.today().year else inicio.year
     jogos = flashscore.jogos_da_temporada(liga, ano)
     par = flashscore.par_do_jogo(
         jogos, resultado["date"], resultado["home"], resultado["away"],
         [resultado["home_goals"], resultado["away_goals"]],
     )
-    resumo["flashscore"] = par["id"] if par else None
-    if par:
-        numeros = flashscore.numeros_do_jogo(par["id"])
-        for chave in ("escanteios", "chutes_no_gol", "defesas", "xg"):
-            if numeros.get(chave):
-                resumo[chave] = numeros[chave]
+    numeros = flashscore.numeros_do_jogo(par["id"]) if par else {}
+    # So fica marcado como feito quando veio numero; senao, "tentado".
+    resumo["flashscore"] = par["id"] if par and numeros else None
+    for chave in ("escanteios", "chutes_no_gol", "defesas", "xg"):
+        if numeros.get(chave):
+            resumo[chave] = numeros[chave]
+    if numeros:
         resumo["estatisticas"] = {**numeros, **(resumo.get("estatisticas") or {})}
     fotmob.guardar_resumo(id_fotmob, resumo)
     return True

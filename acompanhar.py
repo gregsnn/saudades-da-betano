@@ -205,7 +205,7 @@ def uma_leitura(acompanhamento, agora):
 
 def main():
     api.exigir_chave()
-    hoje = datetime.now(UTC).date().isoformat()
+    hoje = datetime.now(opcoes.BRASILIA).date().isoformat()
     acompanhamento = ler_estado(opcoes.ESTADO_AO_VIVO, hoje)
     print(
         "Acompanhando os jogos de hoje. A aba Ao vivo lê "

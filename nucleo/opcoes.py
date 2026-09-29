@@ -16,6 +16,7 @@ porque guarda a chave da API.
 import os
 from datetime import datetime, timedelta
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from dotenv import load_dotenv
 
@@ -165,3 +166,9 @@ INTERVALO_AO_VIVO = _inteiro("LIVE_POLL_SECONDS", 60)
 # Quantos dias a frente o painel olha. Nao custa requisicao nenhuma: o
 # calendario ja vem junto com o historico de cada competicao.
 DIAS_A_FRENTE = _inteiro("UPCOMING_DAYS", 21)
+
+
+# O dia do painel e o de Brasilia: um jogo das 20h e "de hoje" ate a
+# meia-noite daqui, nao ate as 21h (a meia-noite em UTC). Todo "hoje" do
+# projeto sai deste fuso.
+BRASILIA = ZoneInfo("America/Sao_Paulo")

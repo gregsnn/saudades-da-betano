@@ -104,8 +104,12 @@ def conferir(bilhetes, db_path):
                 s, b["criado_em"], _bateu(resultados, s["fixture_id"], s["chave"])
             )
             selecao = {**s, "situacao": situacao}
+            placar, xg = jogos.get(s["fixture_id"], (None, None))
+            # O placar do jogo encerrado vai junto: o card mostra mesmo
+            # depois que o jogo sai do ao vivo (o do dia seguinte).
+            if placar and placar[0] is not None and placar[1] is not None:
+                selecao["placar_final"] = [placar[0], placar[1]]
             if situacao == "nao_bateu":
-                placar, xg = jogos.get(s["fixture_id"], (None, None))
                 # Na composta, o porque e o da primeira parte que caiu.
                 caiu = next(
                     (p for p in s.get("partes") or []

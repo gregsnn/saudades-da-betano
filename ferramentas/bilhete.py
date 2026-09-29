@@ -33,7 +33,7 @@ from nucleo import opcoes  # noqa: E402
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
-BRASILIA = ZoneInfo("America/Sao_Paulo")
+BRASILIA = opcoes.BRASILIA
 FRASES = {chave: frase for _, frase, chave in ENTRADAS}
 
 

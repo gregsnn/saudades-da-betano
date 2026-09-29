@@ -65,3 +65,15 @@ test("os encerrados ficam na secao deles", async () => {
   expect(secao.textContent).toContain(String(encerrados));
   expect(within(document.body).getByText("Banca")).toBeTruthy();
 });
+
+test("jogo que ja saiu do ao vivo mostra Fim e o placar final da conferencia", async () => {
+  const comPlacar = structuredClone(dados);
+  const [primeiro] = comPlacar.bilhetes;
+  primeiro!.selecoes[0]!.placar_final = [2, 1];
+  const { container } = abrir(comPlacar);
+  await waitFor(() => expect(container.querySelectorAll(".bt")).toHaveLength(8));
+  const jogo = [...container.querySelectorAll(".bt-jogo")]
+    .find(j => j.textContent!.includes(primeiro!.selecoes[0]!.jogo.split(" x ")[0]!))!;
+  expect(jogo.querySelector(".bt-hora")!.textContent).toBe("Fim");
+  expect([...jogo.querySelectorAll(".bt-gols b")].map(b => b.textContent)).toEqual(["2", "1"]);
+});

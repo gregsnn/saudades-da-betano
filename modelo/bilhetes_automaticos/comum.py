@@ -12,8 +12,9 @@ from zoneinfo import ZoneInfo
 from modelo import bilhetes
 from modelo.escanteios_e_cartoes import MERCADOS_DOS_EXTRAS
 from modelo.gols.conferencia import VERIFICADORES
+from nucleo import opcoes
 
-BRASILIA = ZoneInfo("America/Sao_Paulo")
+BRASILIA = opcoes.BRASILIA
 HORA_DE_MONTAR = 6
 VALOR = 10.0
 FOLGA_ANTES_DO_JOGO = timedelta(minutes=30)

@@ -37,6 +37,8 @@ class Selecao(Modelo):
     escudos: tuple[str | None, str | None] | None = None
     # Montada com o jogo rolando: o minuto e o placar daquele momento.
     ao_vivo: MomentoAoVivo | None = None
+    # O placar do jogo, depois de encerrado (a conferencia do pipeline).
+    placar_final: tuple[int, int] | None = None
     # So nas que falharam (modelo/bilhetes.por_que_falhou).
     motivo_tipo: Literal["azar", "leitura", "indefinido", "sem_xg"] | None = None
     motivo: str | None = None

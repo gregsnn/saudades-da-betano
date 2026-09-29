@@ -53,8 +53,12 @@ class AoVivoSobDemanda:
         self._lendo: threading.Thread | None = None
 
     def _do_dia(self, agora):
-        """O acompanhamento de hoje: o salvo, se houver, ou um novo."""
-        hoje = agora.date().isoformat()
+        """
+        O acompanhamento de hoje: o salvo, se houver, ou um novo. Hoje em
+        Brasilia - pelo UTC, as 21h o dia virava e os jogos da noite sumiam
+        do ao vivo (e dos cards de bilhete) ainda rolando (28/09/2026).
+        """
+        hoje = agora.astimezone(opcoes.BRASILIA).date().isoformat()
         if self._dia != hoje:
             self._dia = hoje
             self._acompanhamento = acompanhar.ler_estado(opcoes.ESTADO_AO_VIVO, hoje)

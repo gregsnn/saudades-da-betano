@@ -35,3 +35,57 @@ def test_par_pelo_placar_horario_e_nome_abreviado():
                                   "Liverpool FC", [0, 0]) is None
     assert flashscore.par_do_jogo(jogos, "2026-09-20T18:00:00Z", "Central Español",
                                   "Liverpool FC", [1, 2]) is None
+
+
+def _reserva_falsa(monkeypatch, par, numeros):
+    from coleta.do_fotmob import historico
+    from fontes import fonte_flashscore, fonte_fotmob
+
+    idas = []
+    monkeypatch.setattr(fonte_flashscore, "jogos_da_temporada",
+                        lambda liga, _ano: idas.append(liga) or [])
+    monkeypatch.setattr(fonte_flashscore, "par_do_jogo", lambda *_a: par)
+    monkeypatch.setattr(fonte_flashscore, "numeros_do_jogo", lambda _id: numeros)
+    monkeypatch.setattr(fonte_fotmob, "guardar_resumo", lambda *_a: None)
+    return historico, idas
+
+
+def _uruguaio(dias_atras):
+    from datetime import date, timedelta
+
+    dia = date.today() - timedelta(days=dias_atras)
+    return {"league": "Campeonato Uruguaio", "date": f"{dia.isoformat()}T23:00:00Z",
+            "home": "Montevideo Wanderers", "away": "Albion",
+            "home_goals": 2, "away_goals": 1}
+
+
+def test_reserva_tenta_de_novo_o_jogo_recente_sem_par(monkeypatch):
+    # 28/09/2026: o jogo acabou minutos antes da execucao, o Flashscore ainda
+    # nao tinha o par, e o jogo ficou sem numeros para sempre.
+    historico, idas = _reserva_falsa(monkeypatch, None, {})
+    resumo = {}
+    assert historico.completar_com_flashscore(_uruguaio(0), resumo, 7)
+    assert resumo["flashscore"] is None                        # tentado, sem par
+    assert historico.completar_com_flashscore(_uruguaio(0), resumo, 7)
+    assert len(idas) == 2                                       # tentou de novo
+
+
+def test_reserva_nao_insiste_no_jogo_antigo_sem_par(monkeypatch):
+    historico, idas = _reserva_falsa(monkeypatch, None, {})
+    resumo = {"flashscore": None}
+    assert not historico.completar_com_flashscore(_uruguaio(10), resumo, 7)
+    assert idas == []
+
+
+def test_reserva_com_par_mas_sem_numeros_ainda_fica_para_depois(monkeypatch):
+    historico, _ = _reserva_falsa(monkeypatch, {"id": "abc"}, {})
+    resumo = {}
+    historico.completar_com_flashscore(_uruguaio(0), resumo, 7)
+    assert resumo["flashscore"] is None
+    historico, _ = _reserva_falsa(monkeypatch, {"id": "abc"},
+                                  {"escanteios": [5, 3], "chutes": [12, 9]})
+    historico.completar_com_flashscore(_uruguaio(0), resumo, 7)
+    assert resumo["flashscore"] == "abc" and resumo["escanteios"] == [5, 3]
+    assert resumo["estatisticas"]["chutes"] == [12, 9]
+    # Feito: nao vai de novo.
+    assert not historico.completar_com_flashscore(_uruguaio(0), resumo, 7)

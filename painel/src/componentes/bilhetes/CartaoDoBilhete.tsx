@@ -57,7 +57,8 @@ function JogoDoBilhete({ s, jogo, previsto }: {
   const [escudoCasa, escudoFora] = s.escudos
     ?? [previsto?.home_crest ?? null, previsto?.away_crest ?? null];
   const lista = passos(s.chave, casa, fora);
-  const placar = jogo && jogo.fase !== "antes" ? jogo.placar : null;
+  // O placar do ao vivo; sem o jogo nele (outro dia), o final da conferencia.
+  const placar = jogo && jogo.fase !== "antes" ? jogo.placar : s.placar_final ?? null;
   return (
     <section className={`bt-jogo ${s.situacao}`}>
       <button className="bt-confronto" onClick={() => abrirJogo(s.fixture_id)}
@@ -67,7 +68,7 @@ function JogoDoBilhete({ s, jogo, previsto }: {
           <span><Brasao url={escudoFora} nome={fora} />{fora}</span>
         </span>
         <span className="bt-placar">
-          <Relogio jogo={jogo} inicio={s.inicio} />
+          <Relogio jogo={jogo} inicio={s.inicio} encerrado={!!s.placar_final} />
           {placar && <span className="bt-gols"><b>{placar[0]}</b><b>{placar[1]}</b></span>}
         </span>
       </button>
