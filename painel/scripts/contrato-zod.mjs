@@ -91,7 +91,7 @@ const visitar = (nome, caminho = new Set()) => {
   visto.add(nome);
   ordem.push(nome);
 };
-Object.keys(defs).sort().forEach(n => visitar(n));
+for (const nome of Object.keys(defs).sort()) visitar(nome);
 
 const saida = [
   "/* Gerado de saida/contrato.py (ferramentas/contrato.py + npm run contrato). Nao edite. */",

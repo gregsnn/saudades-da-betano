@@ -45,7 +45,11 @@ function conferir<T>(caminho: string, esquema: z.ZodMiniType, dados: unknown): T
 // devagar sem deixar ninguem esperando o infinito.
 const PRAZO = 20_000;
 
-async function buscar<T>(caminho: string, esquema: z.ZodMiniType, cancelado?: AbortSignal): Promise<T> {
+async function buscar<T>(
+  caminho: string,
+  esquema: z.ZodMiniType,
+  cancelado?: AbortSignal,
+): Promise<T> {
   const controle = new AbortController();
   const prazo = setTimeout(
     () => controle.abort(new ErroDoServidor("o servidor demorou demais para responder")),

@@ -50,7 +50,7 @@ from modelo.bilhetes import pronto_para_a_tela
 from nucleo import opcoes, registro
 from saida.contrato import CAMPOS_DA_LISTA
 from servidor import jogo as jogo_encerrado
-from servidor import nuvem, seguranca, telemetria
+from servidor import nuvem, observabilidade, seguranca, telemetria
 from servidor.ao_vivo import (
     AoVivoSobDemanda,
     DetalhesDoFotmob,
@@ -78,6 +78,8 @@ SEM_GUARDAR = {"Cache-Control": "no-cache"}
 registro.configurar()
 
 app = FastAPI(title="Futebol Gols", docs_url="/api/docs", redoc_url=None)
+# Os rastros de cada pedido, quando o servico tem para onde manda-los.
+observabilidade.ligar(app)
 # Tudo comprimido para quem aceita (o navegador sempre aceita): JSON e
 # JavaScript encolhem 6 a 10 vezes. As abas ja vem comprimidas de
 # _comprimido, e o middleware nao comprime de novo o que ja tem

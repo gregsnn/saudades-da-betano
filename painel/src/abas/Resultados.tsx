@@ -214,7 +214,7 @@ export function TelaResultados({ campeonato }: { campeonato: string | null }) {
       <div className={controlesCss.controls}>
         <div className={controlesCss.barraFiltros}>
           <Busca valor={busca} aoTrocar={setBusca} dica="Buscar campeonato ou time..." />
-          <Escolha valor={ordem} opcoes={OPCOES_DE_ORDEM} aoTrocar={setOrdem} />
+          <Escolha valor={ordem} opcoes={OPCOES_DE_ORDEM} aoTrocar={setOrdem} rotulo="Ordem" />
         </div>
       </div>
       {lista.length ? (

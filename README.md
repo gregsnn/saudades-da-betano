@@ -1973,6 +1973,18 @@ que sai do formato vira erro na tela, com o campo; publicada, a tela segue
 e a telemetria avisa. Os testes da tela respondem pelo servidor com MSW
 (`src/testes/ambiente.tsx`). As peças de `ui/` e os cartões têm histórias
 no Storybook (`npm run storybook`).
+
+A tela compilada também passa num navegador de verdade: `npm run e2e`
+(Playwright) abre cada aba, o card, o modal e o menu no celular, e
+`npm run lighthouse` mede desempenho, acessibilidade e boas práticas com
+piso para cada nota. Os dois usam dados de amostra (`e2e/dados/`, um
+recorte das respostas de verdade), servidos por
+`scripts/servidor-de-amostra.mjs` - na CI não há banco nem pipeline.
+
+No servidor, cada pedido pode virar um rastro (OpenTelemetry,
+`servidor/observabilidade.py`): liga quando o Render tem
+`OTEL_EXPORTER_OTLP_ENDPOINT` (e, se o destino pedir,
+`OTEL_EXPORTER_OTLP_HEADERS`); sem elas, nada é carregado.
 Para comparar o estilo de antes e depois de uma mudança, `ESTILO_LEGIVEL=1
 npx vite build` mantém os nomes das classes.
 

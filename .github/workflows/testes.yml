@@ -69,6 +69,13 @@ jobs:
       # As historias das pecas (ui/ e os cartoes) compilam.
       - run: npm run storybook:build
 
+      # A tela compilada num navegador de verdade, com dados de amostra
+      # (scripts/servidor-de-amostra.mjs): cada aba, o card, o modal, o menu
+      # no celular (e2e/) - e as notas do Lighthouse (scripts/lighthouse.mjs).
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e
+      - run: npm run lighthouse
+
       # O peso que a pessoa baixa (painel/scripts/orcamento.mjs): passou do
       # limite, o envio fica vermelho antes de chegar ao Render.
       - name: Orçamento de peso da tela

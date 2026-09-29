@@ -1,0 +1,67 @@
+// O Lighthouse na tela compilada, com os dados de amostra (npm run
+// lighthouse): desempenho, acessibilidade e boas praticas de cada pagina,
+// com um piso para cada nota. Abaixo do piso, sai com erro - na CI, o
+// envio fica vermelho. Celular (o padrao do Lighthouse: tela pequena, CPU
+// e rede mais lentas), que e o caso dificil.
+//
+// O Chromium e o do Playwright (npx playwright install chromium); o
+// Lighthouse se liga nele pela porta de depuracao.
+
+import { spawn } from "node:child_process";
+import { chromium } from "@playwright/test";
+import lighthouse from "lighthouse";
+
+const PORTA = 4174;
+const PAGINAS = ["/#jogos", "/#bilhetes", "/#ao-vivo"];
+// O piso de cada nota (0 a 100). Medido em 29/09/2026: desempenho 79 a 87
+// (varia de uma medicao para outra), acessibilidade e boas praticas 100. O
+// piso do desempenho deixa folga para a variacao da maquina da CI e pega a
+// queda de verdade; os outros dois nao tem por que cair.
+const PISO = { performance: 70, accessibility: 100, "best-practices": 100 };
+
+const DEPURACAO = 9223;
+
+const servidor = spawn(process.execPath, ["scripts/servidor-de-amostra.mjs", String(PORTA)], {
+  stdio: "ignore",
+});
+await new Promise(r => setTimeout(r, 800));
+const navegador = await chromium.launch({ args: [`--remote-debugging-port=${DEPURACAO}`] });
+
+let reprovou = false;
+try {
+  for (const pagina of PAGINAS) {
+    const resultado = await lighthouse(`http://127.0.0.1:${PORTA}${pagina}`, {
+      port: DEPURACAO,
+      onlyCategories: Object.keys(PISO),
+      // As rotas sao por # (#jogos, #bilhetes): o Lighthouse le cada link do
+      // menu como "pular para o conteudo" sem alvo. Nao se aplica.
+      skipAudits: ["skip-link"],
+      logLevel: "error",
+    });
+    const notas = Object.fromEntries(
+      Object.entries(resultado.lhr.categories).map(([k, c]) => [k, Math.round(c.score * 100)]),
+    );
+    const abaixo = Object.entries(PISO).filter(([k, piso]) => notas[k] < piso);
+    reprovou ||= abaixo.length > 0;
+    console.log(
+      `${abaixo.length ? "ABAIXO" : "ok    "}  ${pagina.padEnd(12)} ` +
+        Object.entries(notas)
+          .map(([k, v]) => `${k} ${v}`)
+          .join(" · "),
+    );
+    for (const [k] of abaixo) {
+      const falhas = Object.values(resultado.lhr.audits)
+        .filter(a => a.score !== null && a.score < 0.9 && a.scoreDisplayMode === "binary")
+        .slice(0, 5)
+        .map(a => a.title);
+      console.log(`         ${k}: ${falhas.join("; ")}`);
+    }
+  }
+} finally {
+  await navegador.close();
+  servidor.kill();
+}
+if (reprovou) {
+  console.log("\nAlguma nota ficou abaixo do piso (painel/scripts/lighthouse.mjs).");
+  process.exit(1);
+}

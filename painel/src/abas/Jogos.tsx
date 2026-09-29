@@ -107,8 +107,9 @@ export function TelaJogos({ campeonato }: { campeonato: string | null }) {
             valor={campeonato ?? "todas"}
             opcoes={ligas}
             aoTrocar={v => irPara("jogos", v === "todas" ? null : v)}
+            rotulo="Campeonato"
           />
-          <Escolha valor={ordem} opcoes={OPCOES_DE_ORDEM} aoTrocar={setOrdem} />
+          <Escolha valor={ordem} opcoes={OPCOES_DE_ORDEM} aoTrocar={setOrdem} rotulo="Ordem" />
         </div>
       </div>
       {lista.length ? (

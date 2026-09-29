@@ -40,8 +40,9 @@ export function Escolha({
   valor: string;
   opcoes: readonly (readonly [string, string])[];
   aoTrocar: (v: string) => void;
-  // O nome da escolha para quem usa leitor de tela ("Dia", "Nível"...).
-  rotulo?: string;
+  // O nome da escolha para quem usa leitor de tela ("Dia", "Nível"...):
+  // obrigatorio - lista sem nome o leitor le so "caixa de selecao".
+  rotulo: string;
 }) {
   return (
     <select value={valor} aria-label={rotulo} onChange={e => aoTrocar(e.currentTarget.value)}>
@@ -68,6 +69,7 @@ export function Busca({
       className={controlesCss.busca}
       type="search"
       placeholder={dica}
+      aria-label={dica}
       value={valor}
       onChange={e => aoTrocar(e.currentTarget.value)}
     />
