@@ -222,6 +222,14 @@ def montar_multipla_ao_vivo(jogos, agora, numero, niveis, usos, usados_no_dia):
     raiz do alvo do nivel. `jogos`: (partida, previsto, chances, contagens).
     None se nenhum nivel couber.
     """
+    # Um jogo so uma vez, venha a lista como vier (28/09/2026: o mesmo jogo
+    # veio duas vezes e o bilhete saiu com a mesma entrada repetida).
+    vistos, unicos = set(), []
+    for jogo in jogos:
+        if jogo[0]["id"] not in vistos:
+            vistos.add(jogo[0]["id"])
+            unicos.append(jogo)
+    jogos = unicos
     for tamanho in (3, 2):
         if len(jogos) < tamanho:
             continue
@@ -290,8 +298,10 @@ def montar_ao_vivo_se_der(partidas, db_path, agora, pasta=bilhetes.PASTA,
     # entrou num de varios ainda ganha a sua.
     feitos = {(s["fixture_id"], _momento_da_selecao(s))
               for b in simples_do_dia for s in b["selecoes"]}
-    na_janela = [p for p in partidas
-                 if p.get("status") in RODANDO and momento_do_minuto(p.get("minute"))]
+    na_janela = list({
+        p["id"]: p for p in partidas
+        if p.get("status") in RODANDO and momento_do_minuto(p.get("minute"))
+    }.values())
     previstos = banco.previsoes_dos_jogos(db_path, [p["id"] for p in na_janela])
     na_janela = [p for p in na_janela if p["id"] in previstos
                  and previstos[p["id"]].get("lambda_casa")]

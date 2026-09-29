@@ -639,7 +639,7 @@ def partidas_ao_vivo(agora, db_path):
         else:
             saida.append(partida)
     if not por_liga:
-        return saida
+        return _sem_repetidas(saida)
     nossos = banco.previsoes_entre(
         db_path, (agora - timedelta(hours=4)).isoformat(),
         (agora + timedelta(hours=1)).isoformat(), por_liga,
@@ -657,7 +657,16 @@ def partidas_ao_vivo(agora, db_path):
             nosso = nosso_do_fotmob.get(partida["id_fotmob"])
             if nosso is not None:
                 saida.append({**partida, "id": nosso})
-    return saida
+    return _sem_repetidas(saida)
+
+
+def _sem_repetidas(partidas):
+    """
+    Cada partida uma vez so, pelo id: a mesma liga pode vir de duas listas
+    (a nossa e a de selecoes, ou do par da football-data), e o jogo
+    repetido virava entrada repetida no bilhete ao vivo (28/09/2026).
+    """
+    return list({p["id"]: p for p in partidas}.values())
 
 
 def detalhe_ao_vivo(partida):

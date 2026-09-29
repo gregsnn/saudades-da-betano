@@ -768,6 +768,35 @@ def test_ao_vivo_de_varios_jogos_um_mercado_de_cada(tmp_path):
     assert set(jogos) <= simples
 
 
+def test_ao_vivo_com_o_mesmo_jogo_duas_vezes_na_lista_nao_repete_entrada(tmp_path):
+    # 28/09/2026: o FotMob devolveu Libertad x Olimpia duas vezes, e um
+    # bilhete de varios jogos saiu com "menos de 8.5 escanteios" dele duas
+    # vezes (e uma simples a mais do mesmo jogo no mesmo momento).
+    db = tmp_path / "h.db"
+    _com_previsao(db, (1, 2, 3))
+    agora = datetime(2026, 9, 27, 16, 0, tzinfo=BRASILIA)
+    partidas = [_rolando(1, 80), _rolando(1, 80), _rolando(2, 75), _rolando(3, 60)]
+    todos = auto.montar_ao_vivo_se_der(partidas, db, agora, pasta=tmp_path)
+    for b in todos:
+        jogos = [s["fixture_id"] for s in b["selecoes"]]
+        assert len(set(jogos)) == len(jogos), b["nome"]
+    simples = [(b["selecoes"][0]["fixture_id"], b["selecoes"][0]["ao_vivo"]["momento"])
+               for b in todos if len(b["selecoes"]) == 1]
+    assert len(set(simples)) == len(simples)
+
+
+def test_multipla_ao_vivo_nunca_junta_o_mesmo_jogo():
+    jogo = ({"id": 1, "minute": 80, "status": "IN_PLAY",
+             "score": {"fullTime": {"home": 0, "away": 1}}},
+            {"casa": "A", "fora": "B", "liga": "L", "lambda_casa": 1.2,
+             "lambda_fora": 1.0},
+            {"under_2_5": 0.9, "draw": 0.3}, {})
+    agora = datetime(2026, 9, 27, 16, 0, tzinfo=BRASILIA)
+    niveis = gerador_ao_vivo.NIVEIS_AO_VIVO
+    assert gerador_ao_vivo.montar_multipla_ao_vivo(
+        [jogo, jogo], agora, 1, niveis, comum.Usos(), {}) is None
+
+
 def test_placar_da_tela_por_selo_forma_e_nivel():
     def b(tipo, chance, n=1, situacao="bateu"):
         return {"tipo": tipo, "chance": chance, "valor": 10.0, "situacao": situacao,
