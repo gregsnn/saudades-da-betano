@@ -173,7 +173,9 @@ def test_pipeline_completa_o_intervalo_so_de_quem_precisa(monkeypatch):
     from coleta import do_fotmob
 
     pedido = []
-    monkeypatch.setattr(do_fotmob.banco, "fixtures_com_mercados_pendentes",
+    from modelo import banco
+
+    monkeypatch.setattr(banco, "fixtures_com_mercados_pendentes",
                         lambda *_a, **_k: {fotmob.BASE_ID + 7})
 
     def detalhes(id_fotmob):
@@ -314,8 +316,10 @@ def test_xg_do_fotmob_so_nas_ligas_medidas(monkeypatch):
 
     resumos = {10: {"xg": [1.4, 0.6]}, 20: {"xg": [2.1, 0.9]}, 30: {"xg": [0.5, 0.5]}}
     monkeypatch.setattr(fotmob, "detalhes_em_cache", lambda i: resumos.get(i))
+    from fontes import pares_fotmob
+
     monkeypatch.setattr(
-        do_fotmob.pares_fotmob, "ids_dos_jogos",
+        pares_fotmob, "ids_dos_jogos",
         lambda jogos, _liga: {j["fixture_id"]: 20 for j in jogos},
     )
     base = fotmob.BASE_ID

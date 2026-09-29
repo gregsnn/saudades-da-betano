@@ -171,12 +171,13 @@ def test_copa_da_football_data_vai_pelo_elo(monkeypatch):
         def lambdas(self, *_a):
             return 1.3, 0.9
 
-    monkeypatch.setattr(do_fotmob.eloratings, "resultados", lambda **_k: [])
-    monkeypatch.setattr(do_fotmob.eloratings, "elo_atual",
-                        lambda: {"BR": 2000, "MA": 1900})
-    monkeypatch.setattr(do_fotmob.eloratings, "nomes_das_selecoes",
+    from fontes import fonte_eloratings as eloratings
+
+    monkeypatch.setattr(eloratings, "resultados", lambda **_k: [])
+    monkeypatch.setattr(eloratings, "elo_atual", lambda: {"BR": 2000, "MA": 1900})
+    monkeypatch.setattr(eloratings, "nomes_das_selecoes",
                         lambda: {"BR": "Brazil", "MA": "Morocco"})
-    monkeypatch.setattr(do_fotmob.selecoes, "ModeloDeSelecoes", Modelo)
+    monkeypatch.setattr(selecoes, "ModeloDeSelecoes", Modelo)
     copa = {"id": 99, "competition": {"code": "WC"},
             "season": {"startDate": "2030-06-01"},
             "homeTeam": {"name": "Brazil"}, "awayTeam": {"name": "Morocco"}}
