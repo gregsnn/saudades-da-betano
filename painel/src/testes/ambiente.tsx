@@ -3,7 +3,7 @@
 // aparece na hora) e os observadores que o jsdom nao tem (o Mosaico mede a
 // largura, as listas aos poucos olham o fim da tela).
 //
-// Os dados em testes/dados/ sao um recorte pequeno dos de verdade (3 jogos,
+// Os dados em testes/amostras/ sao um recorte pequeno dos de verdade (3 jogos,
 // 8 bilhetes de um dia), para o teste ver o formato que a tela recebe.
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";

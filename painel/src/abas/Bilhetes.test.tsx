@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { Bilhetes } from "../api/tipos";
-import doArquivo from "../testes/dados/bilhetes.json";
+import doArquivo from "../testes/amostras/bilhetes.json";
 import { desenhar, semObservadores, servidorFalso } from "../testes/ambiente";
 import { TelaBilhetes } from "./Bilhetes";
 

@@ -1,8 +1,8 @@
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { Jogo, JogoDaLista } from "../api/tipos";
-import inteirosDoArquivo from "../testes/dados/jogos_inteiros.json";
-import listaDoArquivo from "../testes/dados/lista_de_jogos.json";
+import inteirosDoArquivo from "../testes/amostras/jogos_inteiros.json";
+import listaDoArquivo from "../testes/amostras/lista_de_jogos.json";
 import { desenhar, semObservadores, servidorFalso } from "../testes/ambiente";
 import { TelaJogos } from "./Jogos";
 
