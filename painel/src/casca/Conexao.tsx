@@ -5,7 +5,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import "./Conexao.css";
+import css from "./Conexao.module.css";
 
 function useOnline() {
   const [online, setOnline] = useState(() => navigator.onLine);
@@ -50,8 +50,8 @@ export function Conexao() {
   if (online && !desde) return null;
   const quando = desde ? ` Mostrando o que chegou às ${hora(desde)}.` : "";
   return (
-    <div className="conexao" role="status">
-      <span className="conexao-ponto" aria-hidden="true" />
+    <div className={css.conexao} role="status">
+      <span className={css.conexaoPonto} aria-hidden="true" />
       {online ? (
         <>O servidor não respondeu à última leitura.{quando} Tentando de novo sozinho.</>
       ) : (

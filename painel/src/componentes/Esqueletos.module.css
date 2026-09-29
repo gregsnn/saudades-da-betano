@@ -1,0 +1,132 @@
+/* Os esqueletos (componentes/Esqueletos.tsx): o formato do que vem, na
+   casca dos cards de verdade. */
+
+@layer componentes {
+  /* O formato do que vem, na casca dos cards de verdade. Um degrau de
+     superficie acima do card, e um brilho lento passando: parado, parece
+     quebrado; rapido, cansa. */
+
+  /* As medidas vem do componente: --l, --a, --r e --max. */
+  .osso {
+    display: block;
+    flex-shrink: 0;
+    width: var(--l);
+    height: var(--a);
+    max-width: var(--max, 100%);
+    background: var(--sup-3);
+    border-radius: var(--r, var(--r-mini));
+    position: relative;
+    overflow: hidden;
+  }
+
+  .osso::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent, var(--reflexo), transparent);
+    animation: brilho 1.6s ease-in-out infinite;
+  }
+
+  @keyframes brilho {
+    to {
+      transform: translateX(100%);
+    }
+  }
+
+  .osso-afastado {
+    margin-top: var(--esp-4);
+  }
+
+  .a-direita-do-resto {
+    margin-left: auto;
+  }
+
+  .osso-pilha {
+    display: flex;
+    flex-direction: column;
+    gap: var(--esp-2);
+    min-width: 0;
+  }
+
+  .osso-linha {
+    display: flex;
+    align-items: center;
+    gap: var(--esp-2);
+    min-width: 0;
+  }
+
+  .osso-pilha.a-esquerda {
+    align-items: flex-start;
+  }
+
+  .osso-pilha.a-direita {
+    align-items: flex-end;
+  }
+
+  .osso-pilha.no-cartao {
+    padding: 12px 14px;
+  }
+
+  .osso-linha.afastada {
+    margin-top: var(--esp-3);
+  }
+
+  .osso-linha.nas-pontas {
+    justify-content: space-between;
+  }
+
+  .card-osso {
+    padding: var(--esp-4) clamp(14px, 2vw, 22px);
+  }
+
+  .card-osso .lado .osso-pilha {
+    flex: 1;
+  }
+
+  .card-osso .mega-bloco {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .osso-faixa {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: var(--esp-3);
+    margin-bottom: var(--esp-4);
+  }
+
+  .osso-bloco,
+  .osso-tabela {
+    background: var(--sup-1);
+    border: 1px solid var(--linha);
+    border-radius: var(--r-m);
+    padding: var(--esp-4);
+    display: flex;
+    flex-direction: column;
+    gap: var(--esp-2);
+  }
+
+  .osso-tabelas {
+    gap: var(--esp-4);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .osso::after {
+      display: none;
+    }
+  }
+
+  .av-card {
+    background: var(--sup-1);
+    border: 1px solid var(--linha);
+    border-radius: var(--r-g);
+    padding: var(--esp-4);
+  }
+
+  .av-card.rolando {
+    border-color: var(--linha-forte);
+  }
+}

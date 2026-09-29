@@ -4,6 +4,9 @@
 // historico para medir o efeito - o pipeline comecou a guardar em 27/09/2026.
 
 import type { Desfalque, Desfalques, Escalacao, Jogo } from "../api/tipos";
+import { cx } from "../ui/cx";
+import painelCss from "../ui/painel.module.css";
+import css from "./Elenco.module.css";
 
 const NOME_DA_ESCALACAO = {
   provavel: "Escalação provável",
@@ -14,14 +17,14 @@ const NOME_DA_ESCALACAO = {
 const NOME_DO_MOTIVO = { lesao: "lesão", suspensao: "suspensão", outro: "fora" } as const;
 
 function ListaDeDesfalques({ lista }: { lista: Desfalque[] }) {
-  if (!lista.length) return <p className="elenco-vazio">ninguém fora, pelo que o FotMob sabe</p>;
+  if (!lista.length) return <p className={css.elencoVazio}>ninguém fora, pelo que o FotMob sabe</p>;
   return (
-    <ul className="elenco-desfalques">
+    <ul className={css.elencoDesfalques}>
       {lista.map((d, i) => (
         <li key={i}>
           <b>{d.jogador}</b>{" "}
-          <i className={`elenco-motivo ${d.motivo}`}>{NOME_DO_MOTIVO[d.motivo]}</i>
-          {d.volta && <span className="elenco-volta"> · volta: {d.volta}</span>}
+          <i className={cx(css.elencoMotivo, css[d.motivo])}>{NOME_DO_MOTIVO[d.motivo]}</i>
+          {d.volta && <span className={css.elencoVolta}> · volta: {d.volta}</span>}
         </li>
       ))}
     </ul>
@@ -60,18 +63,18 @@ export function ElencoDoJogo({
   ];
   return (
     <>
-      <div className="painel-titulo">
+      <div className={painelCss.painelTitulo}>
         {escalacao ? NOME_DA_ESCALACAO[escalacao.tipo] : "Desfalques"}
         <i>do FotMob{nota ? ` · ${nota}` : ""}</i>
       </div>
-      <div className="elenco">
+      <div className={css.elenco}>
         {lados.map(l => (
-          <div key={l.nome} className="elenco-lado">
-            <div className="elenco-time">
+          <div key={l.nome} className={css.elencoLado}>
+            <div className={css.elencoTime}>
               {l.nome}
               {l.time?.formacao && <i> {l.time.formacao}</i>}
             </div>
-            {l.time && <p className="elenco-titulares">{l.time.titulares.join(", ")}</p>}
+            {l.time && <p className={css.elencoTitulares}>{l.time.titulares.join(", ")}</p>}
             {desfalques && <ListaDeDesfalques lista={l.fora} />}
           </div>
         ))}

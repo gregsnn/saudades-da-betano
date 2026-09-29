@@ -1,0 +1,109 @@
+/* O grafico de calibracao (componentes/GraficoDeCalibracao.tsx). */
+
+@layer componentes {
+  /* ------------------------------------------------------------------
+     Grafico de calibracao (componentes/GraficoDeCalibracao.tsx)
+     Uma serie so, na cor do mandante (--casa); grade e eixos em hairline
+     recessiva; texto sempre nas tintas de texto, nunca na cor da serie.
+     ------------------------------------------------------------------ */
+  .calibracao {
+    margin: var(--esp-3) 0 var(--esp-4);
+    max-width: 440px;
+  }
+
+  .calibracao-titulo {
+    color: var(--ink-2);
+    font-size: var(--t-p);
+    font-weight: 700;
+    margin-bottom: var(--esp-2);
+  }
+
+  .calibracao-area {
+    position: relative;
+  }
+
+  .calibracao svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  .calibracao-grade line {
+    stroke: var(--linha);
+    stroke-width: 1;
+  }
+
+  .calibracao-grade text,
+  .calibracao-nota {
+    fill: var(--ink-3);
+    font-size: 10px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .calibracao-eixo {
+    fill: var(--ink-2);
+    font-size: 11px;
+  }
+
+  .calibracao-diagonal {
+    stroke: var(--ink-3);
+    stroke-width: 1;
+  }
+
+  .calibracao-ponto {
+    cursor: default;
+    outline: none;
+  }
+
+  .calibracao-alvo {
+    fill: transparent;
+  }
+
+  .calibracao-ponto circle:not(.calibracao-alvo) {
+    fill: var(--casa);
+    stroke: var(--sup-1); /* o anel da cor do fundo separa pontos que se tocam */
+    stroke-width: 2;
+  }
+
+  .calibracao-ponto circle.poucos {
+    fill: var(--sup-1);
+    stroke: var(--casa);
+    stroke-width: 2;
+  }
+
+  .calibracao-ponto:hover circle:not(.calibracao-alvo),
+  .calibracao-ponto:focus-visible circle:not(.calibracao-alvo) {
+    stroke: var(--ink);
+  }
+
+  /* --x e --y (de 0 a 1): onde o ponto esta, vindo do componente. */
+  .calibracao-dica {
+    position: absolute;
+    left: calc(var(--x) * 100%);
+    top: calc(var(--y) * 100%);
+    transform: translate(-50%, calc(-100% - 14px));
+    display: grid;
+    gap: 2px;
+    padding: 6px 9px;
+    background: var(--sup-3);
+    border: 1px solid var(--linha-forte);
+    border-radius: var(--r-p);
+    color: var(--ink-2);
+    font-size: var(--t-pp);
+    white-space: nowrap;
+    pointer-events: none;
+    box-shadow: var(--sombra);
+  }
+
+  .calibracao-dica b {
+    color: var(--ink);
+  }
+
+  .calibracao-legenda {
+    color: var(--ink-3);
+    font-size: var(--t-pp);
+    margin-top: var(--esp-1);
+    text-wrap: pretty;
+  }
+}

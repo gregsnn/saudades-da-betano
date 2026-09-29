@@ -2,8 +2,11 @@
 // estatisticas do momento e a linha do tempo de gols e cartoes - inteira,
 // mesmo a parte em que ninguem estava com o painel aberto.
 
+import type { CSSProperties } from "react";
 import type { EstatisticasAoVivo, EventoAoVivo, Lance } from "../../api/tipos";
+import { cx } from "../../ui/cx";
 import { pct } from "../../util/numeros";
+import css from "./LancesAoVivo.module.css";
 
 // (campo, rotulo, formato). A ordem e a de um app de placar: primeiro o que
 // mais diz do jogo.
@@ -29,21 +32,21 @@ export function Estatisticas({ e }: { e?: EstatisticasAoVivo | null }) {
   const linhas = LINHAS.filter(([campo]) => e[campo] && e[campo]![0] + e[campo]![1] > 0);
   if (!linhas.length) return null;
   return (
-    <div className="av-estatisticas">
+    <div className={css.avEstatisticas}>
       {linhas.map(([campo, rotulo, formato]) => {
         const [casa, fora] = e[campo]!;
         const soma = casa + fora;
         const parteCasa = soma ? casa / soma : 0.5;
         return (
-          <div key={campo} className="av-estat">
-            <div className="av-estat-numeros">
+          <div key={campo} className="">
+            <div className={css.avEstatNumeros}>
               <b>{formato(casa)}</b>
               <span>{rotulo}</span>
               <b>{formato(fora)}</b>
             </div>
-            <div className="av-estat-barra" aria-hidden="true">
-              <i style={{ width: `${parteCasa * 100}%`, background: "var(--casa)" }} />
-              <i style={{ width: `${(1 - parteCasa) * 100}%`, background: "var(--fora)" }} />
+            <div className={css.avEstatBarra} aria-hidden="true">
+              <i className={css.casa} style={{ "--parte": parteCasa } as CSSProperties} />
+              <i className={css.fora} style={{ "--parte": 1 - parteCasa } as CSSProperties} />
             </div>
           </div>
         );
@@ -85,14 +88,14 @@ export function LinhaDoTempo({
 }) {
   if (!lances?.length) return null;
   return (
-    <ol className="av-lances">
+    <ol className={css.avLances}>
       {[...lances].reverse().map((l, i) => {
         const chance = chanceNoGol(l, eventos);
         return (
-          <li key={i} className={`av-lance ${l.lado} ${l.tipo}`}>
-            <span className="av-lance-minuto">{l.minuto}</span>
-            <span className="av-lance-marca" role="img" aria-label={NOME_DO_LANCE[l.tipo]} />
-            <span className="av-lance-texto">
+          <li key={i} className={cx(css.avLance, css[l.lado], css[l.tipo])}>
+            <span className={css.avLanceMinuto}>{l.minuto}</span>
+            <span className={css.avLanceMarca} role="img" aria-label={NOME_DO_LANCE[l.tipo]} />
+            <span className={css.avLanceTexto}>
               <b>{semNome(l.jogador) ? NOME_DO_LANCE[l.tipo] : l.jogador}</b>
               {l.tipo.startsWith("gol") && (
                 <>
@@ -101,7 +104,7 @@ export function LinhaDoTempo({
                 </>
               )}
               {l.tipo === "gol_contra" && " (contra)"}
-              {chance && <span className="av-lance-chance">{chance}</span>}
+              {chance && <span className={css.avLanceChance}>{chance}</span>}
             </span>
           </li>
         );

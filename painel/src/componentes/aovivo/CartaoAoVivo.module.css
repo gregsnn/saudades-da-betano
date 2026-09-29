@@ -1,0 +1,148 @@
+/* O card de um jogo ao vivo (componentes/aovivo/CartaoAoVivo.tsx): o que
+   ele tem alem do cartao (ui/cartao) - o relogio, o resumo, a chance de
+   agora e quanto andou, os eventos. */
+
+@layer componentes {
+  .av-eventos li > span:nth-child(2) {
+    flex: 1 1 12em;
+    min-width: 0;
+  }
+
+  .av-ver-jogo {
+    align-self: flex-start;
+    border: 1px solid var(--linha);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ink-2);
+    padding: 5px 12px;
+    font: inherit;
+    font-size: var(--t-p);
+    cursor: pointer;
+  }
+
+  .av-ver-jogo:hover {
+    color: var(--ink);
+    background: var(--sup-2);
+  }
+
+  .av2-relogio {
+    font-weight: 700;
+  }
+
+  .av2-times > span {
+    font-size: 15px;
+  }
+
+  .av2-gols {
+    font-size: 18px;
+  }
+
+  .av2-primeiro-tempo {
+    margin: 6px 0 0 28px;
+    font-size: var(--t-pp);
+    color: var(--ink-3);
+  }
+
+  .av2-resumo {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 4px 16px;
+  }
+
+  .av2-resumo > div {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .av2-resumo span {
+    font-size: var(--t-pp);
+    color: var(--ink-3);
+  }
+
+  .av2-resumo b {
+    font-size: var(--t-p);
+    color: var(--ink);
+  }
+
+  .av2-resumo i {
+    font-style: normal;
+    font-size: var(--t-pp);
+    color: var(--ink-3);
+  }
+
+  .av2-chance {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .av2-chance b {
+    color: var(--ink);
+    font-size: 14px;
+  }
+
+  .av2-andou {
+    font-size: var(--t-pp);
+    font-weight: 700;
+  }
+
+  .av2-andou.sobe {
+    color: var(--bom);
+  }
+
+  .av2-andou.desce {
+    color: var(--ruim);
+  }
+
+  .av2-andou.igual {
+    color: var(--ink-3);
+  }
+
+  .av2-rodape {
+    display: block;
+  }
+
+  .av2-vazio {
+    margin: 0;
+    font-size: var(--t-p);
+    color: var(--ink-3);
+  }
+
+  .av-eventos {
+    margin: var(--esp-3) 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--t-pp);
+    color: var(--ink-2);
+  }
+
+  .av-eventos li {
+    display: flex;
+    gap: var(--esp-2);
+    padding: 4px 0;
+    border-top: 1px dashed var(--linha);
+
+    /* Evento e numeros quebram como bloco, nao espremidos. */
+    flex-wrap: wrap;
+  }
+
+  .av-eventos .quando {
+    min-width: 64px;
+    color: var(--ink-3);
+    font-weight: 700;
+  }
+
+  .av-eventos .gol {
+    color: var(--ink);
+    font-weight: 800;
+  }
+
+  .av-eventos .numeros {
+    margin-left: auto;
+    color: var(--ink-3);
+    white-space: nowrap;
+  }
+}

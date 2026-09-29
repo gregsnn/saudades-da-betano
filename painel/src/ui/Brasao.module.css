@@ -1,0 +1,35 @@
+/* O escudo pequeno do cartao e o relogio do jogo (ui/Brasao.tsx). */
+
+@layer ui {
+  .bt-brasao {
+    width: 18px;
+    height: 18px;
+    object-fit: contain;
+    display: block;
+  }
+
+  .bt-brasao.vazio {
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--sup-2);
+    color: var(--ink-3);
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+  }
+  .bt-hora {
+    font-size: var(--t-pp);
+    color: var(--ink-3);
+    font-variant-numeric: tabular-nums;
+  }
+  .bt-vivo {
+    font-weight: 700;
+    color: var(--alerta);
+    font-variant-numeric: tabular-nums;
+  }
+  .bt-vivo i {
+    font-style: normal;
+    margin-right: 3px;
+  }
+}

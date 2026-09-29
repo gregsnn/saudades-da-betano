@@ -1,0 +1,666 @@
+/* O card do jogo, fechado e aberto (aba Jogos): o confronto, a faixa de
+   quem ganha, o corpo com as barras, a matriz de placares, a leitura e os
+   escanteios e cartoes. */
+
+@layer componentes {
+  /* Card de jogo fora da tela: o navegador guarda o lugar (a altura do card
+     fechado) e so monta o desenho quando ele se aproxima. "auto" lembra a
+     altura de verdade depois da primeira vez. */
+  .grid > .card {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 190px;
+  }
+
+  .grid {
+    display: flex;
+    flex-direction: column;
+    gap: var(--esp-3);
+  }
+
+  .card {
+    background: var(--sup-1);
+    border: 1px solid var(--linha);
+    border-radius: var(--r-g);
+    overflow: hidden;
+    transition: border-color var(--transicao);
+  }
+
+  .card:hover {
+    border-color: var(--linha-forte);
+  }
+
+  .card[open] {
+    border-color: var(--linha-forte);
+    box-shadow: var(--sombra);
+  }
+
+  .card > summary {
+    list-style: none;
+    cursor: pointer;
+    padding: var(--esp-4) clamp(14px, 2vw, 22px);
+  }
+
+  .card > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  /* --- linha de cima: hora, liga, etiquetas --- */
+  .card-topo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--esp-2) var(--esp-3);
+    margin-bottom: var(--esp-3);
+    font-size: var(--t-pp);
+  }
+
+  .quando {
+    color: var(--ink);
+    font-weight: 700;
+  }
+
+  .liga {
+    color: var(--ink-3);
+  }
+
+  .card-topo .direita {
+    margin-left: auto;
+    display: flex;
+    gap: var(--esp-2);
+  }
+
+  /* Etiqueta, numero e seu desvio nunca se separam. */
+  .selo {
+    white-space: nowrap;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    border: 1px solid transparent;
+  }
+
+  .selo.alta {
+    background: rgb(var(--bom-rgb) / 12%);
+    color: var(--bom);
+    border-color: rgb(var(--bom-rgb) / 24%);
+  }
+
+  .selo.media {
+    background: rgb(var(--alerta-rgb) / 12%);
+    color: var(--alerta);
+    border-color: rgb(var(--alerta-rgb) / 24%);
+  }
+
+  .selo.baixa {
+    background: rgb(var(--ruim-rgb) / 12%);
+    color: var(--ruim);
+    border-color: rgb(var(--ruim-rgb) / 24%);
+  }
+
+  .selo.neutro {
+    background: var(--sup-3);
+    color: var(--ink-2);
+  }
+
+  /* --- o confronto, fechado --- */
+  .confronto {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: var(--esp-3);
+  }
+
+  .lado {
+    display: flex;
+    align-items: center;
+    gap: var(--esp-3);
+    min-width: 0;
+  }
+
+  .lado.visita {
+    flex-direction: row-reverse;
+    text-align: right;
+  }
+
+  .nome-time {
+    font-size: var(--t-m);
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .mando {
+    display: block;
+    font-size: var(--t-pp);
+    font-weight: 600;
+    color: var(--ink-3);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .lado.dono .mando {
+    color: var(--casa);
+  }
+
+  .lado.visita .mando {
+    color: var(--fora);
+  }
+
+  /* --- colocacao e forma recente, embaixo do nome do time ---
+     A forma le sempre do mais antigo (esquerda) para o mais recente
+     (direita), nos dois lados - nao espelha com o resto do card visitante,
+     porque uma linha do tempo que troca de sentido conforme o lado confunde
+     mais do que ajuda. */
+  .colocacao {
+    color: var(--ink-3);
+  }
+
+  .forma {
+    display: inline-flex;
+    gap: 3px;
+    margin-top: 5px;
+  }
+
+  .forma-ponto {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 15px;
+    height: 15px;
+    border-radius: 4px;
+    font-size: 9px;
+    font-weight: 800;
+  }
+
+  .forma-ponto.bom {
+    background: rgb(var(--bom-rgb) / 18%);
+    color: var(--bom);
+  }
+
+  .forma-ponto.alerta {
+    background: rgb(var(--alerta-rgb) / 18%);
+    color: var(--alerta);
+  }
+
+  .forma-ponto.ruim {
+    background: rgb(var(--ruim-rgb) / 18%);
+    color: var(--ruim);
+  }
+
+  .resumo-forma {
+    display: block;
+    margin-top: 4px;
+    font-size: var(--t-pp);
+    color: var(--ink-3);
+  }
+
+  /* O unico numero grande da tela. */
+  .mega-bloco {
+    text-align: center;
+    padding: 0 var(--esp-2);
+  }
+
+  .mega {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+    font-size: var(--t-mega);
+    font-weight: 800;
+    line-height: 0.95;
+    letter-spacing: -0.045em;
+    background: linear-gradient(180deg, var(--ink) 30%, var(--ink-2) 140%);
+
+    /* O prefixo ainda e preciso: sem ele, Chrome antes do 120 mostra o
+       numero transparente. */
+    /* stylelint-disable-next-line property-no-vendor-prefix */
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .mega-rotulo {
+    display: block;
+    margin-top: 3px;
+    font-size: var(--t-pp);
+    color: var(--ink-3);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+
+  /* --- a faixa de quem ganha: escala divergente --- */
+  .quemganha {
+    margin-top: var(--esp-4);
+  }
+
+  .faixa {
+    display: flex;
+    gap: 2px; /* 2px de superficie entre segmentos */
+    height: 10px;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  /* Cada resultado com a sua parte (--parte, de 0 a 1). */
+  .faixa i {
+    display: block;
+    transition: filter var(--transicao);
+    width: calc(var(--parte) * 100%);
+  }
+
+  .faixa i.casa {
+    background: var(--casa);
+  }
+
+  .faixa i.empate {
+    background: var(--neutro);
+  }
+
+  .faixa i.fora {
+    background: var(--fora);
+  }
+
+  .faixa i:first-child {
+    border-radius: 999px 0 0 999px;
+  }
+
+  .faixa i:last-child {
+    border-radius: 0 999px 999px 0;
+  }
+
+  .card:hover .faixa i {
+    filter: brightness(1.12);
+  }
+
+  .faixa-legenda {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 5px;
+    font-size: var(--t-pp);
+    color: var(--ink-3);
+  }
+
+  .faixa-legenda b {
+    font-weight: 800;
+  }
+
+  .faixa-legenda .l-casa b {
+    color: var(--casa);
+  }
+
+  .faixa-legenda .l-fora b {
+    color: var(--fora);
+  }
+
+  /* --- a frase do destaque, no card fechado --- */
+  .destaque {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--esp-2);
+    margin-top: var(--esp-3);
+    padding-top: var(--esp-3);
+    border-top: 1px solid var(--linha);
+    font-size: var(--t-p);
+    color: var(--ink-2);
+  }
+
+  .destaque b {
+    color: var(--ink);
+  }
+
+  .destaque .abrir {
+    margin-left: auto;
+    color: var(--ink-3);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .card[open] .destaque .abrir {
+    color: var(--casa);
+  }
+
+  /* ==================================================================
+     O CARD ABERTO
+     ================================================================== */
+
+  /* Sem animacao de entrada aqui de proposito: um <details> que anima o
+     proprio conteudo no instante em que abre e um gatilho conhecido de bug
+     de pintura em motores baseados em Chromium - o navegador troca
+     content-visibility de hidden para visible e comeca a animacao no
+     mesmo frame, e a primeira pintura as vezes nunca acontece ate a
+     proxima rolagem ou redimensionamento. O corpo aparece na hora, sem
+     transicao, o que e mais seguro do que um efeito bonito que falha em
+     silencio para parte de quem visita.
+     ---------------------------------------------------------------- */
+  .corpo {
+    padding: 0 clamp(14px, 2vw, 22px) var(--esp-5);
+    display: grid;
+    gap: var(--esp-4);
+    grid-template-columns: 1fr;
+    container-type: inline-size;
+  }
+
+  @media (width >= 880px) {
+    .corpo {
+      grid-template-columns: 1.15fr 1fr;
+    }
+  }
+
+  @media (width >= 1200px) {
+    .corpo {
+      grid-template-columns: 1.1fr 0.95fr 0.95fr;
+    }
+  }
+
+  /* --- barras de probabilidade --- */
+  .barras {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  .linha-barra {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    align-items: center;
+    gap: var(--esp-2);
+  }
+
+  .linha-barra .rotulo {
+    font-size: var(--t-p);
+    color: var(--ink-2);
+  }
+
+  .linha-barra .valor {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+    font-weight: 800;
+    font-size: var(--t-p);
+    min-width: 34px;
+    text-align: right;
+  }
+
+  .trilho {
+    grid-column: 1 / -1;
+    height: 5px;
+    background: var(--sup-3);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  /* --parte (de 0 a 1) e --cor vem do componente. */
+  .preenche {
+    width: calc(var(--parte) * 100%);
+    background: var(--cor, var(--ink-3));
+    height: 100%;
+    border-radius: 999px; /* pontas arredondadas, ancoradas na base */
+    transition: width var(--transicao);
+  }
+
+  .delta {
+    font-size: var(--t-pp);
+    font-weight: 800;
+    min-width: 30px;
+    text-align: right;
+  }
+
+  .delta.up {
+    color: var(--bom);
+  }
+
+  .delta.down {
+    color: var(--ruim);
+  }
+
+  .delta.zero {
+    color: var(--ink-3);
+  }
+
+  /* O sinal dentro da frase da leitura. */
+  .delta.na-frase {
+    display: inline;
+    font-style: normal;
+  }
+
+  /* --- matriz de placares --- */
+  .matriz {
+    display: grid;
+    grid-template-columns: auto repeat(6, 1fr);
+    gap: 2px;
+    margin-top: var(--esp-2);
+  }
+
+  .matriz div {
+    aspect-ratio: 1;
+    display: grid;
+    place-items: center;
+    border-radius: var(--r-mini);
+    font-size: var(--t-pp);
+    font-weight: 700;
+  }
+
+  .matriz .eixo {
+    background: none;
+    color: var(--ink-3);
+    font-weight: 800;
+  }
+
+  /* A cor da celula pela forca (--forca, de 0 a 1): o azul do mandante. */
+  .matriz .celula {
+    background: rgb(var(--casa-rgb) / calc(var(--forca) * 0.92));
+    color: var(--ink-3);
+    cursor: default;
+    transition: transform var(--transicao);
+  }
+
+  .matriz .celula.forte {
+    color: var(--branco);
+  }
+
+  .matriz .celula:hover {
+    transform: scale(1.12);
+  }
+
+  .matriz .celula.top {
+    outline: 2px solid var(--ink);
+    outline-offset: -2px;
+  }
+
+  .matriz-eixos {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 6px;
+    font-size: var(--t-pp);
+    color: var(--ink-3);
+  }
+
+  .matriz-eixos b {
+    font-weight: 800;
+  }
+
+  .matriz-eixos .l-casa {
+    color: var(--casa);
+  }
+
+  .matriz-eixos .l-fora {
+    color: var(--fora);
+  }
+
+  /* --- distribuicao de gols --- */
+  .dist {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 3px;
+    align-items: end;
+    height: 74px;
+    margin-top: var(--esp-2);
+  }
+
+  .dist-col {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    height: 100%;
+    gap: 3px;
+  }
+
+  .dist-col span {
+    font-size: var(--t-pp);
+    color: var(--ink-2);
+    text-align: center;
+    font-weight: 700;
+  }
+
+  /* --parte (de 0 a 1): a altura, vinda do componente. */
+  .dist-barra {
+    height: calc(var(--parte) * 100%);
+    background: var(--casa-fraca);
+    border-radius: var(--r-mini) var(--r-mini) 0 0;
+    min-height: 2px;
+    transition: background var(--transicao);
+  }
+
+  .dist-col.pico .dist-barra {
+    background: var(--casa);
+  }
+
+  .dist-eixo {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 3px;
+    margin-top: 4px;
+    font-size: var(--t-pp);
+    color: var(--ink-3);
+    text-align: center;
+  }
+
+  /* --- leitura --- */
+  .leitura {
+    text-wrap: pretty;
+    background: linear-gradient(180deg, var(--sup-2), var(--sup-1));
+    border: 1px solid var(--linha);
+    border-left: 3px solid var(--casa);
+    border-radius: var(--r-p);
+    padding: var(--esp-3);
+    font-size: var(--t-p);
+    line-height: 1.6;
+    color: var(--ink-2);
+  }
+
+  .leitura b {
+    color: var(--ink);
+  }
+
+  .porques {
+    margin: var(--esp-3) 0 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .porques li {
+    position: relative;
+    padding-left: 15px;
+    font-size: var(--t-p);
+    color: var(--ink-2);
+  }
+
+  .porques li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0.55em;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--casa);
+  }
+
+  /* Um bloco depois de outro, no mesmo painel. */
+  .depois {
+    margin-top: var(--esp-4);
+  }
+
+  .amostra {
+    text-wrap: pretty;
+    margin-top: var(--esp-4);
+    padding-top: var(--esp-3);
+    border-top: 1px solid var(--linha);
+    font-size: var(--t-pp);
+    color: var(--ink-3);
+    line-height: 1.55;
+  }
+
+  /* --- escanteios e cartoes --- */
+  .extras {
+    display: flex;
+    flex-direction: column;
+    gap: var(--esp-2);
+  }
+
+  .extra {
+    background: var(--sup-2);
+    border-radius: var(--r-p);
+    padding: 10px 12px;
+  }
+
+  .extra-topo {
+    font-size: var(--t-p);
+    color: var(--ink-2);
+  }
+
+  .extra-topo b {
+    font-size: var(--t-g);
+    color: var(--ink);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  .extra-topo i {
+    display: block;
+    font-style: normal;
+    color: var(--ink-3);
+    font-size: var(--t-pp);
+    margin-top: 2px;
+  }
+
+  .extra-linhas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px 13px;
+    margin-top: 7px;
+    font-size: var(--t-p);
+    font-weight: 800;
+    color: var(--alerta);
+  }
+
+  .extra-linhas i {
+    color: var(--ink-3);
+    font-style: normal;
+    font-weight: 500;
+  }
+
+  /* Telas estreitas: o confronto um embaixo do outro. */
+  @media (width <= 620px) {
+    .confronto {
+      grid-template-columns: 1fr;
+      gap: var(--esp-2);
+    }
+    .lado.visita {
+      flex-direction: row;
+      text-align: left;
+    }
+    .mega-bloco {
+      text-align: left;
+      padding: var(--esp-2) 0;
+    }
+    .card-topo .direita {
+      margin-left: 0;
+      width: 100%;
+    }
+  }
+}

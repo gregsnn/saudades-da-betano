@@ -18,8 +18,10 @@ import { EsqueletoDeTabela } from "../componentes/Esqueletos";
 import { Destaques, TodosOsMercados } from "../componentes/modal/Mercados";
 import { PlacarDoJogo } from "../componentes/modal/PlacarDoJogo";
 import { EVENTO_ABRIR_JOGO } from "../navegacao";
+import cartaoCss from "../ui/cartao.module.css";
+import { cx } from "../ui/cx";
 import { quando } from "../util/numeros";
-import "./ModalDoJogo.css";
+import css from "./ModalDoJogo.module.css";
 
 // Os cartoes contados pelos lances, quando ha lances: em algumas ligas a
 // estatistica do FotMob vem zerada com cartao na linha do tempo.
@@ -41,7 +43,9 @@ function Conteudo({ id }: { id: number }) {
   const vivo = aoVivo?.jogos.find(x => x.id === id);
   if (isLoading) return <EsqueletoDeTabela blocos={2} linhas={4} />;
   if (error || !j)
-    return <p className="mj-aviso">Não deu para abrir este jogo: {String(error?.message ?? "")}</p>;
+    return (
+      <p className={css.mjAviso}>Não deu para abrir este jogo: {String(error?.message ?? "")}</p>
+    );
   const casa = j.casa ?? "Mandante";
   const fora = j.fora ?? "Visitante";
   const estatisticas = comCartoesDosLances(j) ?? vivo?.estatisticas;
@@ -50,12 +54,12 @@ function Conteudo({ id }: { id: number }) {
   const temDesfalque = !!j.desfalques && j.desfalques.casa.length + j.desfalques.fora.length > 0;
   return (
     <>
-      <header className="bt-topo mj2-topo">
-        <span className="bt-bola" aria-hidden="true">
+      <header className={cx(cartaoCss.btTopo, css.mj2Topo)}>
+        <span className={cartaoCss.btBola} aria-hidden="true">
           ⚽
         </span>
-        <b className="bt-nome">{j.liga}</b>
-        <span className="mj2-quando">
+        <b className={cartaoCss.btNome}>{j.liga}</b>
+        <span className={css.mj2Quando}>
           {quando(j.data)}
           {j.arbitro && ` · Árbitro: ${j.arbitro}`}
         </span>
@@ -63,25 +67,25 @@ function Conteudo({ id }: { id: number }) {
       <PlacarDoJogo j={j} vivo={vivo} />
       <Destaques j={j} vivo={vivo} />
       {estatisticas && (
-        <section className="bt-jogo">
+        <section className={cartaoCss.btJogo}>
           <Estatisticas e={estatisticas} />
         </section>
       )}
       {lances?.length ? (
-        <section className="bt-jogo">
-          <div className="av2-titulo">Lances</div>
+        <section className={cartaoCss.btJogo}>
+          <div className={cartaoCss.av2Titulo}>Lances</div>
           <LinhaDoTempo lances={lances} />
         </section>
       ) : (
         !estatisticas && (
-          <p className="bt-jogo mj-aviso">
+          <p className={cx(cartaoCss.btJogo, css.mjAviso)}>
             Sem lances e números deste jogo: a liga não tem a página no FotMob, ou o pipeline ainda
             não passou por ele.
           </p>
         )
       )}
       {(elenco || temDesfalque) && (
-        <section className="bt-jogo">
+        <section className={cartaoCss.btJogo}>
           <ElencoDoJogo
             casa={casa}
             fora={fora}
@@ -117,14 +121,19 @@ export function ModalDoJogo() {
     // biome-ignore lint/a11y/useKeyWithClickEvents: clicar fora da caixa e atalho do mouse; o dialog fecha com Esc sozinho.
     <dialog
       ref={dialogo}
-      className="modal-jogo"
+      className={css.modalJogo}
       onClose={() => setId(null)}
       onClick={e => {
         if (e.target === e.currentTarget) setId(null);
       }}
     >
-      <div className="mj-caixa">
-        <button type="button" className="mj-fechar" aria-label="Fechar" onClick={() => setId(null)}>
+      <div className={css.mjCaixa}>
+        <button
+          type="button"
+          className={css.mjFechar}
+          aria-label="Fechar"
+          onClick={() => setId(null)}
+        >
           ×
         </button>
         {id !== null && <Conteudo id={id} />}

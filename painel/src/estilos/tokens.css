@@ -1,0 +1,110 @@
+/* O sistema de design do painel: cor, medida e tipografia.
+
+   Veio de saida/estilo.py e do CSS de cada aba (saida/painel_*.py), quando
+   o painel era um jogos.html montado pelo Python. Tres decisoes sustentam
+   o resto:
+
+   Cor carrega identidade, nao enfeite. Mandante e azul, visitante e
+   laranja, em toda a pagina. Sao os slots 1 e 2 de uma paleta validada
+   para daltonismo. Verde, ambar e vermelho ficam reservados para estado -
+   acima do normal, atencao, abaixo.
+
+   O empate e o meio, nao uma terceira cor. Quem ganha e uma escala
+   divergente: azul de um lado, laranja do outro, cinza neutro no meio.
+
+   Numero e tipografia, nao decoracao. Os gols esperados sao o unico numero
+   grande do card; tudo que e numero usa algarismo tabular.
+
+   Toda cor mora aqui: o resto do CSS so usa var(--...) (o stylelint
+   reprova cor escrita em outro arquivo). As de estado e a do mandante tem
+   tambem os tres canais (--bom-rgb...), para o fundo translucido:
+   rgb(var(--bom-rgb) / .12). */
+
+/* A ordem das camadas: cada uma vence as de antes, qualquer que seja o
+   seletor - sem guerra de especificidade nem !important. */
+@layer tokens, base, ui, componentes, casca, telas;
+
+@layer tokens {
+  :root {
+    /* Superficies: cinco degraus, do fundo ao card levantado. Mais de
+       cinco e ninguem distingue; menos e tudo fica chapado. */
+    --fundo: #0b0d12;
+    --fundo-2: #0f1218;
+    --sup-1: #151922;
+    --sup-2: #1b2029;
+    --sup-3: #222834;
+    --linha: #262c38;
+    --linha-forte: #38414f;
+
+    /* Tinta: tres niveis. O terceiro e para o que so precisa estar la. */
+    --ink: #f2f5f9;
+    --ink-2: #9aa4b5;
+    --ink-3: #626c7d;
+    --branco: #fff;
+
+    /* O texto sobre o azul do mandante (o chip ligado). */
+    --tinta-sobre-casa: #05121f;
+
+    /* Identidade. Mandante e visitante, sempre os mesmos dois. */
+    --casa-rgb: 74 149 238;
+    --casa: #4a95ee;
+    --casa-forte: #7db3f4;
+    --casa-fraca: #1d4a80;
+    --fora: #d95926;
+    --fora-forte: #f08a52;
+    --fora-fraca: #5c290f;
+    --neutro: #4e5768;
+
+    /* Estado. Reservados: nunca viram serie de dado. */
+    --bom-rgb: 52 211 153;
+    --bom: #34d399;
+    --alerta-rgb: 251 191 36;
+    --alerta: #fbbf24;
+    --ruim-rgb: 251 113 133;
+    --ruim: #fb7185;
+
+    /* O cartao amarelo do lance: o amarelo do cartao, nao o de atencao. */
+    --cartao-amarelo: #f5c518;
+
+    /* O titulo dos grupos do menu (Brasil, Europa...): lavanda clara. O
+       cinza era o mesmo dos numeros ao lado; o azul ja marca o mandante e
+       o item aberto, e competiria com eles. */
+    --lavanda: #a9b8ec;
+
+    /* As duas luzes frias do fundo, no topo da pagina. */
+    --luz-fria: #16233a;
+    --luz-roxa: #221a2e;
+
+    /* Veus e sombras. */
+    --veu: rgb(0 0 0 / 55%);
+    --veu-do-modal: rgb(5 8 14 / 72%);
+    --sombra-do-escudo: rgb(0 0 0 / 50%);
+    --reflexo: rgb(255 255 255 / 5.5%);
+
+    /* Raios e espacos */
+    --r-g: 18px;
+    --r-m: 12px;
+    --r-p: 8px;
+    --r-mini: 5px;
+    --esp-1: 4px;
+    --esp-2: 8px;
+    --esp-3: 12px;
+    --esp-4: 16px;
+    --esp-5: 24px;
+    --esp-6: 32px;
+    --larg: min(1360px, 100%);
+
+    /* Escala tipografica. Cada degrau cresce com a tela, sem breakpoint. */
+    --t-mega: clamp(38px, 3.4vw + 22px, 62px);
+    --t-g: clamp(20px, 0.8vw + 17px, 27px);
+    --t-m: clamp(15px, 0.3vw + 14px, 17px);
+    --t-base: clamp(13.5px, 0.2vw + 13px, 15px);
+    --t-p: clamp(11.5px, 0.14vw + 11px, 12.5px);
+    --t-pp: clamp(10px, 0.1vw + 9.7px, 11px);
+    --fonte:
+      -apple-system, blinkmacsystemfont, "Segoe UI", inter, roboto, "Helvetica Neue", arial,
+      sans-serif;
+    --sombra: 0 1px 2px rgb(0 0 0 / 40%), 0 8px 24px -12px rgb(0 0 0 / 60%);
+    --transicao: 160ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+}

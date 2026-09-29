@@ -1,0 +1,251 @@
+/* A aba Bilhetes: a banca, o placar geral, a calibracao, as estrategias e
+   os filtros (componentes/bilhetes/*). O card de bilhete e o cartao de
+   ui/cartao. */
+
+@layer componentes {
+  .bl {
+    display: flex;
+    flex-direction: column;
+    gap: var(--esp-4);
+  }
+
+  /* --- a banca --- */
+  .bl-banca {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--esp-3);
+    background: var(--sup-1);
+    border: 1px solid var(--linha);
+    border-radius: var(--r-m);
+    padding: var(--esp-4) var(--esp-5);
+  }
+
+  .bl-banca-numero {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .bl-banca-numero span {
+    font-size: var(--t-pp);
+    color: var(--ink-3);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .bl-banca-numero b {
+    font-size: 36px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .bl-banca-numero i {
+    font-style: normal;
+    font-size: var(--t-pp);
+    color: var(--ink-3);
+  }
+
+  .bl-banca-linha {
+    width: min(100%, 280px);
+    height: 56px;
+  }
+
+  .bl-banca-linha polyline {
+    fill: none;
+    stroke: var(--casa);
+    stroke-width: 2;
+  }
+
+  .bl-banca-linha circle {
+    fill: var(--casa);
+    stroke: var(--sup-1);
+    stroke-width: 1.5;
+  }
+
+  .bl-banca-linha line.piso {
+    stroke: var(--ink-3);
+    stroke-dasharray: 3 3;
+    stroke-width: 1;
+  }
+
+  /* --- o placar geral --- */
+  .bl-placar {
+    background: var(--sup-1);
+    border: 1px solid var(--linha);
+    border-radius: var(--r-m);
+    padding: var(--esp-4) var(--esp-5);
+  }
+
+  .bl-placar p {
+    margin: 0;
+    color: var(--ink-2);
+  }
+
+  .bl-numeros {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+    gap: var(--esp-4);
+  }
+
+  .bl-numeros div {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .bl-numeros b {
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .bl-numeros span {
+    color: var(--ink-2);
+    font-size: var(--t-p);
+  }
+
+  .bl-numeros i {
+    font-style: normal;
+    color: var(--ink-3);
+    font-size: var(--t-pp);
+  }
+
+  .bl-placar .bl-explica {
+    margin-top: var(--esp-4);
+    padding-top: var(--esp-3);
+    border-top: 1px solid var(--linha);
+    font-size: var(--t-pp);
+    color: var(--ink-3);
+    max-width: 90ch;
+  }
+
+  .bl-calibracao {
+    background: var(--sup-1);
+    border: 1px solid var(--linha);
+    border-radius: var(--r-m);
+    padding: var(--esp-4) var(--esp-5);
+  }
+
+  .bl-calibracao .bl-explica {
+    margin: var(--esp-3) 0 0;
+    font-size: var(--t-pp);
+    color: var(--ink-3);
+    max-width: 90ch;
+  }
+
+  .bl-falhas {
+    margin: 0;
+    font-size: var(--t-p);
+    color: var(--ink-2);
+    max-width: 100ch;
+  }
+
+  .bl-azar {
+    color: var(--alerta);
+  }
+
+  .bl-leitura {
+    color: var(--ruim);
+  }
+
+  /* --- por estrategia --- */
+  .bl-estrategias {
+    overflow-x: auto;
+  }
+
+  .bl-estrategias table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--t-p);
+  }
+
+  .bl-estrategias th {
+    text-align: left;
+    font-weight: 600;
+    color: var(--ink-3);
+    font-size: var(--t-pp);
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--linha);
+    white-space: nowrap;
+  }
+
+  .bl-estrategias td {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--linha);
+    color: var(--ink-2);
+    white-space: nowrap;
+  }
+
+  .bl-estrategias td.num {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .bl-estrategias td i {
+    font-style: normal;
+    color: var(--ink-3);
+    font-size: var(--t-pp);
+  }
+
+  .bl-veredito {
+    font-size: var(--t-pp);
+    color: var(--ink-3);
+  }
+
+  .bl-veredito.acima {
+    color: var(--bom);
+    font-weight: 700;
+  }
+
+  .bl-veredito.abaixo {
+    color: var(--ruim);
+    font-weight: 700;
+  }
+
+  .bl-veredito.dentro-do-esperado {
+    color: var(--ink-2);
+  }
+
+  /* Dentro da tabela: pesa mais que ".bl-estrategias td" sem !important. */
+  .bl-estrategias .bl-acima {
+    color: var(--bom);
+    font-weight: 700;
+  }
+
+  .bl-estrategias .bl-abaixo {
+    color: var(--ruim);
+    font-weight: 700;
+  }
+
+  .bl-filtros {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--esp-2);
+  }
+
+  .bl-contagem {
+    color: var(--ink-3);
+    font-size: var(--t-p);
+    margin-left: auto;
+  }
+
+  .bl-limpar {
+    padding: 6px 10px;
+    border-radius: var(--r-p);
+    border: 1px solid var(--linha);
+    background: transparent;
+    color: var(--ink-2);
+    font: inherit;
+    font-size: var(--t-p);
+    cursor: pointer;
+  }
+
+  .bl-limpar:hover {
+    background: var(--sup-2);
+    color: var(--ink);
+  }
+}

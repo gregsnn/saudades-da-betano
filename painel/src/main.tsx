@@ -1,8 +1,8 @@
-// O CSS de todas as telas primeiro: o de cada componente (importado por
-// ele) vem depois e pode contar com os tokens e o que e comum.
-import "./estilos/estilo.css";
-import "./estilos/app.css";
-import "./estilos/menu.css";
+// O CSS global primeiro: os tokens (que declaram a ordem das camadas - tem
+// de vir antes de qualquer @layer) e a base. O de cada componente e um
+// modulo importado por ele.
+import "./estilos/tokens.css";
+import "./estilos/base.css";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";

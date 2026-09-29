@@ -1,0 +1,152 @@
+/* A casca do app (App.tsx): menu lateral em arvore + conteudo, o
+   cabecalho e a trilha. No computador o menu fica fixo a esquerda; abaixo
+   de 1000 px vira uma gaveta que abre pelo botao "Menu" do cabecalho. O
+   menu em si mora em casca/Menu.module.css. */
+
+@layer casca {
+  .casca {
+    display: grid;
+    grid-template-columns: 264px minmax(0, 1fr);
+    min-height: 100vh;
+  }
+
+  .conteudo {
+    min-width: 0;
+  }
+
+  .conteudo > header,
+  .conteudo > section {
+    width: min(1180px, 100%);
+    margin-inline: auto;
+    padding-inline: clamp(14px, 2.4vw, 32px);
+    box-sizing: border-box;
+  }
+
+  .conteudo > section {
+    padding-bottom: var(--esp-6);
+  }
+
+  /* As abas de cards (Ao vivo, Bilhetes) usam a tela larga: tres cards por
+     linha com folga, em vez de espremidos nos 1180px das abas de texto. */
+  .conteudo.larga > header,
+  .conteudo.larga > section {
+    width: min(1760px, 100%);
+  }
+
+  .lateral {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+    box-sizing: border-box;
+    padding: var(--esp-4) var(--esp-2) var(--esp-6);
+    background: var(--fundo-2);
+    border-right: 1px solid var(--linha);
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
+
+  .lateral-marca {
+    display: block;
+    padding: 0 var(--esp-2) var(--esp-4);
+    color: var(--ink);
+    font-weight: 800;
+    font-size: var(--t-m);
+    text-decoration: none;
+  }
+
+  .lateral-marca .ponto,
+  h1 .ponto {
+    color: var(--casa);
+  }
+
+  .abrir-menu {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: var(--esp-3);
+    padding: 6px 12px;
+    border: 1px solid var(--linha);
+    border-radius: 999px;
+    background: var(--sup-1);
+    color: var(--ink-2);
+    font: inherit;
+    font-size: var(--t-p);
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  /* Onde a pessoa esta: "Jogos > Brasileirao Serie A". */
+  .trilha {
+    margin-top: var(--esp-3);
+    color: var(--ink-3);
+    font-size: var(--t-p);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: baseline;
+  }
+
+  .trilha a {
+    color: var(--ink-2);
+    text-decoration: none;
+    font-weight: 700;
+  }
+
+  .trilha b {
+    color: var(--ink);
+  }
+
+  @media (width <= 999px) {
+    .casca {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .lateral {
+      position: fixed;
+      inset: 0 auto 0 0;
+      z-index: 40;
+      width: min(300px, 86vw);
+      transform: translateX(-100%);
+      transition: transform var(--transicao);
+      box-shadow: var(--sombra);
+    }
+    .lateral.aberta {
+      transform: none;
+    }
+    .lateral-fundo {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      background: var(--veu);
+    }
+    .abrir-menu {
+      display: inline-flex;
+    }
+  }
+
+  /* Rolagem fina, que so aparece com o mouse em cima da lateral. */
+  .lateral:hover {
+    scrollbar-color: var(--linha-forte) transparent;
+  }
+
+  .lateral::-webkit-scrollbar {
+    width: 8px;
+  }
+
+  .lateral::-webkit-scrollbar-thumb {
+    background: transparent;
+    border-radius: 8px;
+  }
+
+  .lateral:hover::-webkit-scrollbar-thumb {
+    background: var(--linha-forte);
+  }
+
+  .sub {
+    margin-top: var(--esp-2);
+    color: var(--ink-2);
+    font-size: var(--t-p);
+    max-width: 78ch;
+  }
+}

@@ -1,6 +1,8 @@
 // Os filtros da aba Jogos: dia, campeonato e busca.
 
 import type { Jogo } from "../api/tipos";
+import css from "../ui/controles.module.css";
+import { cx } from "../ui/cx";
 import { nomeCurto, slug } from "../util/ligas";
 import { diasAte, normalizar } from "../util/numeros";
 
@@ -72,12 +74,12 @@ export function ChipsDia({
   aoTrocar: (v: string) => void;
 }) {
   return (
-    <div className="chips">
+    <div className={css.chips}>
       {opcoes.map(([v, r]) => (
         <button
           type="button"
           key={v}
-          className={`chip${v === atual ? " on" : ""}`}
+          className={cx(css.chip, v === atual ? css.on : undefined)}
           onClick={() => aoTrocar(v)}
         >
           {r}

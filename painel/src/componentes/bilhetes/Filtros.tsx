@@ -5,6 +5,7 @@
 
 import { type Filtro, NIVEIS } from "../../util/bilhetes";
 import { Escolha } from "../basicos";
+import css from "./bilhetes.module.css";
 
 const FORMAS: [Filtro["forma"], string][] = [
   ["todas", "Todas as formas"],
@@ -37,7 +38,7 @@ export function Filtros({
   const algum =
     filtro.forma !== "todas" || filtro.nivel !== "todos" || filtro.resultado !== "todos";
   return (
-    <div className="bl-filtros">
+    <div className={css.blFiltros}>
       <Escolha
         valor={filtro.dia}
         opcoes={dias.map(d => [d, rotuloDoDia(d)] as const)}
@@ -59,13 +60,13 @@ export function Filtros({
       {algum && (
         <button
           type="button"
-          className="bl-limpar"
+          className={css.blLimpar}
           onClick={() => aoMudar({ forma: "todas", nivel: "todos", resultado: "todos" })}
         >
           Limpar filtros
         </button>
       )}
-      <span className="bl-contagem">
+      <span className={css.blContagem}>
         {quantos} {quantos === 1 ? "bilhete" : "bilhetes"}
       </span>
     </div>

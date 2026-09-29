@@ -2,8 +2,11 @@
 // gols e a chance de cada resultado, com o que saiu marcado.
 
 import type { JogoAoVivo, JogoDetalhado } from "../../api/tipos";
+import { Brasao } from "../../ui/Brasao";
+import cartaoCss from "../../ui/cartao.module.css";
+import { cx } from "../../ui/cx";
 import { num, pct } from "../../util/numeros";
-import { Brasao } from "../Brasao";
+import css from "./modal.module.css";
 
 // Os gols esperados, com duas casas.
 const num2 = (v: number) => num(v, 2);
@@ -30,9 +33,9 @@ export function PlacarDoJogo({ j, vivo }: { j: JogoDetalhado; vivo?: JogoAoVivo 
     ["fora", fora, j.chances.fora],
   ] as const;
   return (
-    <section className="bt-jogo">
-      <div className="bt-confronto">
-        <span className="bt-times mj2-times">
+    <section className={cartaoCss.btJogo}>
+      <div className={cartaoCss.btConfronto}>
+        <span className={cx(cartaoCss.btTimes, css.mj2Times)}>
           <span>
             <Brasao url={escudoCasa} nome={casa} />
             {casa}
@@ -43,21 +46,21 @@ export function PlacarDoJogo({ j, vivo }: { j: JogoDetalhado; vivo?: JogoAoVivo 
           </span>
         </span>
         {placar && (
-          <span className="bt-gols mj2-gols">
+          <span className={cx(cartaoCss.btGols, css.mj2Gols)}>
             <b>{placar[0]}</b>
             <b>{placar[1]}</b>
           </span>
         )}
       </div>
-      <div className="mj2-previsto">
+      <div className={css.mj2Previsto}>
         {lc != null && lf != null && (
           <span>
             O modelo esperava <b>{num2(lc + lf)}</b> gols ({num2(lc)} × {num2(lf)})
           </span>
         )}
-        <div className="mj-1x2">
+        <div className={css.mj1x2}>
           {opcoes.map(([chave, nome, p]) => (
-            <span key={chave} className={saiu === chave ? "saiu" : ""}>
+            <span key={chave} className={saiu === chave ? css.saiu : undefined}>
               {nome} <b>{p == null ? "–" : pct(p)}</b>
             </span>
           ))}

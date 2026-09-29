@@ -3,11 +3,12 @@
 
 import { type ReactNode, useState } from "react";
 import type { JogoDaLista } from "../../api/tipos";
+import { cx } from "../../ui/cx";
 import { quando } from "../../util/numeros";
+import css from "./Jogo.module.css";
 import { Lado } from "./Lado";
 import { ResumoDestaque } from "./Leitura";
 import { FaixaResultado } from "./Resultado";
-import "./Jogo.css";
 
 // O valor no JSON vem sem acento ("media"); na tela, com.
 const NOME_DA_CONFIANCA = { alta: "alta", media: "média", baixa: "baixa" } as const;
@@ -23,30 +24,30 @@ export function CardDoJogo({
 }) {
   const [aberto, setAberto] = useState(false);
   return (
-    <details className="card" onToggle={e => setAberto(e.currentTarget.open)}>
+    <details className={css.card} onToggle={e => setAberto(e.currentTarget.open)}>
       <summary>
-        <div className="card-topo">
-          <span className="quando">{quando(j.utc_date)}</span>
-          <span className="liga">{j.league_nome}</span>
-          <span className="direita">
-            <span className={`selo ${j.tag}`}>{j.tag_label}</span>
-            <span className={`selo ${j.confidence}`}>
+        <div className={css.cardTopo}>
+          <span className={css.quando}>{quando(j.utc_date)}</span>
+          <span className={css.liga}>{j.league_nome}</span>
+          <span className={css.direita}>
+            <span className={cx(css.selo, css[j.tag])}>{j.tag_label}</span>
+            <span className={cx(css.selo, css[j.confidence])}>
               Confiança {NOME_DA_CONFIANCA[j.confidence]}
             </span>
           </span>
         </div>
-        <div className="confronto">
+        <div className={css.confronto}>
           <Lado j={j} lado="home" />
-          <div className="mega-bloco">
-            <div className="mega">{j.expected_total.toFixed(2)}</div>
-            <span className="mega-rotulo">gols esperados</span>
+          <div className={css.megaBloco}>
+            <div className={css.mega}>{j.expected_total.toFixed(2)}</div>
+            <span className={css.megaRotulo}>gols esperados</span>
           </div>
           <Lado j={j} lado="away" />
         </div>
         <FaixaResultado j={j} />
-        <div className="destaque">
+        <div className={css.destaque}>
           <ResumoDestaque j={j} />
-          <span className="abrir">ver o jogo inteiro ›</span>
+          <span className={css.abrir}>ver o jogo inteiro ›</span>
         </div>
       </summary>
       {aberto && corpo(j.fixture_id)}

@@ -1,12 +1,15 @@
 // As barras de chance do card aberto, com a diferenca para o normal da liga.
 
+import type { CSSProperties } from "react";
+import { cx } from "../../ui/cx";
 import { pct, sinal } from "../../util/numeros";
+import css from "./Jogo.module.css";
 
 export function Delta({ delta }: { delta?: number | null }) {
-  if (delta === null || delta === undefined) return <div className="delta" />;
+  if (delta === null || delta === undefined) return <div className={css.delta} />;
   const pontos = Math.round(delta * 100);
-  if (Math.abs(pontos) < 3) return <div className="delta zero">=</div>;
-  return <div className={`delta ${pontos > 0 ? "up" : "down"}`}>{sinal(pontos)}</div>;
+  if (Math.abs(pontos) < 3) return <div className={cx(css.delta, css.zero)}>=</div>;
+  return <div className={cx(css.delta, pontos > 0 ? css.up : css.down)}>{sinal(pontos)}</div>;
 }
 
 // Barras finas: azul quando e sobre o mandante, laranja sobre o visitante,
@@ -23,15 +26,12 @@ export function Barra({
   delta?: number | null;
 }) {
   return (
-    <div className="linha-barra">
-      <span className="rotulo">{rotulo}</span>
-      <div className="valor">{pct(valor)}</div>
+    <div className={css.linhaBarra}>
+      <span className={css.rotulo}>{rotulo}</span>
+      <div className={css.valor}>{pct(valor)}</div>
       <Delta delta={delta} />
-      <div className="trilho">
-        <div
-          className="preenche"
-          style={{ width: `${(valor * 100).toFixed(1)}%`, background: cor ?? "var(--ink-3)" }}
-        />
+      <div className={css.trilho}>
+        <div className={css.preenche} style={{ "--parte": valor, "--cor": cor } as CSSProperties} />
       </div>
     </div>
   );

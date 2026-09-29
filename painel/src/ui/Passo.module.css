@@ -1,0 +1,121 @@
+/* A linha do tempo das condicoes de um cartao (ui/Passo.tsx): cada passo
+   com o ponto do estado, a linha e o mercado, e a barra da contagem. */
+
+@layer ui {
+  .bt-passos {
+    list-style: none;
+    margin: 10px 0 0;
+    padding: 0;
+  }
+
+  .bt-passo {
+    position: relative;
+    display: grid;
+    grid-template-columns: 18px minmax(0, 1fr) auto;
+    gap: 10px;
+    align-items: start;
+    padding: 0 0 12px;
+  }
+
+  .bt-passo:not(:last-child)::before {
+    content: "";
+    position: absolute;
+    left: 8px;
+    top: 16px;
+    bottom: 0;
+    width: 2px;
+    background: color-mix(in srgb, var(--alerta) 55%, transparent);
+  }
+
+  .bt-ponto {
+    width: 12px;
+    height: 12px;
+    margin: 4px 0 0 3px;
+    box-sizing: border-box;
+    border-radius: 50%;
+    border: 2px solid var(--alerta);
+    background: var(--sup-1);
+    position: relative;
+    z-index: 1;
+  }
+  .bt-passo.bateu .bt-ponto {
+    background: var(--bom);
+    border-color: var(--bom);
+  }
+  .bt-passo.batendo .bt-ponto {
+    border-color: var(--bom);
+  }
+  .bt-passo.caiu .bt-ponto {
+    background: var(--ruim);
+    border-color: var(--ruim);
+  }
+  .bt-passo.anulada {
+    opacity: 0.5;
+  }
+  .bt-passo-texto {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+  }
+  .bt-passo-texto b {
+    color: var(--ink);
+    font-size: 14px;
+    font-weight: 800;
+  }
+  .bt-passo-texto span {
+    color: var(--ink-3);
+    font-size: var(--t-pp);
+  }
+  .bt-passo.caiu .bt-passo-texto b {
+    color: var(--ink-3);
+    text-decoration: line-through;
+  }
+
+  /* A barra da linha (escanteios, cartoes...): quanto ja saiu ate o alvo.
+     A parte cheia vem do componente (--cheio, de 0 a 1). */
+  .bt-barra {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 6px;
+  }
+
+  .bt-barra-trilho {
+    flex: 1 1 auto;
+    max-width: 220px;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--sup-3);
+    overflow: hidden;
+  }
+
+  .bt-barra-cheia {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--alerta);
+    width: calc(var(--cheio, 0) * 100%);
+  }
+  .bt-barra.bateu .bt-barra-cheia,
+  .bt-barra.dentro .bt-barra-cheia {
+    background: var(--bom);
+  }
+  .bt-barra.caiu .bt-barra-cheia {
+    background: var(--ruim);
+  }
+
+  .bt-passo-texto .bt-barra-texto {
+    font-size: var(--t-pp);
+    color: var(--ink);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .bt-passo-texto .bt-barra.bateu .bt-barra-texto {
+    color: var(--bom);
+  }
+  .bt-passo-texto .bt-barra.caiu .bt-barra-texto {
+    color: var(--ruim);
+  }
+}

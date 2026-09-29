@@ -9,9 +9,13 @@ import { Barreira } from "../componentes/Barreira";
 import { Aviso, Busca, Carregando, Escolha } from "../componentes/basicos";
 import { EsqueletoDeTabela } from "../componentes/Esqueletos";
 import { propsDeAbrir } from "../navegacao";
+import abreJogoCss from "../ui/abreJogo.module.css";
+import basicosCss from "../ui/basicos.module.css";
+import controlesCss from "../ui/controles.module.css";
+import { cx } from "../ui/cx";
 import { slug } from "../util/ligas";
 import { diaMes, pct } from "../util/numeros";
-import "./Resultados.css";
+import css from "./Resultados.module.css";
 
 const OPCOES_DE_ORDEM = [
   ["recente", "Campeonato que jogou mais recentemente"],
@@ -23,10 +27,11 @@ const OPCOES_DE_ORDEM = [
 // e a oscilacao normal de dez jogos.
 function ContraAMedia({ diferenca }: { diferenca?: number | null }) {
   if (diferenca == null) return null;
-  if (Math.abs(diferenca) < 0.2) return <span className="contra igual">na média da temporada</span>;
+  if (Math.abs(diferenca) < 0.2)
+    return <span className={cx(css.contra, css.igual)}>na média da temporada</span>;
   const acima = diferenca > 0;
   return (
-    <span className={`contra ${acima ? "acima" : "abaixo"}`}>
+    <span className={cx(css.contra, acima ? css.acima : css.abaixo)}>
       {acima ? "+" : ""}
       {diferenca.toFixed(2)} {acima ? "acima" : "abaixo"} da média
     </span>
@@ -36,9 +41,10 @@ function ContraAMedia({ diferenca }: { diferenca?: number | null }) {
 function ContraATemporada({ valor, base }: { valor: number; base?: number }) {
   if (base === undefined) return null;
   const d = valor - base;
-  if (Math.abs(d) < 0.05) return <span className="contra igual">igual à temporada</span>;
+  if (Math.abs(d) < 0.05)
+    return <span className={cx(css.contra, css.igual)}>igual à temporada</span>;
   return (
-    <span className={`contra ${d > 0 ? "acima" : "abaixo"}`}>
+    <span className={cx(css.contra, d > 0 ? css.acima : css.abaixo)}>
       {d > 0 ? "+" : ""}
       {Math.round(d * 100)} pontos
     </span>
@@ -54,23 +60,23 @@ function Numeros({
 }) {
   const r = rodada.resumo;
   return (
-    <div className="numeros">
-      <div className="numero">
+    <div className={css.numeros}>
+      <div className={css.numero}>
         <b>{r.gols_por_jogo.toFixed(2)}</b>
         <span>gols por jogo · {r.gols} no total</span>
         <ContraAMedia diferenca={rodada.diferenca_de_gols} />
       </div>
-      <div className="numero">
+      <div className={css.numero}>
         <b>{pct(r.over_2_5)}</b>
         <span>dos jogos com 3 gols ou mais</span>
         <ContraATemporada valor={r.over_2_5} base={temporada?.over_2_5} />
       </div>
-      <div className="numero">
+      <div className={css.numero}>
         <b>{pct(r.btts)}</b>
         <span>com os dois times marcando</span>
         <ContraATemporada valor={r.btts} base={temporada?.btts} />
       </div>
-      <div className="numero">
+      <div className={css.numero}>
         <b>{pct(r.casa_venceu)}</b>
         <span>vitórias do mandante</span>
         <ContraATemporada valor={r.casa_venceu} base={temporada?.casa_venceu} />
@@ -85,17 +91,17 @@ function Placar({ j }: { j: JogoEncerrado }) {
   return (
     // So o jogo que o modelo previu esta no banco: e o que abre o modal.
     <div
-      className={`placar${j.previmos ? " abre-jogo" : ""}`}
+      className={cx(css.placar, j.previmos ? abreJogoCss.abreJogo : undefined)}
       {...(j.previmos ? propsDeAbrir(j.fixture_id) : {})}
     >
-      <span className="placar-times">
-        {j.casa} <i style={{ color: "var(--dim)", fontStyle: "normal" }}>x</i> {j.fora}
+      <span className={css.placarTimes}>
+        {j.casa} <i className={css.contra}>x</i> {j.fora}
       </span>
-      <span className={`placar-gols${j.total >= 4 ? " muitos-gols" : ""}`}>
+      <span className={cx(css.placarGols, j.total >= 4 ? css.muitosGols : undefined)}>
         {j.gols_casa}–{j.gols_fora}
       </span>
       {j.previmos && (
-        <span className="placar-previmos">previmos {j.previmos.gols_esperados.toFixed(1)}</span>
+        <span className={css.placarPrevimos}>previmos {j.previmos.gols_esperados.toFixed(1)}</span>
       )}
     </div>
   );
@@ -119,15 +125,15 @@ function Rodada({
   const datas =
     rodada.de === rodada.ate ? diaMes(rodada.de) : `${diaMes(rodada.de)} a ${diaMes(rodada.ate)}`;
   return (
-    <div className="rodada">
-      <div className="rodada-topo">
-        <span className="rodada-nome">{nome}</span>
-        <span className="rodada-datas">
+    <div className={css.rodada}>
+      <div className={css.rodadaTopo}>
+        <span className={css.rodadaNome}>{nome}</span>
+        <span className={css.rodadaDatas}>
           {datas} · {rodada.resumo.jogos} jogos
         </span>
       </div>
       <Numeros rodada={rodada} temporada={temporada} />
-      <div className="placares">
+      <div className={css.placares}>
         {rodada.jogos.map(j => (
           <Placar key={j.fixture_id} j={j} />
         ))}
@@ -139,11 +145,11 @@ function Rodada({
 function CampeonatoEncerrado({ c }: { c: Campeonato }) {
   const t = c.temporada;
   return (
-    <details className="campeonato" open>
+    <details className={css.campeonato} open>
       <summary>
-        <span className="campeonato-nome">{c.liga}</span>
+        <span className={css.campeonatoNome}>{c.liga}</span>
         {t && (
-          <span className="campeonato-media">
+          <span className={css.campeonatoMedia}>
             na temporada: <b>{t.gols_por_jogo.toFixed(2)}</b> gols por jogo · 3 gols ou mais em{" "}
             <b>{pct(t.over_2_5)}</b> · os dois marcam em <b>{pct(t.btts)}</b> · {t.jogos} jogos
           </span>
@@ -205,8 +211,8 @@ export function TelaResultados({ campeonato }: { campeonato: string | null }) {
         da média, o mais provável é que a seguinte volte para perto dela, não que o campeonato tenha
         mudado.
       </Aviso>
-      <div className="controls">
-        <div className="barra-filtros">
+      <div className={controlesCss.controls}>
+        <div className={controlesCss.barraFiltros}>
           <Busca valor={busca} aoTrocar={setBusca} dica="Buscar campeonato ou time..." />
           <Escolha valor={ordem} opcoes={OPCOES_DE_ORDEM} aoTrocar={setOrdem} />
         </div>
@@ -221,7 +227,7 @@ export function TelaResultados({ campeonato }: { campeonato: string | null }) {
           {fimDaLista}
         </>
       ) : (
-        <div className="empty">Nenhum campeonato encontrado.</div>
+        <div className={basicosCss.empty}>Nenhum campeonato encontrado.</div>
       )}
     </section>
   );

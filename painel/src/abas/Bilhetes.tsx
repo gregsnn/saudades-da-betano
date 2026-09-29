@@ -13,6 +13,7 @@ import { useAoVivo, useBilhetes, useJogos } from "../api/consultas";
 import type { Bilhete } from "../api/tipos";
 import { Carregando } from "../componentes/basicos";
 import { Banca } from "../componentes/bilhetes/Banca";
+import bilhetesCss from "../componentes/bilhetes/bilhetes.module.css";
 import {
   CartaoDoBilhete,
   type JogosAoVivo,
@@ -25,6 +26,8 @@ import { ResumoDoDia } from "../componentes/bilhetes/ResumoDoDia";
 import { Estrategias, Familias } from "../componentes/bilhetes/Tabelas";
 import { EsqueletoDeBilhetes } from "../componentes/Esqueletos";
 import { Mosaico } from "../componentes/Mosaico";
+import basicosCss from "../ui/basicos.module.css";
+import cartaoCss from "../ui/cartao.module.css";
 import {
   type EstadosAoVivo,
   estadoDe,
@@ -34,7 +37,6 @@ import {
   passaNoFiltro,
   resumoDoDia,
 } from "../util/bilhetes";
-import "../componentes/bilhetes/Bilhetes.css";
 
 // A altura de um card de bilhete, estimada pelo que ele mostra: cada jogo,
 // cada passo, o roteiro e o motivo da falha (Mosaico so precisa da proporcao).
@@ -129,7 +131,7 @@ export function TelaBilhetes() {
 
   // Dentro de <section>: a largura das abas de cards (app.css, .larga).
   return (
-    <section className="bl">
+    <section className={bilhetesCss.bl}>
       <Banca b={data.banca} />
       <Placar r={data.resumo} />
       <Falhas f={data.resumo.falhas} />
@@ -144,7 +146,7 @@ export function TelaBilhetes() {
       />
       {secoes.map(({ fase, titulo, lista }) => (
         <div key={fase}>
-          <div className="av-grupo">
+          <div className={cartaoCss.avGrupo}>
             {titulo} · {lista.length}
           </div>
           <Mosaico
@@ -158,7 +160,9 @@ export function TelaBilhetes() {
           />
         </div>
       ))}
-      {!quantos && <div className="empty">Nenhum bilhete com esses filtros neste dia.</div>}
+      {!quantos && (
+        <div className={basicosCss.empty}>Nenhum bilhete com esses filtros neste dia.</div>
+      )}
     </section>
   );
 }

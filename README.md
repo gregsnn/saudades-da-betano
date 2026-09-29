@@ -1818,9 +1818,12 @@ painel/                 a tela (React + TypeScript + Vite)
   src/abas/             uma aba por arquivo (Jogos.tsx, Bilhetes.tsx...):
                         buscam os dados e montam as peças
   src/componentes/      as peças, por área (jogo/, bilhetes/, modal/, aovivo/)
-                        e as comuns (Brasao, Passo, Mosaico, Barreira...),
-                        cada uma com o seu CSS ao lado; só desenham o que
+                        e as comuns (Mosaico, Barreira...), cada uma com o
+                        seu módulo de CSS ao lado; só desenham o que
                         recebem, não buscam nada
+  src/ui/               as peças visuais de mais de uma área: o cartão
+                        (bilhete, ao vivo e modal), o passo, o brasão e o
+                        relógio, os controles, o painel, os avisos
   src/util/             a lógica sem desenho, com testes: ligas, números e,
                         em bilhetes.ts, só escolher, ordenar e contar - o
                         selo, o resultado, a conferência ao vivo e os
@@ -1828,7 +1831,7 @@ painel/                 a tela (React + TypeScript + Vite)
   src/api/tipos.ts      o formato de cada JSON de dados/
   src/api/consultas.ts  as consultas ao servidor (TanStack Query)
   src/api/telemetria.ts os erros e as medidas que a tela manda ao servidor
-  src/estilos/          o sistema de design: tokens e o que é de todas as telas
+  src/estilos/          os tokens (toda cor mora ali) e a base dos elementos
   dist/                 a tela compilada, que o servidor entrega
 
 ferramentas/
@@ -1953,7 +1956,16 @@ cd painel && npm run contrato && npm run build
 ``` As consultas ao servidor passam pelo **TanStack Query**, que
 guarda as respostas, reaproveita entre as abas, pergunta de novo quando a
 pessoa volta para a aba do navegador e relê o ao vivo a cada 30 segundos.
-O visual é o do antigo `jogos.html` (`src/estilos/estilo.css`).
+O visual é o do antigo `jogos.html`. Desde 29/09/2026 o CSS de cada
+componente é um **módulo** (`Arquivo.module.css`): as classes são dele e
+não vazam para o resto (no código, `bt-passo` vira `css.btPasso`). As
+camadas (`@layer tokens, base, ui, componentes, casca, telas`, em
+`src/estilos/tokens.css`) decidem quem vence, sem guerra de especificidade
+e sem `!important`. Toda cor é um token; valor que vem de dado (a largura
+de uma barra, a força de uma célula) vai ao CSS como variável
+(`--parte`, `--forca`). O `npm run lint` passa o Biome e o Stylelint.
+Para comparar o estilo de antes e depois de uma mudança, `ESTILO_LEGIVEL=1
+npx vite build` mantém os nomes das classes.
 
 ```
 cd painel

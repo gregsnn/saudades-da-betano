@@ -3,7 +3,11 @@
 // veio; antes dela, a provisoria pelo ao vivo.
 
 import type { JogoAoVivo, JogoDetalhado, MercadoDoJogo } from "../../api/tipos";
+import cartaoCss from "../../ui/cartao.module.css";
+import { cx } from "../../ui/cx";
+import { LinhaDoPasso, Passos } from "../../ui/Passo";
 import { pct } from "../../util/numeros";
+import css from "./modal.module.css";
 
 type EstadoDoMercado = "bateu" | "caiu" | "batendo" | "faltando" | "esperando";
 
@@ -27,14 +31,12 @@ function PassoDoMercado({ m, vivo }: { m: MercadoDoJogo; vivo?: JogoAoVivo }) {
   const p = m.passo;
   const estado = estadoDo(m, vivo);
   return (
-    <li className={`bt-passo ${estado}`}>
-      <span className="bt-ponto" role="img" aria-label={estado} />
-      <div className="bt-passo-texto">
-        <b>{p.mercado ? p.linha : m.rotulo}</b>
-        <span>{p.mercado || m.familia}</span>
-      </div>
-      <span className="mj2-prob">{pct(m.prob)}</span>
-    </li>
+    <LinhaDoPasso
+      estado={estado}
+      linha={p.mercado ? p.linha : m.rotulo}
+      mercado={p.mercado || m.familia}
+      direita={<span className={css.mj2Prob}>{pct(m.prob)}</span>}
+    />
   );
 }
 
@@ -50,8 +52,8 @@ export function Destaques({ j, vivo }: { j: JogoDetalhado; vivo?: JogoAoVivo }) 
   const decididos = estados.filter(e => e === "bateu" || e === "caiu").length;
   const bateram = estados.filter(e => e === "bateu").length;
   return (
-    <section className="bt-jogo">
-      <div className="av2-titulo mj2-titulo">
+    <section className={cartaoCss.btJogo}>
+      <div className={cx(cartaoCss.av2Titulo, css.mj2Titulo)}>
         <span>
           Os mais prováveis<i>chance de antes do jogo</i>
         </span>
@@ -61,11 +63,11 @@ export function Destaques({ j, vivo }: { j: JogoDetalhado; vivo?: JogoAoVivo }) 
           </b>
         )}
       </div>
-      <ol className="bt-passos">
+      <Passos>
         {lista.map(m => (
           <PassoDoMercado key={m.chave} m={m} vivo={vivo} />
         ))}
-      </ol>
+      </Passos>
     </section>
   );
 }
@@ -83,17 +85,17 @@ export function TodosOsMercados({ j, vivo }: { j: JogoDetalhado; vivo?: JogoAoVi
     grupos.set(grupo, linhas);
   }
   return (
-    <details className="bt-jogo mj2-todos">
+    <details className={cx(cartaoCss.btJogo, css.mj2Todos)}>
       <summary>Todos os {j.mercados.length} mercados</summary>
-      <div className="mj2-grupos">
+      <div className={css.mj2Grupos}>
         {[...grupos].map(([grupo, linhas]) => (
-          <div key={grupo} className="mj2-grupo">
-            <div className="av2-titulo">{grupo}</div>
+          <div key={grupo} className={css.mj2Grupo}>
+            <div className={cartaoCss.av2Titulo}>{grupo}</div>
             <ul>
               {linhas.map(({ linha, m }) => {
                 const estado = estadoDo(m, vivo);
                 return (
-                  <li key={m.chave} className={estado}>
+                  <li key={m.chave} className={css[estado]}>
                     <span>{linha}</span>
                     <b>{pct(m.prob)}</b>
                     <i role="img" aria-label={estado}>

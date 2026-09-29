@@ -2,6 +2,7 @@
 
 import type { Bilhetes } from "../../api/tipos";
 import { num } from "../../util/numeros";
+import css from "./bilhetes.module.css";
 
 // A banca: o termometro do modelo (modelo/bilhetes.aplicar_banca). Cada
 // bilhete aposta uma fracao da banca do dia e, se bate, volta pela chance do
@@ -29,8 +30,8 @@ export function Banca({ b }: { b: Bilhetes["banca"] }) {
   const y = (v: number) => altura - 4 - ((v - piso) / (teto - piso)) * (altura - 8);
   const pontos = dias.map((d, i) => `${(i * passo).toFixed(1)},${y(d.banca).toFixed(1)}`).join(" ");
   return (
-    <div className="bl-banca">
-      <div className="bl-banca-numero">
+    <div className={css.blBanca}>
+      <div className={css.blBancaNumero}>
         <span>Banca</span>
         <b>{num(b.atual)}</b>
         <i>
@@ -41,12 +42,12 @@ export function Banca({ b }: { b: Bilhetes["banca"] }) {
       </div>
       {dias.length > 1 && (
         <svg
-          className="bl-banca-linha"
+          className={css.blBancaLinha}
           viewBox={`-4 0 ${largura + 8} ${altura}`}
           role="img"
           aria-label={`Banca nos últimos ${dias.length} dias`}
         >
-          <line x1={0} x2={largura} y1={y(b.inicial)} y2={y(b.inicial)} className="piso" />
+          <line x1={0} x2={largura} y1={y(b.inicial)} y2={y(b.inicial)} className={css.piso} />
           <polyline points={pontos} />
           {dias.map((d, i) => (
             <circle key={d.dia} cx={i * passo} cy={y(d.banca)} r={2.5}>

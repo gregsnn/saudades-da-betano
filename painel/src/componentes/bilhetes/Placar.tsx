@@ -2,11 +2,12 @@
 
 import type { Bilhetes } from "../../api/tipos";
 import { num } from "../../util/numeros";
+import css from "./bilhetes.module.css";
 
 export function Placar({ r }: { r: Bilhetes["resumo"] }) {
   if (!r.conferidos) {
     return (
-      <div className="bl-placar">
+      <div className={css.blPlacar}>
         <p>
           {r.bilhetes
             ? `${r.bilhetes} ${r.bilhetes === 1 ? "bilhete esperando" : "bilhetes esperando"} os jogos.`
@@ -24,8 +25,8 @@ export function Placar({ r }: { r: Bilhetes["resumo"] }) {
         ? "acima do esperado: o modelo pode estar pessimista"
         : "abaixo do esperado: o modelo pode estar otimista";
   return (
-    <div className="bl-placar">
-      <div className="bl-numeros">
+    <div className={css.blPlacar}>
+      <div className={css.blNumeros}>
         <div>
           <b>{num(r.pontos)}</b>
           <span>
@@ -48,7 +49,7 @@ export function Placar({ r }: { r: Bilhetes["resumo"] }) {
           <i>esperado {num(r.selecoes_esperado)}</i>
         </div>
       </div>
-      <p className="bl-explica">
+      <p className={css.blExplica}>
         Bilhete que bate devolve os pontos colocados ÷ a chance combinada (10 pontos numa múltipla
         de 10% devolvem 100). Se as chances do modelo estiverem certas, cada bilhete devolve em
         média o que foi colocado, então o retorno tende ao total colocado.
@@ -64,9 +65,9 @@ export function Falhas({ f }: { f: Bilhetes["resumo"]["falhas"] }) {
   const total = f.azar + f.leitura + f.indefinido + f.sem_xg;
   if (!total) return null;
   return (
-    <p className="bl-falhas">
-      Das {total} seleções que falharam: <b className="bl-azar">{f.azar} azar</b> (o xG deu razão ao
-      modelo), <b className="bl-leitura">{f.leitura} leitura errada</b> (o jogo foi outro),{" "}
+    <p className={css.blFalhas}>
+      Das {total} seleções que falharam: <b className={css.blAzar}>{f.azar} azar</b> (o xG deu razão
+      ao modelo), <b className={css.blLeitura}>{f.leitura} leitura errada</b> (o jogo foi outro),{" "}
       {f.indefinido} equilibradas e {f.sem_xg} sem xG para dizer.
     </p>
   );

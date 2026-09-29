@@ -1,0 +1,72 @@
+/* A escalacao e os desfalques (componentes/Elenco.tsx). */
+
+@layer componentes {
+  /* --- escalacao e desfalques --- */
+  .elenco {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+    gap: var(--esp-2);
+  }
+
+  .elenco-lado {
+    background: var(--sup-2);
+    border-radius: var(--r-p);
+    padding: 10px 12px;
+    min-width: 0;
+  }
+
+  .elenco-time {
+    font-weight: 800;
+    color: var(--ink);
+    font-size: var(--t-p);
+  }
+
+  .elenco-time i {
+    font-style: normal;
+    font-weight: 500;
+    color: var(--ink-3);
+  }
+
+  .elenco-titulares {
+    margin: 4px 0 0;
+    font-size: var(--t-pp);
+    color: var(--ink-2);
+    line-height: 1.55;
+  }
+
+  .elenco-desfalques {
+    list-style: none;
+    margin: 8px 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    font-size: var(--t-pp);
+    color: var(--ink-2);
+  }
+
+  .elenco-desfalques b {
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .elenco-motivo {
+    font-style: normal;
+    font-weight: 700;
+    color: var(--alerta);
+  }
+
+  .elenco-motivo.suspensao {
+    color: var(--ruim);
+  }
+
+  .elenco-volta {
+    color: var(--ink-3);
+  }
+
+  .elenco-vazio {
+    margin: 8px 0 0;
+    font-size: var(--t-pp);
+    color: var(--ink-3);
+  }
+}

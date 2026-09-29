@@ -1,12 +1,14 @@
 // Pecas pequenas que mais de uma aba usa.
 
 import type { ReactNode } from "react";
+import css from "../ui/basicos.module.css";
+import controlesCss from "../ui/controles.module.css";
 
 export function Escudo({ url }: { url?: string | null }) {
-  if (!url) return <div className="escudo" />;
+  if (!url) return <div className={css.escudo} />;
   return (
     <img
-      className="escudo"
+      className={css.escudo}
       src={url}
       alt=""
       loading="lazy"
@@ -20,12 +22,12 @@ export function Escudo({ url }: { url?: string | null }) {
 // Enquanto carrega, o esqueleto da aba (componentes/Esqueletos.tsx); se deu
 // erro, o motivo.
 export function Carregando({ erro, esqueleto }: { erro?: Error | null; esqueleto?: ReactNode }) {
-  if (erro) return <div className="empty">Não deu para carregar os dados: {erro.message}</div>;
-  return esqueleto ?? <div className="empty">Carregando…</div>;
+  if (erro) return <div className={css.empty}>Não deu para carregar os dados: {erro.message}</div>;
+  return esqueleto ?? <div className={css.empty}>Carregando…</div>;
 }
 
 export function Aviso({ children }: { children: ReactNode }) {
-  return <div className="aviso">{children}</div>;
+  return <div className={css.aviso}>{children}</div>;
 }
 
 // Uma lista de escolha: [[valor, rotulo], ...].
@@ -63,7 +65,7 @@ export function Busca({
 }) {
   return (
     <input
-      className="busca"
+      className={controlesCss.busca}
       type="search"
       placeholder={dica}
       value={valor}
@@ -75,7 +77,7 @@ export function Busca({
 // Uma tabela simples: cabecalho e linhas de texto.
 export function Tabela({ cabecalho, linhas }: { cabecalho: string[]; linhas: ReactNode[][] }) {
   return (
-    <div className="tabela-rolavel">
+    <div className={css.tabelaRolavel}>
       <table>
         <thead>
           <tr>

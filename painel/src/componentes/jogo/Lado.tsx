@@ -1,8 +1,10 @@
 // Um lado do confronto: escudo, nome, mando, colocacao e forma recente.
 
 import type { JogoDaForma, JogoDaLista, Sequencia } from "../../api/tipos";
+import { cx } from "../../ui/cx";
 import { sinal } from "../../util/numeros";
 import { Escudo } from "../basicos";
+import css from "./Jogo.module.css";
 
 const CLASSE_DA_FORMA = { V: "bom", E: "alerta", D: "ruim" } as const;
 const NOME_DA_FORMA = { V: "Vitória", E: "Empate", D: "Derrota" } as const;
@@ -10,7 +12,7 @@ const NOME_DA_FORMA = { V: "Vitória", E: "Empate", D: "Derrota" } as const;
 function Forma({ jogos }: { jogos?: JogoDaForma[] | null }) {
   if (!jogos?.length) return null;
   return (
-    <span className="forma">
+    <span className={css.forma}>
       {jogos.map((jogo, i) => {
         // Sem a colocacao do adversario, "venceu" nao diz se foi contra o lider.
         const colocacao = jogo.colocacao_adversario
@@ -22,7 +24,7 @@ function Forma({ jogos }: { jogos?: JogoDaForma[] | null }) {
         return (
           <i
             key={i}
-            className={`forma-ponto ${CLASSE_DA_FORMA[jogo.resultado] ?? ""}`}
+            className={cx(css.formaPonto, css[CLASSE_DA_FORMA[jogo.resultado] ?? ""])}
             title={titulo}
           >
             {jogo.resultado}
@@ -47,7 +49,7 @@ function ResumoDeForma({
       ? `Invicto há ${sequencia.contagem} ${jogos}`
       : `${sequencia.contagem} ${jogos} sem vencer`;
   return (
-    <span className="resumo-forma">
+    <span className={css.resumoForma}>
       {texto} · saldo {sinal(saldo)}
     </span>
   );
@@ -57,14 +59,14 @@ export function Lado({ j, lado }: { j: JogoDaLista; lado: "home" | "away" }) {
   const casa = lado === "home";
   const colocacao = casa ? j.home_colocacao : j.away_colocacao;
   return (
-    <div className={`lado ${casa ? "dono" : "visita"}`}>
+    <div className={cx(css.lado, casa ? css.dono : css.visita)}>
       <Escudo url={casa ? j.home_crest : j.away_crest} />
       <div>
-        <div className="nome-time">{casa ? j.home_short : j.away_short}</div>
-        <span className="mando">
-          {!casa && colocacao ? <span className="colocacao">{colocacao}º · </span> : null}
+        <div className={css.nomeTime}>{casa ? j.home_short : j.away_short}</div>
+        <span className={css.mando}>
+          {!casa && colocacao ? <span className={css.colocacao}>{colocacao}º · </span> : null}
           {casa ? "em casa" : "visitante"}
-          {casa && colocacao ? <span className="colocacao"> · {colocacao}º</span> : null}
+          {casa && colocacao ? <span className={css.colocacao}> · {colocacao}º</span> : null}
         </span>
         <Forma jogos={casa ? j.home_forma : j.away_forma} />
         <ResumoDeForma

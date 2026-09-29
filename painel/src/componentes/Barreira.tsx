@@ -9,7 +9,8 @@
 
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { avisarErro } from "../api/telemetria";
-import "./Barreira.css";
+import { cx } from "../ui/cx";
+import css from "./Barreira.module.css";
 
 type Props = {
   children: ReactNode;
@@ -41,7 +42,7 @@ export class Barreira extends Component<Props, { erro: Error | null }> {
     if (!this.state.erro) return this.props.children;
     const card = this.props.tamanho === "card";
     return (
-      <div className={card ? "barreira barreira-card" : "barreira"} role="alert">
+      <div className={cx(css.barreira, card && css.barreiraCard)} role="alert">
         <b>
           {card ? "Não deu para mostrar este item." : "Esta parte do painel falhou ao desenhar."}
         </b>

@@ -1,0 +1,146 @@
+/* Os numeros e a linha do tempo do FotMob (componentes/aovivo/LancesAoVivo.tsx). */
+
+@layer componentes {
+  .av-estatisticas {
+    display: grid;
+    gap: 8px;
+    margin: var(--esp-3) 0;
+    padding: var(--esp-3) 0;
+    border-top: 1px solid var(--linha);
+    border-bottom: 1px solid var(--linha);
+  }
+
+  .av-estat-numeros {
+    display: grid;
+    grid-template-columns: 3.5em 1fr 3.5em;
+    align-items: baseline;
+    font-size: var(--t-p);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .av-estat-numeros b {
+    color: var(--ink);
+  }
+
+  .av-estat-numeros b:last-child {
+    text-align: right;
+  }
+
+  .av-estat-numeros span {
+    text-align: center;
+    color: var(--ink-3);
+    font-size: var(--t-pp);
+  }
+
+  .av-estat-barra {
+    display: flex;
+    gap: 2px;
+    height: 4px;
+    margin-top: 3px;
+  }
+
+  /* Cada lado com a sua parte (--parte, de 0 a 1). */
+  .av-estat-barra i {
+    display: block;
+    border-radius: 2px;
+    min-width: 2px;
+    width: calc(var(--parte) * 100%);
+  }
+
+  .av-estat-barra i.casa {
+    background: var(--casa);
+  }
+
+  .av-estat-barra i.fora {
+    background: var(--fora);
+  }
+
+  .av-lances {
+    list-style: none;
+    margin: var(--esp-2) 0 0;
+    padding: 0;
+    display: grid;
+    gap: 2px;
+  }
+
+  .av-lance {
+    display: grid;
+    grid-template-columns: 3.2em 14px 1fr;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 0;
+    border-top: 1px dashed var(--linha);
+    font-size: var(--t-p);
+    color: var(--ink-2);
+  }
+
+  /* O visitante do outro lado: minuto a direita, texto alinhado a direita. */
+  .av-lance.fora {
+    grid-template-columns: 1fr 14px 3.2em;
+    text-align: right;
+  }
+
+  .av-lance.fora .av-lance-minuto {
+    order: 3;
+  }
+
+  .av-lance.fora .av-lance-marca {
+    order: 2;
+    background: var(--fora);
+  }
+
+  .av-lance.fora .av-lance-texto {
+    order: 1;
+  }
+
+  .av-lance-minuto {
+    color: var(--ink-3);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .av-lance-texto b {
+    color: var(--ink);
+  }
+
+  .av-lance-chance {
+    display: block;
+    color: var(--ink-3);
+    font-size: var(--t-pp);
+  }
+
+  .av-lance-marca {
+    width: 10px;
+    height: 14px;
+    border-radius: 2px;
+    justify-self: center;
+  }
+
+  /* O gol: um ponto cheio na cor de quem marcou. */
+  .av-lance.gol .av-lance-marca,
+  .av-lance.gol_contra .av-lance-marca {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+  }
+
+  /* O lado do lance e sempre o de quem ganhou o gol (fonte_fotmob); o
+     do visitante esta junto da ordem dele, acima. */
+  .av-lance.casa .av-lance-marca {
+    background: var(--casa);
+  }
+
+  /* O cartao depois do lado: a cor do cartao vence a do time. */
+  .av-lance.amarelo .av-lance-marca {
+    background: var(--cartao-amarelo);
+  }
+
+  .av-lance.vermelho .av-lance-marca {
+    background: var(--ruim);
+  }
+
+  .av-lance.gol .av-lance-texto b,
+  .av-lance.gol_contra .av-lance-texto b {
+    font-weight: 800;
+  }
+}

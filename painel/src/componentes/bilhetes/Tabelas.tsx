@@ -1,7 +1,9 @@
 // As tabelas do placar: por selo (forma e nivel) e por familia de mercado.
 
 import type { FamiliaDeMercado, PlacarDaEstrategia } from "../../api/tipos";
+import { cx } from "../../ui/cx";
 import { num, pct } from "../../util/numeros";
+import css from "./bilhetes.module.css";
 
 // O veredito so sai depois de 30 conferencias e fora de dois desvios
 // (modelo/bilhetes._veredito): antes disso, e so rodizio.
@@ -15,7 +17,9 @@ const TEXTO_DO_VEREDITO = {
 function Veredito({ v }: { v?: keyof typeof TEXTO_DO_VEREDITO | null }) {
   const valor = v ?? "aprendendo";
   return (
-    <span className={`bl-veredito ${valor.replace(/ /g, "-")}`}>{TEXTO_DO_VEREDITO[valor]}</span>
+    <span className={cx(css.blVeredito, css[valor.replace(/ /g, "-")])}>
+      {TEXTO_DO_VEREDITO[valor]}
+    </span>
   );
 }
 
@@ -23,7 +27,7 @@ function Veredito({ v }: { v?: keyof typeof TEXTO_DO_VEREDITO | null }) {
 export function Familias({ lista }: { lista?: FamiliaDeMercado[] }) {
   if (!lista?.length) return null;
   return (
-    <div className="bl-estrategias">
+    <div className={css.blEstrategias}>
       <table>
         <thead>
           <tr>
@@ -38,9 +42,9 @@ export function Familias({ lista }: { lista?: FamiliaDeMercado[] }) {
           {lista.map(f => (
             <tr key={f.familia}>
               <td>{f.familia}</td>
-              <td className="num">{f.mercados}</td>
-              <td className="num">{pct(f.previsto)}</td>
-              <td className="num">{pct(f.aconteceu)}</td>
+              <td className={"num"}>{f.mercados}</td>
+              <td className={"num"}>{pct(f.previsto)}</td>
+              <td className={"num"}>{pct(f.aconteceu)}</td>
               <td>
                 <Veredito v={f.veredito} />
               </td>
@@ -56,7 +60,7 @@ export function Estrategias({ lista }: { lista?: PlacarDaEstrategia[] }) {
   const fechadas = (lista ?? []).filter(e => e.conferidos > 0);
   if (!fechadas.length) return null;
   return (
-    <div className="bl-estrategias">
+    <div className={css.blEstrategias}>
       <table>
         <thead>
           <tr>
@@ -72,12 +76,14 @@ export function Estrategias({ lista }: { lista?: PlacarDaEstrategia[] }) {
           {fechadas.map(e => (
             <tr key={e.estrategia}>
               <td>{e.estrategia}</td>
-              <td className="num">{e.conferidos}</td>
-              <td className="num">
+              <td className={"num"}>{e.conferidos}</td>
+              <td className={"num"}>
                 {e.bateram} <i>de {num(e.bateram_esperado)} esperados</i>
               </td>
-              <td className="num">{num(e.pontos_esperados, 0)}</td>
-              <td className={`num ${e.pontos >= e.pontos_esperados ? "bl-acima" : "bl-abaixo"}`}>
+              <td className={"num"}>{num(e.pontos_esperados, 0)}</td>
+              <td
+                className={cx("num", e.pontos >= e.pontos_esperados ? css.blAcima : css.blAbaixo)}
+              >
                 {num(e.pontos)}
               </td>
               <td>

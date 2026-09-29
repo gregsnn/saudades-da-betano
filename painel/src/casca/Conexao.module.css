@@ -1,0 +1,25 @@
+/* A faixa de conexao (casca/Conexao.tsx): ambar, a cor de "atencao". */
+
+@layer casca {
+  /* A faixa de conexao (componentes/Conexao.tsx): ambar, a cor de "atencao". */
+  .conexao {
+    display: flex;
+    align-items: center;
+    gap: var(--esp-2);
+    margin-top: var(--esp-3);
+    padding: 8px 12px;
+    border-radius: var(--r-p);
+    background: rgb(var(--alerta-rgb) / 8%);
+    border: 1px solid rgb(var(--alerta-rgb) / 25%);
+    color: var(--ink-2);
+    font-size: var(--t-p);
+  }
+
+  .conexao-ponto {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--alerta);
+    flex-shrink: 0;
+  }
+}

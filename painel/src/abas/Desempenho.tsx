@@ -6,6 +6,7 @@ import { Aviso, Carregando, Tabela } from "../componentes/basicos";
 import { EsqueletoDeTabela } from "../componentes/Esqueletos";
 import { GraficoDeCalibracao } from "../componentes/GraficoDeCalibracao";
 import { pct } from "../util/numeros";
+import css from "./Desempenho.module.css";
 
 const ganho = (v: number) => `${v > 0 ? "+" : ""}${(v * 100).toFixed(1).replace(".", ",")}%`;
 const talvez = (v: number | null | undefined, f: (x: number) => string) => (v == null ? "–" : f(v));
@@ -259,7 +260,7 @@ export function TelaDesempenho() {
         são medidas separadamente, contra o que de fato aconteceu. Nenhum número aqui é opinião:
         cada linha é conferida sozinha, a cada rodada, contra o placar real.
       </Aviso>
-      <div className="painel-desempenho">
+      <div className={css.painelDesempenho}>
         <Acerto metricas={data.metricas} />
         <Calibracao calibracao={data.calibracao} />
         <TodosOsMercados acerto={data.mercados} />

@@ -8,7 +8,7 @@
 // voltar ao comeco a cada 30 s puxaria o chao de quem esta rolando.
 
 import { startTransition, useEffect, useRef, useState } from "react";
-import "./AosPoucos.css";
+import css from "./AosPoucos.module.css";
 
 const PASSO = 30;
 // Comeca a desenhar o proximo lote quando o fim esta a esta distancia: com
@@ -46,6 +46,6 @@ export function useAosPoucos<T>(lista: T[], recomeco: string, passo = PASSO) {
     return () => observador.disconnect();
   }, [quantos, faltam, passo]);
 
-  const fimDaLista = faltam ? <div ref={fim} className="aos-poucos" aria-hidden="true" /> : null;
+  const fimDaLista = faltam ? <div ref={fim} className={css.aosPoucos} aria-hidden="true" /> : null;
   return { visiveis: faltam ? lista.slice(0, quantos) : lista, fimDaLista };
 }

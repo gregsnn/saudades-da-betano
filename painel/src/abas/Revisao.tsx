@@ -14,9 +14,12 @@ import type {
 import { Aviso, Carregando } from "../componentes/basicos";
 import { EsqueletoDeTabela } from "../componentes/Esqueletos";
 import { propsDeAbrir } from "../navegacao";
+import abreJogoCss from "../ui/abreJogo.module.css";
+import basicosCss from "../ui/basicos.module.css";
+import { cx } from "../ui/cx";
 import { slug } from "../util/ligas";
 import { diaMes, pct } from "../util/numeros";
-import "./Revisao.css";
+import css from "./Revisao.module.css";
 
 const CLASSE_DO_VEREDITO: Record<string, string> = {
   "dentro do esperado": "dentro",
@@ -25,13 +28,13 @@ const CLASSE_DO_VEREDITO: Record<string, string> = {
 };
 
 function Veredito({ v }: { v: TipoVeredito }) {
-  return <span className={`rv-veredito ${CLASSE_DO_VEREDITO[v] ?? ""}`}>{v}</span>;
+  return <span className={cx(css.rvVeredito, css[CLASSE_DO_VEREDITO[v] ?? ""])}>{v}</span>;
 }
 
 function Gols({ g }: { g?: GolsRevisados | null }) {
   if (!g) return null;
   return (
-    <div className="rv-linha">
+    <div className={css.rvLinha}>
       Gols por jogo: previsto <b>{g.por_jogo_esperado.toFixed(2)}</b>, saiu{" "}
       <b>{g.por_jogo_saiu.toFixed(2)}</b> <Veredito v={g.veredito} />
     </div>
@@ -45,7 +48,7 @@ function Surpresa({ s }: { s?: SurpresaRevisada | null }) {
       ? "os resultados surpreenderam mais do que o modelo esperava"
       : "os resultados surpreenderam menos do que o modelo esperava";
   return (
-    <div className="rv-linha">
+    <div className={css.rvLinha}>
       Quem venceu: {texto} <Veredito v={s.veredito} />
     </div>
   );
@@ -56,8 +59,8 @@ function Mercados({ mercados }: { mercados: MercadoRevisado[] }) {
   // Num celular a coluna do veredito passa da borda do card: a tabela rola
   // dentro dela mesma, como as tabelas do Desempenho.
   return (
-    <div className="tabela-rolavel">
-      <table className="rv-tabela">
+    <div className={basicosCss.tabelaRolavel}>
+      <table className={css.rvTabela}>
         <thead>
           <tr>
             <th>mercado</th>
@@ -96,7 +99,10 @@ function Resumo({ r }: { r: ResumoRevisado }) {
 function JogoConferido({ j }: { j: JogoRevisado }) {
   const id = j.fixture_id;
   return (
-    <div className={`rv-jogo${id ? " abre-jogo" : ""}`} {...(id ? propsDeAbrir(id) : {})}>
+    <div
+      className={cx(css.rvJogo, id ? abreJogoCss.abreJogo : undefined)}
+      {...(id ? propsDeAbrir(id) : {})}
+    >
       <span>
         {diaMes(j.data)} · {j.casa}{" "}
         <b>
@@ -108,7 +114,9 @@ function JogoConferido({ j }: { j: JogoRevisado }) {
       <span>
         {j.chance_do_resultado != null && `o resultado tinha ${pct(j.chance_do_resultado)} `}
         {j.rotulo && (
-          <span className={`rv-rotulo${j.rotulo === "zebra" ? "" : " favorito"}`}>{j.rotulo}</span>
+          <span className={cx(css.rvRotulo, j.rotulo === "zebra" ? undefined : css.favorito)}>
+            {j.rotulo}
+          </span>
         )}
       </span>
     </div>
@@ -123,32 +131,32 @@ function Liga({ l, aberta }: { l: LigaRevisada; aberta: boolean }) {
   ).length;
   const n = l.competicoes?.length ?? 0;
   return (
-    <details className="rv-liga" open={aberta || alerta > 0}>
+    <details className={css.rvLiga} open={aberta || alerta > 0}>
       <summary>
-        <span className="rv-nome">{l.liga}</span>
+        <span className={css.rvNome}>{l.liga}</span>
         {n > 0 && (
-          <span className="rv-sub">
+          <span className={css.rvSub}>
             soma de {n} {n === 1 ? "competição" : "competições"}
           </span>
         )}
         {alerta ? (
           <Veredito v="erro sistemático" />
         ) : (
-          <span className="rv-sub">{a.jogos} jogos conferidos</span>
+          <span className={css.rvSub}>{a.jogos} jogos conferidos</span>
         )}
       </summary>
-      <div className="rv-corpo">
-        <div className="rv-titulo">Tudo que já foi conferido nesta liga · {a.jogos} jogos</div>
+      <div className={css.rvCorpo}>
+        <div className={css.rvTitulo}>Tudo que já foi conferido nesta liga · {a.jogos} jogos</div>
         <Resumo r={a} />
         {l.rodadas.map((r, i) => (
           <div key={r.de}>
-            <div className="rv-titulo">
+            <div className={css.rvTitulo}>
               {i === 0 ? "Última rodada" : "Rodada anterior"} ·{" "}
               {r.de === r.ate ? diaMes(r.de) : `${diaMes(r.de)} a ${diaMes(r.ate)}`} ·{" "}
               {r.resumo.jogos} jogos
             </div>
             <Resumo r={r.resumo} />
-            <div className="rv-titulo">Do mais surpreendente ao mais esperado</div>
+            <div className={css.rvTitulo}>Do mais surpreendente ao mais esperado</div>
             {r.jogos.map((j, k) => (
               <JogoConferido key={k} j={j} />
             ))}
@@ -179,7 +187,7 @@ export function TelaRevisao({ campeonato }: { campeonato: string | null }) {
       {ligas.length ? (
         ligas.map(l => <Liga key={l.liga} l={l} aberta={!!campeonato} />)
       ) : (
-        <div className="empty">
+        <div className={basicosCss.empty}>
           Ainda não há jogos conferidos. A revisão aparece depois da primeira rodada com previsão
           registrada.
         </div>

@@ -1,0 +1,13 @@
+/* A aba Ao vivo (abas/AoVivo.tsx): a linha de situacao da leitura. */
+
+@layer telas {
+  .av-status {
+    font-size: var(--t-p);
+    color: var(--ink-2);
+    margin: 0 0 var(--esp-4);
+  }
+
+  .av-status.alerta {
+    color: var(--alerta);
+  }
+}

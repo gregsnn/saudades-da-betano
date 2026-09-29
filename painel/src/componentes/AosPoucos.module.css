@@ -1,0 +1,9 @@
+/* As listas compridas (componentes/AosPoucos.tsx). */
+
+@layer componentes {
+  /* A marca do fim da lista: quando chega perto da tela, entra o proximo
+     lote. */
+  .aos-poucos {
+    height: 1px;
+  }
+}

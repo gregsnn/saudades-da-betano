@@ -17,7 +17,10 @@ import {
 } from "../componentes/filtros";
 import { CardDoJogo } from "../componentes/jogo/CardDoJogo";
 import { Corpo } from "../componentes/jogo/Corpo";
+import jogoCss from "../componentes/jogo/Jogo.module.css";
 import { irPara } from "../navegacao";
+import basicosCss from "../ui/basicos.module.css";
+import controlesCss from "../ui/controles.module.css";
 
 const ORDENS: Record<string, (j: JogoDaLista) => number | string> = {
   // Confianca baixa desce na lista: o desvio existe, mas apoiado em pouco.
@@ -44,7 +47,7 @@ function CorpoDoJogo({ id }: { id: number }) {
   const { data: j, error } = useJogoInteiro(id);
   if (error)
     return (
-      <div className="corpo">
+      <div className={jogoCss.corpo}>
         <Carregando erro={error} />
       </div>
     );
@@ -96,9 +99,9 @@ export function TelaJogos({ campeonato }: { campeonato: string | null }) {
 
   return (
     <section>
-      <div className="controls">
+      <div className={controlesCss.controls}>
         <ChipsDia opcoes={dias} atual={diaAtivo} aoTrocar={setDia} />
-        <div className="barra-filtros">
+        <div className={controlesCss.barraFiltros}>
           <Busca valor={busca} aoTrocar={setBusca} />
           <Escolha
             valor={campeonato ?? "todas"}
@@ -110,7 +113,7 @@ export function TelaJogos({ campeonato }: { campeonato: string | null }) {
       </div>
       {lista.length ? (
         <>
-          <div className="grid">
+          <div className={jogoCss.grid}>
             {visiveis.map(j => (
               <Barreira key={j.fixture_id} tamanho="card" onde="card de jogo">
                 <CardDoJogo j={j} corpo={corpoDoJogo} />
@@ -120,7 +123,7 @@ export function TelaJogos({ campeonato }: { campeonato: string | null }) {
           {fimDaLista}
         </>
       ) : (
-        <div className="empty">
+        <div className={basicosCss.empty}>
           {jogos.length
             ? "Nenhum jogo nesse dia. Tente outro filtro."
             : "Nenhum jogo marcado para os próximos dias."}

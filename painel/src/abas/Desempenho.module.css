@@ -1,0 +1,46 @@
+/* A aba Desempenho (abas/Desempenho.tsx). */
+
+@layer telas {
+  /* A aba de desempenho: um painel so, com varias secoes h2 dentro. Sem a
+     borda de separacao que o rodape tinha - aqui e a pagina inteira, nao
+     um apendice embaixo de outra coisa. */
+  .painel-desempenho {
+    background: var(--sup-1);
+    border: 1px solid var(--linha);
+    border-radius: var(--r-g);
+    padding: clamp(18px, 2.4vw, 30px);
+    color: var(--ink-2);
+    font-size: var(--t-p);
+    line-height: 1.7;
+  }
+
+  .painel-desempenho h2 {
+    font-size: var(--t-m);
+    font-weight: 800;
+    color: var(--ink);
+    margin: var(--esp-5) 0 var(--esp-2);
+    letter-spacing: -0.01em;
+  }
+
+  .painel-desempenho h2:first-child {
+    margin-top: 0;
+  }
+
+  .painel-desempenho p {
+    max-width: 82ch;
+  }
+
+  .painel-desempenho b {
+    color: var(--ink);
+  }
+
+  /* As tabelas: a faixa ("0% a 10%") e o nome do mercado nao partem no
+     meio; a tabela rola dentro do cartao se faltar espaco. */
+  .painel-desempenho td:first-child {
+    white-space: nowrap;
+  }
+
+  .painel-desempenho td:last-child {
+    white-space: nowrap;
+  }
+}

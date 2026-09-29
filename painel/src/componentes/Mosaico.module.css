@@ -1,0 +1,22 @@
+/* Os cards em colunas independentes (componentes/Mosaico.tsx), sem o
+   buraco que a linha deixava embaixo do card mais baixo. */
+
+@layer componentes {
+  /* --- os cards: colunas independentes (componentes/Mosaico), sem o
+     buraco que a linha deixava embaixo do card mais baixo --- */
+
+  /* --colunas: quantas cabem, calculado no componente. */
+  .mosaico {
+    display: grid;
+    gap: var(--esp-4);
+    align-items: start;
+    grid-template-columns: repeat(var(--colunas, 1), minmax(0, 1fr));
+  }
+
+  .mosaico-coluna {
+    display: flex;
+    flex-direction: column;
+    gap: var(--esp-4);
+    min-width: 0;
+  }
+}

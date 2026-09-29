@@ -1,7 +1,11 @@
 // O placar mais provavel (a matriz) e quantos gols saem.
 
+import type { CSSProperties } from "react";
 import type { Jogo } from "../../api/tipos";
+import { cx } from "../../ui/cx";
+import painelCss from "../../ui/painel.module.css";
 import { distTotal, matrizPlacares } from "../../util/numeros";
+import css from "./Jogo.module.css";
 
 // 36 celulas num tom so, claro para escuro; o placar mais provavel ganha
 // contorno.
@@ -12,19 +16,19 @@ export function MatrizPlacar({ j }: { j: Jogo }) {
   const eixo = Array.from({ length: teto + 1 }, (_, i) => i);
   return (
     <>
-      <div className="painel-titulo">
+      <div className={painelCss.painelTitulo}>
         Placar mais provável
         <i>quanto mais claro, mais provável — passe o mouse para o número</i>
       </div>
-      <div className="matriz">
-        <div className="eixo" />
+      <div className={css.matriz}>
+        <div className={css.eixo} />
         {eixo.map(f => (
-          <div key={`f${f}`} className="eixo">
+          <div key={`f${f}`} className={css.eixo}>
             {f}
           </div>
         ))}
         {eixo.map(c => [
-          <div key={`c${c}`} className="eixo">
+          <div key={`c${c}`} className={css.eixo}>
             {c}
           </div>,
           ...eixo.map(f => {
@@ -34,12 +38,9 @@ export function MatrizPlacar({ j }: { j: Jogo }) {
             return (
               <div
                 key={`${c}-${f}`}
-                className={`celula${p === maior ? " top" : ""}`}
+                className={cx(css.celula, p === maior && css.top, forca > 0.55 && css.forte)}
                 title={`${c}-${f}: ${(p * 100).toFixed(1)}%`}
-                style={{
-                  background: `rgba(74,149,238,${(forca * 0.92).toFixed(3)})`,
-                  color: forca > 0.55 ? "#fff" : "var(--ink-3)",
-                }}
+                style={{ "--forca": forca.toFixed(3) } as CSSProperties}
               >
                 {p >= 0.04 ? Math.round(p * 100) : ""}
               </div>
@@ -47,12 +48,12 @@ export function MatrizPlacar({ j }: { j: Jogo }) {
           }),
         ])}
       </div>
-      <div className="matriz-eixos">
+      <div className={css.matrizEixos}>
         <span>
-          <b style={{ color: "var(--casa)" }}>↓</b> gols do {j.home_short}
+          <b className={css.lCasa}>↓</b> gols do {j.home_short}
         </span>
         <span>
-          gols do {j.away_short} <b style={{ color: "var(--fora)" }}>→</b>
+          gols do {j.away_short} <b className={css.lFora}>→</b>
         </span>
       </div>
     </>
@@ -66,23 +67,23 @@ export function DistribuicaoGols({ j }: { j: Jogo }) {
   const rotulos = ["0", "1", "2", "3", "4", "5+"];
   return (
     <>
-      <div className="painel-titulo">
+      <div className={painelCss.painelTitulo}>
         Quantos gols saem
         <i>a chance de cada total, do 0 ao 5 ou mais</i>
       </div>
-      <div className="dist">
+      <div className={css.dist}>
         {d.map((p, i) => (
-          <div key={i} className={`dist-col${p === maior ? " pico" : ""}`}>
+          <div key={i} className={cx(css.distCol, p === maior ? css.pico : undefined)}>
             <span>{Math.round(p * 100)}</span>
             <div
-              className="dist-barra"
-              style={{ height: `${((p / maior) * 100).toFixed(1)}%` }}
+              className={css.distBarra}
+              style={{ "--parte": p / maior } as CSSProperties}
               title={`${rotulos[i]} gols: ${(p * 100).toFixed(1)}%`}
             />
           </div>
         ))}
       </div>
-      <div className="dist-eixo">
+      <div className={css.distEixo}>
         {rotulos.map(r => (
           <span key={r}>{r}</span>
         ))}

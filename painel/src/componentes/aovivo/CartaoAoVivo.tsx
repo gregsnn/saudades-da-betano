@@ -8,19 +8,22 @@
 
 import type { JogoAoVivo } from "../../api/tipos";
 import { abrirJogo } from "../../navegacao";
+import { Brasao, Relogio } from "../../ui/Brasao";
+import cartaoCss from "../../ui/cartao.module.css";
+import { cx } from "../../ui/cx";
+import { BarraDaLinha, contagemDoPasso, LinhaDoPasso, Passos } from "../../ui/Passo";
 import { hora, pct } from "../../util/numeros";
-import { Brasao, Relogio } from "../Brasao";
-import { BarraDaLinha, contagemDoPasso } from "../Passo";
+import css from "./CartaoAoVivo.module.css";
 import { Estatisticas, LinhaDoTempo } from "./LancesAoVivo";
 
 const RODANDO = new Set(["1t", "intervalo", "2t"]);
 
 function Andou({ antes, agora }: { antes: number; agora: number }) {
   const pontos = Math.round((agora - antes) * 100);
-  if (Math.abs(pontos) < 1) return <span className="av2-andou igual">=</span>;
+  if (Math.abs(pontos) < 1) return <span className={cx(css.av2Andou, css.igual)}>=</span>;
   return (
     <span
-      className={`av2-andou ${pontos > 0 ? "sobe" : "desce"}`}
+      className={cx(css.av2Andou, pontos > 0 ? css.sobe : css.desce)}
       title={`Antes do jogo: ${pct(antes)}`}
     >
       {pontos > 0 ? "+" : "−"}
@@ -33,14 +36,14 @@ function Andou({ antes, agora }: { antes: number; agora: number }) {
 // intervalo, fim), com a chance de cada momento.
 function Eventos({ jogo }: { jogo: JogoAoVivo }) {
   return (
-    <ul className="av-eventos">
+    <ul className={css.avEventos}>
       {[...jogo.eventos].reverse().map((e, i) => (
         <li key={i}>
-          <span className="quando">{e.minuto || hora(e.quando)}</span>
-          <span className={e.tipo.startsWith("gol") ? "gol" : ""}>
+          <span className={css.quando}>{e.minuto || hora(e.quando)}</span>
+          <span className={e.tipo.startsWith("gol") ? css.gol : undefined}>
             {e.texto} · {e.placar[0]}x{e.placar[1]}
           </span>
-          <span className="numeros">
+          <span className={css.numeros}>
             {e.tipo === "fim"
               ? ""
               : `+2.5 ${pct(e.chances.over_2_5 ?? 0)} · ambas ${pct(e.chances.btts ?? 0)}`}
@@ -60,26 +63,27 @@ function MercadoAoVivo({ jogo, chave }: { jogo: JogoAoVivo; chave: string }) {
     jogo.fase === "antes" ? "esperando" : (jogo.conferencia[chave]?.estado ?? "sem_dado");
   const fim = jogo.fase === "fim";
   return (
-    <li className={`bt-passo ${estado}`}>
-      <span className="bt-ponto" role="img" aria-label={estado} />
-      <div className="bt-passo-texto">
-        <b>{p.linha}</b>
-        <span>{p.mercado}</span>
-        {n !== null && <BarraDaLinha p={p} n={n} />}
-      </div>
-      <span className="av2-chance">
-        {agora === undefined ? (
-          <b>–</b>
-        ) : fim ? (
-          <b>{agora ? "bateu" : "não"}</b>
-        ) : (
-          <b>{pct(agora)}</b>
-        )}
-        {!fim && agora !== undefined && jogo.fase !== "antes" && (
-          <Andou antes={antes} agora={agora} />
-        )}
-      </span>
-    </li>
+    <LinhaDoPasso
+      estado={estado}
+      linha={p.linha}
+      mercado={p.mercado}
+      direita={
+        <span className={css.av2Chance}>
+          {agora === undefined ? (
+            <b>–</b>
+          ) : fim ? (
+            <b>{agora ? "bateu" : "não"}</b>
+          ) : (
+            <b>{pct(agora)}</b>
+          )}
+          {!fim && agora !== undefined && jogo.fase !== "antes" && (
+            <Andou antes={antes} agora={agora} />
+          )}
+        </span>
+      }
+    >
+      {n !== null && <BarraDaLinha p={p} n={n} />}
+    </LinhaDoPasso>
   );
 }
 
@@ -90,25 +94,25 @@ export function CartaoAoVivo({ jogo }: { jogo: JogoAoVivo }) {
   const [escudoCasa, escudoFora] = jogo.escudos ?? [null, null];
   const comPlacar = jogo.fase !== "antes";
   return (
-    <article className={`bt av2 ${rolando ? "rolando" : jogo.fase}`}>
-      <header className="bt-topo">
-        <span className="bt-bola" aria-hidden="true">
+    <article className={cx(cartaoCss.bt, cartaoCss[rolando ? "rolando" : jogo.fase])}>
+      <header className={cartaoCss.btTopo}>
+        <span className={cartaoCss.btBola} aria-hidden="true">
           ⚽
         </span>
-        <b className="bt-nome">{jogo.liga}</b>
-        <span className="bt-odd av2-relogio">
+        <b className={cartaoCss.btNome}>{jogo.liga}</b>
+        <span className={cx(cartaoCss.btOdd, css.av2Relogio)}>
           <Relogio jogo={jogo} inicio={jogo.inicio} />
         </span>
       </header>
 
-      <section className="bt-jogo">
+      <section className={cartaoCss.btJogo}>
         <button
           type="button"
-          className="bt-confronto"
+          className={cartaoCss.btConfronto}
           onClick={() => abrirJogo(jogo.id)}
           title="Ver o jogo"
         >
-          <span className="bt-times av2-times">
+          <span className={cx(cartaoCss.btTimes, css.av2Times)}>
             <span>
               <Brasao url={escudoCasa} nome={jogo.casa} />
               {jogo.casa}
@@ -119,21 +123,21 @@ export function CartaoAoVivo({ jogo }: { jogo: JogoAoVivo }) {
             </span>
           </span>
           {comPlacar && (
-            <span className="bt-gols av2-gols">
+            <span className={cx(cartaoCss.btGols, css.av2Gols)}>
               <b>{jogo.placar[0]}</b>
               <b>{jogo.placar[1]}</b>
             </span>
           )}
         </button>
         {jogo.placar_1t && (
-          <div className="av2-primeiro-tempo">
+          <div className={css.av2PrimeiroTempo}>
             1º tempo: {jogo.placar_1t[0]}x{jogo.placar_1t[1]}
           </div>
         )}
       </section>
 
       {rolando && (
-        <section className="bt-jogo av2-resumo">
+        <section className={cx(cartaoCss.btJogo, css.av2Resumo)}>
           <div>
             <span>Gols até o fim</span>
             <b>{(a.gols_restantes ?? 0).toFixed(1).replace(".", ",")}</b>
@@ -149,8 +153,8 @@ export function CartaoAoVivo({ jogo }: { jogo: JogoAoVivo }) {
         </section>
       )}
 
-      <section className="bt-jogo">
-        <div className="av2-titulo">
+      <section className={cartaoCss.btJogo}>
+        <div className={cartaoCss.av2Titulo}>
           Mercados
           <i>
             {{
@@ -161,24 +165,24 @@ export function CartaoAoVivo({ jogo }: { jogo: JogoAoVivo }) {
           </i>
         </div>
         {mercados.length ? (
-          <ol className="bt-passos">
+          <Passos>
             {mercados.map(c => (
               <MercadoAoVivo key={c} jogo={jogo} chave={c} />
             ))}
-          </ol>
+          </Passos>
         ) : (
-          <p className="av2-vazio">Nenhum mercado passa de 60% agora.</p>
+          <p className={css.av2Vazio}>Nenhum mercado passa de 60% agora.</p>
         )}
       </section>
 
       {jogo.estatisticas && (
-        <section className="bt-jogo">
+        <section className={cartaoCss.btJogo}>
           <Estatisticas e={jogo.estatisticas} />
         </section>
       )}
       {(!!jogo.lances?.length || !!jogo.eventos.length) && (
-        <section className="bt-jogo">
-          <div className="av2-titulo">Lances</div>
+        <section className={cartaoCss.btJogo}>
+          <div className={cartaoCss.av2Titulo}>Lances</div>
           {jogo.lances?.length ? (
             <LinhaDoTempo lances={jogo.lances} eventos={jogo.eventos} />
           ) : (
@@ -187,8 +191,8 @@ export function CartaoAoVivo({ jogo }: { jogo: JogoAoVivo }) {
         </section>
       )}
       {jogo.fase === "fim" && (
-        <footer className="bt-rodape av2-rodape">
-          <button type="button" className="av-ver-jogo" onClick={() => abrirJogo(jogo.id)}>
+        <footer className={cx(cartaoCss.btRodape, css.av2Rodape)}>
+          <button type="button" className={css.avVerJogo} onClick={() => abrirJogo(jogo.id)}>
             ver o jogo completo ›
           </button>
         </footer>

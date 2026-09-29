@@ -7,9 +7,12 @@ import { CartaoAoVivo } from "../componentes/aovivo/CartaoAoVivo";
 import { Aviso } from "../componentes/basicos";
 import { EsqueletoAoVivo } from "../componentes/Esqueletos";
 import { Mosaico } from "../componentes/Mosaico";
+import basicosCss from "../ui/basicos.module.css";
+import cartaoCss from "../ui/cartao.module.css";
+import { cx } from "../ui/cx";
 import { slug } from "../util/ligas";
 import { hora } from "../util/numeros";
-import "./AoVivo.css";
+import css from "./AoVivo.module.css";
 
 const RODANDO = new Set(["1t", "intervalo", "2t"]);
 
@@ -28,11 +31,14 @@ function pesoDoJogo(j: JogoAoVivo) {
 }
 
 function Situacao({ dados, erro }: { dados?: AoVivo; erro?: Error | null }) {
-  if (erro) return <div className="av-status alerta">O ao vivo não respondeu: {erro.message}</div>;
-  if (!dados) return <div className="av-status">Procurando os jogos de hoje...</div>;
+  if (erro)
+    return (
+      <div className={cx(css.avStatus, css.alerta)}>O ao vivo não respondeu: {erro.message}</div>
+    );
+  if (!dados) return <div className={css.avStatus}>Procurando os jogos de hoje...</div>;
   if (!dados.atualizado_em) {
     return (
-      <div className="av-status">
+      <div className={css.avStatus}>
         {dados.erro
           ? `O ao vivo não está disponível (${dados.erro}).`
           : "Nenhum jogo previsto pelo painel para hoje."}
@@ -41,17 +47,19 @@ function Situacao({ dados, erro }: { dados?: AoVivo; erro?: Error | null }) {
   }
   const atualizado = `Atualizado às ${hora(dados.atualizado_em)}`;
   if (dados.encerrado)
-    return <div className="av-status">{atualizado}. Os jogos do dia terminaram.</div>;
+    return <div className={css.avStatus}>{atualizado}. Os jogos do dia terminaram.</div>;
   if (
     dados.proxima_leitura &&
     Date.now() > new Date(dados.proxima_leitura).getTime() + 3 * 60_000
   ) {
     return (
-      <div className="av-status alerta">{atualizado}. A próxima leitura já devia ter chegado.</div>
+      <div className={cx(css.avStatus, css.alerta)}>
+        {atualizado}. A próxima leitura já devia ter chegado.
+      </div>
     );
   }
   return (
-    <div className="av-status">
+    <div className={css.avStatus}>
       {atualizado}.{dados.proxima_leitura && ` Próxima leitura às ${hora(dados.proxima_leitura)}.`}
     </div>
   );
@@ -96,7 +104,7 @@ export function TelaAoVivo({
         (grupos.length ? (
           grupos.map(([titulo, lista]) => (
             <div key={titulo}>
-              <div className="av-grupo">
+              <div className={cartaoCss.avGrupo}>
                 {titulo} · {lista.length}
               </div>
               <Mosaico
@@ -109,7 +117,7 @@ export function TelaAoVivo({
             </div>
           ))
         ) : (
-          <div className="empty">
+          <div className={basicosCss.empty}>
             {campeonato
               ? "Nenhum jogo deste campeonato hoje."
               : "Nenhum jogo previsto pelo painel para hoje."}

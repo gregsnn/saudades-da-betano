@@ -1,22 +1,24 @@
 // O card aberto: as chances, o placar, a leitura, os extras e o elenco.
 
 import type { Jogo } from "../../api/tipos";
+import painelCss from "../../ui/painel.module.css";
 import { Elenco } from "../Elenco";
 import { Barra } from "./Barras";
 import { Extras } from "./Extras";
+import css from "./Jogo.module.css";
 import { Leitura } from "./Leitura";
 import { DistribuicaoGols, MatrizPlacar } from "./Placar";
 
 export function Corpo({ j }: { j: Jogo }) {
   const d = j.deltas ?? {};
   return (
-    <div className="corpo">
-      <div className="painel">
-        <div className="painel-titulo">
+    <div className={css.corpo}>
+      <div className={painelCss.painel}>
+        <div className={painelCss.painelTitulo}>
           Chance de cada coisa acontecer
           <i>o número à direita compara com o normal do campeonato</i>
         </div>
-        <div className="barras">
+        <div className={css.barras}>
           <Barra
             rotulo="Mais de 0.5 gols"
             valor={j.over_0_5}
@@ -84,24 +86,24 @@ export function Corpo({ j }: { j: Jogo }) {
         </div>
       </div>
 
-      <div className="painel">
+      <div className={painelCss.painel}>
         <MatrizPlacar j={j} />
-        <div style={{ marginTop: "var(--esp-4)" }}>
+        <div className={css.depois}>
           <DistribuicaoGols j={j} />
         </div>
       </div>
 
-      <div className="painel">
-        <div className="painel-titulo">Leitura do jogo</div>
+      <div className={painelCss.painel}>
+        <div className={painelCss.painelTitulo}>Leitura do jogo</div>
         <Leitura j={j} />
-        <ul className="porques">
+        <ul className={css.porques}>
           {(j.why ?? []).map((t, i) => (
             <li key={i}>{t}</li>
           ))}
         </ul>
         <Extras j={j} />
         <Elenco j={j} />
-        <div className="amostra">
+        <div className={css.amostra}>
           <b>{j.lambda_home.toFixed(2)}</b> gols do {j.home_short} e{" "}
           <b>{j.lambda_away.toFixed(2)}</b> do {j.away_short}; {j.ht_expected.toFixed(2)} no
           primeiro tempo e {j.sh_expected.toFixed(2)} no segundo.

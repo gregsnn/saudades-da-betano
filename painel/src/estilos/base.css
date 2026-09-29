@@ -1,0 +1,170 @@
+/* A base: o reset e o jeito de cada elemento (corpo, titulos, tabela,
+   lista de escolha). Classe nenhuma de componente mora aqui - cada uma e
+   do modulo do seu componente (Arquivo.module.css). As utilidades globais
+   sao duas: .num (algarismo tabular) e .junto (nao quebra). */
+
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  html {
+    text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+    background: var(--fundo);
+
+    /* Duas luzes frias no topo: dao profundidade sem virar gradiente
+       colorido, que competiria com a cor dos dados. */
+
+    /* Sem attachment fixo: numa pagina longa, um fundo fixo forca o
+       navegador a recompor a cada rolagem e pode piscar ou sumir em
+       alguns motores de renderizacao. O brilho decai bem antes da
+       dobra, entao rolar com ele nao muda nada visivel mesmo assim. */
+    background-image:
+      radial-gradient(1100px 520px at 12% -12%, var(--luz-fria) 0%, transparent 62%),
+      radial-gradient(900px 440px at 88% -8%, var(--luz-roxa) 0%, transparent 58%);
+    background-repeat: no-repeat;
+    color: var(--ink);
+    font-family: var(--fonte);
+    font-size: var(--t-base);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Todo numero usa algarismo tabular: sem isso as colunas dancam quando
+     o valor muda de 1 para 8. */
+  .num,
+  table {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+  }
+
+  ::selection {
+    background: var(--casa);
+    color: var(--branco);
+  }
+
+  /* Foco visivel, sempre. Navegar por teclado nao pode ser adivinhacao. */
+  :focus-visible {
+    outline: 2px solid var(--casa-forte);
+    outline-offset: 2px;
+    border-radius: var(--r-p);
+  }
+
+  header {
+    padding: clamp(26px, 4vw, 48px) 0 var(--esp-4);
+  }
+
+  h1 {
+    margin: 0;
+    font-size: var(--t-g);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  /* Quebras de texto (medidas em 375, 768 e 1366 px, 26/09/2026):
+     paragrafo sem palavra sozinha na ultima linha; titulo equilibrado. */
+  p,
+  li,
+  figcaption {
+    text-wrap: pretty;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  /* Etiqueta, numero e seu desvio nunca se separam. */
+  .junto {
+    white-space: nowrap;
+  }
+
+  /* A lista de escolha. Seta unica e nitida no lugar do truque de dois
+     gradientes cruzados, que ficava borrado em telas de densidade normal. */
+  select {
+    appearance: none;
+    background: var(--sup-2);
+    border: 1px solid var(--linha);
+    border-radius: var(--r-p);
+    color: var(--ink);
+    font: inherit;
+    font-size: var(--t-p);
+    padding: 9px 13px;
+    line-height: 1.3;
+    transition:
+      border-color var(--transicao),
+      background var(--transicao);
+    flex: 1 1 210px;
+    min-width: 150px;
+    cursor: pointer;
+    padding-right: 34px;
+    background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='12'%20height='12'%20viewBox='0%200%2012%2012'%20fill='none'%20stroke='%23747f92'%20stroke-width='1.7'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M3%204.5l3%203%203-3'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 13px center;
+    text-overflow: ellipsis;
+  }
+  select:hover {
+    border-color: var(--linha-forte);
+  }
+
+  select:focus {
+    border-color: var(--casa);
+    background: var(--sup-3);
+    outline: none;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--t-p);
+    min-width: 440px;
+  }
+
+  th {
+    text-align: left;
+    padding: 8px 12px;
+    color: var(--ink-3);
+    font-size: var(--t-pp);
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--linha-forte);
+    white-space: nowrap;
+  }
+
+  td {
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--linha);
+    color: var(--ink-2);
+  }
+  tr:last-child td {
+    border-bottom: 0;
+  }
+  td:first-child {
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  /* A gaveta do menu aberta (App.tsx): a pagina embaixo nao rola. */
+  @media (width <= 999px) {
+    body.gaveta-aberta {
+      overflow: hidden;
+    }
+  }
+}
+
+/* Quem prefere menos movimento nao recebe nenhum. Fora das camadas de
+   proposito: regra sem camada vence todas elas, sem precisar de
+   !important. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms;
+    animation-duration: 0.01ms;
+  }
+}

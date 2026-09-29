@@ -18,7 +18,9 @@ import { useEffect, useMemo, useState } from "react";
 import { useMeta } from "../api/consultas";
 import type { AoVivo } from "../api/tipos";
 import { ABAS, endereco, type IdDaAba, type Rota } from "../navegacao";
+import { cx } from "../ui/cx";
 import { agrupar, type ItemDoMenu, nomeCurto, slug } from "../util/ligas";
+import css from "./Menu.module.css";
 
 const RODANDO = new Set(["1t", "intervalo", "2t"]);
 
@@ -83,7 +85,7 @@ const ICONES: Record<IdDaAba, string> = {
 
 function Icone({ aba }: { aba: IdDaAba }) {
   return (
-    <svg className="menu-icone" viewBox="0 0 16 16" aria-hidden="true">
+    <svg className={css.menuIcone} viewBox="0 0 16 16" aria-hidden="true">
       <path d={ICONES[aba]} />
     </svg>
   );
@@ -108,8 +110,8 @@ export function Menu({
   }, [rota.aba]);
 
   return (
-    <nav className="menu" aria-label="Seções do painel">
-      <ul className="menu-abas">
+    <nav className={css.menu} aria-label="Seções do painel">
+      <ul className={css.menuAbas}>
         {ABAS.map(aba => {
           const itens = aba.porCampeonato ? (porAba[aba.id] ?? []) : [];
           const temSub = itens.length > 0;
@@ -118,22 +120,22 @@ export function Menu({
           const noTopo = naAba && !rota.campeonato;
           const rolando = aba.id === "ao-vivo" && itens.some(i => i.aoVivo);
           return (
-            <li key={aba.id} className={`menu-aba${naAba ? " dentro" : ""}`}>
-              <div className="menu-linha">
+            <li key={aba.id} className={cx(css.menuAba, naAba ? css.dentro : undefined)}>
+              <div className={css.menuLinha}>
                 <a
                   href={endereco(aba.id)}
                   onClick={aoEscolher}
-                  className={`menu-pai${noTopo ? " atual" : ""}`}
+                  className={cx(css.menuPai, noTopo ? css.atual : undefined)}
                   aria-current={noTopo ? "page" : undefined}
                 >
                   <Icone aba={aba.id} />
-                  <span className="menu-nome">{aba.nome}</span>
-                  {rolando && <span className="vivo-ponto" title="Tem jogo rolando" />}
+                  <span className={css.menuNome}>{aba.nome}</span>
+                  {rolando && <span className={css.vivoPonto} title="Tem jogo rolando" />}
                 </a>
                 {temSub && (
                   <button
                     type="button"
-                    className="menu-seta"
+                    className={css.menuSeta}
                     aria-expanded={estaAberta}
                     aria-label={`${estaAberta ? "Fechar" : "Abrir"} os campeonatos de ${aba.nome}`}
                     onClick={() => setAberta(estaAberta ? null : aba.id)}
@@ -145,10 +147,10 @@ export function Menu({
                 )}
               </div>
               {estaAberta && (
-                <ul className="menu-sub">
+                <ul className={css.menuSub}>
                   {agrupar(itens).map(g => (
                     <li key={g.regiao}>
-                      <span className="menu-regiao">{g.regiao}</span>
+                      <span className={css.menuRegiao}>{g.regiao}</span>
                       <ul>
                         {g.itens.map(i => {
                           const atual = naAba && rota.campeonato === slug(i.liga);
@@ -157,12 +159,14 @@ export function Menu({
                               <a
                                 href={endereco(aba.id, slug(i.liga))}
                                 onClick={aoEscolher}
-                                className={`menu-campeonato${atual ? " atual" : ""}`}
+                                className={cx(css.menuCampeonato, atual ? css.atual : undefined)}
                                 aria-current={atual ? "page" : undefined}
                               >
-                                <span className="menu-nome">{i.curto}</span>
-                                {i.aoVivo && <span className="vivo-ponto" title="Rolando agora" />}
-                                <span className="menu-n">{i.n}</span>
+                                <span className={css.menuNome}>{i.curto}</span>
+                                {i.aoVivo && (
+                                  <span className={css.vivoPonto} title="Rolando agora" />
+                                )}
+                                <span className={css.menuN}>{i.n}</span>
                               </a>
                             </li>
                           );

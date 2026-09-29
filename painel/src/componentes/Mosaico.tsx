@@ -14,9 +14,18 @@
 // redesenho (o ao vivo redesenha a cada 30 s) lia a altura de todos os cards
 // na hora, o que obriga o navegador a refazer o layout inteiro ali mesmo.
 
-import { type ReactNode, type RefObject, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  type ReactNode,
+  type RefObject,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useAosPoucos } from "./AosPoucos";
 import { Barreira } from "./Barreira";
+import css from "./Mosaico.module.css";
 
 const LARGURA_MINIMA = 300;
 const MAXIMO_DE_COLUNAS = 3;
@@ -128,11 +137,11 @@ export function Mosaico<T>({
     <>
       <div
         ref={caixa}
-        className="mosaico"
-        style={{ gridTemplateColumns: `repeat(${colunas.length}, minmax(0, 1fr))` }}
+        className={css.mosaico}
+        style={{ "--colunas": colunas.length } as CSSProperties}
       >
         {colunas.map((coluna, i) => (
-          <div key={i} className="mosaico-coluna">
+          <div key={i} className={css.mosaicoColuna}>
             {coluna.map(item => (
               <div key={chave(item)} data-mosaico={String(chave(item))}>
                 <Barreira tamanho="card" onde="card do mosaico">

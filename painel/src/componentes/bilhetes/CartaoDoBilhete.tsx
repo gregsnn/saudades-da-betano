@@ -15,11 +15,12 @@ import type {
   Selecao,
 } from "../../api/tipos";
 import { abrirJogo } from "../../navegacao";
+import { Brasao, Relogio } from "../../ui/Brasao";
+import cartaoCss from "../../ui/cartao.module.css";
+import { cx } from "../../ui/cx";
+import { BarraDaLinha, contagemDoPasso, LinhaDoPasso, Passos } from "../../ui/Passo";
 import { comNomes, type EstadosAoVivo, estadoDe } from "../../util/bilhetes";
 import { num, pct } from "../../util/numeros";
-import { Brasao, Relogio } from "../Brasao";
-import { BarraDaLinha, contagemDoPasso } from "../Passo";
-import "./Bilhetes.css";
 
 export type JogosPrevistos = Map<number, JogoDaLista>;
 export type JogosAoVivo = Map<number, JogoAoVivo>;
@@ -41,14 +42,9 @@ function PassoDoBilhete({ s, p, jogo }: { s: Selecao; p: Passo; jogo?: JogoAoViv
   const estado = estadoDoPasso(s, p, jogo);
   const n = contagemDoPasso(p, jogo);
   return (
-    <li className={`bt-passo ${estado}`}>
-      <span className="bt-ponto" role="img" aria-label={estado} />
-      <div className="bt-passo-texto">
-        <b>{p.linha}</b>
-        <span>{p.mercado}</span>
-        {n !== null && <BarraDaLinha p={p} n={n} />}
-      </div>
-    </li>
+    <LinhaDoPasso estado={estado} linha={p.linha} mercado={p.mercado}>
+      {n !== null && <BarraDaLinha p={p} n={n} />}
+    </LinhaDoPasso>
   );
 }
 
@@ -72,14 +68,14 @@ function JogoDoBilhete({
   // O placar do ao vivo; sem o jogo nele (outro dia), o final da conferencia.
   const placar = jogo && jogo.fase !== "antes" ? jogo.placar : (s.placar_final ?? null);
   return (
-    <section className={`bt-jogo ${s.situacao}`}>
+    <section className={cx(cartaoCss.btJogo, cartaoCss[s.situacao])}>
       <button
         type="button"
-        className="bt-confronto"
+        className={cartaoCss.btConfronto}
         onClick={() => abrirJogo(s.fixture_id)}
         title="Ver o jogo"
       >
-        <span className="bt-times">
+        <span className={cartaoCss.btTimes}>
           <span>
             <Brasao url={escudoCasa} nome={casa} />
             {casa}
@@ -89,23 +85,23 @@ function JogoDoBilhete({
             {fora}
           </span>
         </span>
-        <span className="bt-placar">
+        <span className={cartaoCss.btPlacar}>
           <Relogio jogo={jogo} inicio={s.inicio} encerrado={!!s.placar_final} />
           {placar && (
-            <span className="bt-gols">
+            <span className={cartaoCss.btGols}>
               <b>{placar[0]}</b>
               <b>{placar[1]}</b>
             </span>
           )}
         </span>
       </button>
-      {s.roteiro && <div className="bt-roteiro">{s.roteiro}</div>}
-      <ol className="bt-passos">
+      {s.roteiro && <div className={cartaoCss.btRoteiro}>{s.roteiro}</div>}
+      <Passos>
         {lista.map(p => (
           <PassoDoBilhete key={p.chave} s={s} p={p} jogo={jogo} />
         ))}
-      </ol>
-      <div className="bt-rodape-jogo">
+      </Passos>
+      <div className={cartaoCss.btRodapeJogo}>
         <span>
           {pct(s.prob)}
           {s.aproximada && (
@@ -124,7 +120,9 @@ function JogoDoBilhete({
           </span>
         )}
       </div>
-      {s.motivo && <p className={`bt-motivo ${s.motivo_tipo ?? ""}`}>{s.motivo}</p>}
+      {s.motivo && (
+        <p className={cx(cartaoCss.btMotivo, cartaoCss[s.motivo_tipo ?? ""])}>{s.motivo}</p>
+      )}
     </section>
   );
 }
@@ -169,23 +167,29 @@ export function CartaoDoBilhete({
         ];
   const paga = b.chance ? 1 / b.chance : null;
   return (
-    <article className={`bt ${classe}${estado.fase === "rolando" ? " rolando" : ""}`}>
-      <header className="bt-topo">
-        <span className="bt-bola" aria-hidden="true">
+    <article
+      className={cx(
+        cartaoCss.bt,
+        cartaoCss[classe],
+        estado.fase === "rolando" ? cartaoCss.rolando : undefined,
+      )}
+    >
+      <header className={cartaoCss.btTopo}>
+        <span className={cartaoCss.btBola} aria-hidden="true">
           ⚽
         </span>
-        <b className="bt-nome" title={b.estrategia ?? b.nome}>
+        <b className={cartaoCss.btNome} title={b.estrategia ?? b.nome}>
           {b.titulo ?? b.estrategia ?? b.nome}
         </b>
         {b.chance != null && (
-          <span className={`bt-tipo ${b.nivel}`}>
+          <span className={cx(cartaoCss.btTipo, cartaoCss[b.nivel])}>
             {b.forma}
             {" · "}
             {b.nivel}
           </span>
         )}
         {paga && (
-          <span className="bt-odd" title="Quanto paga: 1 ÷ a chance">
+          <span className={cartaoCss.btOdd} title="Quanto paga: 1 ÷ a chance">
             {num(paga, 2)}
           </span>
         )}
@@ -198,7 +202,7 @@ export function CartaoDoBilhete({
           previsto={previstos.get(s.fixture_id)}
         />
       ))}
-      <footer className="bt-rodape">
+      <footer className={cartaoCss.btRodape}>
         <div>
           <span>Aposta</span>
           <b>{b.aposta != null ? num(b.aposta, 2) : "–"}</b>
@@ -207,7 +211,7 @@ export function CartaoDoBilhete({
           <span>Volta se bater</span>
           <b>{paga && b.aposta != null ? num(b.aposta * paga, 2) : "–"}</b>
         </div>
-        <div className={`bt-situacao ${classe}`}>
+        <div className={cx(cartaoCss.btSituacao, cartaoCss[classe])}>
           <span>{situacao}</span>
           <b>{movimentoNaTela(b, provisorio, paga)}</b>
         </div>

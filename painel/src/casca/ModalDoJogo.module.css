@@ -1,0 +1,70 @@
+/* O modal do jogo (casca/ModalDoJogo.tsx): a caixa, o topo e o fechar;
+   o conteudo usa as pecas do cartao (ui/cartao) e componentes/modal. */
+
+@layer casca {
+  /* O modal do jogo encerrado. */
+
+  .modal-jogo {
+    border: 1px solid var(--linha);
+    border-radius: var(--r-g);
+    background: var(--sup-1);
+    color: var(--ink);
+    padding: 0;
+    width: min(720px, calc(100vw - 24px));
+    max-height: calc(100dvh - 24px);
+    box-shadow: var(--sombra);
+  }
+
+  .modal-jogo::backdrop {
+    background: var(--veu-do-modal);
+  }
+
+  .mj-caixa {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .mj-caixa > .mj-aviso {
+    padding: var(--esp-4);
+  }
+
+  .mj-fechar {
+    position: absolute;
+    top: 10px;
+    right: 12px;
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--sup-2);
+    color: var(--ink-2);
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .mj-fechar:hover {
+    color: var(--ink);
+  }
+
+  /* O modal no desenho dos cards (.bt-*): secoes separadas por uma linha. */
+  .mj2-topo {
+    padding-right: 56px;
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+
+  .mj2-quando {
+    flex-basis: 100%;
+    font-size: var(--t-pp);
+    color: var(--ink-3);
+    padding-left: 24px;
+  }
+
+  .mj-aviso {
+    margin: 0;
+    font-size: var(--t-p);
+    color: var(--ink-3);
+  }
+}

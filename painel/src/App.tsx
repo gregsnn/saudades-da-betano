@@ -11,15 +11,17 @@ import { TelaJogos } from "./abas/Jogos";
 import { TelaResultados } from "./abas/Resultados";
 import { TelaRevisao } from "./abas/Revisao";
 import { useAoVivo, useMeta } from "./api/consultas";
+import css from "./casca/Casca.module.css";
 import { Conexao } from "./casca/Conexao";
 import { Menu, useCampeonatos } from "./casca/Menu";
 import { ModalDoJogo } from "./casca/ModalDoJogo";
 import { Barreira } from "./componentes/Barreira";
 import { ABAS, endereco, useRota } from "./navegacao";
+import { cx } from "./ui/cx";
 
 function Subtitulo() {
   const { data: meta } = useMeta();
-  if (!meta) return <div className="sub">&nbsp;</div>;
+  if (!meta) return <div className={css.sub}>&nbsp;</div>;
   const quando = new Date(meta.atualizado_em).toLocaleString("pt-BR", {
     day: "2-digit",
     month: "2-digit",
@@ -31,7 +33,7 @@ function Subtitulo() {
       " por falta de histórico do campeonato."
     : "";
   return (
-    <div className="sub">
+    <div className={css.sub}>
       {meta.jogos} jogos nos próximos dias, em {meta.ligas} campeonatos. Atualizado em {quando}.
       {fora}
     </div>
@@ -82,10 +84,10 @@ export function App() {
   }, [rota.aba, rota.campeonato]);
 
   return (
-    <div className="casca">
-      <aside className={`lateral${gaveta ? " aberta" : ""}`}>
-        <a className="lateral-marca" href={endereco("jogos")} onClick={() => setGaveta(false)}>
-          Futebol Gols<span className="ponto">.</span>
+    <div className={css.casca}>
+      <aside className={cx(css.lateral, gaveta ? css.aberta : undefined)}>
+        <a className={css.lateralMarca} href={endereco("jogos")} onClick={() => setGaveta(false)}>
+          Futebol Gols<span className={css.ponto}>.</span>
         </a>
         <Barreira onde="menu" recomeco={rota.aba}>
           <Menu rota={rota} aoVivo={aoVivo.data} aoEscolher={() => setGaveta(false)} />
@@ -94,14 +96,14 @@ export function App() {
       {gaveta && (
         // biome-ignore lint/a11y/noStaticElementInteractions: o fundo e atalho do mouse; o teclado fecha com Esc.
         // biome-ignore lint/a11y/useKeyWithClickEvents: idem.
-        <div className="lateral-fundo" onClick={() => setGaveta(false)} />
+        <div className={css.lateralFundo} onClick={() => setGaveta(false)} />
       )}
 
-      <main className={`conteudo${ABAS_LARGAS.has(rota.aba) ? " larga" : ""}`}>
+      <main className={cx(css.conteudo, ABAS_LARGAS.has(rota.aba) ? css.larga : undefined)}>
         <header>
           <button
             type="button"
-            className="abrir-menu"
+            className={css.abrirMenu}
             aria-label="Abrir o menu"
             aria-expanded={gaveta}
             onClick={() => setGaveta(true)}
@@ -109,11 +111,11 @@ export function App() {
             <span aria-hidden="true">☰</span> Menu
           </button>
           <h1>
-            Chance de gol nos próximos jogos<span className="ponto">.</span>
+            Chance de gol nos próximos jogos<span className={css.ponto}>.</span>
           </h1>
           <Subtitulo />
           <Conexao />
-          <div className="trilha">
+          <div className={css.trilha}>
             <a href={endereco(aba.id)}>{aba.nome}</a>
             {nomeDoCampeonato && (
               <>

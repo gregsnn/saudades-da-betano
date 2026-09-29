@@ -4,7 +4,8 @@
 import { useState } from "react";
 import type { JogoAoVivo } from "../api/tipos";
 import { hora } from "../util/numeros";
-import "./bilhetes/Bilhetes.css";
+import css from "./Brasao.module.css";
+import { cx } from "./cx";
 
 // O escudo, ou a inicial do time num circulo quando nao ha escudo (ou ele
 // nao carrega): a coluna tem sempre o mesmo tamanho, e os nomes alinham. A
@@ -14,13 +15,13 @@ export function Brasao({ url, nome }: { url?: string | null; nome: string }) {
   const [falhou, setFalhou] = useState(false);
   if (!url || falhou) {
     return (
-      <span className="bt-brasao vazio" aria-hidden="true">
+      <span className={cx(css.btBrasao, css.vazio)} aria-hidden="true">
         {nome.slice(0, 1)}
       </span>
     );
   }
   return (
-    <img className="bt-brasao" src={url} alt="" loading="lazy" onError={() => setFalhou(true)} />
+    <img className={css.btBrasao} src={url} alt="" loading="lazy" onError={() => setFalhou(true)} />
   );
 }
 
@@ -36,11 +37,11 @@ export function Relogio({
   inicio: string;
   encerrado?: boolean;
 }) {
-  if (jogo?.fase === "fim" || (!jogo && encerrado)) return <span className="bt-hora">Fim</span>;
-  if (!jogo || jogo.fase === "antes") return <span className="bt-hora">{hora(inicio)}</span>;
-  if (jogo.fase === "intervalo") return <span className="bt-vivo">Intervalo</span>;
+  if (jogo?.fase === "fim" || (!jogo && encerrado)) return <span className={css.btHora}>Fim</span>;
+  if (!jogo || jogo.fase === "antes") return <span className={css.btHora}>{hora(inicio)}</span>;
+  if (jogo.fase === "intervalo") return <span className={css.btVivo}>Intervalo</span>;
   return (
-    <span className="bt-vivo">
+    <span className={css.btVivo}>
       <i aria-hidden="true">⚡</i>
       {jogo.minuto}
     </span>

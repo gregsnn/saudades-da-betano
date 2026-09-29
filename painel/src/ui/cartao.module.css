@@ -1,0 +1,227 @@
+/* O cartao no formato de um "criar aposta" de casa de aposta: a lingua
+   visual do bilhete, do jogo ao vivo e do modal do jogo. O topo com o nome
+   e quanto paga; cada jogo com escudos e placar; o rodape com os numeros.
+   Os passos (as condicoes) moram em ui/Passo; o escudo e o relogio, em
+   ui/Brasao. */
+
+@layer ui {
+  /* O titulo de cada secao de cartoes (Em andamento, Encerrados...). */
+  .av-grupo {
+    font-size: var(--t-p);
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    margin: var(--esp-5) 0 var(--esp-3);
+  }
+
+  .bt {
+    min-width: 0;
+    background: var(--sup-1);
+    border: 1px solid var(--linha);
+    border-radius: var(--r-m);
+    overflow: hidden;
+  }
+  .bt.bateu {
+    border-color: color-mix(in srgb, var(--bom) 55%, var(--linha));
+  }
+  .bt.nao_bateu {
+    border-color: color-mix(in srgb, var(--ruim) 45%, var(--linha));
+  }
+
+  /* Jogo rolando (o card do ao vivo, e o bilhete com jogo em andamento): a
+     borda ambar. */
+  .bt.rolando {
+    border-color: color-mix(in srgb, var(--alerta) 45%, var(--linha));
+  }
+
+  .bt-topo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 14px;
+    background: var(--sup-2);
+  }
+  .bt-bola {
+    font-size: 14px;
+  }
+  .bt-nome {
+    color: var(--alerta);
+    font-size: 15px;
+    font-weight: 800;
+  }
+
+  .bt-tipo {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--sup-1);
+    color: var(--ink-3);
+  }
+
+  /* A escada de nivel: do mais provavel (verde) ao bingo (vermelho). */
+  .bt-tipo.barbada {
+    color: var(--bom);
+  }
+  .bt-tipo.equilibrada {
+    color: var(--casa);
+  }
+  .bt-tipo.zebra {
+    color: var(--alerta);
+  }
+  .bt-tipo.bingo {
+    color: var(--ruim);
+  }
+
+  .bt-odd {
+    margin-left: auto;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    padding: 3px 9px;
+    border-radius: 6px;
+    background: var(--sup-1);
+    color: var(--ink);
+  }
+
+  .bt-jogo {
+    padding: 12px 14px 10px;
+    border-top: 1px solid var(--linha);
+  }
+
+  .bt-confronto {
+    all: unset;
+    cursor: pointer;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+  }
+  .bt-confronto:focus-visible {
+    outline: 2px solid var(--casa);
+    outline-offset: 2px;
+  }
+  .bt-times {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: 1;
+    min-width: 0;
+  }
+
+  /* Escudo e ponto do passo na mesma coluna de 18 px, com o mesmo espaco
+     ate o texto: nomes, passos e rodape do jogo alinham na vertical. */
+  .bt-times > span {
+    display: grid;
+    grid-template-columns: 18px minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+    font-weight: 600;
+    color: var(--ink);
+    font-size: var(--t-p);
+  }
+  .bt-placar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: none;
+  }
+
+  .bt-gols {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-weight: 800;
+    color: var(--casa);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+
+  .bt-roteiro {
+    margin: 8px 0 0 28px;
+    font-size: var(--t-pp);
+    font-weight: 700;
+    color: var(--ink-2);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .bt-rodape-jogo {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    padding-left: 28px;
+    font-size: var(--t-pp);
+    color: var(--ink-3);
+  }
+  .bt-rodape-jogo i {
+    font-style: normal;
+    color: var(--alerta);
+  }
+  .bt-motivo {
+    margin: 6px 0 0 28px;
+    font-size: var(--t-pp);
+    color: var(--ink-3);
+  }
+  .bt-motivo.azar {
+    color: var(--alerta);
+  }
+  .bt-motivo.leitura {
+    color: var(--ruim);
+  }
+
+  /* O titulo de uma secao do cartao ("Mercados", "Lances"). */
+  .av2-titulo {
+    font-size: var(--t-pp);
+    font-weight: 700;
+    color: var(--ink-3);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 8px;
+  }
+  .av2-titulo i {
+    font-style: normal;
+    font-weight: 400;
+    text-transform: none;
+    letter-spacing: 0;
+    margin-left: 8px;
+  }
+
+  .bt-rodape {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    padding: 12px 14px;
+    border-top: 1px solid var(--linha);
+    background: var(--sup-2);
+  }
+  .bt-rodape > div {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .bt-rodape span {
+    font-size: var(--t-pp);
+    color: var(--ink-3);
+  }
+  .bt-rodape b {
+    font-size: 15px;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+  .bt-situacao {
+    text-align: right;
+  }
+  .bt-situacao.bateu b,
+  .bt-situacao.bateu span {
+    color: var(--bom);
+  }
+  .bt-situacao.nao_bateu b,
+  .bt-situacao.nao_bateu span {
+    color: var(--ruim);
+  }
+}

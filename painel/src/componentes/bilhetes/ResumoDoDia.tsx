@@ -3,9 +3,10 @@
 // do ao vivo entra) - e os pontos dos que ja se decidiram. Cada numero e
 // um botao: filtra a lista por aquele resultado (de novo, tira o filtro).
 
+import { cx } from "../../ui/cx";
 import type { Resultado } from "../../util/bilhetes";
 import { num } from "../../util/numeros";
-import "./ResumoDoDia.css";
+import css from "./ResumoDoDia.module.css";
 
 type Resumo = Record<Resultado, number> & { total: number; colocado: number; voltou: number };
 
@@ -27,12 +28,12 @@ export function ResumoDoDia({
 }) {
   const decididos = resumo.bateu + resumo.caiu;
   return (
-    <div className="rd" role="toolbar" aria-label="Resultado dos bilhetes do dia">
+    <div className={css.rd} role="toolbar" aria-label="Resultado dos bilhetes do dia">
       {CASAS.map(([resultado, rotulo, cor]) => (
         <button
           key={resultado}
           type="button"
-          className={`rd-casa ${cor}${escolhido === resultado ? " on" : ""}`}
+          className={cx(css.rdCasa, css[cor], escolhido === resultado ? css.on : undefined)}
           aria-pressed={escolhido === resultado}
           onClick={() => aoEscolher(escolhido === resultado ? "todos" : resultado)}
         >
@@ -40,7 +41,7 @@ export function ResumoDoDia({
           <span>{rotulo}</span>
         </button>
       ))}
-      <div className="rd-pontos">
+      <div className={css.rdPontos}>
         {decididos ? (
           <>
             <b>{num(resumo.voltou)}</b>

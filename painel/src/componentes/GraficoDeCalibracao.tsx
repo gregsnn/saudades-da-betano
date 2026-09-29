@@ -8,8 +8,9 @@
 // escrito embaixo, nao so na forma. A tabela logo abaixo tem os mesmos
 // numeros para quem prefere ler.
 
-import { useState } from "react";
+import { type CSSProperties, useState } from "react";
 import { pct } from "../util/numeros";
+import css from "./GraficoDeCalibracao.module.css";
 
 export interface PontoDeCalibracao {
   rotulo: string;
@@ -45,9 +46,9 @@ export function GraficoDeCalibracao({
   const temPoucos = pontos.some(p => p.jogos < POUCOS);
 
   return (
-    <figure className="calibracao">
-      <figcaption className="calibracao-titulo">{titulo}</figcaption>
-      <div className="calibracao-area">
+    <figure className={css.calibracao}>
+      <figcaption className={css.calibracaoTitulo}>{titulo}</figcaption>
+      <div className={css.calibracaoArea}>
         <svg
           viewBox={`0 0 ${LADO} ${MARGEM.topo + ALTURA + MARGEM.baixo}`}
           role="img"
@@ -55,7 +56,7 @@ export function GraficoDeCalibracao({
           onMouseLeave={() => setAtivo(null)}
         >
           {MARCAS.map(m => (
-            <g key={m} className="calibracao-grade">
+            <g key={m} className={css.calibracaoGrade}>
               <line x1={x(0)} x2={x(1)} y1={y(m)} y2={y(m)} />
               <line x1={x(m)} x2={x(m)} y1={y(0)} y2={y(1)} />
               <text x={MARGEM.esquerda - 6} y={y(m)} dy="0.32em" textAnchor="end">
@@ -66,19 +67,19 @@ export function GraficoDeCalibracao({
               </text>
             </g>
           ))}
-          <text className="calibracao-eixo" x={x(0.5)} y={y(0) + 32} textAnchor="middle">
+          <text className={css.calibracaoEixo} x={x(0.5)} y={y(0) + 32} textAnchor="middle">
             o que o modelo disse
           </text>
           <text
-            className="calibracao-eixo"
+            className={css.calibracaoEixo}
             transform={`translate(10 ${y(0.5)}) rotate(-90)`}
             textAnchor="middle"
           >
             o que aconteceu
           </text>
 
-          <line className="calibracao-diagonal" x1={x(0)} y1={y(0)} x2={x(1)} y2={y(1)} />
-          <text className="calibracao-nota" x={x(0.97)} y={y(0.97) - 6} textAnchor="end">
+          <line className={css.calibracaoDiagonal} x1={x(0)} y1={y(0)} x2={x(1)} y2={y(1)} />
+          <text className={css.calibracaoNota} x={x(0.97)} y={y(0.97) - 6} textAnchor="end">
             calibrado
           </text>
 
@@ -87,29 +88,36 @@ export function GraficoDeCalibracao({
             <g
               key={p.rotulo}
               tabIndex={0}
-              className="calibracao-ponto"
+              className={css.calibracaoPonto}
               onMouseEnter={() => setAtivo(i)}
               onFocus={() => setAtivo(i)}
               onBlur={() => setAtivo(null)}
             >
               {/* Alvo maior que o ponto: ninguem precisa acertar 8 px. */}
-              <circle cx={x(p.previsto)} cy={y(p.aconteceu)} r={14} className="calibracao-alvo" />
+              <circle
+                cx={x(p.previsto)}
+                cy={y(p.aconteceu)}
+                r={14}
+                className={css.calibracaoAlvo}
+              />
               <circle
                 cx={x(p.previsto)}
                 cy={y(p.aconteceu)}
                 r={raio(p.jogos)}
-                className={p.jogos < POUCOS ? "poucos" : ""}
+                className={p.jogos < POUCOS ? css.poucos : undefined}
               />
             </g>
           ))}
         </svg>
         {destaque && (
           <div
-            className="calibracao-dica"
-            style={{
-              left: `${(x(destaque.previsto) / LADO) * 100}%`,
-              top: `${(y(destaque.aconteceu) / (MARGEM.topo + ALTURA + MARGEM.baixo)) * 100}%`,
-            }}
+            className={css.calibracaoDica}
+            style={
+              {
+                "--x": x(destaque.previsto) / LADO,
+                "--y": y(destaque.aconteceu) / (MARGEM.topo + ALTURA + MARGEM.baixo),
+              } as CSSProperties
+            }
           >
             <b>{destaque.rotulo}</b>
             <span>{destaque.jogos} conferidos</span>
@@ -121,7 +129,7 @@ export function GraficoDeCalibracao({
         )}
       </div>
       {temPoucos && (
-        <p className="calibracao-legenda">
+        <p className={css.calibracaoLegenda}>
           Ponto vazado: menos de {POUCOS} conferidos naquela faixa, ainda mais sorte que sinal. O
           tamanho do ponto acompanha quantos foram conferidos.
         </p>
