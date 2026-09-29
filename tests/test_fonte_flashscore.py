@@ -72,9 +72,18 @@ def test_reserva_tenta_de_novo_o_jogo_recente_sem_par(monkeypatch):
 
 def test_reserva_nao_insiste_no_jogo_antigo_sem_par(monkeypatch):
     historico, idas = _reserva_falsa(monkeypatch, None, {})
-    resumo = {"flashscore": None}
+    resumo = {"flashscore": None, "flashscore_leitura": historico.LEITURA_DO_FLASHSCORE}
     assert not historico.completar_com_flashscore(_uruguaio(10), resumo, 7)
     assert idas == []
+
+
+def test_reserva_tenta_de_novo_o_antigo_tentado_com_a_leitura_velha(monkeypatch):
+    historico, idas = _reserva_falsa(monkeypatch, None, {})
+    resumo = {"flashscore": None}                      # tentado antes de 29/09
+    assert historico.completar_com_flashscore(_uruguaio(10), resumo, 7)
+    assert resumo["flashscore_leitura"] == historico.LEITURA_DO_FLASHSCORE
+    assert not historico.completar_com_flashscore(_uruguaio(10), resumo, 7)
+    assert len(idas) == 1
 
 
 def test_reserva_com_par_mas_sem_numeros_ainda_fica_para_depois(monkeypatch):
@@ -89,3 +98,27 @@ def test_reserva_com_par_mas_sem_numeros_ainda_fica_para_depois(monkeypatch):
     assert resumo["estatisticas"]["chutes"] == [12, 9]
     # Feito: nao vai de novo.
     assert not historico.completar_com_flashscore(_uruguaio(0), resumo, 7)
+
+
+def test_temporada_atual_le_os_jogos_embutidos_na_pagina(monkeypatch):
+    # 29/09/2026: os recentes (Clausura) vem so na propria pagina; os feeds
+    # traziam o Apertura, e Wanderers x Albion de 28/09 nunca achava par.
+    pagina = ('country_id = 201; tournament_id = "r9s6zO6P"; seasonId: 185 '
+              "~AA÷hAdgb6CU¬AD÷1790636400¬AE÷Wanderers¬AF÷Albion¬AG÷2¬AH÷1¬"
+              "~AA÷futuro¬AD÷1791241200¬AE÷CA Cerro¬AF÷Wanderers¬")
+    feed_1 = ("~AA÷hAdgb6CU¬AD÷1790636400¬AE÷Wanderers¬AF÷Albion¬AG÷2¬AH÷1¬"
+              "~AA÷antigo¬AD÷1780000000¬AE÷Albion¬AF÷Juventud¬AG÷1¬AH÷0¬")
+
+    def buscar(caminho):
+        if caminho.endswith("/results/"):
+            return pagina
+        return feed_1 if "_1_2_en_1" in caminho else ""
+
+    monkeypatch.setattr(flashscore, "_buscar", buscar)
+    monkeypatch.setattr(flashscore, "_nesta_execucao", {})
+    jogos = flashscore.jogos_da_temporada("Campeonato Uruguaio", None)
+    # O embutido e o do feed, sem repetir; o marcado (sem placar) fica fora.
+    assert [j["id"] for j in jogos] == ["antigo", "hAdgb6CU"]
+    par = flashscore.par_do_jogo(jogos, "2026-09-28T23:00:00Z", "Montevideo Wanderers",
+                                 "Albion", [2, 1])
+    assert par["id"] == "hAdgb6CU"

@@ -57,6 +57,10 @@ FLASHSCORE_POR_EXECUCAO = 150
 # antes da execucao ficava sem numeros para sempre, e os bilhetes de
 # chute e escanteio dele, sem conferir.
 DIAS_TENTANDO_O_FLASHSCORE = 3
+# A versao da leitura do Flashscore: quem foi tentado com uma leitura mais
+# velha (sem par por causa dela) tenta mais uma vez. 2: os jogos embutidos
+# na pagina de resultados (29/09/2026 - antes, o Uruguaio parava em maio).
+LEITURA_DO_FLASHSCORE = 2
 
 
 def completar_com_flashscore(resultado, resumo, id_fotmob):
@@ -72,7 +76,8 @@ def completar_com_flashscore(resultado, resumo, id_fotmob):
         return False
     inicio = datetime.fromisoformat(str(resultado["date"]).replace("Z", "+00:00"))
     recente = (date.today() - inicio.date()).days <= DIAS_TENTANDO_O_FLASHSCORE
-    if "flashscore" in resumo and not recente:
+    tentado_com_esta = resumo.get("flashscore_leitura") == LEITURA_DO_FLASHSCORE
+    if "flashscore" in resumo and not recente and tentado_com_esta:
         return False
     ano = None if inicio.year == date.today().year else inicio.year
     jogos = flashscore.jogos_da_temporada(liga, ano)
@@ -83,6 +88,7 @@ def completar_com_flashscore(resultado, resumo, id_fotmob):
     numeros = flashscore.numeros_do_jogo(par["id"]) if par else {}
     # So fica marcado como feito quando veio numero; senao, "tentado".
     resumo["flashscore"] = par["id"] if par and numeros else None
+    resumo["flashscore_leitura"] = LEITURA_DO_FLASHSCORE
     for chave in ("escanteios", "chutes_no_gol", "defesas", "xg"):
         if numeros.get(chave):
             resumo[chave] = numeros[chave]

@@ -113,6 +113,19 @@ def _cache_da_temporada(liga, ano):
     return pasta / f"{RESERVA[liga][1]}_{ano}.json"
 
 
+def _encerrados(registros_):
+    """Os jogos com placar entre os registros do Flashscore (os marcados nao)."""
+    for r in registros_:
+        if "AA" not in r or r.get("AG") is None or r.get("AH") is None:
+            continue
+        yield {
+            "id": r["AA"],
+            "inicio": datetime.fromtimestamp(int(r["AD"]), UTC).isoformat(),
+            "casa": r.get("AE") or "", "fora": r.get("AF") or "",
+            "gols": [int(r["AG"]), int(r["AH"])],
+        }
+
+
 def jogos_da_temporada(liga, ano=None):
     """
     Os jogos encerrados de uma temporada (a atual, com `ano` None): id,
@@ -132,22 +145,23 @@ def jogos_da_temporada(liga, ano=None):
     if not (pais and torneio and temporada):
         raise ErroDoFlashscore(f"pagina de {liga} {ano or 'atual'} sem os ids do feed")
 
-    jogos = []
+    # Os mais recentes vem embutidos na propria pagina; os feeds trazem os
+    # anteriores, de 100 em 100. Ate 29/09/2026 so os feeds eram lidos: no
+    # Uruguaio, isso parava no Apertura (maio), e o Intermedio e o Clausura
+    # nunca achavam par - os bilhetes de chute e escanteio deles ficavam sem
+    # conferir.
+    por_id = {}
+    for r in _encerrados(registros(pagina)):
+        por_id[r["id"]] = r
     for numero in range(1, 20):
         feed = (f"/x/feed/tr_1_{pais.group(1)}_{torneio.group(1)}_"
                 f"{temporada.group(1)}_{numero}_2_en_1")
         novos = [r for r in registros(_buscar(feed)) if "AA" in r]
         if not novos:
             break
-        for r in novos:
-            if r.get("AG") is None or r.get("AH") is None:
-                continue
-            jogos.append({
-                "id": r["AA"],
-                "inicio": datetime.fromtimestamp(int(r["AD"]), UTC).isoformat(),
-                "casa": r.get("AE") or "", "fora": r.get("AF") or "",
-                "gols": [int(r["AG"]), int(r["AH"])],
-            })
+        for r in _encerrados(novos):
+            por_id.setdefault(r["id"], r)
+    jogos = sorted(por_id.values(), key=lambda j: j["inicio"])
     _nesta_execucao[(liga, ano)] = jogos
     if ano is not None:
         arquivo.parent.mkdir(parents=True, exist_ok=True)
