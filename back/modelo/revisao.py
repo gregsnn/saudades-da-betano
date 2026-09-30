@@ -191,7 +191,7 @@ def _linha_do_jogo(jogo):
 def _bloco(nome, jogos, rodadas):
     """Um bloco da revisao: o acumulado e as ultimas rodadas de um conjunto de jogos."""
     por_data = sorted(jogos, key=lambda j: j["data"], reverse=True)
-    grupos = [grupo for _, grupo, _ in _agrupar_por_data(por_data)][:rodadas]
+    grupos = [grupo for _, grupo, _, _ in _agrupar_por_data(por_data)][:rodadas]
     return {
         "liga": nome,
         "ultimo_jogo": por_data[0]["data"].isoformat(),
