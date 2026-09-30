@@ -92,13 +92,13 @@ jobs:
         id: ambiente
         with:
           path: .venv-ci
-          key: ambiente-${{ steps.python.outputs.python-version }}-${{ hashFiles('requirements.txt') }}
+          key: ambiente-${{ steps.python.outputs.python-version }}-${{ hashFiles('back/requirements.txt') }}
 
       - name: Bibliotecas
         run: |
           if [ "${{ steps.ambiente.outputs.cache-hit }}" != "true" ]; then
             python -m venv .venv-ci
-            .venv-ci/bin/pip install -q -r requirements.txt
+            .venv-ci/bin/pip install -q -r back/requirements.txt
           fi
           echo "$PWD/.venv-ci/bin" >> "$GITHUB_PATH"
 
@@ -108,7 +108,7 @@ jobs:
           # A versao do codigo no topo do log: "Re-run" repete o commit da
           # execucao original, nao o mais novo.
           { echo "Código: ${GITHUB_SHA::7} ($(git log -1 --format=%s))"; echo; }             > log_atualizar.txt
-          python atualizar.py 2>&1 | tee -a log_atualizar.txt
+          python back/atualizar.py 2>&1 | tee -a log_atualizar.txt
 
       - uses: actions/cache/save@v6
         if: always()

@@ -47,7 +47,7 @@ jobs:
       - name: O dia já tem bilhete ao vivo?
         id: precisa
         run: |
-          if [ "$(python3 ferramentas/ja_tem_ao_vivo.py)" = "sim" ]; then
+          if [ "$(python3 back/ferramentas/ja_tem_ao_vivo.py)" = "sim" ]; then
             echo "Já tem: nada a fazer."
             echo "ler=nao" >> "$GITHUB_OUTPUT"
           else
@@ -66,16 +66,16 @@ jobs:
         id: ambiente
         with:
           path: .venv-ci
-          key: ambiente-${{ steps.python.outputs.python-version }}-${{ hashFiles('requirements.txt') }}
+          key: ambiente-${{ steps.python.outputs.python-version }}-${{ hashFiles('back/requirements.txt') }}
 
       - name: Montar o bilhete ao vivo
         if: steps.precisa.outputs.ler == 'sim'
         run: |
           if [ "${{ steps.ambiente.outputs.cache-hit }}" != "true" ]; then
             python -m venv .venv-ci
-            .venv-ci/bin/pip install -q -r requirements.txt
+            .venv-ci/bin/pip install -q -r back/requirements.txt
           fi
-          .venv-ci/bin/python atualizar_ao_vivo.py | tee ao_vivo.log
+          .venv-ci/bin/python back/atualizar_ao_vivo.py | tee ao_vivo.log
 
       - name: Guardar no ramo dados
         if: steps.precisa.outputs.ler == 'sim' && hashFiles('ao_vivo_montado') != ''

@@ -4,6 +4,40 @@ Coleta os jogos encerrados das ligas escolhidas, calcula a força de cada
 time e gera um painel com a chance de cada mercado nos próximos jogos,
 conferindo depois o que o modelo acertou.
 
+## Onde fica cada coisa
+
+```
+back/          o Python: busca os jogos, calcula as chances, guarda no
+               banco e serve a tela (tudo que roda no GitHub e no Render)
+front/         a tela: React + TypeScript, compilada pelo Vite
+.github/       o que roda sozinho no GitHub: o pipeline de 2 em 2 horas, o
+               dos bilhetes ao vivo e os testes a cada envio
+render.yaml    o servidor publicado (Render): o back servindo a tela
+```
+
+Nada roda no PC. O pipeline roda no **GitHub Actions** e guarda o resultado
+no ramo `dados` do repositório; o servidor no **Render** lê de lá e entrega
+a tela. As pastas que aparecem na raiz quando alguém roda algo localmente
+(`dados/`, `historico.db`, `cache/`) são só cópias de trabalho, fora do
+Git.
+
+Dentro do `back/`, as camadas (cada uma só usa as de baixo; o
+`lint-imports` reprova o contrário):
+
+```
+pipeline/  servidor/     quem roda: o pipeline e o servidor
+coleta/    saida/        juntar as fontes / gravar os dados de cada aba
+casos/                   os casos de uso: juntam banco, arquivos e modelo
+banco/                   a única porta do SQLite
+modelo/    fontes/       o cálculo / quem fala com o mundo lá fora
+nucleo/                  o que não depende de nada: opções, Poisson, força
+```
+
+e, ao lado: `tests/` (os testes), `ferramentas/` (backtests e scripts de
+manutenção), `config/` (as ligas de cada fonte) e `bilhetes/` (os feitos à
+mão). Nos trechos abaixo, caminho de Python (`modelo/...`, `servidor/...`)
+é dentro do `back/`, e caminho da tela (`src/...`), dentro do `front/`.
+
 ## Instalação
 
 Python 3.11 ou mais recente.
@@ -13,7 +47,8 @@ python -m venv .venv
 .venv\Scripts\activate        # Windows
 source .venv/bin/activate     # Linux / macOS
 
-pip install -r requirements.txt
+pip install -r back/requirements.txt
+cd front && npm ci
 ```
 
 ## Configuração
@@ -35,7 +70,7 @@ As demais variáveis são opcionais — veja `.env.example`. A temporada padrão
 
 ## Escolher as ligas
 
-Edite `config/ligas_football_data.txt`. O formato é `CODIGO:TEMPORADA`, um por linha:
+Edite `back/config/ligas_football_data.txt`. O formato é `CODIGO:TEMPORADA`, um por linha:
 
 ```
 PL:2026     # Premier League (temporada 2026/27)
@@ -90,16 +125,19 @@ coisas erra metade dos casos entre janeiro e julho.
 
 ## Rodar
 
+Sozinho, no GitHub (seção **Automatizar**). Para testar uma mudança antes de
+enviar, da raiz do projeto:
+
 ```
-.venv\Scripts\python.exe atualizar.py
+.venv\Scripts\python.exe back\atualizar.py
 ```
 
 Grava os dados do painel em `dados/` (um JSON por aba) e as previsões no
-`historico.db`. Quem mostra é o servidor (seção **Servidor e tela nova**):
-`windows\servidor.bat` no PC, ou o endereço no Render.
+`historico.db`, na raiz. Quem mostra é o servidor (seção **Servidor e tela
+nova**), no Render.
 
 Até 26/09/2026 o pipeline também montava o `jogos.html`, um arquivo único
-com tudo embutido. Saiu quando a tela nova (hoje `painel/`) passou a cobrir as seis
+com tudo embutido. Saiu quando a tela nova (hoje `front/`) passou a cobrir as seis
 abas.
 
 ## O painel dos jogos
@@ -1552,7 +1590,7 @@ painel - e ela custava 45 a 60 segundos por execução (reabrir o arquivo
 para formatar célula por célula). Foi removida junto com o `openpyxl`. O
 que ela mostrava continua calculado: a tabela de times é a mesma, e o
 histórico fica no `historico.db` (em CSV, sob demanda:
-`ferramentas/exportar_banco.py`).
+uma exportação à parte).
 
 O painel chegou a ser publicado como página no claude.ai (uma cópia do
 `jogos.html` com os escudos embutidos). Com o servidor no Render, isso
@@ -1610,19 +1648,14 @@ agora, que já está garantido.
 
 ### A aba Ao vivo, automática
 
-```
-.venv\Scripts\python.exe acompanhar.py
-```
-
-(ou dois cliques no `windows\acompanhar.bat`). O monitor consulta a API uma vez por
-minuto enquanto houver jogo rolando e compara cada leitura com a anterior.
-Saiu gol, apitou o intervalo, começou o segundo tempo, acabou: a cada
-evento, recalcula a chance de cada mercado a partir daquele minuto e
-daquele placar. Tudo vai para o `ao_vivo.json`, que o servidor repassa, e
-a aba **Ao vivo** pergunta de novo sozinha a cada 30 segundos. Não é
-preciso digitar minuto nem placar, nem recarregar a página. (Desde
-26/09/2026 o servidor faz isso sozinho quando alguém abre a aba; o
-monitor é opcional.)
+O servidor lê os jogos quando alguém abre a aba (`servidor/ao_vivo.py` e
+`servidor/leitura_ao_vivo.py`): a cada pedido, vê se já passou a hora da
+próxima leitura e, se passou, consulta a API. Saiu gol, apitou o intervalo,
+começou o segundo tempo, acabou: a cada evento, recalcula a chance de cada
+mercado a partir daquele minuto e daquele placar, e a aba **Ao vivo**
+pergunta de novo sozinha a cada 30 segundos. Ninguém olhando, nenhuma
+requisição. (Até 29/09/2026 havia também um monitor que rodava no PC o dia
+inteiro; o PC saiu do projeto.)
 
 Cada card mostra o placar, o minuto, quantos gols ainda devem sair, quem
 deve fazer o próximo, cada mercado com a chance de **antes** do jogo ao lado
@@ -1630,28 +1663,21 @@ da de **agora**, e a linha do tempo dos eventos com a chance em cada um.
 
 Como ele se comporta:
 
-- **Fora do horário de jogo, dorme** até 3 minutos antes do próximo início,
-  sem gastar requisição (acorda no máximo a cada 30 minutos, porque horário
-  muda). Depois do último jogo do dia, grava o retrato final e sai sozinho.
-  Dá para agendar para de manhã, depois do `windows\atualizar.bat`, sem se
-  preocupar com o horário dos jogos.
-- **Uma requisição por minuto**, das 10 do plano gratuito. O `atualizar.py`
-  pode rodar ao mesmo tempo sem estourar a cota.
+- **Uma leitura por minuto** com jogo rolando; fora disso, perto do
+  próximo início (no máximo a cada 30 minutos, porque horário muda).
 - **Pode ser reiniciado no meio do jogo.** O estado fica em
-  `cache/football_data/ao_vivo_estado.json`. Ligado com o jogo já rolando, ele não inventa
-  eventos para os gols que já saíram, porque o minuto deles seria chute:
-  registra "acompanhando a partir daqui" e segue.
+  `cache/football_data/ao_vivo_estado.json`. Com o jogo já rolando, ele não
+  inventa eventos para os gols que já saíram, porque o minuto deles seria
+  chute: registra "acompanhando a partir daqui" e segue.
 - **O minuto sai do relógio** quando a API não manda: no primeiro tempo, a
   partir do horário de início; no segundo, a partir do instante em que o
-  monitor viu o jogo voltar do intervalo.
+  jogo voltou do intervalo.
 - **Só acompanha jogo que o painel previu.** Sem os gols esperados de antes
   do jogo, não há chance para recalcular. As 13 competições da API e as
   ligas e seleções do FotMob entram; as divisões das planilhas (sem placar
   ao vivo), não.
-
-O placar chega com até um minuto de atraso, e o plano gratuito da API pode
-atrasar mais. A aba avisa quando a próxima leitura passou da hora (monitor
-parado).
+- **Evento com a aba fechada** entra na lista só quando alguém abre de novo
+  (o placar e a chance de agora estão sempre certos).
 
 ### O cálculo, medido
 
@@ -1673,24 +1699,25 @@ o que se sabia na véspera):
 
 Não sabe de expulsão, lesão durante o jogo nem pressão em campo: só minuto e
 placar. Código em `modelo/ao_vivo.py` (o cálculo), `modelo/acompanhamento.py`
-(os eventos) e `acompanhar.py` (o monitor).
+(os eventos) e `servidor/leitura_ao_vivo.py` (a leitura).
 
 ## Testes
 
 As partes de cálculo são testáveis sem rede:
 
 ```
-pip install -r requirements-dev.txt
-.venv\Scripts\python.exe -m pytest -q
-.venv\Scripts\python.exe -m ruff check .
-.venv\Scripts\python.exe -m mypy
-.venv\Scripts\lint-imports
-cd painel && npm run lint && npm test
+pip install -r back/requirements-dev.txt
+cd back
+..\.venv\Scripts\python.exe -m pytest -q
+..\.venv\Scripts\python.exe -m ruff check .
+..\.venv\Scripts\python.exe -m mypy
+..\.venv\Scripts\lint-imports
+cd ..\front && npm run lint && npm test
 ```
 
 As camadas não ficam só no combinado: `lint-imports` (`.importlinter`)
 reprova quem importar para cima - `nucleo` < `modelo`/`fontes` < `banco` <
-`casos` < `coleta`/`saida` < `pipeline`/`servidor`. No painel, o Biome (`painel/biome.jsonc`) faz o mesmo:
+`casos` < `coleta`/`saida` < `pipeline`/`servidor`. No painel, o Biome (`front/biome.jsonc`) faz o mesmo:
 componente não busca dados, `util/` não conhece React, `api/` não conhece
 tela.
 
@@ -1729,10 +1756,11 @@ Três combinados de código (28/09/2026):
 - **arquivo que passa de ~500 linhas vira pacote**, com o mesmo nome, e
   função que não cabe numa tela vira etapas com nome. Quem importa não muda.
 
+O `back/`, arquivo por arquivo:
+
 ```
 atualizar.py            o ponto de entrada: chama as fases na ordem
 pipeline/               as fases: coleta, times, extras, prever, relatorio
-acompanhar.py           o monitor dos jogos do dia, para a aba Ao vivo
 atualizar_ao_vivo.py    o pipeline leve: só os bilhetes ao vivo (30 em 30 min)
 
 nucleo/                 o que não depende de fonte nem de tela
@@ -1806,9 +1834,15 @@ servidor/               entrega os dados e a tela (FastAPI)
   telemetria.py         os erros e as medidas que a tela manda
   jogo.py               o jogo encerrado inteiro, para o modal
   ao_vivo.py            o ao vivo calculado quando alguém abre a aba
+  leitura_ao_vivo.py    a leitura dos jogos de hoje, de minuto em minuto
   nuvem.py              na nuvem, os dados vêm do ramo dados do GitHub
+  observabilidade.py    os rastros de cada pedido (OpenTelemetry)
+```
 
-painel/                 a tela (React + TypeScript + Vite)
+O `front/`:
+
+```
+front/                  a tela (React + TypeScript + Vite)
   src/App.tsx           o esqueleto: menu lateral, cabeçalho, aba aberta
   src/casca/            o que é do app inteiro e busca dados: o menu em
                         árvore, a faixa de conexão, o modal do jogo
@@ -1845,12 +1879,13 @@ ferramentas/
 tests/                  um arquivo por módulo, sem rede
 config/                 as ligas de cada fonte (ligas_football_data.txt,
                         ligas_fotmob.txt)
-windows/                os .bat do PC: servidor, atualizar, acompanhar,
-                        baixar_do_github (rodam a partir da raiz)
-logs/                   o que os .bat e o baixar_do_github disseram
-dados/                  os dados do painel, um JSON por aba
 bilhetes/               os bilhetes feitos à mão, um JSON por dia
-exportacoes/            o banco exportado, quando você pediu
+```
+
+Na raiz, fora do Git (o ramo `dados` e o cache do GitHub guardam):
+
+```
+dados/                  os dados do painel, um JSON por aba
 cache/                  o que se baixa uma vez, uma pasta por fonte:
   football_data/          respostas da API (temporadas passadas e a em
                           andamento, enquanto nenhum jogo dela mudou)
@@ -1881,16 +1916,11 @@ projeto sabe que existem duas fontes.
 
 ## Servidor e tela nova
 
-`windows\servidor.bat` abre o painel num servidor no PC: **http://localhost:8000**,
-e no celular, no mesmo wifi, pelo IP do PC na porta 8000. Na primeira vez o
-Windows pergunta se libera a porta; "Redes privadas" basta.
-
 O servidor (`servidor/app.py`, FastAPI) não calcula nada: entrega o que o
 pipeline gravou em `dados/` (um JSON por aba: `meta`, `jogos`,
-`resultados`, `revisao`, `desempenho`, `bilhetes`), o que o monitor ao vivo escreveu
-(`/api/ao-vivo`) e a tela. Pode ficar aberto o dia todo: o
-`windows\baixar_do_github.bat` troca os arquivos por baixo e a próxima visita já vê
-os novos. `/api/docs` lista tudo.
+`resultados`, `revisao`, `desempenho`, `bilhetes`), o ao vivo
+(`/api/ao-vivo`) e a tela. Quando o pipeline grava dados novos no ramo
+`dados`, a próxima visita já vê. `/api/docs` lista tudo.
 
 **Leve para abrir** (desde 28/09/2026; antes cada abertura baixava ~6,5 MB):
 
@@ -1906,7 +1936,7 @@ os novos. `/api/docs` lista tudo.
 - na nuvem, a conferida do ramo `dados` roda numa thread à parte
   (`nuvem.sincronizar_sem_esperar`): nenhum pedido espera o GitHub;
 - enquanto os dados chegam, cada aba mostra o esqueleto do que vem
-  (`painel/src/componentes/Esqueletos.tsx`), na casca dos cards de verdade;
+  (`front/src/componentes/Esqueletos.tsx`), na casca dos cards de verdade;
 - as listas compridas entram aos poucos (`componentes/AosPoucos.tsx`): 30
   cards, e mais 30 quando o fim chega perto da tela. "Tudo o que já tem
   data" em Jogos: de 738 ms e ~51 mil elementos para 29 ms e ~2 mil.
@@ -1936,25 +1966,25 @@ quanto demora para o principal aparecer (LCP), para um toque responder
 evento também vai para o log do servidor: no Render gratuito, que dorme e
 acorda com a memória vazia, o log é o que fica.
 
-**Orçamento de peso** (`painel/scripts/orcamento.mjs`, `npm run
+**Orçamento de peso** (`front/scripts/orcamento.mjs`, `npm run
 orcamento`): o GitHub confere a cada envio o tamanho comprimido da tela (JS
 até 130 KB, CSS até 14 KB; hoje 105 e 9). Passou, o envio fica vermelho
 antes de chegar ao Render.
 
-A tela (`painel/`) é **React + TypeScript**, compilada pelo **Vite**.
+A tela (`front/`) é **React + TypeScript**, compilada pelo **Vite**.
 
 O formato de cada JSON que o pipeline grava tem **uma descrição só**, o
 contrato em `saida/contrato.py` (pydantic). Dele saem três coisas: o
 pipeline confere cada arquivo contra o contrato antes de gravar (fora dele,
 a execução para com o nome do campo, e o painel fica com os dados da
 execução anterior); `ferramentas/contrato.py` grava o JSON Schema em
-`painel/src/api/`; e `npm run contrato` gera os tipos TypeScript
+`front/src/api/`; e `npm run contrato` gera os tipos TypeScript
 (`src/api/contrato.ts`). O GitHub confere a cada envio se os dois lados
 estão em dia. Mudou um campo?
 
 ```
-.venv\Scripts\python.exe ferramentas\contrato.py
-cd painel && npm run contrato && npm run build
+.venv\Scripts\python.exe back\ferramentas\contrato.py
+cd front && npm run contrato && npm run build
 ``` As consultas ao servidor passam pelo **TanStack Query**, que
 guarda as respostas, reaproveita entre as abas, pergunta de novo quando a
 pessoa volta para a aba do navegador e relê o ao vivo a cada 30 segundos.
@@ -1989,14 +2019,14 @@ Para comparar o estilo de antes e depois de uma mudança, `ESTILO_LEGIVEL=1
 npx vite build` mantém os nomes das classes.
 
 ```
-cd painel
+cd front
 npm ci              # uma vez
-npm run dev         # a tela em http://localhost:5173, com o windows\servidor.bat aberto
+npm run dev         # a tela em http://localhost:5173 (com o servidor na 8000)
 npm test            # os testes da tela
-npm run build       # compila em dist/ (o windows\servidor.bat e o Render fazem isto)
+npm run build       # compila em dist/ (o Render faz isto a cada envio)
 ```
 
-O servidor entrega `painel/dist`. Os arquivos de `dist/assets` têm o hash
+O servidor entrega `front/dist`. Os arquivos de `dist/assets` têm o hash
 do conteúdo no nome e ficam guardados no navegador; o `index.html` é sempre
 conferido, então uma publicação nova aparece na próxima visita.
 
@@ -2006,14 +2036,11 @@ React + TypeScript no mesmo dia, com o mesmo visual.
 O **ao vivo** é calculado pelo próprio servidor quando alguém abre a aba
 (`servidor/ao_vivo.py`): a cada pedido, ele vê se já passou a hora da
 próxima leitura (a cada minuto com jogo rolando) e, se passou, lê o placar.
-Ninguém olhando, nenhuma requisição. O `windows\acompanhar.bat` deixou de ser
-necessário; se estiver rodando, o servidor repassa o que ele escreve (ele
-não perde evento nenhum, e o servidor só vê os eventos de quando alguém
-estava olhando).
+Ninguém olhando, nenhuma requisição.
 
 ### Na nuvem (Render)
 
-O mesmo servidor roda no Render, plano gratuito (`render.yaml`), sem o PC:
+O servidor roda no Render, plano gratuito (`render.yaml`):
 os dados vêm direto do ramo `dados` do GitHub (`servidor/nuvem.py`,
 conferido a cada 5 minutos) e o ao vivo é calculado lá. Três variáveis
 ficam só no painel do Render, nunca no código: `FOOTBALL_DATA_API_KEY`,
@@ -2022,14 +2049,13 @@ repositório) e `SENHA_DO_PAINEL` (com ela, tudo menos `/saude` pede
 senha). O serviço dorme depois de 15 minutos sem visita e leva cerca de um
 minuto para acordar.
 
-Dependências só do servidor: `requirements-servidor.txt` (o pipeline no
+Dependências só do servidor: `back/requirements-servidor.txt` (o pipeline no
 GitHub não precisa delas).
 
 ## Automatizar
 
 O projeto roda sozinho, **de 2 em 2 horas** (0h, 2h, 4h ... 22h), no
-**GitHub Actions** (`.github/workflows/atualizar.yml`) - com
-o PC ligado ou não. Cada execução confere os jogos que terminaram e refaz
+**GitHub Actions** (`.github/workflows/atualizar.yml`). Cada execução confere os jogos que terminaram e refaz
 as previsões com o que mudou (resultado, árbitro, local, Elo). A cota não
 pesa: o plano Free limita 10 requisições **por minuto**, não por dia, e
 cada execução usa umas 13, espaçadas pelo controle de ritmo.
@@ -2074,49 +2100,6 @@ Antes de mudar para lá (26/09/2026), o GitHub foi conferido contra o PC:
 568 x 568 jogos previstos; as diferenças que sobraram eram dado mais novo
 do lado do GitHub. `ferramentas/teste_de_acesso.py` (workflow "Teste de
 acesso às fontes") confere se cada fonte responde a partir de lá.
-
-### No PC
-
-`windows\baixar_do_github.bat` traz o resultado da última execução para a pasta do
-projeto: painel, banco (o monitor ao vivo lê as previsões dele), o log -
-acrescentado ao `logs/log_atualizar.txt`, que guarda o histórico de todas - e os
-detalhes do FotMob. O Agendador de Tarefas chama o `.bat` 45 minutos depois
-de cada horário, de 3 em 3 horas:
-
-```
-schtasks /create /tn "FutebolGols_BaixarDoGithub" /tr "CAMINHO\baixar_do_github.bat" /sc daily /st 01:45 /ri 180 /du 24:00 /it /f
-```
-
-Se o PC estiver desligado nesse horário, nada se perde: a próxima vez que
-o `.bat` rodar (ou for chamado a mão) traz a execução mais recente.
-
-As tarefas antigas, que rodavam o pipeline no próprio PC
-(`FutebolGols_AtualizarDiario` e `FutebolGols_AtualizarNoite`, chamando o
-`windows\atualizar.bat`), estão **desabilitadas**, não apagadas. Rodar os dois ao
-mesmo tempo dividiria o banco em dois. Para voltar ao PC: desabilitar o
-horário no workflow, rodar `windows\baixar_do_github.bat` uma última vez e
-reabilitar as duas:
-
-```
-schtasks /change /tn "FutebolGols_AtualizarDiario" /enable
-schtasks /change /tn "FutebolGols_AtualizarNoite" /enable
-```
-
-`windows\atualizar.bat` continua servindo para rodar no PC a mão: entra na pasta
-certa (o `.env` com a chave é lido da pasta atual) e guarda tudo em
-`logs/log_atualizar.txt`.
-
-O monitor da aba Ao vivo (opcional: o servidor calcula o ao vivo sozinho)
-dorme até perto do primeiro jogo e sai sozinho depois do último:
-
-```
-schtasks /create /tn "FutebolGols_AoVivo" /tr "CAMINHO\acompanhar.bat" /sc daily /st 07:30 /f
-```
-
-As tarefas estão no modo **"Interativo apenas"**: só disparam com a conta
-logada no Windows. O modo "roda mesmo deslogado" pede a senha da conta, e
-isso se configura pela interface do Agendador (`taskschd.msc`, aba Geral),
-nunca por fora nem guardado neste projeto.
 
 ## Próximos passos possíveis
 

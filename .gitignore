@@ -11,22 +11,18 @@ __pycache__/
 
 # Gerados a cada execução
 dados/
-ao_vivo.json
-ao_vivo.tmp
 historico.db
 calibracao_ajustada.json
 
 # Baixados uma vez e reaproveitados (uma pasta por fonte dentro de cache/)
 cache/
 
-# Exportações do banco, feitas sob demanda
-exportacoes/
 
-# Logs de quem roda no PC (windows/*.bat) - e o do GitHub, que o pipeline
-# escreve na raiz e leva para o ramo dados
-logs/
+# O log do GitHub, que o pipeline escreve na raiz e leva para o ramo dados
 log_atualizar.txt
 
 # Do pipeline leve do ao vivo (.github/workflows/ao_vivo.yml)
 ao_vivo_montado
 ao_vivo.log
+.import_linter_cache/
+.mypy_cache/

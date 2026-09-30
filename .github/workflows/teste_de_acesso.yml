@@ -18,10 +18,10 @@ jobs:
           python-version: "3.13"
           cache: pip
 
-      - run: pip install -r requirements.txt
+      - run: pip install -r back/requirements.txt
 
       - name: Pedir cada fonte uma vez
         env:
           FOOTBALL_DATA_API_KEY: ${{ secrets.FOOTBALL_DATA_API_KEY }}
           PYTHONIOENCODING: utf-8
-        run: python ferramentas/teste_de_acesso.py
+        run: python back/ferramentas/teste_de_acesso.py

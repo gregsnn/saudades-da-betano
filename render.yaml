@@ -2,8 +2,8 @@
 #
 # O Render le este arquivo ("Blueprint") e cria o servico sozinho a partir
 # do repositorio; cada envio para o master publica de novo. O servidor le os
-# dados do ramo dados do GitHub (servidor/nuvem.py) e calcula o ao vivo
-# quando alguem abre a aba (servidor/ao_vivo.py) - o PC nao precisa estar
+# dados do ramo dados do GitHub (back/servidor/nuvem.py) e calcula o ao vivo
+# quando alguem abre a aba (back/servidor/ao_vivo.py) - o PC nao precisa estar
 # ligado.
 #
 # No plano gratuito o servico dorme depois de ~15 minutos sem visita; a
@@ -22,11 +22,11 @@ services:
     region: virginia
     branch: master
     # O Python do servidor e a tela (React + TypeScript), compilada em
-    # painel/dist - o Render tem Node na hora do build.
+    # front/dist - o Render tem Node na hora do build.
     buildCommand: >-
-      pip install -r requirements.txt -r requirements-servidor.txt
-      && cd painel && npm ci && npm run build
-    startCommand: uvicorn servidor.app:app --host 0.0.0.0 --port $PORT
+      pip install -r back/requirements.txt -r back/requirements-servidor.txt
+      && cd front && npm ci && npm run build
+    startCommand: uvicorn servidor.app:app --app-dir back --host 0.0.0.0 --port $PORT
     healthCheckPath: /saude
     # A versao do Python vem do .python-version (3.13, ultimo patch).
     envVars:
