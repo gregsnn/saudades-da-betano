@@ -5,7 +5,9 @@ estado de agora de cada bilhete ainda aguardando. A tela so desenha.
 """
 
 from collections import defaultdict
+from datetime import datetime
 
+from banco.conexao import Dado
 from modelo import conferencia_ao_vivo as conferencia
 from modelo.bilhetes.agora import agora_do_bilhete
 from modelo.escanteios_e_cartoes import MERCADOS_DOS_EXTRAS
@@ -16,14 +18,14 @@ from modelo.passos import com_nomes, passo
 TODOS_OS_MERCADOS = frozenset(VERIFICADORES) | frozenset(MERCADOS_DOS_EXTRAS)
 
 
-def passo_com_nomes(chave, casa, fora):
+def passo_com_nomes(chave: str, casa: str, fora: str) -> Dado:
     """O passo do mercado (modelo/passos.py) com os nomes dos times."""
     pronto = passo(chave)
     pronto["linha"] = com_nomes(pronto["linha"], casa, fora)
     return pronto
 
 
-def _partes_por_jogo(abertos):
+def _partes_por_jogo(abertos: list[Dado]) -> dict[int, set[str]]:
     partes = defaultdict(set)
     for bilhete in abertos:
         for selecao in bilhete["selecoes"]:
@@ -31,7 +33,7 @@ def _partes_por_jogo(abertos):
     return partes
 
 
-def para_a_tela(retrato, bilhetes, agora):
+def para_a_tela(retrato: Dado, bilhetes: list[Dado], agora: datetime) -> Dado:
     """
     O `retrato` do ao vivo (com os lances e numeros do FotMob) com cada jogo
     conferido, e `bilhetes`: id -> estado de agora (modelo/bilhetes/agora.py)

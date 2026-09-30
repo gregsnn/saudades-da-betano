@@ -5,15 +5,16 @@ medir o acerto (calibracao, log loss contra as taxas de referencia).
 
 import math
 import sqlite3
-from datetime import UTC, datetime, timedelta
+from collections.abc import Iterable
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 from banco import detalhes_do_jogo
-from banco.conexao import _abrir
+from banco.conexao import Caminho, Dado, _abrir
 from modelo.modelo_de_gols import MODEL_VERSION
 
 
-def _medias_dos_extras(extras):
+def _medias_dos_extras(extras: Dado | None) -> dict[str, list[float]] | None:
     """
     {familia: [media da casa, media do visitante, dispersao por time]}: o
     que o bilhete ao vivo precisa para projetar cartoes, escanteios, chutes,
@@ -28,7 +29,7 @@ def _medias_dos_extras(extras):
     }
 
 
-def guardar_previsoes(db_path, previsoes):
+def guardar_previsoes(db_path: Caminho, previsoes: Iterable[Dado]) -> None:
     """Guarda a previsao. Depois do jogo apitado, ela congela."""
     agora = datetime.now(UTC).isoformat(timespec="seconds")
     conn = _abrir(db_path)
@@ -85,7 +86,7 @@ def guardar_previsoes(db_path, previsoes):
     conn.close()
 
 
-def conferir_previsoes(db_path, fixture_rows):
+def conferir_previsoes(db_path: Caminho, fixture_rows: Iterable[Dado]) -> int:
     """
     Casa os jogos ja encerrados com as previsoes feitas antes deles.
 
@@ -123,7 +124,8 @@ def conferir_previsoes(db_path, fixture_rows):
     return atualizados
 
 
-def calibracao_medida(db_path, coluna="p_over_2_5", faixas=5):
+def calibracao_medida(db_path: Caminho, coluna: str = "p_over_2_5",
+                      faixas: int = 5) -> list[Dado]:
     """
     A unica pergunta que importa: quando o modelo disse 70%, aconteceu 70%?
 
@@ -141,7 +143,7 @@ def calibracao_medida(db_path, coluna="p_over_2_5", faixas=5):
     if not linhas:
         return []
 
-    def aconteceu(gc, gf):
+    def aconteceu(gc: int, gf: int) -> bool:
         if coluna == "p_over_2_5":
             return gc + gf >= 3
         if coluna == "p_over_1_5":
@@ -191,7 +193,7 @@ MERCADOS_AVALIADOS = [
 EPS = 1e-6
 
 
-def taxas_de_referencia(resultados):
+def taxas_de_referencia(resultados: Iterable[Dado]) -> dict[str, float]:
     """
     A taxa historica de cada mercado avaliado, nos jogos encerrados.
 
@@ -210,7 +212,8 @@ def taxas_de_referencia(resultados):
     }
 
 
-def acerto_do_modelo(db_path, versao=None, referencia=None):
+def acerto_do_modelo(db_path: Caminho, versao: str | None = None,
+                    referencia: dict[str, float] | None = None) -> list[Dado]:
     """
     Quanto o modelo acerta, e se ele bate o chute preguicoso.
 
@@ -289,7 +292,8 @@ JOGOS_MINIMOS_PARA_MEDIA = 30
 PREVISOES_MINIMAS_PARA_MEDIA = 10
 
 
-def previsoes_dos_jogos(db_path, fixture_ids):
+def previsoes_dos_jogos(db_path: Caminho,
+                        fixture_ids: Iterable[int]) -> dict[int, Dado]:
     """
     Os gols esperados gravados para cada jogo, por fixture_id. Jogo que o
     painel nunca previu simplesmente nao aparece no dicionario.
@@ -321,7 +325,8 @@ def previsoes_dos_jogos(db_path, fixture_ids):
     }
 
 
-def previsoes_entre(db_path, desde, ate, ligas):
+def previsoes_entre(db_path: Caminho, desde: str, ate: str,
+                   ligas: Iterable[str]) -> dict[int, Dado]:
     """
     {fixture_id: {"casa", "fora", "data"}} dos jogos previstos das `ligas`
     que comecam entre `desde` e `ate` (ISO, UTC).
@@ -344,7 +349,7 @@ def previsoes_entre(db_path, desde, ate, ligas):
             for f, c, v, d, liga in linhas}
 
 
-def media_de_gols_da_liga(db_path, liga):
+def media_de_gols_da_liga(db_path: Caminho, liga: str) -> float | None:
     """
     Media de gols por jogo da liga, ou None.
 
@@ -370,7 +375,7 @@ def media_de_gols_da_liga(db_path, liga):
     return media if jogos >= PREVISOES_MINIMAS_PARA_MEDIA else None
 
 
-def previsoes_conferidas(db_path):
+def previsoes_conferidas(db_path: Caminho) -> list[Dado]:
     """
     Toda previsao que ja tem placar, com o que foi dito antes do jogo. E o
     material da aba de revisao (modelo.revisao).
@@ -390,7 +395,8 @@ def previsoes_conferidas(db_path):
         conexao.close()
 
 
-def dias_com_jogo_a_conferir(db_path, id_minimo, agora, horas=30, atras=12):
+def dias_com_jogo_a_conferir(db_path: Caminho, id_minimo: int, agora: datetime,
+                             horas: int = 30, atras: int = 12) -> list[date]:
     """
     As datas (UTC) com jogo ainda sem placar, de fixture_id a partir de
     `id_minimo`, entre `atras` horas atras e `horas` a frente. E como o
@@ -420,7 +426,7 @@ def dias_com_jogo_a_conferir(db_path, id_minimo, agora, horas=30, atras=12):
     return sorted(dias)
 
 
-def previsto_antes(db_path, fixture_ids):
+def previsto_antes(db_path: Caminho, fixture_ids: Iterable[int]) -> dict[int, Dado]:
     """
     fixture_id -> o que dissemos antes do jogo (gols esperados, mais de 2.5,
     ambas marcam), para os que tem previsao. So le: a conferencia e a de

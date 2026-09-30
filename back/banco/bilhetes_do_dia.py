@@ -15,9 +15,11 @@ de chaves; campo sem coluna aqui e recusado (ValueError), para nada se
 perder calado - campo novo no bilhete = migracao nova.
 """
 
+import sqlite3
 from pathlib import Path
+from typing import Any
 
-from banco.conexao import _abrir
+from banco.conexao import Caminho, Dado, Linha, _abrir
 
 CAMPOS_DO_BILHETE = ("nome", "estrategia", "tipo", "origem", "criado_em",
                      "comentario", "valor")
@@ -26,7 +28,7 @@ CAMPOS_DA_SELECAO = {"fixture_id", "chave", "jogo", "liga", "inicio", "mercado",
 CAMPOS_DO_AO_VIVO = {"minuto", "placar", "momento"}
 
 
-def _conferir_campos(dia, bilhete):
+def _conferir_campos(dia: str, bilhete: Dado) -> None:
     # O dia e a coluna: pode vir no bilhete (o lido do banco traz), se for o mesmo.
     if bilhete.get("dia", dia) != dia:
         raise ValueError(f"bilhete do dia {bilhete['dia']} gravado em {dia}")
@@ -40,7 +42,8 @@ def _conferir_campos(dia, bilhete):
         raise ValueError(f"campo do bilhete sem coluna no banco: {sorted(sobra)}")
 
 
-def _inserir(conn, dia, ordem, bilhete):
+def _inserir(conn: sqlite3.Connection, dia: str, ordem: int,
+             bilhete: Dado) -> None:
     _conferir_campos(dia, bilhete)
     conn.execute("DELETE FROM bilhete_selecoes WHERE dia = ? AND bilhete = ?",
                  (dia, ordem))
@@ -76,11 +79,11 @@ def _inserir(conn, dia, ordem, bilhete):
             )
 
 
-def _se_tem(destino, **campos):
+def _se_tem(destino: Dado, **campos: Any) -> None:
     destino.update({c: v for c, v in campos.items() if v is not None})
 
 
-def _selecao(linha, partes):
+def _selecao(linha: Linha, partes: list[Dado]) -> Dado:
     (fixture_id, chave, jogo, liga, inicio, mercado, prob, escudo_casa,
      escudo_fora, ao_vivo, minuto, placar_casa, placar_fora, momento,
      aproximada) = linha
@@ -104,7 +107,8 @@ def _selecao(linha, partes):
     return s
 
 
-def bilhetes_gravados(db_path, dia=None):
+def bilhetes_gravados(db_path: Caminho,
+                      dia: str | None = None) -> list[tuple[str, Dado]]:
     """[(dia, bilhete)] de um dia (ou de todos), na ordem em que foram gravados."""
     if not Path(db_path).exists():
         return []
@@ -139,7 +143,8 @@ def bilhetes_gravados(db_path, dia=None):
     ]
 
 
-def gravar_bilhetes(db_path, dia, bilhetes, acrescentar=False):
+def gravar_bilhetes(db_path: Caminho, dia: str, bilhetes: list[Dado],
+                    acrescentar: bool = False) -> None:
     """Grava os bilhetes do dia; `acrescentar` poe depois dos que ja estao la."""
     conn = _abrir(db_path)
     try:

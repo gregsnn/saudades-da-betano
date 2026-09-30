@@ -14,6 +14,7 @@ todos iguais.
 
 import re
 import sqlite3
+from collections.abc import Callable, Iterator
 
 ESTRUTURA_DE_30_09_2026 = """
 CREATE TABLE IF NOT EXISTS previsoes (
@@ -103,7 +104,7 @@ CREATE TABLE IF NOT EXISTS bilhetes_automaticos (
 """
 
 
-def _comandos(sql):
+def _comandos(sql: str) -> Iterator[str]:
     """Os comandos de um texto SQL, um a um (o ; de comentario nao corta)."""
     inicio = 0
     for i, letra in enumerate(sql):
@@ -112,18 +113,18 @@ def _comandos(sql):
             inicio = i + 1
 
 
-def _rodar(conn, sql):
+def _rodar(conn: sqlite3.Connection, sql: str) -> None:
     # Um por um, e nao executescript: esse faz COMMIT antes, e o passo
     # deixaria de ser uma transacao so.
     for comando in _comandos(sql):
         conn.execute(comando)
 
 
-def _colunas(conn, tabela):
+def _colunas(conn: sqlite3.Connection, tabela: str) -> set[str]:
     return {linha[1] for linha in conn.execute(f"PRAGMA table_info({tabela})")}
 
 
-def _estrutura_de_30_09_2026(conn):
+def _estrutura_de_30_09_2026(conn: sqlite3.Connection) -> None:
     # Mercados no formato de antes de 27/09/2026 (8 colunas, com liga e data).
     if "liga" in _colunas(conn, "mercados"):
         conn.execute("ALTER TABLE mercados RENAME TO mercados_velhos")
@@ -299,7 +300,7 @@ _CAMPOS_CONHECIDOS = {
 }
 
 
-def _bilhetes_em_tabelas(conn):
+def _bilhetes_em_tabelas(conn: sqlite3.Connection) -> None:
     # A tabela velha sempre existe aqui: o passo 1 cria.
     for caminho, chave in conn.execute(
             "SELECT DISTINCT j.path, j.key FROM bilhetes_automaticos b, "
@@ -311,7 +312,7 @@ def _bilhetes_em_tabelas(conn):
     conn.execute("DROP TABLE bilhetes_automaticos")
 
 
-def _sem_indices(caminho):
+def _sem_indices(caminho: str) -> str:
     """'$.selecoes[12].partes[3]' -> '$.selecoes[#].partes[#]'."""
     return re.sub(r"\[\d+\]", "[#]", caminho)
 
@@ -495,7 +496,7 @@ _CAMINHOS_CONHECIDOS = {
 }
 
 
-def _caminho_generico(caminho):
+def _caminho_generico(caminho: str) -> str:
     """'$."chutes_no_gol"[1]' -> '$.*[#]'; o que tem nome fixo fica."""
     partes = re.sub(r"\[\d+\]", "[#]", caminho).replace('"', "").split(".")
     return ".".join(
@@ -504,7 +505,7 @@ def _caminho_generico(caminho):
         for i, p in enumerate(partes))
 
 
-def _jogos_em_tabelas(conn):
+def _jogos_em_tabelas(conn: sqlite3.Connection) -> None:
     for (tabela, coluna), conhecidos in _CAMINHOS_CONHECIDOS.items():
         for (caminho,) in conn.execute(
                 f"SELECT DISTINCT j.fullkey FROM {tabela} x, json_tree(x.{coluna}) j "
@@ -531,7 +532,7 @@ CREATE TABLE jogos_fora_de_jogo (
 
 
 # (numero, o que muda, como). So acrescentar no fim.
-MIGRACOES = [
+MIGRACOES: list[tuple[int, str, str | Callable[[sqlite3.Connection], None]]] = [
     (1, "a estrutura de 30/09/2026", _estrutura_de_30_09_2026),
     (2, "previsoes na mesma forma em todo banco", PREVISOES_NUMA_FORMA_SO),
     (3, "indices das previsoes: a conferir, liga e data", INDICES),
@@ -541,11 +542,11 @@ MIGRACOES = [
 ]
 
 
-def versao(conn):
+def versao(conn: sqlite3.Connection) -> int:
     return conn.execute("PRAGMA user_version").fetchone()[0]
 
 
-def migrar(conn):
+def migrar(conn: sqlite3.Connection) -> int:
     """Faz os passos que faltam; devolve quantos fez."""
     feitos = 0
     if versao(conn) >= MIGRACOES[-1][0]:

@@ -4,14 +4,19 @@ bilhetes/), monta (modelo/bilhetes_automaticos) e grava no banco.
 """
 
 from collections import Counter
+from collections.abc import Callable
+from datetime import datetime
+from typing import Any
 
 import banco
+from banco.conexao import Caminho, Dado
 from casos import bilhetes
 from modelo import bilhetes_automaticos as automaticos
 from modelo.bilhetes import por_estrategia, tag_de
 
 
-def montar_se_for_a_hora(previsoes, db_path, agora, pasta=bilhetes.PASTA):
+def montar_se_for_a_hora(previsoes: list[Dado], db_path: Caminho, agora: datetime,
+                         pasta: Caminho = bilhetes.PASTA) -> list[Dado]:
     """
     Monta e grava os bilhetes do dia, se ja passou das 6h e o dia ainda nao
     tem os automaticos (os ao vivo e os feitos a mao nao contam). Devolve os
@@ -38,8 +43,9 @@ def montar_se_for_a_hora(previsoes, db_path, agora, pasta=bilhetes.PASTA):
     return novos
 
 
-def montar_ao_vivo_se_der(partidas, db_path, agora, pasta=bilhetes.PASTA,
-                          detalhar=None):
+def montar_ao_vivo_se_der(partidas: list[Dado], db_path: Caminho, agora: datetime,
+                          pasta: Caminho = bilhetes.PASTA,
+                          detalhar: Callable[..., Any] | None = None) -> list[Dado]:
     """
     Monta e grava os ao vivo dos jogos rolando
     (modelo.bilhetes_automaticos.montar_ao_vivo_do_dia). Devolve os montados.

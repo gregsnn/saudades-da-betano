@@ -7,11 +7,15 @@ com quando foi visto e o que havia.
 """
 
 import sqlite3
+from collections.abc import Iterable, Sequence
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from typing import Any
 
 from banco import detalhes_do_jogo as detalhe
 from banco.conexao import (
+    Caminho,
+    Dado,
     _abrir,
     _so_leitura,
     _uma,
@@ -19,7 +23,7 @@ from banco.conexao import (
 from modelo.escanteios_e_cartoes import MERCADOS_DOS_EXTRAS, extra_bateu
 
 
-def guardar_antes_do_jogo(db_path, previsoes):
+def guardar_antes_do_jogo(db_path: Caminho, previsoes: Iterable[Dado]) -> None:
     """
     A ultima leitura antes do inicio dos desfalques e da escalacao de cada
     jogo previsto que os tem. Congela quando o jogo comeca.
@@ -51,7 +55,8 @@ def guardar_antes_do_jogo(db_path, previsoes):
     conn.close()
 
 
-def encerrados_sem_detalhe(db_path, versao_do_resumo, dias=10, dias_para_nome=3):
+def encerrados_sem_detalhe(db_path: Caminho, versao_do_resumo: int, dias: int = 10,
+                           dias_para_nome: int = 3) -> list[int]:
     """
     Jogos previstos, ja com placar, dos ultimos `dias`, ainda sem detalhe -
     e os dos ultimos `dias_para_nome` com lance sem nome de jogador: o
@@ -83,7 +88,8 @@ def encerrados_sem_detalhe(db_path, versao_do_resumo, dias=10, dias_para_nome=3)
     return ids
 
 
-def guardar_depois_do_jogo(db_path, detalhes):
+def guardar_depois_do_jogo(db_path: Caminho,
+                           detalhes: dict[int, Dado]) -> None:
     """detalhes: fixture_id -> {lances, estatisticas, escalacao}."""
     agora = datetime.now(UTC).isoformat(timespec="seconds")
     conn = _abrir(db_path)
@@ -107,7 +113,7 @@ def guardar_depois_do_jogo(db_path, detalhes):
 # --------------------------------------------------------------------------
 
 
-def jogos_com_extra_pendente(db_path):
+def jogos_com_extra_pendente(db_path: Caminho) -> list[Dado]:
     """Jogos ja com placar e mercado de cartao/escanteio sem conferir."""
     conn = _abrir(db_path)
     try:
@@ -127,7 +133,8 @@ def jogos_com_extra_pendente(db_path):
              "away": fora} for f, liga, data, casa, fora in linhas]
 
 
-def _amarelos_dos_lances(lances, gols_casa, gols_fora):
+def _amarelos_dos_lances(lances: list[Dado], gols_casa: int | None,
+                         gols_fora: int | None) -> tuple[int, ...] | None:
     """(casa, fora), ou None quando a lista de lances nao confere com o placar."""
     gols = sum(x["tipo"].startswith("gol") for x in lances)
     if gols != (gols_casa or 0) + (gols_fora or 0):
@@ -138,7 +145,8 @@ def _amarelos_dos_lances(lances, gols_casa, gols_fora):
     )
 
 
-def contagens_do_fotmob(db_path, fixture_ids):
+def contagens_do_fotmob(db_path: Caminho, fixture_ids: Iterable[int]
+                        ) -> dict[int, dict[str, tuple[Any, ...]]]:
     """
     fixture_id -> {"cartoes": (casa, fora), "escanteios": (casa, fora)}, do
     que o FotMob contou (depois_do_jogo). Os amarelos saem dos lances, e so
@@ -180,7 +188,8 @@ def contagens_do_fotmob(db_path, fixture_ids):
     return saida
 
 
-def conferir_extras(db_path, contagens):
+def conferir_extras(db_path: Caminho,
+                    contagens: dict[int, dict[str, tuple[Any, ...]]]) -> int:
     """Confere os mercados de cartao e escanteio pendentes com as contagens."""
     conn = _abrir(db_path)
     conferidos = 0
@@ -206,7 +215,8 @@ def conferir_extras(db_path, contagens):
     return conferidos
 
 
-def guardar_fora_de_jogo(db_path, jogos):
+def guardar_fora_de_jogo(db_path: Caminho,
+                         jogos: Sequence[tuple[int, str, str | None]]) -> int:
     """
     jogos: [(fixture_id, status, inicio)] cancelados, adiados ou suspensos.
     Fica a primeira vez que cada um foi visto assim (e ela que anula os
@@ -225,7 +235,8 @@ def guardar_fora_de_jogo(db_path, jogos):
     return novos
 
 
-def fora_de_jogo(db_path, fixture_ids):
+def fora_de_jogo(db_path: Caminho,
+                 fixture_ids: Iterable[int]) -> dict[int, tuple[str, str]]:
     """fixture_id -> (status, visto_em) dos jogos pedidos que sairam de jogo."""
     ids = [int(i) for i in fixture_ids]
     if not ids or not Path(db_path).exists():
@@ -248,7 +259,8 @@ def fora_de_jogo(db_path, fixture_ids):
         conn.close()
 
 
-def escudos_dos_jogos(db_path, fixture_ids):
+def escudos_dos_jogos(db_path: Caminho,
+                      fixture_ids: Iterable[int]) -> dict[int, list[str | None]]:
     """fixture_id -> [escudo da casa, do visitante], dos que a previsao guardou."""
     ids = [int(i) for i in fixture_ids]
     if not ids:
@@ -266,7 +278,8 @@ def escudos_dos_jogos(db_path, fixture_ids):
         conn.close()
 
 
-def placar_e_xg(db_path, fixture_ids):
+def placar_e_xg(db_path: Caminho, fixture_ids: Iterable[int]
+                ) -> dict[int, tuple[Any, list[Any] | None]]:
     """fixture_id -> ((gols_casa, gols_fora) ou None, xg do FotMob ou None)."""
     if not fixture_ids or not Path(db_path).exists():
         return {}
@@ -284,7 +297,7 @@ def placar_e_xg(db_path, fixture_ids):
         conn.close()
 
 
-def jogo_guardado(db_path, fixture_id):
+def jogo_guardado(db_path: Caminho, fixture_id: int) -> Dado | None:
     """
     Tudo o que o banco guarda de um jogo, em bruto, so lendo: a previsao
     (dict), os mercados [(chave, prob, bateu)], o antes e o depois (os

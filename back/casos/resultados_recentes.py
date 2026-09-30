@@ -1,11 +1,15 @@
 """As ultimas rodadas de cada campeonato, com o que previmos (do banco)."""
 
+from collections.abc import Iterable
+
 import banco
+from banco.conexao import Caminho, Dado
 from modelo import resultados_recentes
 from modelo.resultados_recentes import RODADAS
 
 
-def montar(resultados, db_path, rodadas=RODADAS):
+def montar(resultados: Iterable[Dado], db_path: Caminho,
+           rodadas: int = RODADAS) -> Dado:
     """
     modelo.resultados_recentes.montar, com o que dissemos antes de cada jogo.
 

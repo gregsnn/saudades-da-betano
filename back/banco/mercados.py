@@ -6,10 +6,12 @@ somas por faixa (compactar_mercados), para o banco nao crescer sem fim.
 
 import math
 import sqlite3
+from collections.abc import Collection, Iterable
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from typing import Any
 
-from banco.conexao import _abrir, _uma
+from banco.conexao import Caminho, Dado, Linha, _abrir, _uma
 from modelo.escanteios_e_cartoes import MERCADOS_DOS_EXTRAS
 from modelo.modelo_de_gols import VERIFICADORES
 
@@ -21,7 +23,7 @@ DIAS_DE_MERCADO_VIVO = 60
 FAIXAS_DE_CHANCE = [i / 10 for i in range(11)]
 
 
-def _mercados_da_previsao(p):
+def _mercados_da_previsao(p: Dado) -> list[tuple[str, float]]:
     """(chave, chance) de cada mercado da previsao que sabe se conferir."""
     saida = []
     for chave, valor in p.items():
@@ -38,7 +40,7 @@ def _mercados_da_previsao(p):
     return saida
 
 
-def guardar_mercados(db_path, previsoes):
+def guardar_mercados(db_path: Caminho, previsoes: Iterable[Dado]) -> None:
     """
     Cada mercado de cada previsao, qualquer que seja a chance. Como a
     previsao, congela depois que o jogo ganha placar.
@@ -59,7 +61,7 @@ def guardar_mercados(db_path, previsoes):
     conn.close()
 
 
-def conferir_mercados(db_path, fixture_rows):
+def conferir_mercados(db_path: Caminho, fixture_rows: Iterable[Dado]) -> int:
     """
     Confere cada mercado guardado contra o placar. Os de primeiro e segundo
     tempo precisam do placar do intervalo; sem ele, ficam esperando.
@@ -95,11 +97,12 @@ def conferir_mercados(db_path, fixture_rows):
     return conferidos
 
 
-def _desvio(saiu, esperado, variancia):
+def _desvio(saiu: float, esperado: float, variancia: float) -> float | None:
     return (saiu - esperado) / math.sqrt(variancia) if variancia > 0 else None
 
 
-def acerto_dos_mercados(db_path, minimo_para_veredito=30):
+def acerto_dos_mercados(db_path: Caminho,
+                        minimo_para_veredito: int = 30) -> Dado:
     """
     O acerto de todos os mercados conferidos: por mercado e por faixa de
     chance. Em cada linha, o previsto medio, o que aconteceu e o desvio em
@@ -124,7 +127,7 @@ def acerto_dos_mercados(db_path, minimo_para_veredito=30):
     ).fetchone()[0]
     conn.close()
 
-    def resumo(grupo):
+    def resumo(grupo: list[Any]) -> Dado:
         n, esperado, saiu, brier, variancia = grupo
         z = _desvio(saiu, esperado, variancia)
         if n < minimo_para_veredito or z is None:
@@ -164,19 +167,21 @@ def acerto_dos_mercados(db_path, minimo_para_veredito=30):
     }
 
 
-def _faixa(prob):
+def _faixa(prob: float) -> int:
     """A faixa de chance (0 a 9) de FAIXAS_DE_CHANCE; 100% fica na ultima."""
     return min(int(prob * 10), 9)
 
 
-def _somar(somas, chave, n, soma_prob, soma_bateu, soma_brier, soma_var):
+def _somar(somas: dict[Any, list[float]], chave: Any, n: float, soma_prob: float,
+           soma_bateu: float, soma_brier: float, soma_var: float) -> None:
     atual = somas.setdefault(chave, [0, 0.0, 0.0, 0.0, 0.0])
     for i, valor in enumerate((n, soma_prob, soma_bateu, soma_brier, soma_var)):
         atual[i] += valor
 
 
-def compactar_mercados(db_path, protegidos=(), agora=None,
-                       dias=DIAS_DE_MERCADO_VIVO):
+def compactar_mercados(db_path: Caminho, protegidos: Collection[int] = (),
+                       agora: datetime | None = None,
+                       dias: int = DIAS_DE_MERCADO_VIVO) -> int:
     """
     Os mercados conferidos de jogos com mais de `dias` viram somas
     (mercados_antigos por chave e faixa; familias_antigas por familia, com o
@@ -252,7 +257,7 @@ def compactar_mercados(db_path, protegidos=(), agora=None,
     return len(linhas)
 
 
-def fixtures_com_mercados_pendentes(db_path, id_minimo=0):
+def fixtures_com_mercados_pendentes(db_path: Caminho, id_minimo: int = 0) -> set[int]:
     """Os jogos com algum mercado ainda sem conferencia (a partir do id)."""
     conn = _abrir(db_path)
     try:
@@ -266,7 +271,8 @@ def fixtures_com_mercados_pendentes(db_path, id_minimo=0):
         conn.close()
 
 
-def bateu_de_cada(db_path, pares):
+def bateu_de_cada(db_path: Caminho, pares: Iterable[tuple[int, str]]
+                  ) -> dict[tuple[int, str], bool | None]:
     """
     (fixture_id, chave) -> bateu (True, False ou None, se ainda nao
     conferido ou nao guardado), para cada par pedido.
@@ -289,7 +295,8 @@ def bateu_de_cada(db_path, pares):
         conn.close()
 
 
-def conferidos_e_familias_antigas(db_path):
+def conferidos_e_familias_antigas(db_path: Caminho
+                                  ) -> tuple[list[Linha], dict[str, Linha]] | None:
     """
     ([(fixture_id, chave, prob, bateu)] de todos os mercados conferidos,
     {familia: (n, soma_prob, soma_bateu, soma_quadrados)} dos ja compactados).

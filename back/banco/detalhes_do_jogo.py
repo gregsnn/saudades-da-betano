@@ -9,16 +9,20 @@ Tudo aqui trabalha numa conexao ja aberta: quem abre, fecha e decide a
 transacao e jogos.py / previsoes.py.
 """
 
+import sqlite3
+from collections.abc import Iterable
+from typing import Any
+
 LADOS = ("casa", "fora")
 TEMPOS = ("1t", "2t")
 
 
-def _recusar(o_que, sobra):
+def _recusar(o_que: str, sobra: set[str]) -> None:
     if sobra:
         raise ValueError(f"{o_que} com campo sem coluna no banco: {sorted(sobra)}")
 
 
-def _par(valor):
+def _par(valor: Any) -> list[Any] | tuple[Any, ...]:
     if not (isinstance(valor, list | tuple) and len(valor) == 2):
         raise ValueError(f"esperava [casa, fora], veio {valor!r}")
     return valor
@@ -29,7 +33,8 @@ def _par(valor):
 # --------------------------------------------------------------------------
 
 
-def gravar_extras(conn, fixture_id, medias):
+def gravar_extras(conn: sqlite3.Connection, fixture_id: int,
+                  medias: dict[str, list[float]] | None) -> None:
     """medias: {familia: [media da casa, do visitante, dispersao]} ou None."""
     conn.execute("DELETE FROM previsao_extras WHERE fixture_id = ?", (fixture_id,))
     for ordem, (familia, valores) in enumerate((medias or {}).items()):
@@ -38,7 +43,8 @@ def gravar_extras(conn, fixture_id, medias):
                      (fixture_id, ordem, familia, casa, fora, dispersao))
 
 
-def ler_extras(conn, fixture_ids):
+def ler_extras(conn: sqlite3.Connection,
+               fixture_ids: Iterable[int]) -> dict[int, dict[str, list[float]]]:
     """fixture_id -> {familia: [casa, fora, dispersao]}, dos que tem."""
     saida: dict = {}
     ids = list(fixture_ids)
@@ -58,7 +64,8 @@ def ler_extras(conn, fixture_ids):
 # --------------------------------------------------------------------------
 
 
-def gravar_desfalques(conn, fixture_id, desfalques):
+def gravar_desfalques(conn: sqlite3.Connection, fixture_id: int,
+                      desfalques: dict[str, list[dict[str, Any]]] | None) -> None:
     """{"casa": [{jogador, motivo, volta}], "fora": [...]} ou None."""
     conn.execute("DELETE FROM desfalques WHERE fixture_id = ?", (fixture_id,))
     if desfalques is None:
@@ -72,7 +79,8 @@ def gravar_desfalques(conn, fixture_id, desfalques):
                           d.get("volta")))
 
 
-def ler_desfalques(conn, fixture_id):
+def ler_desfalques(conn: sqlite3.Connection,
+                   fixture_id: int) -> dict[str, list[dict[str, Any]]]:
     saida: dict = {lado: [] for lado in LADOS}
     for lado, jogador, motivo, volta in conn.execute(
             "SELECT lado, jogador, motivo, volta FROM desfalques WHERE fixture_id = ? "
@@ -86,7 +94,8 @@ def ler_desfalques(conn, fixture_id):
 # --------------------------------------------------------------------------
 
 
-def gravar_escalacao(conn, fixture_id, quando, escalacao):
+def gravar_escalacao(conn: sqlite3.Connection, fixture_id: int, quando: str,
+                     escalacao: dict[str, Any] | None) -> None:
     """{"tipo", "casa": {"formacao", "titulares"}, "fora": {...}} ou None."""
     conn.execute("DELETE FROM escalacoes WHERE fixture_id = ? AND quando = ?",
                  (fixture_id, quando))
@@ -106,7 +115,8 @@ def gravar_escalacao(conn, fixture_id, quando, escalacao):
                          (fixture_id, quando, lado, ordem, jogador))
 
 
-def ler_escalacao(conn, fixture_id, quando):
+def ler_escalacao(conn: sqlite3.Connection, fixture_id: int,
+                  quando: str) -> dict[str, Any] | None:
     linha = conn.execute(
         "SELECT tipo, formacao_casa, formacao_fora FROM escalacoes "
         "WHERE fixture_id = ? AND quando = ?", (fixture_id, quando)).fetchone()
@@ -130,7 +140,8 @@ def ler_escalacao(conn, fixture_id, quando):
 CAMPOS_DO_LANCE = {"tipo", "lado", "minuto", "jogador", "placar"}
 
 
-def gravar_lances(conn, fixture_id, lances):
+def gravar_lances(conn: sqlite3.Connection, fixture_id: int,
+                  lances: list[dict[str, Any]] | None) -> None:
     """[{tipo, lado, minuto, jogador, placar: [casa, fora]}] ou None."""
     conn.execute("DELETE FROM lances WHERE fixture_id = ?", (fixture_id,))
     for ordem, lance in enumerate(lances or []):
@@ -141,7 +152,7 @@ def gravar_lances(conn, fixture_id, lances):
                       lance.get("minuto"), lance.get("jogador"), placar[0], placar[1]))
 
 
-def ler_lances(conn, fixture_id):
+def ler_lances(conn: sqlite3.Connection, fixture_id: int) -> list[dict[str, Any]]:
     return [
         {"tipo": tipo, "lado": lado, "minuto": minuto, "jogador": jogador,
          "placar": [casa, fora]}
@@ -156,7 +167,8 @@ def ler_lances(conn, fixture_id):
 # --------------------------------------------------------------------------
 
 
-def gravar_estatisticas(conn, fixture_id, estatisticas):
+def gravar_estatisticas(conn: sqlite3.Connection, fixture_id: int,
+                        estatisticas: dict[str, Any] | None) -> int | None:
     """
     {nome: [casa, fora], ..., "por_tempo": {"1t": {...}, "2t": {...}},
     "versao": n} ou None. Devolve a versao (vai na linha do depois_do_jogo).
@@ -177,7 +189,8 @@ def gravar_estatisticas(conn, fixture_id, estatisticas):
     return estatisticas.get("versao")
 
 
-def ler_estatisticas(conn, fixture_id, versao):
+def ler_estatisticas(conn: sqlite3.Connection, fixture_id: int,
+                     versao: int | None) -> dict[str, Any]:
     blocos: dict = {}
     for tempo, nome, casa, fora in conn.execute(
             "SELECT tempo, nome, casa, fora FROM estatisticas WHERE fixture_id = ? "
