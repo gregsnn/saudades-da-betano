@@ -13,11 +13,12 @@ import lighthouse from "lighthouse";
 
 const PORTA = 4174;
 const PAGINAS = ["/#jogos", "/#bilhetes", "/#ao-vivo"];
-// O piso de cada nota (0 a 100). Medido em 29/09/2026: desempenho 79 a 87
-// (varia de uma medicao para outra), acessibilidade e boas praticas 100. O
-// piso do desempenho deixa folga para a variacao da maquina da CI e pega a
-// queda de verdade; os outros dois nao tem por que cair.
-const PISO = { performance: 70, accessibility: 100, "best-practices": 100 };
+// O piso de cada nota (0 a 100). Ate 30/09/2026 o desempenho media 79 a 87,
+// mas porque o servidor de amostra mandava tudo sem compressao (o de
+// producao comprime): corrigido, 98 a 100, com as abas baixadas sob demanda e
+// a casca no index.html. O piso de 90 deixa folga para a maquina da CI e pega
+// a queda de verdade; os outros dois nao tem por que cair.
+const PISO = { performance: 90, accessibility: 100, "best-practices": 100 };
 
 const DEPURACAO = 9223;
 

@@ -3,19 +3,19 @@
 // Onde a pessoa esta (aba e campeonato) mora no endereco - navegacao.ts:
 // recarregar a pagina ou mandar o link abre no mesmo lugar.
 
-import { memo, useEffect, useState } from "react";
-import { TelaAoVivo } from "./abas/AoVivo";
-import { TelaBilhetes } from "./abas/Bilhetes";
-import { TelaDesempenho } from "./abas/Desempenho";
-import { TelaJogos } from "./abas/Jogos";
-import { TelaResultados } from "./abas/Resultados";
-import { TelaRevisao } from "./abas/Revisao";
+import { lazy, memo, type ReactNode, Suspense, useEffect, useState } from "react";
 import { useAoVivo, useMeta } from "./api/consultas";
 import css from "./casca/Casca.module.css";
 import { Conexao } from "./casca/Conexao";
 import { Menu, useCampeonatos } from "./casca/Menu";
 import { ModalDoJogo } from "./casca/ModalDoJogo";
 import { Barreira } from "./componentes/Barreira";
+import {
+  EsqueletoAoVivo,
+  EsqueletoDeBilhetes,
+  EsqueletoDeJogos,
+  EsqueletoDeTabela,
+} from "./componentes/Esqueletos";
 import { ABAS, endereco, useRota } from "./navegacao";
 import { cx } from "./ui/cx";
 
@@ -40,14 +40,31 @@ function Subtitulo() {
   );
 }
 
-// As abas que nao dependem do ao vivo, memorizadas: o App e redesenhado a
-// cada leitura do ao vivo (30 s, por causa do ponto vermelho no menu), e sem
-// isto a aba aberta inteira era redesenhada junto, sem nada ter mudado nela.
-const Jogos = memo(TelaJogos);
-const Resultados = memo(TelaResultados);
-const Revisao = memo(TelaRevisao);
-const Desempenho = memo(TelaDesempenho);
-const Bilhetes = memo(TelaBilhetes);
+// Cada aba e baixada so quando e aberta (30/09/2026): a primeira visita no
+// celular baixava o codigo das seis, e ~190 KB dele nao eram usados na aba
+// aberta. Enquanto o codigo dela chega, o esqueleto de sempre.
+//
+// E as que nao dependem do ao vivo, memorizadas: o App e redesenhado a cada
+// leitura do ao vivo (30 s, por causa do ponto vermelho no menu), e sem isto
+// a aba aberta inteira era redesenhada junto, sem nada ter mudado nela.
+const Jogos = memo(lazy(() => import("./abas/Jogos").then(m => ({ default: m.TelaJogos }))));
+const Resultados = memo(
+  lazy(() => import("./abas/Resultados").then(m => ({ default: m.TelaResultados }))),
+);
+const Revisao = memo(lazy(() => import("./abas/Revisao").then(m => ({ default: m.TelaRevisao }))));
+const Desempenho = memo(
+  lazy(() => import("./abas/Desempenho").then(m => ({ default: m.TelaDesempenho }))),
+);
+const Bilhetes = memo(
+  lazy(() => import("./abas/Bilhetes").then(m => ({ default: m.TelaBilhetes }))),
+);
+const TelaAoVivo = lazy(() => import("./abas/AoVivo").then(m => ({ default: m.TelaAoVivo })));
+
+const ESPERANDO_A_ABA: Record<string, ReactNode> = {
+  jogos: <EsqueletoDeJogos />,
+  "ao-vivo": <EsqueletoAoVivo />,
+  bilhetes: <EsqueletoDeBilhetes />,
+};
 
 // As abas de cards, que ocupam a tela larga (app.css, .conteudo.larga).
 const ABAS_LARGAS = new Set<string>(["ao-vivo", "bilhetes"]);
@@ -126,14 +143,16 @@ export function App() {
           </div>
         </header>
         <Barreira onde={`aba ${rota.aba}`} recomeco={`${rota.aba}|${campeonato}`}>
-          {rota.aba === "jogos" && <Jogos campeonato={campeonato} />}
-          {rota.aba === "ao-vivo" && (
-            <TelaAoVivo dados={aoVivo.data} erro={aoVivo.error} campeonato={campeonato} />
-          )}
-          {rota.aba === "resultados" && <Resultados campeonato={campeonato} />}
-          {rota.aba === "revisao" && <Revisao campeonato={campeonato} />}
-          {rota.aba === "desempenho" && <Desempenho />}
-          {rota.aba === "bilhetes" && <Bilhetes />}
+          <Suspense fallback={ESPERANDO_A_ABA[rota.aba] ?? <EsqueletoDeTabela />}>
+            {rota.aba === "jogos" && <Jogos campeonato={campeonato} />}
+            {rota.aba === "ao-vivo" && (
+              <TelaAoVivo dados={aoVivo.data} erro={aoVivo.error} campeonato={campeonato} />
+            )}
+            {rota.aba === "resultados" && <Resultados campeonato={campeonato} />}
+            {rota.aba === "revisao" && <Revisao campeonato={campeonato} />}
+            {rota.aba === "desempenho" && <Desempenho />}
+            {rota.aba === "bilhetes" && <Bilhetes />}
+          </Suspense>
         </Barreira>
         <Barreira onde="modal do jogo">
           <ModalDoJogo />

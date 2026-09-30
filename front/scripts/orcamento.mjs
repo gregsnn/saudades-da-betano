@@ -3,30 +3,45 @@
 // limite, o GitHub acusa no envio - antes de chegar ao Render e ao celular
 // de alguem. Subir o limite pode, mas de proposito, aqui, com o motivo.
 //
-// 28/09/2026: JS 105 KB, CSS 9 KB (comprimidos).
+// Duas contas desde 30/09/2026, quando cada aba passou a ser baixada so
+// quando e aberta (App.tsx): a ENTRADA (o index-*.js e o index-*.css, o que
+// a primeira visita baixa antes de qualquer aba) e o TOTAL (todos os
+// arquivos, cada um comprimido por si - pedaco pequeno comprime pior, entao
+// o total sobe um pouco sem nada ter sido acrescentado).
+//
+// 28/09/2026: JS 105 KB, CSS 9 KB (comprimidos, um arquivo so).
+// 30/09/2026: entrada JS 105 KB e CSS 8 KB; total JS 124 KB e CSS 14 KB.
 
 import { readdirSync, readFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 
-const LIMITES_KB = { ".js": 130, ".css": 14 };
+const LIMITES_KB = {
+  entrada: { ".js": 115, ".css": 10 },
+  total: { ".js": 140, ".css": 17 },
+};
 const PASTA = new URL("../dist/assets/", import.meta.url);
 
-let estourou = false;
-const total = { ".js": 0, ".css": 0 };
+const somas = { entrada: { ".js": 0, ".css": 0 }, total: { ".js": 0, ".css": 0 } };
 for (const nome of readdirSync(PASTA)) {
-  const tipo = Object.keys(LIMITES_KB).find(t => nome.endsWith(t));
+  const tipo = [".js", ".css"].find(t => nome.endsWith(t));
   if (!tipo) continue;
-  total[tipo] += gzipSync(readFileSync(new URL(nome, PASTA))).length;
+  const kb = gzipSync(readFileSync(new URL(nome, PASTA))).length / 1024;
+  somas.total[tipo] += kb;
+  if (nome.startsWith("index-")) somas.entrada[tipo] += kb;
 }
-for (const [tipo, limite] of Object.entries(LIMITES_KB)) {
-  const kb = total[tipo] / 1024;
-  const ok = kb <= limite;
-  estourou ||= !ok;
-  console.log(
-    `${ok ? "ok" : "ESTOUROU"}  ${tipo.slice(1).toUpperCase()}: ${kb.toFixed(1)} KB de ${limite} KB`,
-  );
+
+let estourou = false;
+for (const [conta, limites] of Object.entries(LIMITES_KB)) {
+  for (const [tipo, limite] of Object.entries(limites)) {
+    const kb = somas[conta][tipo];
+    const ok = kb <= limite;
+    estourou ||= !ok;
+    console.log(
+      `${ok ? "ok" : "ESTOUROU"}  ${conta} ${tipo.slice(1).toUpperCase()}: ${kb.toFixed(1)} KB de ${limite} KB`,
+    );
+  }
 }
 if (estourou) {
-  console.error("\nA tela passou do orçamento de peso (painel/scripts/orcamento.mjs).");
+  console.error("\nA tela passou do orçamento de peso (front/scripts/orcamento.mjs).");
   process.exit(1);
 }

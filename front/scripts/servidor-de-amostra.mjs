@@ -9,6 +9,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { extname, join, normalize } from "node:path";
+import { gzipSync } from "node:zlib";
 
 const PORTA = Number(process.argv[2] ?? 4173);
 const DIST = "dist";
@@ -34,6 +35,21 @@ function amostra(caminho) {
   return dados;
 }
 
+// Como o servidor de producao (GZipMiddleware, back/servidor/app.py): o que
+// passa de 1 KB vai comprimido, se o navegador aceita. Ate 30/09/2026 aqui ia
+// sem compressao, e o Lighthouse media o JavaScript com o triplo do tamanho
+// que o celular baixa de verdade.
+function enviar(pedido, resposta, tipo, corpo) {
+  const cabecalhos = { "Content-Type": tipo, Vary: "Accept-Encoding" };
+  const aceita = (pedido.headers["accept-encoding"] ?? "").includes("gzip");
+  if (aceita && corpo.length > 1024) {
+    resposta.writeHead(200, { ...cabecalhos, "Content-Encoding": "gzip" });
+    resposta.end(gzipSync(corpo, { level: 6 }));
+    return;
+  }
+  resposta.writeHead(200, cabecalhos).end(corpo);
+}
+
 createServer((pedido, resposta) => {
   const url = new URL(pedido.url, "http://amostra");
   if (url.pathname.startsWith("/api/")) {
@@ -42,9 +58,13 @@ createServer((pedido, resposta) => {
       return;
     }
     const dados = amostra(url.pathname.slice(5));
-    resposta
-      .writeHead(dados ? 200 : 404, { "Content-Type": "application/json" })
-      .end(JSON.stringify(dados ?? { detail: `sem ${url.pathname}` }));
+    if (!dados) {
+      resposta
+        .writeHead(404, { "Content-Type": "application/json" })
+        .end(JSON.stringify({ detail: `sem ${url.pathname}` }));
+      return;
+    }
+    enviar(pedido, resposta, "application/json", Buffer.from(JSON.stringify(dados)));
     return;
   }
   const pedidoNoDist = normalize(join(DIST, url.pathname));
@@ -52,9 +72,12 @@ createServer((pedido, resposta) => {
     pedidoNoDist.startsWith(normalize(DIST)) && existsSync(pedidoNoDist) && extname(pedidoNoDist)
       ? pedidoNoDist
       : join(DIST, "index.html");
-  resposta
-    .writeHead(200, { "Content-Type": TIPOS[extname(arquivo)] ?? "application/octet-stream" })
-    .end(readFileSync(arquivo));
+  enviar(
+    pedido,
+    resposta,
+    TIPOS[extname(arquivo)] ?? "application/octet-stream",
+    readFileSync(arquivo),
+  );
 }).listen(PORTA, "127.0.0.1", () => {
   console.log(`amostra em http://127.0.0.1:${PORTA}`);
 });
