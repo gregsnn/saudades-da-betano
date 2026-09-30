@@ -150,3 +150,51 @@ def test_endereco_da_temporada_dupla():
         "/football/slovenia/prva-liga-2025-2026/results/"
     assert flashscore._endereco_da_temporada("Campeonato Lituano", 2025) == \
         "/football/lithuania/toplyga-2025/results/"
+
+
+# A pagina da liga, resumida: um jogo marcado (AB 1) e um rolando (AB 2).
+PAGINA_DA_LIGA = (
+    "~AA÷jogoMarcado¬AB÷1¬AD÷1790700000¬AE÷Nacional¬AF÷Penarol¬~"
+    "AA÷jogoRolando¬AB÷2¬AD÷1790690400¬AE÷Wanderers¬AF÷Albion¬AG÷1¬AH÷0¬~"
+)
+
+
+def _flashscore_de_mentira(monkeypatch):
+    pedidos = []
+
+    def buscar(caminho):
+        pedidos.append(caminho)
+        return FEED if caminho.startswith("/x/feed/df_st_1_") else PAGINA_DA_LIGA
+
+    monkeypatch.setattr(flashscore, "_buscar", buscar)
+    monkeypatch.setattr(flashscore, "_paginas_da_liga", {})
+    return pedidos
+
+
+def test_ao_vivo_sem_numero_no_fotmob_ganha_os_do_flashscore(monkeypatch):
+    pedidos = _flashscore_de_mentira(monkeypatch)
+    # 1790690400 = 2026-09-29T13:20:00Z; o horario do FotMob bate com folga.
+    detalhe = flashscore.completar_ao_vivo(
+        {"lances": [{"tipo": "gol"}], "estatisticas": {}}, "Campeonato Uruguaio",
+        "2026-09-29T13:30:00Z", "Montevideo Wanderers", "Albion")
+    assert detalhe["estatisticas"]["escanteios"] == [12, 4]
+    assert detalhe["lances"] == [{"tipo": "gol"}]
+    assert pedidos[-1] == "/x/feed/df_st_1_jogoRolando"
+    # A pagina da liga vale meia hora: o segundo jogo nao pede de novo.
+    flashscore.completar_ao_vivo({}, "Campeonato Uruguaio", "2026-09-29T13:30:00Z",
+                                 "Montevideo Wanderers", "Albion")
+    assert sum(p.startswith("/football/") for p in pedidos) == 1
+
+
+def test_ao_vivo_com_numero_do_fotmob_ou_liga_sem_reserva_fica_como_veio(monkeypatch):
+    pedidos = _flashscore_de_mentira(monkeypatch)
+    com = {"estatisticas": {"escanteios": [3, 2]}}
+    uruguaio = ("Campeonato Uruguaio", "2026-09-29T13:30:00Z", "Wanderers", "Albion")
+    assert flashscore.completar_ao_vivo(com, *uruguaio) is com
+    sem_reserva = {"estatisticas": {}}
+    assert flashscore.completar_ao_vivo(
+        sem_reserva, "Premier League", "2026-09-29T13:30:00Z", "A", "B") is sem_reserva
+    # Sem par (outro horario): como veio, sem pedir os numeros.
+    outro_dia = ("Campeonato Uruguaio", "2026-10-05T13:30:00Z", "X", "Y")
+    assert flashscore.completar_ao_vivo(sem_reserva, *outro_dia) is sem_reserva
+    assert not any(p.startswith("/x/feed/df_st") for p in pedidos)

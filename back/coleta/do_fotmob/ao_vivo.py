@@ -6,6 +6,7 @@ import logging
 from datetime import timedelta
 
 import banco
+from fontes import fonte_flashscore as flashscore
 from fontes import fonte_fotmob as fotmob
 from fontes import pares_fotmob
 
@@ -70,5 +71,17 @@ def _sem_repetidas(partidas):
 
 
 def detalhe_ao_vivo(partida):
-    """Lances e estatisticas de agora de uma partida de partidas_ao_vivo."""
-    return fotmob.ao_vivo(partida["id_fotmob"])
+    """
+    Lances e estatisticas de agora de uma partida de partidas_ao_vivo. Nas
+    ligas em que o FotMob nao tem numero (Uruguai, Serie C...), os do
+    Flashscore (desde 30/09/2026); com ele fora, segue so com o do FotMob.
+    """
+    detalhe = fotmob.ao_vivo(partida["id_fotmob"])
+    try:
+        return flashscore.completar_ao_vivo(
+            detalhe, (partida.get("competition") or {}).get("name"),
+            partida["utcDate"], partida["homeTeam"]["name"],
+            partida["awayTeam"]["name"])
+    except flashscore.ErroDoFlashscore as erro:
+        log.warning(f"  (sem numeros ao vivo do Flashscore: {erro})")
+        return detalhe

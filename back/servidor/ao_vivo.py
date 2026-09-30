@@ -161,6 +161,7 @@ class DetalhesDoFotmob:
         return jogo.get("fase") == "fim" and jogo["id"] not in self._finais
 
     def _trabalhar(self, jogos):
+        from fontes import fonte_flashscore as flashscore
         from fontes import fonte_fotmob as fotmob
 
         try:
@@ -173,6 +174,12 @@ class DetalhesDoFotmob:
                     detalhe = fotmob.ao_vivo(id_fotmob)
                 except fotmob.ErroDoFotmob:
                     continue
+                # Liga sem numero no FotMob (Uruguai, Serie C...): os do
+                # Flashscore. Fora do ar, o card segue so com os lances.
+                with contextlib.suppress(flashscore.ErroDoFlashscore):
+                    detalhe = flashscore.completar_ao_vivo(
+                        detalhe, jogo["liga"], jogo["inicio"], jogo["casa"],
+                        jogo["fora"])
                 with self._trava:
                     self._guardados[jogo["id"]] = (time.monotonic(), detalhe)
                     if jogo["fase"] == "fim":

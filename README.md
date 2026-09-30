@@ -2166,9 +2166,11 @@ acesso às fontes") confere se cada fonte responde a partir de lá.
 jogos; o log de cada execução diz "histórico do FotMob: ... ainda faltam",
 e é quando chegar a zero:
 
-- **Flashscore, a segunda parte:** os números ao vivo do Uruguaio, que o
-  card do ao vivo ainda não tem. (As nove ligas só com placar entraram em
-  30/09/2026; o Torneio Intermediário, em 29/09.)
+- ~~Flashscore, a segunda parte~~: feita em 30/09/2026 - as nove ligas
+  só com placar, o Torneio Intermediário (29/09) e os números **ao vivo**:
+  com o jogo rolando, o card e o bilhete ao vivo dessas ligas (Uruguai,
+  Série C, as nove) pegam escanteios, chutes e cartões do Flashscore
+  (`completar_ao_vivo`, pela página da liga, que embute os jogos do dia).
 - ~~Ligas novas fora das copas~~: MLS, Liga MX (Campeonato Mexicano) e
   Brasileirão Série C entraram em 30/09/2026 - as duas primeiras com os
   números do FotMob, a Série C com os do Flashscore.

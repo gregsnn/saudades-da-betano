@@ -232,16 +232,11 @@ def _parecido(a, b):
     return SequenceMatcher(None, a, b).ratio()
 
 
-def par_do_jogo(jogos, inicio, casa, fora, gols):
-    """
-    O jogo do Flashscore que e este: o mesmo placar, comecando ate 3 horas
-    antes ou depois, e os dois nomes parecidos. None se nenhum convence.
-    """
+def _mais_parecido(jogos, inicio, casa, fora):
+    """O jogo comecando ate 3 horas antes ou depois com os dois nomes parecidos."""
     quando = datetime.fromisoformat(str(inicio).replace("Z", "+00:00"))
     melhor, nota_melhor = None, 0.0
     for j in jogos:
-        if list(j["gols"]) != list(gols):
-            continue
         distancia = abs((datetime.fromisoformat(j["inicio"]) - quando).total_seconds())
         if distancia > 3 * 3600:
             continue
@@ -249,6 +244,66 @@ def par_do_jogo(jogos, inicio, casa, fora, gols):
         if nota > nota_melhor:
             melhor, nota_melhor = j, nota
     return melhor if nota_melhor >= 0.5 else None
+
+
+def par_do_jogo(jogos, inicio, casa, fora, gols):
+    """
+    O jogo do Flashscore que e este: o mesmo placar, comecando ate 3 horas
+    antes ou depois, e os dois nomes parecidos. None se nenhum convence.
+    """
+    return _mais_parecido([j for j in jogos if list(j["gols"]) == list(gols)],
+                          inicio, casa, fora)
+
+
+# --------------------------------------------------------------------------
+# O jogo rolando: os numeros de agora (30/09/2026)
+# --------------------------------------------------------------------------
+#
+# O FotMob manda os lances do jogo rolando dessas ligas, mas nenhum numero
+# (escanteio, chute): sem eles, o card do ao vivo e o bilhete ao vivo nao tem
+# como contar o que ja saiu. A pagina principal da liga no Flashscore embute
+# os jogos de hoje - marcados (AB 1), rolando (2) e encerrados (3) -, e o
+# jogo rolando se acha pelo horario e pelos nomes (o placar muda).
+
+# A pagina da liga vale por meia hora: o id do jogo nao muda.
+PAGINA_DA_LIGA_VALE = 1800
+_paginas_da_liga: dict = {}
+
+
+def jogos_da_pagina_da_liga(liga, agora=None):
+    """Os jogos embutidos na pagina da liga (os de hoje e perto): id, inicio, times."""
+    agora = time.monotonic() if agora is None else agora
+    guardada = _paginas_da_liga.get(liga)
+    if guardada and agora - guardada[0] < PAGINA_DA_LIGA_VALE:
+        return guardada[1]
+    pais, caminho, _ = RESERVA[liga]
+    jogos = [
+        {"id": r["AA"], "inicio": datetime.fromtimestamp(int(r["AD"]), UTC).isoformat(),
+         "casa": r.get("AE") or "", "fora": r.get("AF") or ""}
+        for r in registros(_buscar(f"/football/{pais}/{caminho}/"))
+        if "AA" in r and (r.get("AD") or "").isdigit()
+    ]
+    _paginas_da_liga[liga] = (agora, jogos)
+    return jogos
+
+
+def completar_ao_vivo(detalhe, liga, inicio, casa, fora):
+    """
+    O detalhe ao vivo do FotMob (lances e estatisticas) com os numeros de
+    agora do Flashscore, quando o FotMob nao tem nenhum e a liga tem reserva.
+    O que o FotMob tem fica por cima. Sem par ou sem numero, o detalhe como
+    veio. Erro do Flashscore sobe (ErroDoFlashscore): quem chama segue sem.
+    """
+    estatisticas = (detalhe or {}).get("estatisticas") or {}
+    if liga not in RESERVA or estatisticas.get("escanteios"):
+        return detalhe
+    par = _mais_parecido(jogos_da_pagina_da_liga(liga), inicio, casa, fora)
+    if not par:
+        return detalhe
+    numeros = numeros_do_jogo(par["id"])
+    if not numeros:
+        return detalhe
+    return {**(detalhe or {}), "estatisticas": {**numeros, **estatisticas}}
 
 
 def _numero(texto):
