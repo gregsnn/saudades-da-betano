@@ -10,9 +10,6 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from banco.conexao import (
-    ESTRUTURA_DO_ANTES_DO_JOGO,
-    ESTRUTURA_DO_DEPOIS_DO_JOGO,
-    ESTRUTURA_DOS_MERCADOS,
     _abrir,
     _so_leitura,
     _uma,
@@ -27,7 +24,6 @@ def guardar_antes_do_jogo(db_path, previsoes):
     """
     agora = datetime.now(UTC).isoformat(timespec="seconds")
     conn = _abrir(db_path)
-    conn.executescript(ESTRUTURA_DO_ANTES_DO_JOGO)
     with conn:
         for p in previsoes:
             if p.get("desfalques") is None and p.get("escalacao") is None:
@@ -61,7 +57,6 @@ def encerrados_sem_detalhe(db_path, versao_do_resumo, dias=10, dias_para_nome=3)
     desde = (datetime.now(UTC) - timedelta(days=dias)).isoformat()[:19]
     desde_nome = (datetime.now(UTC) - timedelta(days=dias_para_nome)).isoformat()[:19]
     conn = _abrir(db_path)
-    conn.executescript(ESTRUTURA_DO_DEPOIS_DO_JOGO)
     ids = [
         linha[0] for linha in conn.execute(
             """
@@ -85,7 +80,6 @@ def guardar_depois_do_jogo(db_path, detalhes):
     """detalhes: fixture_id -> {lances, estatisticas, escalacao}."""
     agora = datetime.now(UTC).isoformat(timespec="seconds")
     conn = _abrir(db_path)
-    conn.executescript(ESTRUTURA_DO_DEPOIS_DO_JOGO)
     with conn:
         for fixture_id, d in detalhes.items():
             conn.execute(
@@ -106,7 +100,6 @@ def guardar_depois_do_jogo(db_path, detalhes):
 def jogos_com_extra_pendente(db_path):
     """Jogos ja com placar e mercado de cartao/escanteio sem conferir."""
     conn = _abrir(db_path)
-    conn.executescript(ESTRUTURA_DOS_MERCADOS)
     try:
         linhas = conn.execute(
             """
@@ -146,7 +139,6 @@ def contagens_do_fotmob(db_path, fixture_ids):
     if not fixture_ids:
         return {}
     conn = _abrir(db_path)
-    conn.executescript(ESTRUTURA_DO_DEPOIS_DO_JOGO)
     saida = {}
     try:
         for fixture_id in fixture_ids:
@@ -179,7 +171,6 @@ def contagens_do_fotmob(db_path, fixture_ids):
 def conferir_extras(db_path, contagens):
     """Confere os mercados de cartao e escanteio pendentes com as contagens."""
     conn = _abrir(db_path)
-    conn.executescript(ESTRUTURA_DOS_MERCADOS)
     conferidos = 0
     with conn:
         pendentes = conn.execute(

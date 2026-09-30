@@ -1753,6 +1753,10 @@ Três combinados de código (28/09/2026):
   (`home_win`, `fixture_id`) ficam: são o contrato com a tela;
 - **o SQLite só passa por `banco/`** (a exceção é
   `ferramentas/ja_tem_ao_vivo.py`, que roda sem dependência nenhuma);
+- **a estrutura do banco muda só por migração**: um passo novo no fim de
+  `banco/migracoes.py`, numerado. O número do último passo feito fica
+  dentro do arquivo (`PRAGMA user_version`); ao abrir, o banco faz os que
+  faltam, cada um numa transação. Passo que já rodou no GitHub nunca muda;
 - **arquivo que passa de ~500 linhas vira pacote**, com o mesmo nome, e
   função que não cabe numa tela vira etapas com nome. Quem importa não muda.
 
@@ -1809,7 +1813,8 @@ modelo/                 de estatística para probabilidade
 
 banco/                  a única porta do SQLite: guarda o previsto e confere
                         com o que aconteceu, uma tabela por arquivo
-                        (previsoes, mercados, jogos, bilhetes_do_dia)
+                        (previsoes, mercados, jogos, bilhetes_do_dia); a
+                        estrutura, em passos numerados, em migracoes.py
 
 casos/                  os casos de uso: juntam banco, arquivos e modelo
   bilhetes.py           ler (bilhetes/ e banco), conferir, o bilhetes.json

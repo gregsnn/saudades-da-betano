@@ -18,27 +18,22 @@ Cada linha guarda tambem a versao do modelo que a gerou, para que a
 comparacao entre versoes continue possivel depois de uma mudanca.
 
 Cada tabela no seu arquivo: previsoes.py, mercados.py, jogos.py (o antes e
-o depois de cada jogo), bilhetes_do_dia.py; a estrutura e o abrir em
-conexao.py. E a unica porta do SQLite no projeto (desde 28/09/2026 - antes
-os bilhetes, os resultados recentes e o modal da tela abriam o banco por
-conta propria). A excecao de proposito: ferramentas/ja_tem_ao_vivo.py, que
-roda no GitHub antes de instalar qualquer biblioteca e so pode usar Python
-puro.
+o depois de cada jogo), bilhetes_do_dia.py; o abrir em conexao.py e a
+estrutura, em passos numerados, em migracoes.py. E a unica porta do
+SQLite no projeto (desde 28/09/2026 - antes os bilhetes, os resultados
+recentes e o modal da tela abriam o banco por conta propria). A excecao
+de proposito: ferramentas/ja_tem_ao_vivo.py, que roda no GitHub antes de
+instalar qualquer biblioteca e so pode usar Python puro.
 
 Tudo aqui recebe o caminho do banco como parametro, em vez de ler das
 opcoes: e o que deixa os testes rodarem cada um no seu arquivo temporario.
 """
 
 from banco.bilhetes_do_dia import (  # noqa: F401
-    ESTRUTURA_DOS_BILHETES,
     bilhetes_gravados,
     gravar_bilhetes,
 )
 from banco.conexao import (  # noqa: F401
-    ESTRUTURA_DAS_PREVISOES,
-    ESTRUTURA_DO_ANTES_DO_JOGO,
-    ESTRUTURA_DO_DEPOIS_DO_JOGO,
-    ESTRUTURA_DOS_MERCADOS,
     _abrir,
     enxugar_arquivo,
 )

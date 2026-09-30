@@ -6,30 +6,16 @@ aqui, so guardar e ler.
 """
 
 import json
-import sqlite3
 from pathlib import Path
 
-ESTRUTURA_DOS_BILHETES = """
-CREATE TABLE IF NOT EXISTS bilhetes_automaticos (
-    dia     TEXT NOT NULL,
-    ordem   INTEGER NOT NULL,
-    bilhete TEXT NOT NULL,
-    PRIMARY KEY (dia, ordem)
-);
-"""
-
-
-def _conectar(db_path):
-    conn = sqlite3.connect(db_path)
-    conn.executescript(ESTRUTURA_DOS_BILHETES)
-    return conn
+from banco.conexao import _abrir
 
 
 def bilhetes_gravados(db_path, dia=None):
     """[(dia, bilhete)] de um dia (ou de todos), na ordem em que foram gravados."""
     if not Path(db_path).exists():
         return []
-    conn = _conectar(db_path)
+    conn = _abrir(db_path)
     try:
         if dia:
             linhas = conn.execute(
@@ -47,7 +33,7 @@ def bilhetes_gravados(db_path, dia=None):
 
 def gravar_bilhetes(db_path, dia, bilhetes, acrescentar=False):
     """Grava os bilhetes do dia; `acrescentar` poe depois dos que ja estao la."""
-    conn = _conectar(db_path)
+    conn = _abrir(db_path)
     inicio = 0
     if acrescentar:
         inicio = conn.execute(

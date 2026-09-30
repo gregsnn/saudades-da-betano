@@ -9,7 +9,7 @@ import sqlite3
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from banco.conexao import ESTRUTURA_DOS_MERCADOS, _abrir, _uma
+from banco.conexao import _abrir, _uma
 from modelo.escanteios_e_cartoes import MERCADOS_DOS_EXTRAS
 from modelo.modelo_de_gols import VERIFICADORES
 
@@ -44,7 +44,6 @@ def guardar_mercados(db_path, previsoes):
     previsao, congela depois que o jogo ganha placar.
     """
     conn = _abrir(db_path)
-    conn.executescript(ESTRUTURA_DOS_MERCADOS)
     with conn:
         for p in previsoes:
             for chave, prob in _mercados_da_previsao(p):
@@ -74,7 +73,6 @@ def conferir_mercados(db_path, fixture_rows):
         if f.get("home_goals") is not None and f.get("away_goals") is not None
     }
     conn = _abrir(db_path)
-    conn.executescript(ESTRUTURA_DOS_MERCADOS)
     conferidos = 0
     with conn:
         pendentes = conn.execute(
@@ -109,7 +107,6 @@ def acerto_dos_mercados(db_path, minimo_para_veredito=30):
     criterio da aba de revisao.
     """
     conn = _abrir(db_path)
-    conn.executescript(ESTRUTURA_DOS_MERCADOS)
     # As somas de cada (chave, faixa): das linhas vivas e das compactadas.
     somas: dict[tuple, list] = {}
     for chave, prob, bateu in conn.execute(
@@ -192,7 +189,6 @@ def compactar_mercados(db_path, protegidos=(), agora=None,
     corte = (agora - timedelta(days=dias)).isoformat()[:19]
     protegidos = {int(f) for f in protegidos}
     conn = _abrir(db_path)
-    conn.executescript(ESTRUTURA_DOS_MERCADOS)
     linhas = [
         linha for linha in conn.execute(
             """
@@ -259,7 +255,6 @@ def compactar_mercados(db_path, protegidos=(), agora=None,
 def fixtures_com_mercados_pendentes(db_path, id_minimo=0):
     """Os jogos com algum mercado ainda sem conferencia (a partir do id)."""
     conn = _abrir(db_path)
-    conn.executescript(ESTRUTURA_DOS_MERCADOS)
     try:
         return {
             linha[0] for linha in conn.execute(

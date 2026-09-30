@@ -9,7 +9,6 @@ O que mais importa testar aqui:
   * mais perto do fim, menos chance de o placar mudar
   * a ferramenta acha a previsao gravada pelo nome, mesmo escrito diferente
 """
-import sqlite3
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -85,23 +84,21 @@ def _daqui(dias):
 @pytest.fixture
 def banco(tmp_path):
     caminho = tmp_path / "historico.db"
-    conn = sqlite3.connect(caminho)
-    conn.execute(
-        "CREATE TABLE previsoes (casa TEXT, fora TEXT, liga TEXT, "
-        "data_jogo TEXT, lambda_casa REAL, lambda_fora REAL, "
-        "gols_casa INTEGER, gols_fora INTEGER)"
-    )
+    conn = banco_mod._abrir(caminho)
+    linhas = [
+        ("Arsenal FC", "Chelsea FC", "Premier League",
+         _daqui(-200), 1.1, 1.1, 2, 2),
+        ("Arsenal FC", "Chelsea FC", "Premier League",
+         _daqui(1), 1.7, 0.9, None, None),
+    ] + [
+        ("Time X", "Time Y", "Premier League",
+         "2099-01-01T15:00:00Z", 1.5, 1.2, None, None)
+    ] * 12
     conn.executemany(
-        "INSERT INTO previsoes VALUES (?,?,?,?,?,?,?,?)",
-        [
-            ("Arsenal FC", "Chelsea FC", "Premier League",
-             _daqui(-200), 1.1, 1.1, 2, 2),
-            ("Arsenal FC", "Chelsea FC", "Premier League",
-             _daqui(1), 1.7, 0.9, None, None),
-        ] + [
-            ("Time X", "Time Y", "Premier League",
-             "2099-01-01T15:00:00Z", 1.5, 1.2, None, None)
-        ] * 12,
+        "INSERT INTO previsoes (fixture_id, criado_em, atualizado_em, casa, fora, "
+        "liga, data_jogo, lambda_casa, lambda_fora, gols_casa, gols_fora) "
+        "VALUES (?,'','',?,?,?,?,?,?,?,?)",
+        [(i, *linha) for i, linha in enumerate(linhas, start=1)],
     )
     conn.commit()
     conn.close()
