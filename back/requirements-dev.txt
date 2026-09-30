@@ -1,5 +1,7 @@
 -r requirements-servidor.txt
 pytest>=8.0
+# A cobertura dos testes (.coveragerc): o piso reprova o envio que a derruba.
+pytest-cov>=6
 ruff>=0.6
 # O verificador de tipos (mypy.ini) e os tipos das bibliotecas.
 mypy>=1.18

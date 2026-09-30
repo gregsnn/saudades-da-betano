@@ -1728,12 +1728,17 @@ As partes de cálculo são testáveis sem rede:
 ```
 pip install -r back/requirements-dev.txt
 cd back
-..\.venv\Scripts\python.exe -m pytest -q
+..\.venv\Scripts\python.exe -m pytest -q --cov --cov-report=term
 ..\.venv\Scripts\python.exe -m ruff check .
 ..\.venv\Scripts\python.exe -m mypy
 ..\.venv\Scripts\lint-imports
 cd ..\front && npm run lint && npm test
 ```
+
+A cobertura (`back/.coveragerc`) mede só o código que vai para produção -
+fora os testes e as ferramentas rodadas à mão. Em 30/09/2026: 87,8%. O
+piso (`fail_under`, 87) reprova no GitHub o envio que a derruba; sobe
+quando ela sobe.
 
 As camadas não ficam só no combinado: `lint-imports` (`.importlinter`)
 reprova quem importar para cima - `nucleo` < `modelo`/`fontes` < `banco` <

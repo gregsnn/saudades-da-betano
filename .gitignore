@@ -26,3 +26,6 @@ ao_vivo_montado
 ao_vivo.log
 .import_linter_cache/
 .mypy_cache/
+
+# O arquivo da cobertura dos testes (pytest --cov)
+.coverage

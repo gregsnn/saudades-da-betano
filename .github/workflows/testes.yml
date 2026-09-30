@@ -36,7 +36,8 @@ jobs:
       # As camadas (.importlinter): o modelo nao importa as fontes, etc.
       - run: lint-imports
 
-      - run: python -m pytest -q
+      # Com a cobertura: abaixo do piso (.coveragerc, fail_under) reprova.
+      - run: python -m pytest -q --cov --cov-report=term
 
   # O front (a tela): tipos, testes e build (o mesmo build que o Render faz).
   front:
