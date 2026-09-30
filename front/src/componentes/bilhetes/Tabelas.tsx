@@ -67,7 +67,7 @@ export function Estrategias({ lista }: { lista?: PlacarDaEstrategia[] }) {
             <th>Selo</th>
             <th>Bilhetes</th>
             <th>Bateram</th>
-            <th>Colocado</th>
+            <th>Apostado</th>
             <th>Voltou</th>
             <th>Situação</th>
           </tr>
@@ -80,11 +80,16 @@ export function Estrategias({ lista }: { lista?: PlacarDaEstrategia[] }) {
               <td className={"num"}>
                 {e.bateram} <i>de {num(e.bateram_esperado)} esperados</i>
               </td>
-              <td className={"num"}>{num(e.pontos_esperados, 0)}</td>
+              {/* Em dinheiro da banca (a aposta de cada bilhete), nao os 10
+                  pontos por bilhete - que so o veredito usa. */}
+              <td className={"num"}>{num(e.apostado ?? 0, 2)}</td>
               <td
-                className={cx("num", e.pontos >= e.pontos_esperados ? css.blAcima : css.blAbaixo)}
+                className={cx(
+                  "num",
+                  (e.voltou ?? 0) >= (e.apostado ?? 0) ? css.blAcima : css.blAbaixo,
+                )}
               >
-                {num(e.pontos)}
+                {num(e.voltou ?? 0, 2)}
               </td>
               <td>
                 <Veredito v={e.veredito} />
