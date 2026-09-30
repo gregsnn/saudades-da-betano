@@ -3175,6 +3175,17 @@
           ],
           "default": null
         },
+        "fase": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "jogos": {
           "items": {
             "$ref": "#/$defs/JogoEncerrado"

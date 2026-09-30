@@ -556,6 +556,7 @@ export interface RodadaEncerrada {
   ate: string;
   de: string;
   diferenca_de_gols?: number | null;
+  fase?: string | null;
   jogos: JogoEncerrado[];
   numero?: number | null;
   numero_exato: boolean;

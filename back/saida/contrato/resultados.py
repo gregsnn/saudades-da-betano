@@ -32,6 +32,7 @@ class JogoEncerrado(Modelo):
 class RodadaEncerrada(Modelo):
     numero: int | None = None
     numero_exato: bool
+    fase: str | None = None
     de: str
     ate: str
     resumo: ResumoDaRodada

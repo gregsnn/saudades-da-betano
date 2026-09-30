@@ -116,12 +116,16 @@ function Rodada({
   temporada?: ResumoDaRodada | null;
   posicao: number;
 }) {
-  // Sem o numero da rodada, "Ultima" e "Anterior" e a unica ordenacao honesta.
-  const nome = rodada.numero_exato
-    ? `Rodada ${rodada.numero}`
-    : posicao === 0
-      ? "Última rodada (agrupada por data)"
-      : "Rodada anterior (agrupada por data)";
+  // O mata-mata nao tem numero: o nome e a fase ("Quartas de final"). Sem
+  // numero nem fase, "Ultima" e "Anterior" e a unica ordenacao honesta.
+  const nome =
+    rodada.numero_exato && rodada.numero != null
+      ? [`Rodada ${rodada.numero}`, rodada.fase].filter(Boolean).join(" · ")
+      : rodada.numero_exato && rodada.fase
+        ? rodada.fase
+        : posicao === 0
+          ? "Última rodada (agrupada por data)"
+          : "Rodada anterior (agrupada por data)";
   const datas =
     rodada.de === rodada.ate ? diaMes(rodada.de) : `${diaMes(rodada.de)} a ${diaMes(rodada.ate)}`;
   return (

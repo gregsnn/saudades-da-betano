@@ -253,6 +253,7 @@ export const RodadaEncerrada = z.object({
   "ate": z.string(),
   "de": z.string(),
   "diferenca_de_gols": z.optional(z.nullable(z.number())),
+  "fase": z.optional(z.nullable(z.string())),
   "jogos": z.array(JogoEncerrado),
   "numero": z.optional(z.nullable(z.int())),
   "numero_exato": z.boolean(),

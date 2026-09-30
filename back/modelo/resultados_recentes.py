@@ -36,6 +36,36 @@ DIAS_ENTRE_RODADAS = 3
 # Quantas rodadas por campeonato vao para a tela.
 RODADAS = 2
 
+# O nome de cada fase como as fontes mandam (a football-data.org em codigo,
+# o FotMob em ingles) e como vai para a tela. Fase que so diz "temporada
+# regular" nao vira nome: a rodada ja diz tudo. Fase que nao esta aqui vai
+# com o nome da fonte arrumado (_nome_da_fase), nunca vazia.
+FASES = {
+    "regular_season": None,
+    "league_stage": "Fase de liga",
+    "group_stage": "Fase de grupos",
+    "playoffs": "Playoffs",
+    "play_offs": "Playoffs",
+    "copa sudamericana play-off": "Playoff da Sul-Americana",
+    "1/16": "16 avos de final",
+    "16th finals": "16 avos de final",
+    "last_32": "16 avos de final",
+    "round_of_32": "16 avos de final",
+    "1/8": "Oitavas de final",
+    "8th finals": "Oitavas de final",
+    "last_16": "Oitavas de final",
+    "round_of_16": "Oitavas de final",
+    "1/4": "Quartas de final",
+    "quarter-finals": "Quartas de final",
+    "quarter_finals": "Quartas de final",
+    "1/2": "Semifinal",
+    "semi-finals": "Semifinal",
+    "semi_finals": "Semifinal",
+    "third_place": "Disputa do 3º lugar",
+    "final": "Final",
+    "relegation round": "Fase do rebaixamento",
+}
+
 
 def _quando(texto):
     """A data de um jogo, aceitando os formatos das duas fontes."""
@@ -82,6 +112,16 @@ def _chave(jogo):
     if jogo["fase"]:
         return (jogo["temporada"], jogo["fase"], None)
     return None
+
+
+def _nome_da_fase(fase):
+    """"QUARTER_FINALS" -> "Quartas de final"; None quando nao ha o que dizer."""
+    if not fase:
+        return None
+    chave = str(fase).strip().lower()
+    if chave in FASES:
+        return FASES[chave]
+    return str(fase).replace("_", " ").strip().capitalize()
 
 
 def _mediana(jogos):
@@ -147,7 +187,7 @@ def _separar_em_rodadas(jogos_da_liga):
             do_mais_novo = sorted(jogos, key=lambda j: j["data"], reverse=True)
             rodadas += _agrupar_por_data(do_mais_novo)
         else:
-            rodadas.append((chave[2], jogos, True))
+            rodadas.append((chave[2], jogos, True, _nome_da_fase(chave[1])))
     if soltos:
         rodadas += _agrupar_por_data(soltos)
     rodadas.sort(key=lambda r: (r[1][0]["temporada"] or 0, _mediana(r[1])),
@@ -178,7 +218,7 @@ def _agrupar_por_data(por_data):
         atual.append(jogo)
     if atual:
         grupos.append(atual)
-    return [(None, jogos, False) for jogos in grupos]
+    return [(None, jogos, False, None) for jogos in grupos]
 
 
 def _resumo(jogos):
@@ -240,11 +280,11 @@ def montar(resultados, o_que_previmos, rodadas=RODADAS):
         # no meio de uma execucao de vinte minutos.
         ultimo_jogo = max(j["data"] for j in todos).isoformat()
 
-        ids = {j["fixture_id"] for _, lista, _ in grupos for j in lista}
+        ids = {j["fixture_id"] for _, lista, _, _ in grupos for j in lista}
         previsoes = o_que_previmos(ids)
 
         rodadas_prontas = []
-        for numero, lista, exata in grupos:
+        for numero, lista, exata, fase in grupos:
             resumo = _resumo(lista)
             for jogo in lista:
                 previsto = previsoes.get(jogo["fixture_id"])
@@ -254,6 +294,9 @@ def montar(resultados, o_que_previmos, rodadas=RODADAS):
             rodadas_prontas.append({
                 "numero": numero,
                 "numero_exato": exata,
+                # O nome da fase (mata-mata, Apertura/Clausura): no mata-mata
+                # e o unico nome da rodada, que la nao tem numero.
+                "fase": fase,
                 "de": min(j["data"] for j in lista),
                 "ate": max(j["data"] for j in lista),
                 "resumo": resumo,

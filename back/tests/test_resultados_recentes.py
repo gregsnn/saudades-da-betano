@@ -79,7 +79,7 @@ def test_rodada_de_temporada_antiga_nao_passa_na_frente_da_atual():
 
     # A mais recente de verdade (temporada 2026, rodada 5) tem que vir
     # primeiro, mesmo tendo numero de rodada menor.
-    numero, lista, exata = grupos[0]
+    numero, lista, exata, _ = grupos[0]
     assert numero == 5
     assert lista[0]["fixture_id"] == 2
 
@@ -99,7 +99,7 @@ def test_jogo_adiado_nao_puxa_a_rodada_inteira_para_frente():
     ]
     grupos = rr._separar_em_rodadas(rr._normalizar(jogos))
 
-    assert [numero for numero, _, _ in grupos] == [22, 21]
+    assert [numero for numero, _, _, _ in grupos] == [22, 21]
 
 
 # --------------------------------------------------------------------------
@@ -124,7 +124,7 @@ def test_agrupar_por_data_fecha_a_rodada_quando_todos_os_times_jogaram():
     grupos = rr._agrupar_por_data(
         sorted(rr._normalizar(jogos), key=lambda j: j["data"], reverse=True)
     )
-    assert [len(lista) for _, lista, _ in grupos] == [3, 3, 3]
+    assert [len(lista) for _, lista, _, _ in grupos] == [3, 3, 3]
 
 
 def test_agrupar_por_data_ainda_fecha_com_folga_grande():
@@ -155,7 +155,7 @@ def test_jogo_sem_numero_entra_na_rodada_mais_proxima_em_data():
         _jogo("Liga", date(2026, 9, 7), "G", "H", 1, 1, rodada=None, fixture_id=4),
     ]
     grupos = rr._separar_em_rodadas(rr._normalizar(jogos))
-    rodada_5 = next(lista for numero, lista, _ in grupos if numero == 5)
+    rodada_5 = next(lista for numero, lista, _, _ in grupos if numero == 5)
     assert {j["fixture_id"] for j in rodada_5} == {1, 2, 4}
 
 
@@ -169,7 +169,7 @@ def test_menos_da_metade_com_numero_cai_para_agrupamento_por_data():
              for i in range(1, 6)]  # nenhum com rodada
     jogos.append(_jogo("Liga", date(2026, 9, 6), "X", "Y", 0, 0, rodada=9))
     grupos = rr._separar_em_rodadas(rr._normalizar(jogos))
-    assert all(not exata for _, _, exata in grupos)
+    assert all(not exata for _, _, exata, _ in grupos)
 
 
 # --------------------------------------------------------------------------
@@ -291,7 +291,7 @@ def test_apertura_e_clausura_com_o_mesmo_numero_sao_rodadas_diferentes():
     jogos = (_rodada_cheia("Liga", date(2026, 4, 10), 3, 10, "Apertura")
              + _rodada_cheia("Liga", date(2026, 9, 10), 3, 10, "Clausura", 100))
     grupos = rr._separar_em_rodadas(rr._normalizar(jogos))
-    assert [len(j) for _, j, _ in grupos] == [3, 3]
+    assert [len(j) for _, j, _, _ in grupos] == [3, 3]
     assert grupos[0][1][0]["fase"] == "Clausura"          # o mais recente primeiro
 
 
@@ -300,7 +300,7 @@ def test_mata_mata_sem_numero_e_agrupado_pela_fase():
              + _rodada_cheia("Liga", date(2026, 4, 1), 2, None, "Quarter-final", 100)
              + _rodada_cheia("Liga", date(2026, 5, 1), 1, None, "Final", 200))
     grupos = rr._separar_em_rodadas(rr._normalizar(jogos))
-    assert [(len(j), j[0]["fase"]) for _, j, _ in grupos] == [
+    assert [(len(j), j[0]["fase"]) for _, j, _, _ in grupos] == [
         (1, "Final"), (2, "Quarter-final"), (4, None)]
 
 
@@ -312,7 +312,7 @@ def test_jogos_sem_numero_longe_de_qualquer_rodada_nao_viram_uma_rodada_de_meses
         dia = date(2026, 7, 1 + 3 * semana)
         jogos += _rodada_cheia("Liga", dia, 4, None, fixture_base=100 + 10 * semana)
     grupos = rr._separar_em_rodadas(rr._normalizar(jogos))
-    assert max(len(j) for _, j, _ in grupos) <= 4
+    assert max(len(j) for _, j, _, _ in grupos) <= 4
     assert str(grupos[0][1][0]["data"]) >= "2026-07-22"
 
 
@@ -324,3 +324,24 @@ def test_fase_e_rodada_do_fotmob():
     assert fase_e_rodada("Round 3") == (None, 3)
     assert fase_e_rodada("Round of 16") == ("Round of 16", None)
     assert fase_e_rodada(None) == (None, None)
+
+
+def test_mata_mata_sai_com_o_nome_da_fase_em_portugues():
+    assert rr._nome_da_fase("QUARTER_FINALS") == "Quartas de final"
+    assert rr._nome_da_fase("8th Finals") == "Oitavas de final"
+    assert rr._nome_da_fase("final") == rr._nome_da_fase("FINAL") == "Final"
+    assert rr._nome_da_fase("REGULAR_SEASON") is None
+    assert rr._nome_da_fase(None) is None
+    # Fase que a tabela nao conhece vai arrumada, nunca vazia.
+    assert rr._nome_da_fase("ROUND_OF_64") == "Round of 64"
+
+
+def test_rodada_do_mata_mata_tem_nome_e_nao_numero():
+    jogos = [{"fixture_id": i, "league": "Copa do Brasil", "season": 2026,
+              "matchday": None, "stage": "8th Finals", "date": f"2026-09-{10 + i}",
+              "home": f"A{i}", "away": f"B{i}", "home_goals": 1, "away_goals": 0}
+             for i in range(4)]
+    [camp] = rr.montar(jogos, lambda _ids: {})["campeonatos"]
+    rodada = camp["rodadas"][0]
+    assert rodada["numero"] is None
+    assert rodada["fase"] == "Oitavas de final"
