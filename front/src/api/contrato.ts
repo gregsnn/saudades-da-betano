@@ -30,8 +30,8 @@ export interface AoVivo {
 export interface EstadoDoBilhete {
   decidido_em?: string | null;
   fase: "decidido" | "rolando" | "esperando";
-  provisorio?: ("bateu" | "caiu") | null;
-  resultado: "bateu" | "caiu" | "rolando" | "esperando";
+  provisorio?: ("bateu" | "caiu" | "anulado") | null;
+  resultado: "bateu" | "caiu" | "anulado" | "rolando" | "esperando";
 }
 export interface JogoAoVivo {
   agora: {

@@ -15,6 +15,8 @@ const CASAS: [Resultado, string, string][] = [
   ["caiu", "caíram", "ruim"],
   ["rolando", "em jogo", "vivo"],
   ["esperando", "a começar", "neutro"],
+  // Jogo cancelado ou adiado (nem bateu nem caiu): so aparece quando tem.
+  ["anulado", "anulados", "neutro"],
 ];
 
 export function ResumoDoDia({
@@ -29,18 +31,20 @@ export function ResumoDoDia({
   const decididos = resumo.bateu + resumo.caiu;
   return (
     <div className={css.rd} role="toolbar" aria-label="Resultado dos bilhetes do dia">
-      {CASAS.map(([resultado, rotulo, cor]) => (
-        <button
-          key={resultado}
-          type="button"
-          className={cx(css.rdCasa, css[cor], escolhido === resultado ? css.on : undefined)}
-          aria-pressed={escolhido === resultado}
-          onClick={() => aoEscolher(escolhido === resultado ? "todos" : resultado)}
-        >
-          <b>{resumo[resultado]}</b>
-          <span>{rotulo}</span>
-        </button>
-      ))}
+      {CASAS.filter(([r]) => r !== "anulado" || resumo.anulado > 0).map(
+        ([resultado, rotulo, cor]) => (
+          <button
+            key={resultado}
+            type="button"
+            className={cx(css.rdCasa, css[cor], escolhido === resultado ? css.on : undefined)}
+            aria-pressed={escolhido === resultado}
+            onClick={() => aoEscolher(escolhido === resultado ? "todos" : resultado)}
+          >
+            <b>{resumo[resultado]}</b>
+            <span>{rotulo}</span>
+          </button>
+        ),
+      )}
       <div className={css.rdPontos}>
         {decididos ? (
           <>

@@ -755,7 +755,8 @@
             {
               "enum": [
                 "bateu",
-                "caiu"
+                "caiu",
+                "anulado"
               ],
               "type": "string"
             },
@@ -769,6 +770,7 @@
           "enum": [
             "bateu",
             "caiu",
+            "anulado",
             "rolando",
             "esperando"
           ],

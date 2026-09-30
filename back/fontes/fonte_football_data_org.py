@@ -304,6 +304,25 @@ def _temporada_guardada_ou_buscada(codigo, temporada, pode_ficar_em_cache):
     return resposta, False
 
 
+# Jogo que nao vai acontecer (ou nao terminou) na data marcada: cancelado,
+# adiado, suspenso. Os mesmos status de modelo.acompanhamento.FORA_DE_JOGO
+# (o FotMob chega nesses nomes por fonte_fotmob.jogos._status).
+FORA_DE_JOGO = frozenset({"POSTPONED", "SUSPENDED", "CANCELLED"})
+# Ate quantos dias depois da data marcada um jogo fora de jogo ainda
+# interessa: o bilhete dele e do dia, e a conferencia olha poucos dias.
+DIAS_FORA_DE_JOGO = 7
+
+
+def fora_de_jogo_recente(partida, agora=None):
+    """Cancelado, adiado ou suspenso, marcado para os ultimos dias ou os proximos."""
+    if partida.get("status") not in FORA_DE_JOGO:
+        return False
+    quando = datetime.fromisoformat(str(partida["utcDate"]).replace("Z", "+00:00"))
+    agora = agora or datetime.now(UTC)
+    return (agora - timedelta(days=DIAS_FORA_DE_JOGO) <= quando
+            <= agora + timedelta(days=DIAS_FORA_DE_JOGO))
+
+
 def esta_dentro_da_janela(partida, dias):
     """
     Jogo ainda por acontecer, dentro do horizonte pedido.

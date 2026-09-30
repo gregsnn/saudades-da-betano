@@ -33,9 +33,10 @@ def test_nivel_pela_escada_e_forma_pelo_tipo():
     assert selo(_bilhete(tipo="ao_vivo"))["forma"] == "ao vivo"
 
 
-def test_resultado_oficial_anulado_conta_como_bateu_e_a_comecar():
+def test_resultado_oficial_e_anulado_nem_verde_nem_vermelho():
     assert _resultado(_bilhete(situacao="bateu")) == "bateu"
-    assert _resultado(_bilhete(situacao="anulado")) == "bateu"
+    # Ate 30/09/2026 o anulado contava como bateu e o card ficava verde.
+    assert _resultado(_bilhete(situacao="anulado")) == "anulado"
     assert _resultado(_bilhete(situacao="nao_bateu")) == "caiu"
     assert _resultado(_bilhete()) == "esperando"
 
@@ -60,3 +61,18 @@ def test_o_ao_vivo_decide_antes_da_conferencia_oficial():
 def test_o_id_e_estavel_e_muda_com_o_bilhete():
     assert id_do_bilhete(_bilhete()) == id_do_bilhete(_bilhete())
     assert id_do_bilhete(_bilhete()) != id_do_bilhete(_bilhete(nome="Outro"))
+
+
+def test_jogo_adiado_no_ao_vivo_ja_anula_a_selecao():
+    adiado = {1: {"id": 1, "fase": "adiado"}}
+    estado = agora_do_bilhete(_bilhete(), adiado, AGORA)
+    assert estado["resultado"] == "anulado"
+    assert estado["provisorio"] == "anulado"
+    assert estado["fase"] == "decidido"
+
+
+def test_multipla_com_um_jogo_adiado_segue_com_os_outros():
+    [s] = _bilhete()["selecoes"]
+    multipla = _bilhete(selecoes=[s, {**s, "fixture_id": 2}])
+    jogos = {1: {"id": 1, "fase": "adiado"}, 2: {"id": 2, "fase": "antes"}}
+    assert agora_do_bilhete(multipla, jogos, AGORA)["resultado"] == "esperando"

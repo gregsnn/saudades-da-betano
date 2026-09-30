@@ -106,6 +106,8 @@ def coletar_da_api():
                     if api.esta_dentro_da_janela(p, opcoes.DIAS_A_FRENTE)
                 ]
                 marcados.extend(a_jogar)
+                # Cancelados e adiados: pipeline/coleta.py separa para o banco.
+                marcados.extend(p for p in todas if api.fora_de_jogo_recente(p))
 
                 if not encerradas:
                     log.info(

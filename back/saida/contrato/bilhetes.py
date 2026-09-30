@@ -40,7 +40,8 @@ class Selecao(Modelo):
     ao_vivo: MomentoAoVivo | None = None
     # O placar do jogo, depois de encerrado (a conferencia do pipeline).
     placar_final: tuple[int, int] | None = None
-    # So nas que falharam (modelo/bilhetes.por_que_falhou).
+    # Nas que falharam (modelo/bilhetes.por_que_falhou) e nas anuladas por
+    # jogo cancelado ou adiado (so o texto).
     motivo_tipo: Literal["azar", "leitura", "indefinido", "sem_xg"] | None = None
     motivo: str | None = None
     # Cada condicao como passo de bilhete, com {casa} e {fora} no lugar dos

@@ -1,6 +1,6 @@
 """
 Em que pe cada bilhete esta agora, com o ao vivo por cima da conferencia
-oficial: o resultado (bateu, caiu, rolando, esperando), a fase (decidido,
+oficial: o resultado (bateu, caiu, anulado, rolando, esperando), a fase (decidido,
 rolando, esperando) e quando se decidiu. E o que o card, a aba e o resumo
 do dia mostram.
 
@@ -28,11 +28,17 @@ def selo(bilhete):
 
 
 def _estado_da_selecao(selecao, jogos):
-    if selecao["situacao"] in ("anulada", "bateu"):
+    if selecao["situacao"] == "anulada":
+        return "anulada"
+    if selecao["situacao"] == "bateu":
         return "bateu"
     if selecao["situacao"] == "nao_bateu":
         return "caiu"
     jogo = jogos.get(selecao["fixture_id"])
+    # Cancelado, adiado ou suspenso no ao vivo: ja nao vale, antes mesmo do
+    # pipeline ver (banco.guardar_fora_de_jogo, de 2 em 2 horas).
+    if jogo and jogo.get("fase") == "adiado":
+        return "anulada"
     avaliacao = avaliar(selecao["chave"], jogo) if jogo else None
     return avaliacao["estado"] if avaliacao else "esperando"
 
@@ -42,9 +48,12 @@ def provisorio(bilhete, jogos):
     if bilhete["situacao"] != "aguardando":
         return None
     estados = [_estado_da_selecao(s, jogos) for s in bilhete["selecoes"]]
-    if "caiu" in estados:
+    validos = [e for e in estados if e != "anulada"]
+    if not validos:
+        return "anulado"
+    if "caiu" in validos:
         return "caiu"
-    if all(e == "bateu" for e in estados):
+    if all(e == "bateu" for e in validos):
         return "bateu"
     return None
 
@@ -56,7 +65,9 @@ def _instante(texto):
 def _comecou(selecao, jogos, agora):
     jogo = jogos.get(selecao["fixture_id"])
     if jogo:
-        return jogo.get("fase") not in ("antes", None)
+        # Adiado nao comecou: sem isto, a multipla com um jogo adiado ficava
+        # "em andamento" antes de os outros comecarem.
+        return jogo.get("fase") not in ("antes", "adiado", None)
     # Sem o jogo no ao vivo, vale o horario marcado.
     return _instante(selecao["inicio"]) <= agora
 
@@ -76,7 +87,8 @@ def agora_do_bilhete(bilhete, jogos, agora):
     """
     {resultado, fase, provisorio, decidido_em} do bilhete com os jogos do ao
     vivo (`jogos`: fixture_id -> jogo do retrato) no instante `agora` (UTC).
-    Anulado conta como bateu (devolve).
+    Anulado e anulado: nem bateu nem caiu (a aposta volta, fora da banca e
+    dos selos). Ate 30/09/2026 contava como bateu, e o card ficava verde.
     """
     ja = provisorio(bilhete, jogos)
     situacao = bilhete["situacao"]
@@ -86,7 +98,9 @@ def agora_do_bilhete(bilhete, jogos, agora):
         fase = "rolando"
     else:
         fase = "esperando"
-    if situacao in ("bateu", "anulado"):
+    if situacao == "anulado" or ja == "anulado":
+        resultado = "anulado"
+    elif situacao == "bateu":
         resultado = "bateu"
     elif situacao == "nao_bateu":
         resultado = "caiu"

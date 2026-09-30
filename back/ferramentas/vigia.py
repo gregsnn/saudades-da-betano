@@ -149,9 +149,15 @@ def bilhetes_do_dia(conn, agora):
 
 def jogos_sem_placar(conn, agora):
     limite = (agora - SEM_PLACAR_DEPOIS).astimezone(UTC).isoformat()[:19]
+    # Cancelado, adiado ou suspenso nao tem placar mesmo (migracao 6).
+    tem_fora = conn.execute("SELECT 1 FROM sqlite_master WHERE name = "
+                            "'jogos_fora_de_jogo'").fetchone()
+    sem_os_fora = (" AND fixture_id NOT IN (SELECT fixture_id FROM "
+                   "jogos_fora_de_jogo)" if tem_fora else "")
     linhas = conn.execute(
         "SELECT liga, casa, fora, data_jogo FROM previsoes WHERE gols_casa IS NULL "
-        "AND substr(data_jogo, 1, 19) < ? ORDER BY data_jogo DESC", (limite,),
+        f"AND substr(data_jogo, 1, 19) < ?{sem_os_fora} ORDER BY data_jogo DESC",
+        (limite,),
     ).fetchall()
     if not linhas:
         return [Achado(OK, "sem-placar", "Todo jogo que já acabou tem placar")]

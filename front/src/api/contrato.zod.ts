@@ -13,8 +13,8 @@ export const AjusteNovo = z.object({
 export const EstadoDoBilhete = z.object({
   "decidido_em": z.optional(z.nullable(z.string())),
   "fase": z.enum(["decidido", "rolando", "esperando"]),
-  "provisorio": z.optional(z.nullable(z.enum(["bateu", "caiu"]))),
-  "resultado": z.enum(["bateu", "caiu", "rolando", "esperando"]),
+  "provisorio": z.optional(z.nullable(z.enum(["bateu", "caiu", "anulado"]))),
+  "resultado": z.enum(["bateu", "caiu", "anulado", "rolando", "esperando"]),
 });
 
 export const Avaliacao = z.object({

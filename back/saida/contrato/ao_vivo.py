@@ -41,10 +41,10 @@ class Passo(Modelo):
 class EstadoDoBilhete(Modelo):
     """Em que pe o bilhete esta (modelo/bilhetes/agora.py)."""
 
-    resultado: Literal["bateu", "caiu", "rolando", "esperando"]
+    resultado: Literal["bateu", "caiu", "anulado", "rolando", "esperando"]
     fase: Literal["decidido", "rolando", "esperando"]
     # Decidido pelo ao vivo, antes da conferencia oficial.
-    provisorio: Literal["bateu", "caiu"] | None = None
+    provisorio: Literal["bateu", "caiu", "anulado"] | None = None
     decidido_em: str | None = None
 
 

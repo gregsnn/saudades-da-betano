@@ -62,7 +62,8 @@ def conferir(bilhetes, db_path):
     if not jogos:
         return conferir_com(bilhetes, {}, {})
     return conferir_com(bilhetes, banco.bateu_de_cada(db_path, simples),
-                        banco.placar_e_xg(db_path, jogos))
+                        banco.placar_e_xg(db_path, jogos),
+                        banco.fora_de_jogo(db_path, jogos))
 
 
 def calibracao(db_path):

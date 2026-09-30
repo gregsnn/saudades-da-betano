@@ -515,6 +515,21 @@ def _jogos_em_tabelas(conn):
     _rodar(conn, JOGOS_EM_TABELAS)
 
 
+# Os jogos cancelados, adiados ou suspensos (30/09/2026): a coleta deixava
+# de fora, a previsao ficava sem placar para sempre e o bilhete, "em jogo".
+# Uma linha por jogo, da primeira vez que foi visto assim: bilhete montado
+# antes disso tem a selecao anulada (modelo/bilhetes/conferencia.py); o
+# montado depois, com o jogo remarcado, vale.
+FORA_DE_JOGO = """
+CREATE TABLE jogos_fora_de_jogo (
+    fixture_id INTEGER PRIMARY KEY,
+    status     TEXT NOT NULL,
+    inicio     TEXT,
+    visto_em   TEXT NOT NULL
+) WITHOUT ROWID;
+"""
+
+
 # (numero, o que muda, como). So acrescentar no fim.
 MIGRACOES = [
     (1, "a estrutura de 30/09/2026", _estrutura_de_30_09_2026),
@@ -522,6 +537,7 @@ MIGRACOES = [
     (3, "indices das previsoes: a conferir, liga e data", INDICES),
     (4, "bilhetes automaticos em tabelas, nao em JSON", _bilhetes_em_tabelas),
     (5, "o antes e o depois dos jogos e os extras em tabelas", _jogos_em_tabelas),
+    (6, "jogos cancelados, adiados ou suspensos", FORA_DE_JOGO),
 ]
 
 

@@ -854,3 +854,62 @@ def test_nomes_de_ontem_firme_e_ousada_viram_barbada_e_zebra(tmp_path):
     lidos = guardados.ler_do_banco(db, "2026-09-28")
     assert [b["estrategia"] for b in lidos] == ["Ao vivo barbada", "Simples zebra"]
     assert lidos[1]["nome"] == "Simples zebra · A x B"
+
+
+def test_jogo_cancelado_anula_a_selecao_e_a_multipla_segue_sem_ela():
+    from modelo.bilhetes import conferencia
+
+    multipla = _bilhete(_selecao(1, "over_1_5", 0.8), _selecao(2, "btts", 0.5))
+    simples = _bilhete(_selecao(2, "btts", 0.5))
+    fora = {2: ("CANCELLED", "2026-09-27T20:00:00Z")}
+    m, s = conferencia.conferir([multipla, simples], {(1, "over_1_5"): True}, {}, fora)
+    # Na multipla, a selecao sai da conta: vale so a outra.
+    assert [x["situacao"] for x in m["selecoes"]] == ["bateu", "anulada"]
+    assert "cancelado" in m["selecoes"][1]["motivo"]
+    assert m["situacao"] == "bateu"
+    assert m["chance"] == pytest.approx(0.8)
+    # Sozinha, o bilhete vira anulado: nem green nem red, fora dos pontos.
+    assert s["situacao"] == "anulado"
+    assert s["pontos"] is None
+
+
+def test_bilhete_montado_depois_do_jogo_remarcado_vale():
+    from modelo.bilhetes import conferencia
+
+    # Adiado em 27/09, remarcado para 30/09; o bilhete novo e do dia 29.
+    depois = _bilhete(_selecao(2, "btts", 0.5, inicio="2026-09-30T16:00:00Z"),
+                      criado_em="2026-09-29T10:00:00Z")
+    fora = {2: ("POSTPONED", "2026-09-27T20:00:00Z")}
+    [b] = conferencia.conferir([depois], {(2, "btts"): True}, {}, fora)
+    assert b["situacao"] == "bateu"
+
+
+def test_fora_de_jogo_guarda_a_primeira_vez_e_a_coleta_separa(tmp_path, monkeypatch):
+    from datetime import UTC, datetime, timedelta
+
+    from fontes import fonte_football_data_org as api
+    from nucleo import opcoes
+    from pipeline import coleta
+
+    db = tmp_path / "h.db"
+    cancelado = [(7, "CANCELLED", "2026-09-30T02:00:00Z")]
+    assert banco.guardar_fora_de_jogo(db, cancelado) == 1
+    primeiro = banco.fora_de_jogo(db, [7])[7]
+    adiado = [(7, "POSTPONED", "2026-10-02T02:00:00Z")]
+    assert banco.guardar_fora_de_jogo(db, adiado) == 0
+    assert banco.fora_de_jogo(db, [7, 8]) == {7: primeiro}
+
+    agora = datetime.now(UTC)
+    def partida(id_, status, dias):
+        quando = agora + timedelta(days=dias)
+        return {"id": id_, "status": status,
+                "utcDate": quando.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                "homeTeam": {"name": "A"}, "awayTeam": {"name": "B"}}
+    assert api.fora_de_jogo_recente(partida(1, "CANCELLED", -1))
+    assert not api.fora_de_jogo_recente(partida(1, "CANCELLED", -30))
+    assert not api.fora_de_jogo_recente(partida(1, "TIMED", 1))
+
+    monkeypatch.setattr(opcoes, "BANCO", db)
+    marcados = [partida(1, "TIMED", 1), partida(2, "POSTPONED", 0)]
+    assert [p["id"] for p in coleta.separar_fora_de_jogo(marcados)] == [1]
+    assert 2 in banco.fora_de_jogo(db, [2])

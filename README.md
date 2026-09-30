@@ -997,6 +997,15 @@ nenhum**: um jogo de pontos que também testa se as chances se sustentam.
   montado por `ferramentas/bilhete.py` com a chance e a hora daquele
   momento. O Git guarda quando cada um entrou. Seleção montada depois do
   início do jogo é anulada.
+- **Jogo cancelado, adiado ou suspenso** (desde 30/09/2026): a coleta
+  guarda o jogo na tabela `jogos_fora_de_jogo`, com a hora em que o viu
+  assim, e a seleção de todo bilhete montado antes disso é anulada - nem
+  green nem red, como nas casas. Na múltipla, ela sai da conta e o bilhete
+  segue com as outras (a odd é recalculada); sozinha, o bilhete vira
+  **anulado**: a aposta volta, fica fora da banca e dos selos, e o card
+  continua na aba, tracejado, com o motivo. No ao vivo isso já aparece
+  antes do pipeline (o jogo com fase "adiado"). Bilhete montado depois, com
+  o jogo remarcado, vale normalmente.
 - Uma seleção por jogo em cada bilhete: duas do mesmo jogo andam juntas, e
   multiplicar as chances delas seria errado.
 - **Pontos:** bilhete que bate vale 1 ÷ a chance combinada; o que não bate,

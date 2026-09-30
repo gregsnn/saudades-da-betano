@@ -65,6 +65,8 @@ def coletar_selecoes_do_fotmob():
         ]
         _onde_vai_ser(a_jogar)
         marcados.extend(a_jogar)
+        # Cancelados e adiados vao junto: pipeline/coleta.py separa para o banco.
+        marcados.extend(p for p in todas if api.fora_de_jogo_recente(p))
         encerrados.extend(
             linha_de_resultado(p, nome, "", opcoes.TEMPORADA_ATUAL)
             for p in todas if p["status"] == "FINISHED"

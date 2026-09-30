@@ -78,7 +78,13 @@ export function passaNoFiltro(b: Bilhete, f: Filtro, aoVivo: EstadosAoVivo) {
 // O placar do dia: quantos bateram, cairam, estao em jogo e a comecar, e os
 // pontos dos que ja se decidiram (colocado e voltou, oficial ou provisorio).
 export function resumoDoDia(lista: Bilhete[], aoVivo: EstadosAoVivo) {
-  const contagem: Record<Resultado, number> = { bateu: 0, caiu: 0, rolando: 0, esperando: 0 };
+  const contagem: Record<Resultado, number> = {
+    bateu: 0,
+    caiu: 0,
+    anulado: 0,
+    rolando: 0,
+    esperando: 0,
+  };
   let colocado = 0,
     voltou = 0;
   for (const b of lista) {

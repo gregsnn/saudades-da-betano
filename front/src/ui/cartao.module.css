@@ -28,6 +28,14 @@
   .bt.nao_bateu {
     border-color: color-mix(in srgb, var(--ruim) 45%, var(--linha));
   }
+  /* Anulado (jogo cancelado ou adiado): nem verde nem vermelho - tracejado,
+     e o conteudo apagado, como registro. */
+  .bt.anulado {
+    border-style: dashed;
+  }
+  .bt.anulado > :not(footer) {
+    opacity: 0.6;
+  }
 
   /* Jogo rolando (o card do ao vivo, e o bilhete com jogo em andamento): a
      borda ambar. */

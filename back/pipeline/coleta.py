@@ -6,6 +6,7 @@ planilhas, Understat, selecoes).
 
 import logging
 
+import banco
 from coleta.do_fotmob import (
     coletar_do_fotmob,
     coletar_selecoes_do_fotmob,
@@ -16,6 +17,8 @@ from coleta.principais import (
     coletar_das_planilhas_publicas,
     traduzir_times_da_champions,
 )
+from fontes import fonte_football_data_org as api
+from nucleo import opcoes
 
 log = logging.getLogger(__name__)
 
@@ -25,6 +28,25 @@ log = logging.getLogger(__name__)
 # --------------------------------------------------------------------------
 # Coleta: tres fontes, um formato so (o detalhe de cada uma fica em coleta/)
 # --------------------------------------------------------------------------
+
+
+def separar_fora_de_jogo(marcados):
+    """
+    Os marcados sem os cancelados, adiados e suspensos, que vao para o banco
+    (banco.guardar_fora_de_jogo): la eles anulam as selecoes dos bilhetes
+    montados antes, e saem da conta de "jogo sem placar".
+    """
+    fora = [p for p in marcados if p.get("status") in api.FORA_DE_JOGO]
+    if fora:
+        novos = banco.guardar_fora_de_jogo(opcoes.BANCO, [
+            (p["id"], p["status"], str(p["utcDate"])) for p in fora])
+        if novos:
+            log.info("")
+            log.info(f"Jogos cancelados, adiados ou suspensos: {novos} novos")
+            for p in fora[:novos]:
+                log.info(f"  {p['homeTeam']['name']} x {p['awayTeam']['name']} "
+                         f"({p['status']}, {str(p['utcDate'])[:16]})")
+    return [p for p in marcados if p.get("status") not in api.FORA_DE_JOGO]
 
 
 def coletar_tudo():
@@ -84,6 +106,8 @@ def coletar_tudo():
     except Exception as erro:
         log.info("")
         log.warning(f"  [AVISO] jogos de seleção fora desta execução: {erro}")
+
+    marcados = separar_fora_de_jogo(marcados)
 
     if not jogos:
         raise SystemExit(

@@ -206,6 +206,48 @@ def conferir_extras(db_path, contagens):
     return conferidos
 
 
+def guardar_fora_de_jogo(db_path, jogos):
+    """
+    jogos: [(fixture_id, status, inicio)] cancelados, adiados ou suspensos.
+    Fica a primeira vez que cada um foi visto assim (e ela que anula os
+    bilhetes montados antes). Devolve quantos sao novos.
+    """
+    if not jogos:
+        return 0
+    agora = datetime.now(UTC).isoformat(timespec="seconds")
+    conn = _abrir(db_path)
+    with conn:
+        novos = sum(conn.execute(
+            "INSERT OR IGNORE INTO jogos_fora_de_jogo VALUES (?,?,?,?)",
+            (int(fixture_id), status, inicio, agora)).rowcount
+            for fixture_id, status, inicio in jogos)
+    conn.close()
+    return novos
+
+
+def fora_de_jogo(db_path, fixture_ids):
+    """fixture_id -> (status, visto_em) dos jogos pedidos que sairam de jogo."""
+    ids = [int(i) for i in fixture_ids]
+    if not ids or not Path(db_path).exists():
+        return {}
+    conn = sqlite3.connect(db_path)
+    try:
+        saida = {}
+        for inicio in range(0, len(ids), 500):
+            lote = ids[inicio:inicio + 500]
+            marcadores = ",".join("?" * len(lote))
+            try:
+                linhas = conn.execute(
+                    "SELECT fixture_id, status, visto_em FROM jogos_fora_de_jogo "
+                    f"WHERE fixture_id IN ({marcadores})", lote).fetchall()
+            except sqlite3.OperationalError:
+                return {}          # banco de antes da migracao 6
+            saida.update({f: (status, visto) for f, status, visto in linhas})
+        return saida
+    finally:
+        conn.close()
+
+
 def escudos_dos_jogos(db_path, fixture_ids):
     """fixture_id -> [escudo da casa, do visitante], dos que a previsao guardou."""
     ids = [int(i) for i in fixture_ids]

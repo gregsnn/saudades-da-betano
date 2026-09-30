@@ -33,6 +33,8 @@ type EstadoDoPasso = Avaliacao["estado"] | "esperando" | "anulada";
 function estadoDoPasso(s: Selecao, p: Passo, jogo?: JogoAoVivo): EstadoDoPasso {
   if (s.situacao === "anulada") return "anulada";
   if (s.situacao === "bateu") return "bateu";
+  // Cancelado ou adiado no ao vivo: antes da conferencia oficial ja nao vale.
+  if (jogo?.fase === "adiado") return "anulada";
   const av = jogo?.conferencia[p.chave];
   if (av) return av.estado;
   return s.situacao === "nao_bateu" ? "caiu" : "esperando";
@@ -136,6 +138,8 @@ function movimentoNaTela(
   paga: number | null,
 ) {
   const sinal = (v: number) => `${v >= 0 ? "+" : "−"}${num(Math.abs(v), 2)}`;
+  // Anulado (jogo cancelado ou adiado): nem ganha nem perde, a aposta volta.
+  if (b.situacao === "anulado" || provisorio === "anulado") return "aposta volta";
   if (b.movimento != null) return sinal(b.movimento);
   if (provisorio && b.aposta != null) {
     const vai = provisorio === "bateu" && paga ? b.aposta * paga - b.aposta : -b.aposta;
@@ -157,9 +161,11 @@ export function CartaoDoBilhete({
 }) {
   const estado = estadoDe(b, estados);
   const provisorio = estado.provisorio;
-  const classe = provisorio ? (provisorio === "bateu" ? "bateu" : "nao_bateu") : b.situacao;
+  const classe = provisorio
+    ? { bateu: "bateu", caiu: "nao_bateu", anulado: "anulado" }[provisorio]
+    : b.situacao;
   const situacao = provisorio
-    ? `${provisorio === "bateu" ? "Bateu" : "Caiu"} (provisório)`
+    ? `${{ bateu: "Bateu", caiu: "Caiu", anulado: "Anulado" }[provisorio]} (provisório)`
     : b.situacao === "aguardando" && estado.fase === "rolando"
       ? "Em andamento"
       : { aguardando: "Aguardando", bateu: "Bateu", nao_bateu: "Não bateu", anulado: "Anulado" }[

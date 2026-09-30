@@ -116,6 +116,8 @@ def _juntar(dados, qual, codigo, nome, e_a_atual, tradutor, coletado):
         ]
         escalar_arbitros(a_jogar)
         marcados.extend(a_jogar)
+        # Cancelados e adiados vao junto: pipeline/coleta.py separa para o banco.
+        marcados.extend(p for p in todas if api.fora_de_jogo_recente(p))
     if not encerradas:
         return
     pais = (dados.get("details") or {}).get("country") or ""

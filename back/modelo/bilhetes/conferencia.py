@@ -40,8 +40,21 @@ def _bateu(resultados: Resultados, fixture_id: int, chave: str) -> bool | None:
     return None
 
 
-def _situacao(selecao: Selecao, criado_em: str,
-              bateu: bool | None) -> SituacaoDaSelecao:
+# Por que a selecao foi anulada, pelo status do jogo.
+POR_QUE_ANULADA = {
+    "CANCELLED": "Jogo cancelado: seleção anulada, fora da conta do bilhete.",
+    "POSTPONED": "Jogo adiado: seleção anulada, fora da conta do bilhete.",
+    "SUSPENDED": "Jogo suspenso: seleção anulada, fora da conta do bilhete.",
+}
+
+
+def _situacao(selecao: Selecao, criado_em: str, bateu: bool | None,
+              fora: tuple[str, str] | None = None) -> SituacaoDaSelecao:
+    # Jogo cancelado, adiado ou suspenso depois do bilhete montado: a selecao
+    # nao vale, nem green nem red (como nas casas). O bilhete montado depois,
+    # com o jogo ja remarcado, vale.
+    if fora and criado_em[:19] < fora[1][:19]:
+        return "anulada"
     # Os dois em UTC; os 19 primeiros caracteres (ate os segundos) comparam
     # certo mesmo com milissegundos num e nao no outro. A selecao ao vivo e
     # montada com o jogo rolando de proposito: ela nao se anula.
@@ -106,20 +119,28 @@ def por_que_falhou(selecao: Selecao, placar, xg) -> tuple[TipoDoMotivo, str]:
 
 
 def conferir(bilhetes: list[Bilhete], resultados: Resultados,
-             jogos: Jogos) -> list[BilheteConferido]:
+             jogos: Jogos, fora: dict | None = None) -> list[BilheteConferido]:
     """
     Cada bilhete com a situacao de cada selecao, a chance, os pontos e o
     porque. `resultados`: (fixture_id, chave) -> bateu; `jogos`:
-    fixture_id -> (placar, xg) - o que `a_perguntar` pediu ao banco.
+    fixture_id -> (placar, xg); `fora`: fixture_id -> (status, visto_em) dos
+    jogos cancelados, adiados ou suspensos - o que `a_perguntar` pediu ao
+    banco.
     """
+    fora = fora or {}
     conferidos: list[BilheteConferido] = []
     for b in bilhetes:
         selecoes: list[SelecaoConferida] = []
         for s in b["selecoes"]:
+            saiu = fora.get(s["fixture_id"])
             da_selecao = _situacao(
-                s, b["criado_em"], _bateu(resultados, s["fixture_id"], s["chave"])
+                s, b["criado_em"], _bateu(resultados, s["fixture_id"], s["chave"]),
+                saiu,
             )
             selecao: SelecaoConferida = {**s, "situacao": da_selecao}
+            if da_selecao == "anulada" and saiu and b["criado_em"][:19] < saiu[1][:19]:
+                selecao["motivo"] = POR_QUE_ANULADA.get(saiu[0], POR_QUE_ANULADA[
+                    "CANCELLED"])
             placar, xg = jogos.get(s["fixture_id"], (None, None))
             # O placar do jogo encerrado vai junto: o card mostra mesmo
             # depois que o jogo sai do ao vivo (o do dia seguinte).
