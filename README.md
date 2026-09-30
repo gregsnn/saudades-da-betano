@@ -2083,6 +2083,30 @@ por liga, gols previstos contra os que saíram, quem venceu, os mercados que
 fugiram do esperado e o acerto de todos os mercados por faixa de chance.
 Jogo que ainda não terminou fica esperando a próxima execução.
 
+### O vigia
+
+`back/ferramentas/vigia.py` confere o que deveria ter acontecido e não
+aconteceu, e o contrário:
+
+- **alerta** (abre a issue "Vigia: algo fora do lugar no pipeline", que
+  chega por e-mail): o pipeline sem rodar há mais de 2h50; a última
+  execução do Atualizar ou do Ao vivo com falha; erro (Traceback) no log;
+  os bilhetes do dia sem sair até as 7h; o backup do dia sem sair até as
+  10h; 10 ou mais jogos sem placar 26h depois do início; o banco com
+  defeito; e o que o gerador de bilhetes promete nunca fazer (um jogo em
+  mais de 4 bilhetes do dia, o mesmo mercado duas vezes, mais de 80 ao
+  vivo, bilhete de antes do jogo montado depois do apito);
+- **aviso** (só no relatório): falhas antigas das últimas 24h, jogo sem
+  placar, mercado parado sem conferir 3 dias depois do jogo, aviso de fonte
+  no log, execução lenta, selo ou família fora do esperado, banco grande ou
+  ainda não migrado.
+
+Roda no fim de cada execução do Atualizar (mesmo quando ela falha) e, pelo
+`vigia.yml`, de 6 em 6 horas: é esse que pega o pipeline que nem começou.
+O relatório fica no resumo de cada execução (aba Actions). A issue muda
+quando os alertas mudam e fecha sozinha quando tudo volta ao normal. Só
+biblioteca padrão: roda sem instalar nada.
+
 ### Como está configurado
 
 Cada execução no GitHub começa numa máquina zerada, então o estado mora

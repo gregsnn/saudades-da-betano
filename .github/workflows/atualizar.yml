@@ -41,8 +41,10 @@ concurrency:
 
 permissions:
   contents: write
-  # Ver se o backup do dia ja existe (o passo "Backup do dia").
+  # Ver se o backup do dia ja existe e as execucoes que falharam (o vigia).
   actions: read
+  # O vigia abre e fecha a issue "Vigia: ..." quando algo sai do lugar.
+  issues: write
 
 jobs:
   atualizar:
@@ -161,3 +163,14 @@ jobs:
           path: /tmp/dados
           include-hidden-files: false
           retention-days: 30
+
+      # O vigia (back/ferramentas/vigia.py) sobre o que esta execucao deixou,
+      # tenha dado certo ou nao: o relatorio vai para o resumo da execucao e,
+      # com alerta, para a issue "Vigia: ...". Nunca derruba o pipeline.
+      - name: Vigia
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DONO: ${{ github.repository_owner }}
+        run: python back/ferramentas/vigia.py . --github

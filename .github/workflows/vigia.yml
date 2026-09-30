@@ -1,0 +1,51 @@
+# O vigia (back/ferramentas/vigia.py) de fora do pipeline: o Atualizar ja
+# roda o vigia no fim de cada execucao (inclusive quando falha); este, de 6
+# em 6 horas, e o que pega o pipeline que nem comecou - o cron-job.org
+# parado, por exemplo: o pipeline nao tem como avisar que nao rodou. Le o
+# ramo dados; com alerta, abre a issue "Vigia: ..." (chega por e-mail).
+# Custo: segundos, 4 vezes por dia (cada execucao conta 1 minuto).
+name: Vigia
+
+on:
+  schedule:
+    - cron: "43 */6 * * *"
+  workflow_dispatch:
+
+# Dois vigias ao mesmo tempo abririam duas issues; o mais novo vale.
+concurrency:
+  group: vigia
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  actions: read
+  issues: write
+
+jobs:
+  vigiar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            back/ferramentas
+            back/banco
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: O ramo dados
+        run: |
+          git fetch -q --depth 1 origin dados
+          mkdir -p /tmp/dados
+          git archive origin/dados historico.db log_atualizar.txt dados \
+            | tar -x -C /tmp/dados
+
+      - name: Conferir
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DONO: ${{ github.repository_owner }}
+          PYTHONIOENCODING: utf-8
+        run: python back/ferramentas/vigia.py /tmp/dados --github
