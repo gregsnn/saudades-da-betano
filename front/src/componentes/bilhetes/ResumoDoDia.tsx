@@ -50,7 +50,7 @@ export function ResumoDoDia({
           <>
             <b>{num(resumo.voltou)}</b>
             <span>
-              pontos de volta de {num(resumo.colocado, 0)} colocados ·{" "}
+              de volta de {num(resumo.colocado, 2)} apostados ·{" "}
               {Math.round((resumo.bateu / decididos) * 100)}% dos decididos bateram
             </span>
           </>

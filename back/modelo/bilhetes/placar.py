@@ -26,6 +26,15 @@ def _placar(conferidos):
         # Com as chances certas, cada bilhete devolve o proprio valor.
         "pontos_esperados": sum(b["valor"] for b in fechados),
         "desvio": math.sqrt(variancia),
+        # O mesmo em dinheiro da banca (a aposta de cada bilhete, marcada por
+        # aplicar_banca): o que a tela mostra. Os pontos (10 por bilhete)
+        # ficam para os vereditos, que nao mudam de escala com a banca.
+        "apostado": sum(b.get("aposta") or 0.0 for b in fechados),
+        "voltou": sum((b.get("aposta") or 0.0) / b["chance"]
+                      for b in fechados if b["situacao"] == "bateu" and b["chance"]),
+        "desvio_apostado": math.sqrt(sum(
+            (b.get("aposta") or 0.0) ** 2 * (1 - b["chance"]) / b["chance"]
+            for b in fechados)),
     }
 
 

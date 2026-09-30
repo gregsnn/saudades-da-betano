@@ -88,7 +88,10 @@ class DiaDaBanca(Modelo):
 
 
 class Banca(Modelo):
+    # O que sobra, com as apostas dos bilhetes em jogo ja tiradas.
     atual: float
+    # Quanto esta apostado nos bilhetes que ainda nao decidiram.
+    em_jogo: float = 0.0
     inicial: float
     maior: float
     menor: float
@@ -112,6 +115,11 @@ class PlacarDosBilhetes(Modelo):
     pontos: float
     pontos_esperados: float
     desvio: float
+    # Em dinheiro da banca: o apostado nos decididos, o que voltou dos que
+    # bateram e o desvio do que devia voltar.
+    apostado: float = 0.0
+    voltou: float = 0.0
+    desvio_apostado: float = 0.0
 
 
 Veredito = Literal["aprendendo", "dentro do esperado", "acima", "abaixo"]
@@ -145,6 +153,11 @@ class ResumoDosBilhetes(Modelo):
     pontos: float
     pontos_esperados: float
     desvio: float
+    # Em dinheiro da banca: o apostado nos decididos, o que voltou dos que
+    # bateram e o desvio do que devia voltar.
+    apostado: float = 0.0
+    voltou: float = 0.0
+    desvio_apostado: float = 0.0
     selecoes: int
     selecoes_bateram: int
     selecoes_esperado: float

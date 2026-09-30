@@ -21,6 +21,8 @@ function bilhete(parcial: Partial<Bilhete>): Bilhete {
     dia: "2026-09-28",
     criado_em: "2026-09-28T09:00:00Z",
     valor: 10,
+    // A aposta de verdade na banca (0,1% de 1.000): e ela que o placar do dia soma.
+    aposta: 1,
     chance: 0.5,
     situacao,
     tipo: "simples",
@@ -57,7 +59,7 @@ test("nos encerrados, os que bateram vem antes dos que cairam", () => {
 test("o estado de agora do ao vivo vale por cima do de quando o pipeline rodou", () => {
   const b = bilhete({});
   const agora = { B: { resultado: "caiu", fase: "decidido", provisorio: "caiu" } as const };
-  expect(resumoDoDia([b], agora)).toMatchObject({ caiu: 1, esperando: 0, colocado: 10 });
+  expect(resumoDoDia([b], agora)).toMatchObject({ caiu: 1, esperando: 0, colocado: 1 });
 });
 
 test("filtros por dia, forma, nivel e resultado, e o placar do dia", () => {
@@ -83,7 +85,7 @@ test("filtros por dia, forma, nivel e resultado, e o placar do dia", () => {
     esperando: 1,
     rolando: 0,
     total: 3,
-    colocado: 20,
+    colocado: 2,
   });
-  expect(doDia.voltou).toBeCloseTo(10 / 0.7);
+  expect(doDia.voltou).toBeCloseTo(1 / 0.7);
 });

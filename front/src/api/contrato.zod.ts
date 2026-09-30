@@ -108,6 +108,7 @@ export const DiaDaBanca = z.object({
 
 export const Banca = z.object({
   "atual": z.number(),
+  "em_jogo": z.optional(z.number()),
   "fracao": z.number(),
   "historico": z.array(DiaDaBanca),
   "inicial": z.number(),
@@ -169,15 +170,18 @@ export const Bilhete = z.object({
 });
 
 export const PlacarDaEstrategia = z.object({
+  "apostado": z.optional(z.number()),
   "bateram": z.int(),
   "bateram_esperado": z.number(),
   "bilhetes": z.int(),
   "conferidos": z.int(),
   "desvio": z.number(),
+  "desvio_apostado": z.optional(z.number()),
   "estrategia": z.string(),
   "pontos": z.number(),
   "pontos_esperados": z.number(),
   "veredito": z.optional(z.enum(["aprendendo", "dentro do esperado", "acima", "abaixo"])),
+  "voltou": z.optional(z.number()),
 });
 
 export const FamiliaDeMercado = z.object({
@@ -203,11 +207,13 @@ export const FalhasDosBilhetes = z.object({
 });
 
 export const ResumoDosBilhetes = z.object({
+  "apostado": z.optional(z.number()),
   "bateram": z.int(),
   "bateram_esperado": z.number(),
   "bilhetes": z.int(),
   "conferidos": z.int(),
   "desvio": z.number(),
+  "desvio_apostado": z.optional(z.number()),
   "faixas": z.optional(z.array(FaixaDasSelecoes)),
   "falhas": z.optional(z.nullable(FalhasDosBilhetes)),
   "pontos": z.number(),
@@ -215,6 +221,7 @@ export const ResumoDosBilhetes = z.object({
   "selecoes": z.int(),
   "selecoes_bateram": z.int(),
   "selecoes_esperado": z.number(),
+  "voltou": z.optional(z.number()),
 });
 
 export const Bilhetes = z.object({

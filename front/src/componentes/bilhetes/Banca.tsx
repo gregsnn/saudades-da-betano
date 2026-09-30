@@ -8,7 +8,8 @@ import css from "./bilhetes.module.css";
 // bilhete aposta uma fracao da banca do dia e, se bate, volta pela chance do
 // proprio modelo: com o modelo calibrado ela anda em volta do comeco.
 function leituraDaBanca(b: NonNullable<Bilhetes["banca"]>) {
-  const variacao = (b.atual - b.inicial) / b.inicial;
+  // O que ja decidiu: a aposta em jogo nao e acerto nem erro do modelo.
+  const variacao = (b.atual + (b.em_jogo ?? 0) - b.inicial) / b.inicial;
   if (Math.abs(variacao) < 0.01)
     return "Em volta do começo: até aqui o modelo acerta o que promete.";
   return variacao > 0
@@ -34,6 +35,7 @@ export function Banca({ b }: { b: Bilhetes["banca"] }) {
       <div className={css.blBancaNumero}>
         <span>Banca</span>
         <b>{num(b.atual)}</b>
+        {(b.em_jogo ?? 0) > 0 && <i>{num(b.em_jogo ?? 0, 2)} em jogo (já saiu da banca)</i>}
         <i>
           começou em {num(b.inicial, 0)} · maior {num(b.maior)} · menor {num(b.menor)} · cada
           bilhete aposta {num(b.fracao * 100, 1)}% da banca do dia

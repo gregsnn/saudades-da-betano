@@ -75,8 +75,10 @@ export function passaNoFiltro(b: Bilhete, f: Filtro, aoVivo: EstadosAoVivo) {
   return f.resultado === "todos" || estadoDe(b, aoVivo).resultado === f.resultado;
 }
 
-// O placar do dia: quantos bateram, cairam, estao em jogo e a comecar, e os
-// pontos dos que ja se decidiram (colocado e voltou, oficial ou provisorio).
+// O placar do dia: quantos bateram, cairam, estao em jogo e a comecar, e o
+// dinheiro da banca dos que ja se decidiram (apostado e voltou, oficial ou
+// provisorio). Ate 30/09/2026 eram os pontos (10 por bilhete), e a conta nao
+// batia com a aposta de verdade do card.
 export function resumoDoDia(lista: Bilhete[], aoVivo: EstadosAoVivo) {
   const contagem: Record<Resultado, number> = {
     bateu: 0,
@@ -91,8 +93,9 @@ export function resumoDoDia(lista: Bilhete[], aoVivo: EstadosAoVivo) {
     const r = estadoDe(b, aoVivo).resultado;
     contagem[r] += 1;
     if (r === "bateu" || r === "caiu") {
-      colocado += b.valor;
-      voltou += r === "bateu" && b.chance ? b.valor / b.chance : 0;
+      const aposta = b.aposta ?? 0;
+      colocado += aposta;
+      voltou += r === "bateu" && b.chance ? aposta / b.chance : 0;
     }
   }
   return { ...contagem, total: lista.length, colocado, voltou };

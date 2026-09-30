@@ -270,11 +270,35 @@ def test_banca_nao_quebra_nem_com_um_dia_inteiro_perdido():
     assert 0 < banca["atual"] < 1000
 
 
-def test_aguardando_e_anulado_nao_mexem_na_banca():
+def test_aposta_sai_da_banca_na_entrada_e_anulado_devolve():
+    # 1.000: um bilhete em jogo (1 apostado) e um anulado (a aposta volta).
     bs = [_conferido("2026-09-27", "aguardando"), _conferido("2026-09-27", "anulado")]
     banca = bilhetes.aplicar_banca(bs)
-    assert banca["atual"] == 1000.0
+    assert banca["atual"] == 999.0
+    assert banca["em_jogo"] == 1.0
     assert bs[0]["movimento"] is None and bs[1]["movimento"] == 0.0
+
+
+def test_exemplo_do_dono_coloca_1_ganha_2_fica_1001():
+    em_jogo = [_conferido("2026-09-27", "aguardando", chance=0.5)]
+    assert bilhetes.aplicar_banca(em_jogo)["atual"] == 999.0
+    bateu = [_conferido("2026-09-27", "bateu", chance=0.5)]
+    banca = bilhetes.aplicar_banca(bateu)
+    assert banca["atual"] == 1001.0 and banca["em_jogo"] == 0.0
+    caiu = [_conferido("2026-09-27", "nao_bateu", chance=0.5)]
+    assert bilhetes.aplicar_banca(caiu)["atual"] == 999.0
+
+
+def test_placar_em_dinheiro_da_banca():
+    bs = [_conferido("2026-09-27", "bateu", chance=0.5),
+          _conferido("2026-09-27", "nao_bateu", chance=0.5)]
+    bilhetes.aplicar_banca(bs)
+    from modelo.bilhetes.placar import _placar
+
+    placar = _placar(bs)
+    assert placar["apostado"] == pytest.approx(2.0)
+    assert placar["voltou"] == pytest.approx(2.0)
+    assert placar["pontos_esperados"] == 20.0      # os pontos seguem em 10
 
 
 def test_mercados_de_margem_fecham_com_o_1x2():

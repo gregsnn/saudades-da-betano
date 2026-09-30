@@ -16,8 +16,12 @@ do dia e, se bate, volta pela chance do proprio modelo.
 #   * comeca em BANCA_INICIAL;
 #   * cada bilhete aposta FRACAO_POR_BILHETE da banca do comeco do dia (1
 #     ponto com a banca em 1.000) - os ao vivo tambem;
+#   * a aposta sai da banca quando o bilhete entra (30/09/2026 - antes so
+#     saia quando dava red, e a banca mostrava dinheiro que estava em jogo);
 #   * bateu: volta a aposta dividida pela chance do bilhete (a "odd justa"
-#     do proprio modelo); perdeu: perde a aposta; anulado: nada muda.
+#     do proprio modelo) - com 1 apostado e 2 de volta, a banca que tinha
+#     1.000 vai a 999 na entrada e a 1.001 no fim; perdeu: a aposta nao
+#     volta; anulado: a aposta volta.
 #
 # Nao quebra: a aposta e uma fatia do que ha, e o pior dia imaginavel tira
 # uns 7%. Nao dispara: pagando a odd do proprio modelo, um modelo calibrado
@@ -37,13 +41,19 @@ FRACAO_POR_BILHETE = 0.001
 def aplicar_banca(conferidos):
     """
     Anda dia a dia pelos bilhetes: marca em cada um a aposta (`aposta`) e
-    quanto a banca mudou com ele (`movimento`; None enquanto aguarda), e
-    devolve {atual, inicial, maior, menor, fracao, historico}.
+    o que ele fez na banca depois de decidido (`movimento`: o lucro, ou a
+    aposta perdida; None enquanto aguarda), e devolve {atual, em_jogo,
+    inicial, maior, menor, fracao, historico}. `atual` e o que sobra na
+    banca com as apostas em jogo ja tiradas; `em_jogo`, quanto esta nelas.
     """
-    saldo = maior = menor = BANCA_INICIAL
+    decidido = BANCA_INICIAL      # so com os bilhetes ja decididos
+    em_jogo = 0.0
+    maior = menor = BANCA_INICIAL
     historico = []
     for dia in sorted({b["dia"] for b in conferidos}):
-        aposta = round(saldo * FRACAO_POR_BILHETE, 4)
+        # A aposta do dia sai da banca do comeco dele, sem contar o que esta
+        # em jogo: um dia cheio de bilhetes abertos nao encolhe a aposta.
+        aposta = round(decidido * FRACAO_POR_BILHETE, 4)
         for b in sorted((b for b in conferidos if b["dia"] == dia),
                         key=lambda b: b["criado_em"]):
             b["aposta"] = aposta
@@ -55,9 +65,12 @@ def aplicar_banca(conferidos):
                 b["movimento"] = 0.0
             else:
                 b["movimento"] = None
-            saldo += b["movimento"] or 0.0
-        maior, menor = max(maior, saldo), min(menor, saldo)
-        historico.append({"dia": dia, "banca": round(saldo, 2)})
-    return {"atual": round(saldo, 2), "inicial": BANCA_INICIAL,
-            "maior": round(maior, 2), "menor": round(menor, 2),
-            "fracao": FRACAO_POR_BILHETE, "historico": historico}
+                em_jogo += aposta
+            decidido += b["movimento"] or 0.0
+        disponivel = decidido - em_jogo
+        maior, menor = max(maior, disponivel), min(menor, disponivel)
+        historico.append({"dia": dia, "banca": round(disponivel, 2)})
+    return {"atual": round(decidido - em_jogo, 2), "em_jogo": round(em_jogo, 2),
+            "inicial": BANCA_INICIAL, "maior": round(maior, 2),
+            "menor": round(menor, 2), "fracao": FRACAO_POR_BILHETE,
+            "historico": historico}

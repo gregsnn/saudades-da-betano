@@ -145,7 +145,8 @@ function movimentoNaTela(
     const vai = provisorio === "bateu" && paga ? b.aposta * paga - b.aposta : -b.aposta;
     return `${sinal(vai)} (provisório)`;
   }
-  return "em jogo";
+  // Em jogo: a aposta ja saiu da banca (modelo/bilhetes/banca.py).
+  return b.aposta != null ? `−${num(b.aposta, 2)} em jogo` : "em jogo";
 }
 
 export function CartaoDoBilhete({

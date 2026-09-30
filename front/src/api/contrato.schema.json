@@ -146,6 +146,10 @@
         "atual": {
           "type": "number"
         },
+        "em_jogo": {
+          "default": 0.0,
+          "type": "number"
+        },
         "fracao": {
           "type": "number"
         },
@@ -2864,6 +2868,10 @@
     },
     "PlacarDaEstrategia": {
       "properties": {
+        "apostado": {
+          "default": 0.0,
+          "type": "number"
+        },
         "bateram": {
           "type": "integer"
         },
@@ -2877,6 +2885,10 @@
           "type": "integer"
         },
         "desvio": {
+          "type": "number"
+        },
+        "desvio_apostado": {
+          "default": 0.0,
           "type": "number"
         },
         "estrategia": {
@@ -2897,6 +2909,10 @@
             "abaixo"
           ],
           "type": "string"
+        },
+        "voltou": {
+          "default": 0.0,
+          "type": "number"
         }
       },
       "required": [
@@ -3034,6 +3050,10 @@
     },
     "ResumoDosBilhetes": {
       "properties": {
+        "apostado": {
+          "default": 0.0,
+          "type": "number"
+        },
         "bateram": {
           "type": "integer"
         },
@@ -3047,6 +3067,10 @@
           "type": "integer"
         },
         "desvio": {
+          "type": "number"
+        },
+        "desvio_apostado": {
+          "default": 0.0,
           "type": "number"
         },
         "faixas": {
@@ -3080,6 +3104,10 @@
           "type": "integer"
         },
         "selecoes_esperado": {
+          "type": "number"
+        },
+        "voltou": {
+          "default": 0.0,
           "type": "number"
         }
       },

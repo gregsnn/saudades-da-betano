@@ -16,10 +16,15 @@ export function Placar({ r }: { r: Bilhetes["resumo"] }) {
       </div>
     );
   }
-  const diferenca = r.pontos - r.pontos_esperados;
+  // Em dinheiro da banca: o apostado nos decididos e o que voltou (0 no
+  // arquivo de antes de 30/09/2026, ate o pipeline rodar de novo).
+  const voltou = r.voltou ?? 0,
+    apostado = r.apostado ?? 0,
+    desvio = r.desvio_apostado ?? 0;
+  const diferenca = voltou - apostado;
   // Dentro de um desvio para cada lado, a diferenca ainda e sorte.
   const leitura =
-    Math.abs(diferenca) <= r.desvio
+    Math.abs(diferenca) <= desvio
       ? "dentro do que a sorte explica"
       : diferenca > 0
         ? "acima do esperado: o modelo pode estar pessimista"
@@ -28,12 +33,12 @@ export function Placar({ r }: { r: Bilhetes["resumo"] }) {
     <div className={css.blPlacar}>
       <div className={css.blNumeros}>
         <div>
-          <b>{num(r.pontos)}</b>
+          <b>{num(voltou, 2)}</b>
           <span>
-            pontos de volta, de {num(r.pontos_esperados, 0)} colocados em {r.conferidos} bilhetes
+            de volta, de {num(apostado, 2)} apostados em {r.conferidos} bilhetes
           </span>
           <i>
-            esperado {num(r.pontos_esperados)} ± {num(r.desvio)} · {leitura}
+            esperado {num(apostado, 2)} ± {num(desvio, 2)} · {leitura}
           </i>
         </div>
         <div>
@@ -50,9 +55,10 @@ export function Placar({ r }: { r: Bilhetes["resumo"] }) {
         </div>
       </div>
       <p className={css.blExplica}>
-        Bilhete que bate devolve os pontos colocados ÷ a chance combinada (10 pontos numa múltipla
-        de 10% devolvem 100). Se as chances do modelo estiverem certas, cada bilhete devolve em
-        média o que foi colocado, então o retorno tende ao total colocado.
+        Cada bilhete aposta uma fração da banca do dia; a aposta sai da banca na hora em que o
+        bilhete entra. Se bate, volta a aposta ÷ a chance combinada (1 numa múltipla de 10% devolve
+        10). Se as chances do modelo estiverem certas, cada bilhete devolve em média o que foi
+        apostado, então o que volta tende ao total apostado.
       </p>
     </div>
   );

@@ -149,6 +149,7 @@ export interface Bilhetes {
 }
 export interface Banca {
   atual: number;
+  em_jogo?: number;
   fracao: number;
   historico: DiaDaBanca[];
   inicial: number;
@@ -213,15 +214,18 @@ export interface ParteDaSelecao {
   mercado: string;
 }
 export interface PlacarDaEstrategia {
+  apostado?: number;
   bateram: number;
   bateram_esperado: number;
   bilhetes: number;
   conferidos: number;
   desvio: number;
+  desvio_apostado?: number;
   estrategia: string;
   pontos: number;
   pontos_esperados: number;
   veredito?: "aprendendo" | "dentro do esperado" | "acima" | "abaixo";
+  voltou?: number;
 }
 export interface FamiliaDeMercado {
   aconteceu: number;
@@ -231,11 +235,13 @@ export interface FamiliaDeMercado {
   veredito: "aprendendo" | "dentro do esperado" | "acima" | "abaixo";
 }
 export interface ResumoDosBilhetes {
+  apostado?: number;
   bateram: number;
   bateram_esperado: number;
   bilhetes: number;
   conferidos: number;
   desvio: number;
+  desvio_apostado?: number;
   faixas?: FaixaDasSelecoes[];
   falhas?: FalhasDosBilhetes | null;
   pontos: number;
@@ -243,6 +249,7 @@ export interface ResumoDosBilhetes {
   selecoes: number;
   selecoes_bateram: number;
   selecoes_esperado: number;
+  voltou?: number;
 }
 export interface FaixaDasSelecoes {
   bateu: number;
