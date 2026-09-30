@@ -720,11 +720,33 @@ def test_simples_os_quatro_niveis_andam_juntos(monkeypatch):
     contagem = {n: sum(b["estrategia"] == n for b in feitas)
                 for n, *_ in simples.NIVEIS_DA_SIMPLES}
     assert set(contagem.values()) == {2}
-    # Com vaga nos jogos, a segunda volta leva cada nivel ao MINIMO_POR_SELO.
+    # Com vaga nos jogos, a segunda volta leva cada nivel a cota do dia.
     feitas = simples.montar_simples(jogos, agora, comum.Usos())
     contagem = {n: sum(b["estrategia"] == n for b in feitas)
                 for n, *_ in simples.NIVEIS_DA_SIMPLES}
-    assert set(contagem.values()) == {comum.MINIMO_POR_SELO}
+    assert set(contagem.values()) == {comum.POR_DIA_ATRASADO}
+
+
+def test_selo_que_ja_tem_os_30_da_a_vez_aos_atrasados(monkeypatch):
+    def uma_por_nivel(_jogo, faixa, _borda):
+        return [(f"chave_{faixa.alvo:.3f}", faixa.alvo)]
+
+    monkeypatch.setattr(simples, "_simples_do_jogo", uma_por_nivel)
+    monkeypatch.setattr(bilhetes, "selecao_de", lambda _jogo, chave: {"chave": chave})
+    jogos = [{"fixture_id": i, "utc_date": f"2026-09-28T{10 + i // 6:02d}:{i % 6}0:00Z",
+              "home": f"C{i}", "away": f"F{i}", "league": "L"} for i in range(12)]
+    agora = datetime(2026, 9, 28, 6, 10, tzinfo=BRASILIA)
+    ja_tem = {"simples · equilibrada": 32, "simples · barbada": 9}
+    feitas = simples.montar_simples(jogos, agora, comum.Usos(maximo=1), ja_tem)
+    por_nivel = {n: sum(b["estrategia"] == n for b in feitas)
+                 for n, *_ in simples.NIVEIS_DA_SIMPLES}
+    # Um jogo, uma simples: a equilibrada (ja julgavel) fica so com a cota
+    # dela e os atrasados levam o resto.
+    assert por_nivel["Simples equilibrada"] == comum.POR_DIA_EM_DIA
+    assert sum(por_nivel.values()) == 12
+    assert comum.selo_do_nome("Múltipla barbada") == "múltipla · barbada"
+    assert comum.cota_do_selo("múltipla · barbada", {"múltipla · barbada": 4}) == \
+        comum.POR_DIA_ATRASADO
 
 
 def test_defesas_so_por_goleiro_nas_escolhas_mas_conferidas_no_total():

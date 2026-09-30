@@ -1,5 +1,5 @@
 """
-As multiplas do dia: MULTIPLAS_POR_NIVEL de cada nivel - barbada,
+As multiplas do dia: a cota de cada nivel (comum.cota_do_selo) - barbada,
 equilibrada e zebra de selecoes soltas (MULTIPLAS_POR_FAIXA), e bingo, uma
 estrategia cada, em rodizio (ESTRATEGIAS_ARRISCADAS: favoritos, jogo
 travado, chuva de gols, dupla chance, contra a corrente, criar aposta,
@@ -14,15 +14,15 @@ import math
 
 from modelo import bilhetes
 from modelo.bilhetes_automaticos.comum import (
-    MINIMO_POR_SELO,
     VALOR,
     Faixa,
     _agora_utc,
     _mercado,
+    cota_do_selo,
+    selo_do_nome,
 )
 from modelo.escanteios_e_cartoes import MERCADOS_DOS_EXTRAS
 
-MULTIPLAS_POR_NIVEL = MINIMO_POR_SELO
 # Quantos candidatos entram na busca: ate C(16, 6) = 8.008 combinacoes.
 CANDIDATOS = 16
 
@@ -341,12 +341,14 @@ def _em_rodizio(dia, vereditos=None):
     return sorted(ordem, key=lambda e: prioridade.get(vereditos.get(e[0]), 1))
 
 
-def montar_multiplas(jogos, todos, usos, dia, agora, vereditos=None):
+def montar_multiplas(jogos, todos, usos, dia, agora, vereditos=None, contagem=None):
     """
-    As multiplas do dia: uma de cada nivel por rodada, MULTIPLAS_POR_NIVEL
-    rodadas - se as vagas dos jogos acabarem, faltam igual em todos, em vez
-    de um nivel levar tudo. `jogos`: os de confianca alta ou media, que vem
+    As multiplas do dia: uma de cada nivel por rodada, ate a cota de cada um
+    (comum.cota_do_selo: o selo atrasado leva mais rodadas) - se as vagas
+    dos jogos acabarem, faltam igual nos que ainda estao na rodada, em vez de
+    um nivel levar tudo. `jogos`: os de confianca alta ou media, que vem
     primeiro; `todos` so completa o nivel que nao coube com eles.
+    `contagem`: selo -> bilhetes que ele ja tem.
     """
     def um(estrategia, faixa, tipo, nome):
         return (_um_bilhete(jogos, usos, estrategia, faixa, tipo, nome, agora)
@@ -356,15 +358,20 @@ def montar_multiplas(jogos, todos, usos, dia, agora, vereditos=None):
     feitas: dict[str, int] = {}
     vezes: dict[str, int] = {}
     rodizio = _em_rodizio(dia, vereditos)
-    for _ in range(MULTIPLAS_POR_NIVEL):
+    cotas = {nome: cota_do_selo(selo_do_nome(nome), contagem)
+             for nome, *_ in MULTIPLAS_POR_FAIXA}
+    cota_do_bingo = cota_do_selo("múltipla · bingo", contagem)
+    for rodada in range(max(*cotas.values(), cota_do_bingo)):
         for nome, descricao, escolher, faixa in MULTIPLAS_POR_FAIXA:
+            if rodada >= cotas[nome]:
+                continue
             numero = feitas.get(nome, 0) + 1
             b = um((nome, descricao, escolher), faixa, "segura", f"{nome} {numero}")
             if b:
                 multiplas.append(b)
                 feitas[nome] = numero
         # O bingo: a proxima estrategia do rodizio que couber.
-        for _ in range(len(rodizio)):
+        for _ in range(len(rodizio) if rodada < cota_do_bingo else 0):
             estrategia = rodizio.pop(0)
             rodizio.append(estrategia)
             vez = vezes.get(estrategia[0], 0) + 1

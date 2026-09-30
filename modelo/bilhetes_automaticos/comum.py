@@ -19,9 +19,30 @@ HORA_DE_MONTAR = 6
 VALOR = 10.0
 FOLGA_ANTES_DO_JOGO = timedelta(minutes=30)
 
-# Quantos bilhetes cada selo (forma e nivel) mira no dia (28/09/2026: eram
-# 16 simples equilibradas para 2 multiplas bingo e nenhuma zebra).
-MINIMO_POR_SELO = 5
+# Quantos bilhetes cada selo (forma e nivel) mira no dia. O selo que ainda
+# nao tem os 30 que o veredito pede (bilhetes.MINIMO_PARA_JULGAR, contando os
+# que aguardam) acelera; o que ja tem segue devagar, so para nao parar de ser
+# testado (29/09/2026: simples equilibrada ja tinha 32 e a multipla barbada,
+# 4). Ate 28/09 eram 5 para todos; antes disso, nem cota havia (16 simples
+# equilibradas para nenhuma zebra).
+POR_DIA_ATRASADO = 8
+POR_DIA_EM_DIA = 2
+
+
+def selo_do_nome(nome):
+    """O selo de um nivel do gerador: "Múltipla barbada" -> "múltipla · barbada"."""
+    forma, nivel = nome.lower().rsplit(" ", 1)
+    return f"{forma} · {nivel}"
+
+
+def cota_do_selo(selo, contagem=None):
+    """
+    Quantos do selo montar hoje. `contagem`: selo -> bilhetes que ele ja
+    tem (os conferidos e os que aguardam). Sem ela, todos contam como
+    atrasados.
+    """
+    ja_tem = (contagem or {}).get(selo, 0)
+    return POR_DIA_EM_DIA if ja_tem >= bilhetes.MINIMO_PARA_JULGAR else POR_DIA_ATRASADO
 # Em quantos bilhetes do dia um jogo pode entrar: a simples dele e ate tres
 # multiplas - nunca com o mesmo mercado duas vezes (Usos). Eram 3: nos dias
 # de 25 a 45 jogos faltava vaga para as 20 multiplas (5 por nivel).

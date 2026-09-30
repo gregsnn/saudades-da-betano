@@ -10,13 +10,14 @@ import math
 
 from modelo import bilhetes
 from modelo.bilhetes_automaticos.comum import (
-    MINIMO_POR_SELO,
     VALOR,
     Faixa,
     Usos,
     _agora_utc,
     _lambdas,
     _mercado,
+    cota_do_selo,
+    selo_do_nome,
 )
 from modelo.escanteios_e_cartoes import MERCADOS_DOS_EXTRAS, MERCADOS_OFERECIDOS
 
@@ -212,17 +213,20 @@ NIVEIS_DA_SIMPLES = (
 )
 
 
-def montar_simples(jogos, agora, usos=None):
+def montar_simples(jogos, agora, usos=None, contagem=None):
     """
     A simples de cada jogo de `jogos` (os do dia), num dos quatro niveis:
-    o que tem menos simples no dia ate ali (e o seguinte, se ele nao couber
-    no jogo) - para os quatro andarem juntos e cada um chegar logo aos 30
-    que o veredito pede. Nivel que ainda ficou abaixo de MINIMO_POR_SELO
-    ganha uma segunda volta pelos jogos com vaga. Sempre sem contradizer o
-    que o jogo ja tem (Usos).
+    primeiro os que ainda nao chegaram a cota do dia (comum.cota_do_selo: o
+    selo atrasado tem cota maior), entre eles o que tem menos simples ate
+    ali (e o seguinte, se ele nao couber no jogo) - para cada um chegar logo
+    aos 30 que o veredito pede. Nivel que ainda ficou abaixo da cota ganha
+    uma segunda volta pelos jogos com vaga. Sempre sem contradizer o que o
+    jogo ja tem (Usos). `contagem`: selo -> bilhetes que ele ja tem.
     """
     usos = usos or Usos(lambdas=_lambdas(jogos))
     feitas = {nome: 0 for nome, _, _, _ in NIVEIS_DA_SIMPLES}
+    cotas = {nome: cota_do_selo(selo_do_nome(nome), contagem)
+             for nome, _, _, _ in NIVEIS_DA_SIMPLES}
     saida = []
     na_ordem = sorted(jogos, key=lambda j: (j["utc_date"], j["fixture_id"]))
 
@@ -252,15 +256,16 @@ def montar_simples(jogos, agora, usos=None):
     for i, jogo in enumerate(na_ordem):
         if not usos.disponivel(jogo["fixture_id"]):
             continue
-        # O com menos primeiro; no empate, o rodizio pela ordem do jogo.
+        # Os que nao chegaram a cota, e deles o com menos primeiro; no
+        # empate, o rodizio pela ordem do jogo.
         uma(jogo, sorted(
             NIVEIS_DA_SIMPLES,
-            key=lambda n: (feitas[n[0]],
+            key=lambda n: (feitas[n[0]] >= cotas[n[0]], feitas[n[0]],
                            (NIVEIS_DA_SIMPLES.index(n) - i) % len(NIVEIS_DA_SIMPLES)),
         ))
     for nivel in NIVEIS_DA_SIMPLES:
         for jogo in na_ordem:
-            if feitas[nivel[0]] >= MINIMO_POR_SELO:
+            if feitas[nivel[0]] >= cotas[nivel[0]]:
                 break
             if usos.disponivel(jogo["fixture_id"]):
                 uma(jogo, [nivel])

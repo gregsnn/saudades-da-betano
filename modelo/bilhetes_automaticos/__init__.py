@@ -9,7 +9,7 @@ que o dia ja tenha bilhetes feitos a mao), saem:
     escanteios...), nos quatro niveis da escada; jogo sem essas
     estatisticas ganha uma simples so de gols, com a chance exata da tabela
     de placares;
-  * MULTIPLAS_POR_NIVEL MULTIPLAS de cada nivel (multiplas.py): barbada,
+  * as MULTIPLAS de cada nivel, ate a cota do selo (multiplas.py): barbada,
     equilibrada e zebra de selecoes soltas, e bingo (uma estrategia cada,
     em rodizio: favoritos, jogo travado, chuva de gols, dupla chance,
     contra a corrente, criar aposta, margem e handicap, gols de cada time,
@@ -23,9 +23,9 @@ jogo, os jogos do dia) mora em comum.py.
 Os niveis sao a escada de nomes (bilhetes.NIVEIS): barbada 60%+,
 equilibrada 40% a 60%, zebra 15% a 40%, bingo abaixo de 15%. A faixa de
 cada gerador fica dentro do degrau do nome dele - um bilhete nunca sai com
-o nome de um nivel e a chance de outro - e cada selo (forma e nivel) mira
-MINIMO_POR_SELO bilhetes no dia, para todos chegarem juntos aos 30 do
-veredito.
+o nome de um nivel e a chance de outro - e cada selo (forma e nivel) tem
+uma cota no dia (comum.cota_do_selo): o que ainda nao tem os 30 do
+veredito acelera, o que ja tem segue devagar.
 
 VALOR pontos cada. Ficam no banco (tabela bilhetes_automaticos), com a
 hora; a conferencia, a revisao e a banca sao as mesmas dos montados a mao
@@ -72,12 +72,12 @@ __all__ = ["BRASILIA", "HORA_DE_MONTAR", "RODANDO", "montar", "montar_ao_vivo_do
            "na_janela", "resumo_para_o_log"]
 
 
-def montar(previsoes, agora, vereditos=None, ja_no_dia=()):
+def montar(previsoes, agora, vereditos=None, ja_no_dia=(), contagem=None):
     """
     Os bilhetes do dia de `agora` (Brasilia), sem gravar nada: as multiplas
-    (MULTIPLAS_POR_NIVEL de cada nivel) e uma simples por jogo. `ja_no_dia`:
-    as selecoes que o dia ja tem (os bilhetes feitos a mao), para nada
-    contradizer nem repetir.
+    (a cota de cada nivel) e uma simples por jogo. `ja_no_dia`: as selecoes
+    que o dia ja tem (os bilhetes feitos a mao), para nada contradizer nem
+    repetir. `contagem`: selo -> bilhetes que ele ja tem (a cota do dia).
     """
     dia = agora.astimezone(BRASILIA).date()
     jogos = _jogos_do_dia(previsoes, dia, agora)
@@ -87,9 +87,9 @@ def montar(previsoes, agora, vereditos=None, ja_no_dia=()):
     usos = Usos(maximo=MAXIMO_POR_JOGO - 1, lambdas=_lambdas(todos))
     for selecao in ja_no_dia:
         usos.marcar(selecao["fixture_id"], selecao["chave"])
-    multiplas = montar_multiplas(jogos, todos, usos, dia, agora, vereditos)
+    multiplas = montar_multiplas(jogos, todos, usos, dia, agora, vereditos, contagem)
     usos.maximo = MAXIMO_POR_JOGO
-    return multiplas + montar_simples(todos, agora, usos)
+    return multiplas + montar_simples(todos, agora, usos, contagem)
 
 
 def resumo_para_o_log(novos):

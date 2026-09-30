@@ -3,10 +3,12 @@ Os bilhetes que o pipeline monta sozinho: le o que o dia ja tem (banco e
 bilhetes/), monta (modelo/bilhetes_automaticos) e grava no banco.
 """
 
+from collections import Counter
+
 import banco
 from casos import bilhetes
 from modelo import bilhetes_automaticos as automaticos
-from modelo.bilhetes import por_estrategia
+from modelo.bilhetes import por_estrategia, tag_de
 
 
 def montar_se_for_a_hora(previsoes, db_path, agora, pasta=bilhetes.PASTA):
@@ -28,7 +30,10 @@ def montar_se_for_a_hora(previsoes, db_path, agora, pasta=bilhetes.PASTA):
     feitos = bilhetes.conferir(bilhetes.ler(pasta) + bilhetes.ler_do_banco(db_path),
                                db_path)
     vereditos = {e["estrategia"]: e["veredito"] for e in por_estrategia(feitos)}
-    novos = automaticos.montar(previsoes, agora, vereditos, ja_no_dia)
+    # Quantos cada selo ja tem (os conferidos e os que aguardam): a cota do
+    # dia (bilhetes_automaticos.comum.cota_do_selo).
+    contagem = Counter(tag_de(b) for b in feitos if b["situacao"] != "anulado")
+    novos = automaticos.montar(previsoes, agora, vereditos, ja_no_dia, contagem)
     bilhetes.gravar_no_banco(db_path, dia, novos, acrescentar=True)
     return novos
 
