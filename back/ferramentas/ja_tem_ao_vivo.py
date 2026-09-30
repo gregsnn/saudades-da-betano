@@ -36,14 +36,21 @@ def _tipos_do_dia(banco, agora):
         return []
     conn = sqlite3.connect(banco)
     try:
-        linhas = conn.execute(
-            "SELECT bilhete FROM bilhetes_automaticos WHERE dia = ?", (dia,)
-        ).fetchall()
-    except sqlite3.OperationalError:
-        return []
+        try:
+            return [t for (t,) in conn.execute(
+                "SELECT tipo FROM bilhetes WHERE dia = ?", (dia,))]
+        except sqlite3.OperationalError:
+            pass
+        # O banco ainda de antes da migracao 4 (30/09/2026): um JSON por linha.
+        try:
+            linhas = conn.execute(
+                "SELECT bilhete FROM bilhetes_automaticos WHERE dia = ?", (dia,)
+            ).fetchall()
+        except sqlite3.OperationalError:
+            return []
+        return [json.loads(b).get("tipo") for (b,) in linhas]
     finally:
         conn.close()
-    return [json.loads(b).get("tipo") for (b,) in linhas]
 
 
 def ja_tem(banco, agora=None, maximo=MAXIMO):

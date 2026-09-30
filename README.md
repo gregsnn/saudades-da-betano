@@ -1199,8 +1199,9 @@ alta ou média). Um jogo entra em até 3 bilhetes de antes do jogo (a simples de
 2 múltiplas; os ao vivo têm as vagas deles), mas **nunca com seleções que se contradizem** (um bilhete
 torcendo contra outro) nem com o mesmo mercado repetido: a tabela de placares
 diz se as condições de gol podem bater juntas, e "mais de" contra "no máximo"
-da mesma estatística é conferido direto. Ficam na tabela
-`bilhetes_automaticos` do banco; a aba filtra por dia e por tipo.
+da mesma estatística é conferido direto. Ficam nas tabelas `bilhetes`,
+`bilhete_selecoes` e `bilhete_partes` do banco (até 30/09/2026, um JSON por
+bilhete); a aba filtra por dia e por tipo.
 
 **Cada seleção que falha ganha um porquê**, pelo xG do jogo: se o xG
 concordava com ela, foi **azar** (o jogo deu razão ao modelo, o placar não);
