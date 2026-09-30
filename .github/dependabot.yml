@@ -1,0 +1,47 @@
+# O Dependabot: toda segunda-feira o GitHub confere se saiu versao nova das
+# bibliotecas e abre um pull request com a troca - os testes (testes.yml)
+# rodam nele antes de qualquer coisa entrar. Correcao de seguranca chega na
+# hora, fora da segunda.
+#
+# Para nao virar uma enxurrada: as versoes pequenas (patch e minor) de cada
+# pasta vem juntas num PR so; versao grande (major, que pode quebrar) vem
+# sozinha, para ser olhada com calma.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /back
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:00"
+      timezone: America/Sao_Paulo
+    open-pull-requests-limit: 5
+    groups:
+      back-pequenas:
+        update-types: [minor, patch]
+    commit-message:
+      prefix: "back"
+
+  - package-ecosystem: npm
+    directory: /front
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:00"
+      timezone: America/Sao_Paulo
+    open-pull-requests-limit: 5
+    groups:
+      front-pequenas:
+        update-types: [minor, patch]
+    commit-message:
+      prefix: "front"
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: "actions"
