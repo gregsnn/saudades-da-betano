@@ -10,6 +10,9 @@
 #     um, que não mudam depois do jogo - rebaixar custaria horas;
 #   * cache do Actions: os outros downloads (cache*/). Se sumir, o pipeline
 #     baixa de novo - demora mais, não quebra.
+#   * backup: como o ramo dados é substituído a cada vez, a primeira
+#     execução de cada dia guarda uma cópia dele como artefato (aba Actions,
+#     30 dias). Para voltar a um dia: workflow "Restaurar backup".
 #
 # Quem dispara: o cron-job.org, de 2 em 2 horas no minuto 17 (fuso de São
 # Paulo), chamando o workflow_dispatch com um token só de Actions, que mora
@@ -38,6 +41,8 @@ concurrency:
 
 permissions:
   contents: write
+  # Ver se o backup do dia ja existe (o passo "Backup do dia").
+  actions: read
 
 jobs:
   atualizar:
@@ -136,3 +141,23 @@ jobs:
               commit -q -m "Execução de $(date '+%d/%m/%Y %H:%M')"
           git push -q -f \
             "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" dados
+
+      # Uma copia por dia do que acabou de ir para o ramo dados: a primeira
+      # execucao do dia que chega aqui guarda, as outras veem que ja tem.
+      - name: Ver se já tem backup hoje
+        id: backup
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          nome="banco-$(date +%F)"
+          ja=$(gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts?name=${nome}" --jq '.total_count')
+          echo "nome=${nome}" >> "$GITHUB_OUTPUT"
+          if [ "$ja" = "0" ]; then echo "fazer=sim" >> "$GITHUB_OUTPUT"; fi
+
+      - uses: actions/upload-artifact@v7
+        if: steps.backup.outputs.fazer == 'sim'
+        with:
+          name: ${{ steps.backup.outputs.nome }}
+          path: /tmp/dados
+          include-hidden-files: false
+          retention-days: 30

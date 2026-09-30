@@ -2083,8 +2083,11 @@ fora dela:
 - **ramo `dados`** do repositório: o banco (`historico.db`), a calibração
   ajustada, o painel, o log e os detalhes de jogo do FotMob compactados.
   Um commit só, substituído a cada execução - o histórico está dentro do
-  banco. As versões antigas do painel ficam 30 dias nos artefatos de cada
-  execução, na aba Actions;
+  banco;
+- **backup diário**: a primeira execução de cada dia guarda uma cópia do
+  ramo `dados` como artefato (`banco-AAAA-MM-DD`, aba Actions, 30 dias).
+  Para voltar a um dia: **Actions -> Restaurar backup -> Run workflow**,
+  com a data; a execução seguinte do Atualizar continua dali;
 - **cache do Actions**: os outros downloads (`cache*/`). Se sumir, a
   execução seguinte baixa de novo - demora mais, não quebra.
 

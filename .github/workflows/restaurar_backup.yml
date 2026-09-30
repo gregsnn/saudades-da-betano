@@ -1,0 +1,59 @@
+# Volta o ramo dados (banco, dados do painel, detalhes do FotMob) ao backup
+# de um dia: o que o Atualizar guardou como artefato na primeira execução
+# daquele dia (fica 30 dias). Só à mão: aba Actions -> Restaurar backup ->
+# Run workflow, com a data. A próxima execução do Atualizar segue dali.
+name: Restaurar backup
+
+on:
+  workflow_dispatch:
+    inputs:
+      dia:
+        description: "Dia do backup (AAAA-MM-DD)"
+        required: true
+
+# O mesmo grupo do Atualizar e do Ao vivo: nunca no meio de uma execução.
+concurrency:
+  group: atualizar
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  restaurar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Baixar o backup
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DIA: ${{ inputs.dia }}
+        run: |
+          if ! [[ "$DIA" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
+            echo "Data fora do formato AAAA-MM-DD: $DIA"; exit 1
+          fi
+          id=$(gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts?name=banco-${DIA}" \
+                 --jq '[.artifacts[] | select(.expired | not)][0].id // empty')
+          if [ -z "$id" ]; then
+            echo "Não há backup de ${DIA} (só ficam os últimos 30 dias)."; exit 1
+          fi
+          gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts/${id}/zip" > backup.zip
+          mkdir -p /tmp/dados
+          unzip -q backup.zip -d /tmp/dados
+          test -f /tmp/dados/historico.db
+          ls -la /tmp/dados
+
+      - name: Pôr no ramo dados
+        env:
+          TOKEN: ${{ github.token }}
+          DIA: ${{ inputs.dia }}
+        run: |
+          cd /tmp/dados
+          git init -q -b dados
+          git add .
+          git -c user.name="github-actions" \
+              -c user.email="github-actions@users.noreply.github.com" \
+              commit -q -m "Restaurado do backup de ${DIA}"
+          git push -q -f \
+            "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" dados
