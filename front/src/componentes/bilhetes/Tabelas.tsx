@@ -82,14 +82,20 @@ export function Estrategias({ lista }: { lista?: PlacarDaEstrategia[] }) {
               </td>
               {/* Em dinheiro da banca (a aposta de cada bilhete), nao os 10
                   pontos por bilhete - que so o veredito usa. */}
-              <td className={"num"}>{num(e.apostado ?? 0, 2)}</td>
+              {/* Sem o campo (arquivo de antes de 30/09/2026, ate o pipeline
+                  rodar de novo): "–", e nao um 0 que parece resultado. */}
+              <td className={"num"}>{e.apostado == null ? "–" : num(e.apostado, 2)}</td>
               <td
                 className={cx(
                   "num",
-                  (e.voltou ?? 0) >= (e.apostado ?? 0) ? css.blAcima : css.blAbaixo,
+                  e.voltou == null || e.apostado == null
+                    ? undefined
+                    : e.voltou >= e.apostado
+                      ? css.blAcima
+                      : css.blAbaixo,
                 )}
               >
-                {num(e.voltou ?? 0, 2)}
+                {e.voltou == null ? "–" : num(e.voltou, 2)}
               </td>
               <td>
                 <Veredito v={e.veredito} />

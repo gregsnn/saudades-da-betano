@@ -22,6 +22,7 @@ export function Placar({ r }: { r: Bilhetes["resumo"] }) {
     apostado = r.apostado ?? 0,
     desvio = r.desvio_apostado ?? 0;
   const diferenca = voltou - apostado;
+  const semDinheiro = r.apostado == null;
   // Dentro de um desvio para cada lado, a diferenca ainda e sorte.
   const leitura =
     Math.abs(diferenca) <= desvio
@@ -33,13 +34,15 @@ export function Placar({ r }: { r: Bilhetes["resumo"] }) {
     <div className={css.blPlacar}>
       <div className={css.blNumeros}>
         <div>
-          <b>{num(voltou, 2)}</b>
+          <b>{semDinheiro ? "–" : num(voltou, 2)}</b>
           <span>
-            de volta, de {num(apostado, 2)} apostados em {r.conferidos} bilhetes
+            de volta, de {semDinheiro ? "–" : num(apostado, 2)} apostados em {r.conferidos} bilhetes
           </span>
-          <i>
-            esperado {num(apostado, 2)} ± {num(desvio, 2)} · {leitura}
-          </i>
+          {!semDinheiro && (
+            <i>
+              esperado {num(apostado, 2)} ± {num(desvio, 2)} · {leitura}
+            </i>
+          )}
         </div>
         <div>
           <b>{r.bateram}</b>
