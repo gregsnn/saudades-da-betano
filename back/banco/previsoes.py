@@ -3,29 +3,29 @@ A tabela previsoes: guardar o que foi previsto, conferir contra o placar e
 medir o acerto (calibracao, log loss contra as taxas de referencia).
 """
 
-import json
 import math
 import sqlite3
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+from banco import detalhes_do_jogo
 from banco.conexao import _abrir
 from modelo.modelo_de_gols import MODEL_VERSION
 
 
 def _medias_dos_extras(extras):
     """
-    {familia: [media da casa, media do visitante, dispersao por time]} em
-    JSON curto: o que o bilhete ao vivo precisa para projetar cartoes,
-    escanteios, chutes, faltas e defesas ate o fim (modelo.ao_vivo).
+    {familia: [media da casa, media do visitante, dispersao por time]}: o
+    que o bilhete ao vivo precisa para projetar cartoes, escanteios, chutes,
+    faltas e defesas ate o fim (modelo.ao_vivo). Tabela previsao_extras.
     """
     if not extras:
         return None
-    return json.dumps({
+    return {
         familia: [round(e["casa"], 3), round(e["fora"], 3),
                   round((e.get("dispersao") or {}).get("time", 1.0), 3)]
         for familia, e in extras.items() if "casa" in e and "fora" in e
-    }, separators=(",", ":"))
+    }
 
 
 def guardar_previsoes(db_path, previsoes):
@@ -34,15 +34,15 @@ def guardar_previsoes(db_path, previsoes):
     conn = _abrir(db_path)
     with conn:
         for p in previsoes:
-            conn.execute(
+            gravou = conn.execute(
                 """
                 INSERT INTO previsoes (
                     fixture_id, criado_em, atualizado_em, data_jogo, liga,
                     casa, fora, lambda_casa, lambda_fora, jogos_casa,
                     jogos_fora, p_casa, p_empate, p_fora, p_over_1_5,
                     p_over_2_5, p_over_3_5, p_btts, p_casa_marca, p_fora_marca,
-                    versao, extras, escudo_casa, escudo_fora
-                ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                    versao, escudo_casa, escudo_fora
+                ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
                 ON CONFLICT(fixture_id) DO UPDATE SET
                     atualizado_em = excluded.atualizado_em,
                     lambda_casa   = excluded.lambda_casa,
@@ -59,7 +59,6 @@ def guardar_previsoes(db_path, previsoes):
                     p_casa_marca  = excluded.p_casa_marca,
                     p_fora_marca  = excluded.p_fora_marca,
                     versao        = excluded.versao,
-                    extras        = excluded.extras,
                     escudo_casa   = COALESCE(excluded.escudo_casa,
                                              previsoes.escudo_casa),
                     escudo_fora   = COALESCE(excluded.escudo_fora,
@@ -76,10 +75,13 @@ def guardar_previsoes(db_path, previsoes):
                     p["draw"], p["away_win"], p["over_1_5"], p["over_2_5"],
                     p["over_3_5"], p["btts"], p["home_scores"],
                     p["away_scores"], p.get("versao", MODEL_VERSION),
-                    _medias_dos_extras(p.get("extras")),
                     p.get("home_crest") or None, p.get("away_crest") or None,
                 ),
-            )
+            ).rowcount
+            # Congelada (ja conferida), as medias tambem ficam.
+            if gravou:
+                detalhes_do_jogo.gravar_extras(
+                    conn, p["fixture_id"], _medias_dos_extras(p.get("extras")))
     conn.close()
 
 
@@ -300,20 +302,21 @@ def previsoes_dos_jogos(db_path, fixture_ids):
         marcadores = ",".join("?" * len(ids))
         linhas = conexao.execute(
             "SELECT fixture_id, casa, fora, liga, data_jogo, lambda_casa, "
-            f"lambda_fora, extras, escudo_casa, escudo_fora FROM previsoes "
+            f"lambda_fora, escudo_casa, escudo_fora FROM previsoes "
             f"WHERE fixture_id IN ({marcadores})",
             ids,
         ).fetchall()
+        extras = detalhes_do_jogo.ler_extras(conexao, ids)
     finally:
         conexao.close()
     return {
         fixture_id: {
             "casa": casa, "fora": fora, "liga": liga, "data": data_jogo,
             "lambda_casa": lambda_casa, "lambda_fora": lambda_fora,
-            "extras": json.loads(extras) if extras else {},
+            "extras": extras.get(fixture_id, {}),
             "escudos": [escudo_casa, escudo_fora],
         }
-        for (fixture_id, casa, fora, liga, data_jogo, lambda_casa, lambda_fora, extras,
+        for (fixture_id, casa, fora, liga, data_jogo, lambda_casa, lambda_fora,
              escudo_casa, escudo_fora) in linhas
     }
 

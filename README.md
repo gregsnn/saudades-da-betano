@@ -1240,7 +1240,8 @@ Revisão e no Ao vivo (depois do apito): o placar ao lado do que o modelo
 esperava, a chance de cada mercado com ✓ ou ✗, os números e os lances do
 FotMob, a escalação que entrou e os desfalques de antes. Vem do banco
 (`/api/jogo/<id>`, `servidor/jogo.py`): o pipeline guarda lances,
-estatísticas e escalação na tabela `depois_do_jogo`. Então o jogo continua
+estatísticas e escalação nas tabelas `lances`, `estatisticas` (do jogo e de
+cada tempo) e `escalacoes`/`escalacao_titulares`. Então o jogo continua
 lá depois de sair da aba Ao vivo. Lances e números só existem nos jogos com
 página no FotMob (Série A, Série B, sul-americanas, copas e seleções).
 
@@ -1458,8 +1459,9 @@ tudo isso, sem custar nenhuma requisição a mais.
 **O modelo ainda não usa.** O FotMob apaga os desfalques da página depois
 do apito, então não existe histórico para medir quanto um desfalque muda o
 placar, e nada entra no modelo sem medição. Desde 27/09/2026 o pipeline
-guarda a última leitura de antes de cada jogo na tabela `antes_do_jogo` do
-banco. Com alguns meses de jogos guardados, dá para medir.
+guarda a última leitura de antes de cada jogo nas tabelas `desfalques` (um
+jogador por linha, com motivo e previsão de volta) e `escalacoes` do banco.
+Com alguns meses de jogos guardados, dá para medir.
 
 Cobertura: Série A, Série B, as ligas sul-americanas, as copas e as
 seleções. As ligas europeias da football-data.org ainda não passam pela

@@ -1,14 +1,16 @@
 """
 O antes e o depois de cada jogo (escalacao, desfalques, lances,
 estatisticas) e a conferencia dos mercados de cartao, escanteio, chute,
-falta e defesa com os numeros do FotMob.
+falta e defesa com os numeros do FotMob. Cada coisa na sua tabela (o de
+ida e volta em detalhes_do_jogo.py); antes_do_jogo e depois_do_jogo ficam
+com quando foi visto e o que havia.
 """
 
-import json
 import sqlite3
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+from banco import detalhes_do_jogo as detalhe
 from banco.conexao import (
     _abrir,
     _so_leitura,
@@ -20,7 +22,7 @@ from modelo.escanteios_e_cartoes import MERCADOS_DOS_EXTRAS, extra_bateu
 def guardar_antes_do_jogo(db_path, previsoes):
     """
     A ultima leitura antes do inicio dos desfalques e da escalacao de cada
-    jogo previsto que os tem (JSON). Congela quando o jogo comeca.
+    jogo previsto que os tem. Congela quando o jogo comeca.
     """
     agora = datetime.now(UTC).isoformat(timespec="seconds")
     conn = _abrir(db_path)
@@ -28,22 +30,24 @@ def guardar_antes_do_jogo(db_path, previsoes):
         for p in previsoes:
             if p.get("desfalques") is None and p.get("escalacao") is None:
                 continue
-            conn.execute(
+            gravou = conn.execute(
                 """
-                INSERT INTO antes_do_jogo (fixture_id, liga, data_jogo,
-                                           visto_em, desfalques, escalacao)
-                VALUES (?,?,?,?,?,?)
+                INSERT INTO antes_do_jogo (fixture_id, liga, data_jogo, visto_em,
+                                           com_desfalques)
+                VALUES (?,?,?,?,?)
                 ON CONFLICT(fixture_id) DO UPDATE SET
                     visto_em = excluded.visto_em,
-                    desfalques = excluded.desfalques,
-                    escalacao = excluded.escalacao
+                    com_desfalques = excluded.com_desfalques
                 WHERE substr(excluded.visto_em, 1, 19)
                     < substr(antes_do_jogo.data_jogo, 1, 19)
                 """,
                 (p["fixture_id"], p.get("league"), p.get("utc_date"), agora,
-                 json.dumps(p.get("desfalques"), ensure_ascii=False),
-                 json.dumps(p.get("escalacao"), ensure_ascii=False)),
-            )
+                 int(p.get("desfalques") is not None)),
+            ).rowcount
+            if gravou:
+                detalhe.gravar_desfalques(conn, p["fixture_id"], p.get("desfalques"))
+                detalhe.gravar_escalacao(conn, p["fixture_id"], "antes",
+                                         p.get("escalacao"))
     conn.close()
 
 
@@ -52,7 +56,7 @@ def encerrados_sem_detalhe(db_path, versao_do_resumo, dias=10, dias_para_nome=3)
     Jogos previstos, ja com placar, dos ultimos `dias`, ainda sem detalhe -
     e os dos ultimos `dias_para_nome` com lance sem nome de jogador: o
     FotMob manda "<TBD>" e as vezes preenche horas depois - e os guardados
-    com uma versao de resumo mais velha que `versao_do_resumo` (campo novo).
+    com uma versao de resumo diferente de `versao_do_resumo` (campo novo).
     """
     desde = (datetime.now(UTC) - timedelta(days=dias)).isoformat()[:19]
     desde_nome = (datetime.now(UTC) - timedelta(days=dias_para_nome)).isoformat()[:19]
@@ -64,12 +68,15 @@ def encerrados_sem_detalhe(db_path, versao_do_resumo, dias=10, dias_para_nome=3)
             LEFT JOIN depois_do_jogo d ON d.fixture_id = p.fixture_id
             WHERE p.gols_casa IS NOT NULL
               AND ((d.fixture_id IS NULL AND substr(p.data_jogo, 1, 19) >= ?)
-                   OR (d.lances LIKE '%"jogador": ""%'
+                   OR (EXISTS (SELECT 1 FROM lances l
+                               WHERE l.fixture_id = p.fixture_id
+                                 AND l.jogador = '')
                        AND substr(p.data_jogo, 1, 19) >= ?)
-                   OR (d.estatisticas NOT LIKE ?
+                   OR (d.fixture_id IS NOT NULL
+                       AND d.versao_estatisticas IS NOT ?
                        AND substr(p.data_jogo, 1, 19) >= ?))
             """,
-            (desde, desde_nome, f'%"versao": {versao_do_resumo}%', desde),
+            (desde, desde_nome, versao_do_resumo, desde),
         )
     ]
     conn.close()
@@ -82,12 +89,15 @@ def guardar_depois_do_jogo(db_path, detalhes):
     conn = _abrir(db_path)
     with conn:
         for fixture_id, d in detalhes.items():
+            detalhe.gravar_lances(conn, fixture_id, d.get("lances"))
+            versao = detalhe.gravar_estatisticas(conn, fixture_id,
+                                                 d.get("estatisticas"))
+            detalhe.gravar_escalacao(conn, fixture_id, "depois", d.get("escalacao"))
             conn.execute(
-                "INSERT OR REPLACE INTO depois_do_jogo VALUES (?,?,?,?,?)",
-                (fixture_id, agora,
-                 json.dumps(d.get("lances"), ensure_ascii=False),
-                 json.dumps(d.get("estatisticas"), ensure_ascii=False),
-                 json.dumps(d.get("escalacao"), ensure_ascii=False)),
+                "INSERT OR REPLACE INTO depois_do_jogo (fixture_id, guardado_em, "
+                "com_lances, com_estatisticas, versao_estatisticas) VALUES (?,?,?,?,?)",
+                (fixture_id, agora, int(d.get("lances") is not None),
+                 int(d.get("estatisticas") is not None), versao),
             )
     conn.close()
 
@@ -143,20 +153,22 @@ def contagens_do_fotmob(db_path, fixture_ids):
     try:
         for fixture_id in fixture_ids:
             linha = conn.execute(
-                "SELECT d.lances, d.estatisticas, p.gols_casa, p.gols_fora "
-                "FROM depois_do_jogo d "
+                "SELECT d.com_lances, d.com_estatisticas, d.versao_estatisticas, "
+                "p.gols_casa, p.gols_fora FROM depois_do_jogo d "
                 "JOIN previsoes p ON p.fixture_id = d.fixture_id "
                 "WHERE d.fixture_id = ?", (fixture_id,),
             ).fetchone()
             if not linha:
                 continue
+            com_lances, com_estatisticas, versao, gols_casa, gols_fora = linha
             contagem = {}
-            lances = json.loads(linha[0]) if linha[0] else None
-            if lances is not None:
-                amarelos = _amarelos_dos_lances(lances, linha[2], linha[3])
+            if com_lances:
+                amarelos = _amarelos_dos_lances(
+                    detalhe.ler_lances(conn, fixture_id), gols_casa, gols_fora)
                 if amarelos is not None:
                     contagem["cartoes"] = amarelos
-            estatisticas = (json.loads(linha[1]) if linha[1] else None) or {}
+            estatisticas = (detalhe.ler_estatisticas(conn, fixture_id, versao)
+                            if com_estatisticas else {})
             for familia in ("escanteios", "chutes", "chutes_no_gol", "faltas",
                             "defesas"):
                 if estatisticas.get(familia):
@@ -222,10 +234,9 @@ def placar_e_xg(db_path, fixture_ids):
         for fixture_id in fixture_ids:
             placar = _uma(conn, "SELECT gols_casa, gols_fora FROM previsoes "
                                 "WHERE fixture_id = ?", (fixture_id,))
-            depois = _uma(conn, "SELECT estatisticas FROM depois_do_jogo "
-                                "WHERE fixture_id = ?", (fixture_id,))
-            estatisticas = json.loads(depois[0]) if depois and depois[0] else None
-            saida[fixture_id] = (placar, (estatisticas or {}).get("xg"))
+            xg = _uma(conn, "SELECT casa, fora FROM estatisticas WHERE fixture_id = ? "
+                            "AND tempo = 'jogo' AND nome = 'xg'", (fixture_id,))
+            saida[fixture_id] = (placar, list(xg) if xg else None)
         return saida
     finally:
         conn.close()
@@ -234,8 +245,8 @@ def placar_e_xg(db_path, fixture_ids):
 def jogo_guardado(db_path, fixture_id):
     """
     Tudo o que o banco guarda de um jogo, em bruto, so lendo: a previsao
-    (dict), os mercados [(chave, prob, bateu)], o antes e o depois (os JSON
-    ja lidos). None se o banco nao conhece o jogo.
+    (dict), os mercados [(chave, prob, bateu)], o antes e o depois (os
+    dicionarios de cada um). None se o banco nao conhece o jogo.
     """
     if not Path(db_path).exists():
         return None
@@ -255,22 +266,31 @@ def jogo_guardado(db_path, fixture_id):
             ).fetchall()
         except sqlite3.OperationalError:
             mercados = []
-        antes = _uma(conn, "SELECT desfalques, escalacao FROM antes_do_jogo "
+        antes = _uma(conn, "SELECT com_desfalques FROM antes_do_jogo "
                            "WHERE fixture_id = ?", (fixture_id,))
-        depois = _uma(conn, "SELECT lances, estatisticas, escalacao "
-                            "FROM depois_do_jogo WHERE fixture_id = ?", (fixture_id,))
-
-        def lido(texto):
-            return json.loads(texto) if texto else None
-
+        depois = _uma(conn, "SELECT com_lances, com_estatisticas, "
+                            "versao_estatisticas FROM depois_do_jogo "
+                            "WHERE fixture_id = ?", (fixture_id,))
+        try:
+            desfalques = (detalhe.ler_desfalques(conn, fixture_id)
+                          if antes and antes[0] else None)
+            prevista = detalhe.ler_escalacao(conn, fixture_id, "antes")
+            lances = (detalhe.ler_lances(conn, fixture_id)
+                      if depois and depois[0] else None)
+            estatisticas = (detalhe.ler_estatisticas(conn, fixture_id, depois[2])
+                            if depois and depois[1] else None)
+            escalacao = detalhe.ler_escalacao(conn, fixture_id, "depois")
+        except sqlite3.OperationalError:
+            # Banco ainda de antes da migracao 5, aberto so para ler: sem detalhe.
+            desfalques = prevista = lances = estatisticas = escalacao = None
         return {
             "previsao": dict(zip(colunas, linha, strict=True)),
             "mercados": mercados,
-            "desfalques": lido(antes[0]) if antes else None,
-            "escalacao_prevista": lido(antes[1]) if antes else None,
-            "lances": lido(depois[0]) if depois else None,
-            "estatisticas": lido(depois[1]) if depois else None,
-            "escalacao": lido(depois[2]) if depois else None,
+            "desfalques": desfalques,
+            "escalacao_prevista": prevista,
+            "lances": lances,
+            "estatisticas": estatisticas,
+            "escalacao": escalacao,
         }
     finally:
         conn.close()

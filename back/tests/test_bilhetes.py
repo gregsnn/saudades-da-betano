@@ -539,13 +539,17 @@ def test_monta_uma_vez_por_dia_e_convive_com_os_feitos_a_mao(tmp_path):
 
 
 def _com_previsao(db, fixture_ids, extras=None):
+    """extras: {familia: [media da casa, do visitante, dispersao]}."""
+    from banco import detalhes_do_jogo
+
     conn = banco._abrir(db)
     for fid in fixture_ids:
         conn.execute(
             "INSERT INTO previsoes (fixture_id, criado_em, atualizado_em, data_jogo,"
-            " liga, casa, fora, lambda_casa, lambda_fora, extras)"
-            " VALUES (?, 'x', 'x', '2026-09-27T18:00:00Z', 'L', ?, ?, 1.5, 1.1, ?)",
-            (fid, f"Casa{fid}", f"Fora{fid}", extras))
+            " liga, casa, fora, lambda_casa, lambda_fora)"
+            " VALUES (?, 'x', 'x', '2026-09-27T18:00:00Z', 'L', ?, ?, 1.5, 1.1)",
+            (fid, f"Casa{fid}", f"Fora{fid}"))
+        detalhes_do_jogo.gravar_extras(conn, fid, extras)
     conn.commit()
     conn.close()
 
@@ -598,8 +602,8 @@ def test_ao_vivo_cabe_mesmo_com_o_jogo_cheio_de_bilhetes_de_antes(tmp_path):
 
 def test_ao_vivo_com_estatisticas_do_detalhe(tmp_path):
     db = tmp_path / "h.db"
-    _com_previsao(db, (1,), json.dumps({"cartoes": [2.2, 2.4, 1.0],
-                                        "escanteios": [5.5, 4.5, 1.4]}))
+    _com_previsao(db, (1,), {"cartoes": [2.2, 2.4, 1.0],
+                             "escanteios": [5.5, 4.5, 1.4]})
     lance = {"tipo": "amarelo", "lado": "casa", "minuto": "1'", "jogador": "",
              "placar": [0, 0]}
     detalhe = {"lances": [lance] * 3, "estatisticas": {"escanteios": [4, 3]}}

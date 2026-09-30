@@ -187,3 +187,90 @@ def test_ja_tem_ao_vivo_le_o_banco_de_antes_da_migracao(tmp_path, monkeypatch):
     conn.close()
     agora = datetime(2026, 9, 30, 19, 0, tzinfo=UTC)
     assert ja_tem_ao_vivo._tipos_do_dia(db, agora) == ["ao_vivo"]
+
+
+# --------------------------------------------------------------------------
+# O antes e o depois dos jogos e os extras em tabelas (passo 5)
+# --------------------------------------------------------------------------
+
+DESFALQUES = {"casa": [{"jogador": "A", "motivo": "lesao", "volta": "dúvida"}],
+              "fora": []}
+ESCALACAO = {"tipo": "confirmada",
+             "casa": {"formacao": "4-3-3", "titulares": ["G", "Z1", "Z2"]},
+             "fora": {"formacao": "3-5-2", "titulares": ["H"]}}
+LANCES = [{"tipo": "gol", "lado": "casa", "minuto": "16'", "jogador": "",
+           "placar": [1, 0]},
+          {"tipo": "amarelo", "lado": "fora", "minuto": "30'", "jogador": "B",
+           "placar": [1, 0]}]
+ESTATISTICAS = {"escanteios": [6, 3], "xg": [1.0, 0.64],
+                "por_tempo": {"1t": {"escanteios": [2, 0], "xg": [0.0, 0.2]},
+                              "2t": {"escanteios": [4, 3], "xg": [1.0, 0.44]}},
+                "versao": 3}
+
+
+def _previsao(db, fixture_id=1):
+    conn = conexao._abrir(db)
+    conn.execute("INSERT INTO previsoes (fixture_id, criado_em, atualizado_em, "
+                 "data_jogo, gols_casa, gols_fora) VALUES (?, 'x', 'x', "
+                 "'2026-09-30T18:00:00Z', 1, 0)", (fixture_id,))
+    conn.commit()
+    conn.close()
+
+
+def test_detalhe_do_jogo_volta_igual(tmp_path):
+    db = tmp_path / "h.db"
+    _previsao(db)
+    banco.guardar_antes_do_jogo(db, [{
+        "fixture_id": 1, "league": "L", "utc_date": "2099-01-01T00:00:00Z",
+        "desfalques": DESFALQUES, "escalacao": ESCALACAO}])
+    banco.guardar_depois_do_jogo(db, {1: {"lances": LANCES,
+                                          "estatisticas": ESTATISTICAS,
+                                          "escalacao": ESCALACAO}})
+    jogo = banco.jogo_guardado(db, 1)
+    assert json.dumps([jogo["desfalques"], jogo["escalacao_prevista"], jogo["lances"],
+                       jogo["estatisticas"], jogo["escalacao"]]) == json.dumps(
+        [DESFALQUES, ESCALACAO, LANCES, ESTATISTICAS, ESCALACAO])
+    assert banco.placar_e_xg(db, [1]) == {1: ((1, 0), [1.0, 0.64])}
+
+
+def test_sem_lance_nenhum_e_diferente_de_nao_ter_lido(tmp_path):
+    db = tmp_path / "h.db"
+    _previsao(db, 1)
+    _previsao(db, 2)
+    banco.guardar_depois_do_jogo(db, {1: {"lances": []}, 2: {"lances": None}})
+    assert banco.jogo_guardado(db, 1)["lances"] == []
+    assert banco.jogo_guardado(db, 2)["lances"] is None
+
+
+def test_lance_com_campo_sem_coluna_e_recusado(tmp_path):
+    db = tmp_path / "h.db"
+    with pytest.raises(ValueError, match="assistencia"):
+        banco.guardar_depois_do_jogo(db, {1: {"lances": [
+            {**LANCES[0], "assistencia": "C"}]}})
+
+
+def test_detalhes_em_json_viram_tabelas(tmp_path, monkeypatch):
+    db = tmp_path / "h.db"
+    monkeypatch.setattr(migracoes, "MIGRACOES", migracoes.MIGRACOES[:4])
+    _previsao(db)
+    conn = sqlite3.connect(db)
+    conn.execute("UPDATE previsoes SET extras = ?",
+                 (json.dumps({"escanteios": [6.2, 4.4, 1.5],
+                              "cartoes": [2.1, 2.7, 1.0]}),))
+    conn.execute("INSERT INTO antes_do_jogo VALUES (1, 'L', 'd', 'v', ?, ?)",
+                 (json.dumps(DESFALQUES), json.dumps(ESCALACAO)))
+    conn.execute("INSERT INTO depois_do_jogo VALUES (1, 'g', ?, ?, 'null')",
+                 (json.dumps(LANCES), json.dumps(ESTATISTICAS)))
+    conn.commit()
+    conn.close()
+    monkeypatch.undo()
+
+    conexao._abrir(db).close()  # como o pipeline: migra antes de ler
+    jogo = banco.jogo_guardado(db, 1)
+    assert jogo["desfalques"] == DESFALQUES
+    assert jogo["escalacao_prevista"] == ESCALACAO
+    assert jogo["escalacao"] is None
+    assert json.dumps(jogo["lances"]) == json.dumps(LANCES)
+    assert json.dumps(jogo["estatisticas"]) == json.dumps(ESTATISTICAS)
+    assert banco.previsoes_dos_jogos(db, [1])[1]["extras"] == {
+        "escanteios": [6.2, 4.4, 1.5], "cartoes": [2.1, 2.7, 1.0]}

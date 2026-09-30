@@ -1177,7 +1177,6 @@ def test_continental_e_liga_seguem_com_o_mando_da_propria_competicao():
 
 
 def test_antes_do_jogo_guarda_ate_o_inicio_e_congela(tmp_path):
-    import json
 
     db = tmp_path / "h.db"
     previsao_ = {"fixture_id": 1, "league": "X", "utc_date": "2099-01-01T16:00:00Z",
@@ -1188,9 +1187,10 @@ def test_antes_do_jogo_guarda_ate_o_inicio_e_congela(tmp_path):
     banco.guardar_antes_do_jogo(db, [previsao_])
     conexao = banco._abrir(db)
     linhas = conexao.execute(
-        "SELECT fixture_id, desfalques FROM antes_do_jogo"
+        "SELECT fixture_id, jogador FROM desfalques WHERE lado = 'fora'"
     ).fetchall()
-    assert [(i, json.loads(d)["fora"][0]["jogador"]) for i, d in linhas] == [(1, "B")]
+    assert linhas == [(1, "B")]
+    assert conexao.execute("SELECT fixture_id FROM antes_do_jogo").fetchall() == [(1,)]
     # Jogo que ja comecou: a ultima leitura de antes fica.
     conexao.execute("UPDATE antes_do_jogo SET data_jogo = '2000-01-01T00:00:00Z'")
     conexao.commit()
@@ -1198,7 +1198,7 @@ def test_antes_do_jogo_guarda_ate_o_inicio_e_congela(tmp_path):
     previsao_["desfalques"] = {"casa": [], "fora": [{"jogador": "C"}]}
     banco.guardar_antes_do_jogo(db, [previsao_])
     conexao = banco._abrir(db)
-    assert "B" in conexao.execute("SELECT desfalques FROM antes_do_jogo").fetchone()[0]
+    assert conexao.execute("SELECT jogador FROM desfalques").fetchall() == [("B",)]
     conexao.close()
 
 
