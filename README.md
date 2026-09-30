@@ -2155,13 +2155,14 @@ e é quando chegar a zero:
 - **Flashscore, a segunda parte:** os números ao vivo do Uruguaio, que o
   card do ao vivo ainda não tem. (As nove ligas só com placar entraram em
   30/09/2026; o Torneio Intermediário, em 29/09.)
-- **Ligas novas fora das copas:** MLS, Liga MX e Brasileirão Série C, que
-  jogam nas datas FIFA e no verão europeu.
-- **A cota do histórico** (`HISTORICO_POR_EXECUCAO`, hoje 400): voltar para
-  150 ou deixar - com o cache cheio, tanto faz.
-- **A fila do ao vivo:** se os bilhetes ao vivo continuarem poucos com o
-  pipeline principal já curto, o workflow leve está perdendo a vez na fila
-  que divide com ele.
+- ~~Ligas novas fora das copas~~: MLS, Liga MX (Campeonato Mexicano) e
+  Brasileirão Série C entraram em 30/09/2026 - as duas primeiras com os
+  números do FotMob, a Série C com os do Flashscore.
+- **A cota do histórico** (`HISTORICO_POR_EXECUCAO`, 400): fica em 400
+  enquanto houver fila (as nove ligas da reserva e as três novas, uns 2
+  dias); depois, com o cache cheio, tanto faz.
+- ~~A fila do ao vivo~~: conferida em 30/09/2026 - 80 bilhetes ao vivo (o
+  máximo) em 28 e 29/09, com o pipeline longo baixando o histórico.
 
 *Depois da pausa de coleta* (5 a 10 dias de bilhetes e previsões):
 

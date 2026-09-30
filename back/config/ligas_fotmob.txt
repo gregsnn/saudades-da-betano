@@ -65,6 +65,13 @@
 260     Campeonato Albanês
 267     Campeonato Bósnio
 
+# Fora das copas, 30/09/2026. MLS e Liga MX com os numeros por jogo no
+# FotMob; a Serie C so com o placar la - os numeros vem do Flashscore
+# (fontes/fonte_flashscore.py, RESERVA).
+130     MLS
+230     Campeonato Mexicano
+8971    Brasileirão Série C
+
 # Copas de clube: C na frente do ID. Juntam times de ligas diferentes; os
 # nomes dos times viram os das nossas ligas, para cada um levar a força da
 # liga nacional dele, e os jogos alimentam o fator entre ligas. O nome

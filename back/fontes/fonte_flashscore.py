@@ -49,6 +49,7 @@ RESERVA = {
     "Campeonato Lituano": ("lithuania", "toplyga", True),
     "Campeonato Albanês": ("albania", "abissnet-superiore", False),
     "Campeonato Bósnio": ("bosnia-and-herzegovina", "wwin-liga-bih", False),
+    "Brasileirão Série C": ("brazil", "serie-c", True),
 }
 
 # A temporada dupla (agosto a maio) comeca no segundo semestre: jogo de

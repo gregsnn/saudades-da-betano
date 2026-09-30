@@ -13,6 +13,10 @@ describe("ligas no menu", () => {
     expect(regiao("Liga das Nações UEFA A")).toBe("Seleções");
     expect(regiao("Seleções (todas as competições)")).toBe("Seleções");
     expect(regiao("FIFA World Cup")).toBe("Seleções");
+    // Fora das copas (30/09/2026).
+    expect(regiao("MLS")).toBe("América do Norte");
+    expect(regiao("Campeonato Mexicano")).toBe("América do Norte");
+    expect(regiao("Brasileirão Série C")).toBe("Brasil");
     // As ligas dos times das copas (27/09/2026).
     for (const liga of ["Campeonato Peruano", "Campeonato Boliviano", "Campeonato Venezuelano"]) {
       expect(regiao(liga)).toBe("América do Sul");
