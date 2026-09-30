@@ -1,7 +1,8 @@
 """
 Quarta fonte: o Flashscore, so de reserva - os numeros do jogo (posse,
-chutes, escanteios, cartoes) onde o FotMob traz os lances mas nao traz
-estatistica nenhuma. Hoje, o Campeonato Uruguaio (27/09/2026).
+chutes, escanteios, cartoes) onde o FotMob nao traz estatistica nenhuma: o
+Campeonato Uruguaio (27/09/2026) e, desde 30/09/2026, as nove ligas de
+um time so das copas europeias em que o FotMob so tem o placar.
 
 Nao ha API oficial: o site le um feed interno (/x/feed/...) com um
 cabecalho x-fsign que vem fixo no JavaScript dele. A resposta e texto, nao
@@ -19,7 +20,7 @@ import json
 import re
 import time
 import unicodedata
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from difflib import SequenceMatcher
 from pathlib import Path
 
@@ -34,10 +35,25 @@ PAUSA = 1.0
 
 # Liga (o nome do painel) -> (pais, liga) no endereco do Flashscore, e se a
 # temporada e do ano civil ("liga-auf-uruguaya-2025") ou dupla
-# ("...-2025-2026").
+# ("...-2025-2026"). O nome da liga no endereco muda com o patrocinio; o
+# Flashscore redireciona o antigo, mas vale o de hoje (conferido 30/09/2026,
+# temporadas 2024 a 2026 de cada uma).
 RESERVA = {
     "Campeonato Uruguaio": ("uruguay", "liga-auf-uruguaya", True),
+    "Campeonato Esloveno": ("slovenia", "prva-liga", False),
+    "Segunda Divisão Portuguesa": ("portugal", "liga-portugal-2", False),
+    "Campeonato Azerbaijano": ("azerbaijan", "premier-league", False),
+    "Campeonato Armênio": ("armenia", "premier-league", False),
+    "Campeonato Georgiano": ("georgia", "crystalbet-erovnuli-liga", True),
+    "Campeonato Cazaque": ("kazakhstan", "premier-league", True),
+    "Campeonato Lituano": ("lithuania", "toplyga", True),
+    "Campeonato Albanês": ("albania", "abissnet-superiore", False),
+    "Campeonato Bósnio": ("bosnia-and-herzegovina", "wwin-liga-bih", False),
 }
+
+# A temporada dupla (agosto a maio) comeca no segundo semestre: jogo de
+# julho em diante e da temporada que comeca naquele ano.
+MES_QUE_COMECA_A_TEMPORADA_DUPLA = 7
 
 # O nome no Flashscore -> o nosso, nos numeros do jogo.
 NUMEROS = {
@@ -107,6 +123,24 @@ def _endereco_da_temporada(liga, ano):
         return f"/football/{pais}/{caminho}/results/"
     sufixo = str(ano) if anual else f"{ano}-{ano + 1}"
     return f"/football/{pais}/{caminho}-{sufixo}/results/"
+
+
+def temporada_do_jogo(liga, inicio, hoje=None):
+    """
+    O `ano` de jogos_da_temporada para um jogo: None se e a temporada de
+    agora (a pagina sem sufixo), senao o ano em que ela comecou. Ate
+    30/09/2026 era o ano da data, que so vale para temporada do ano civil:
+    na dupla, um jogo de marco de 2026 e da 2025/2026, e ia ser procurado na
+    2026/2027 - e nunca achava par.
+    """
+    hoje = hoje or date.today()
+    if RESERVA[liga][2]:
+        comeco, atual = inicio.year, hoje.year
+    else:
+        virada = MES_QUE_COMECA_A_TEMPORADA_DUPLA
+        comeco = inicio.year - (inicio.month < virada)
+        atual = hoje.year - (hoje.month < virada)
+    return None if comeco == atual else comeco
 
 
 def _cache_da_temporada(liga, ano):

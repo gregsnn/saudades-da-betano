@@ -122,3 +122,31 @@ def test_temporada_atual_le_os_jogos_embutidos_na_pagina(monkeypatch):
     par = flashscore.par_do_jogo(jogos, "2026-09-28T23:00:00Z", "Montevideo Wanderers",
                                  "Albion", [2, 1])
     assert par["id"] == "hAdgb6CU"
+
+
+def test_temporada_do_jogo_anual_e_dupla():
+    from datetime import date
+
+    hoje = date(2026, 9, 30)
+    # Anual (Uruguai, Georgia): o ano da data; o ano de hoje e a pagina atual.
+    assert flashscore.temporada_do_jogo(
+        "Campeonato Georgiano", date(2026, 3, 1), hoje) is None
+    assert flashscore.temporada_do_jogo(
+        "Campeonato Georgiano", date(2025, 11, 1), hoje) == 2025
+    # Dupla (Eslovenia): marco de 2026 e da 2025/2026, nao da atual (2026/2027).
+    assert flashscore.temporada_do_jogo(
+        "Campeonato Esloveno", date(2026, 3, 1), hoje) == 2025
+    assert flashscore.temporada_do_jogo(
+        "Campeonato Esloveno", date(2026, 8, 20), hoje) is None
+    assert flashscore.temporada_do_jogo(
+        "Campeonato Esloveno", date(2024, 9, 1), hoje) == 2024
+    # Em maio, a temporada dupla de agora ainda e a que comecou no ano passado.
+    assert flashscore.temporada_do_jogo(
+        "Campeonato Esloveno", date(2026, 4, 1), date(2026, 5, 10)) is None
+
+
+def test_endereco_da_temporada_dupla():
+    assert flashscore._endereco_da_temporada("Campeonato Esloveno", 2025) == \
+        "/football/slovenia/prva-liga-2025-2026/results/"
+    assert flashscore._endereco_da_temporada("Campeonato Lituano", 2025) == \
+        "/football/lithuania/toplyga-2025/results/"

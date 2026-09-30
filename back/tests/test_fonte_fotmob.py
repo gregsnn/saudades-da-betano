@@ -557,10 +557,33 @@ def test_historico_pula_a_liga_em_que_o_fotmob_nao_tem_numero(monkeypatch):
     monkeypatch.setattr(fotmob, "detalhes", detalhes)
     monkeypatch.setattr(fotmob, "detalhes_em_cache", lambda _id: None)
     resultados = [
-        {"fixture_id": fotmob.BASE_ID + i, "league": "Campeonato Georgiano",
+        {"fixture_id": fotmob.BASE_ID + i, "league": "Liga Sem Reserva",
          "date": f"2024-05-{i:02d}T20:00:00Z", "home": "A", "away": "B",
          "home_goals": 1, "away_goals": 0}
         for i in range(1, 21)
     ]
     do_fotmob.linhas_de_mercado_do_fotmob(resultados, historico_ate=400)
     assert len(buscados) == do_fotmob.SEM_NUMEROS_BASTA
+
+
+def test_historico_nao_pula_a_liga_com_reserva_no_flashscore(monkeypatch):
+    # O FotMob so tem o placar da Georgia, mas o Flashscore tem os numeros:
+    # o resumo vem, e a reserva completa nas execucoes seguintes.
+    from coleta import do_fotmob
+
+    buscados = []
+
+    def detalhes(id_fotmob):
+        buscados.append(id_fotmob)
+        return {"cartoes": {}}
+
+    monkeypatch.setattr(fotmob, "detalhes", detalhes)
+    monkeypatch.setattr(fotmob, "detalhes_em_cache", lambda _id: None)
+    resultados = [
+        {"fixture_id": fotmob.BASE_ID + i, "league": "Campeonato Georgiano",
+         "date": f"2024-05-{i:02d}T20:00:00Z", "home": "A", "away": "B",
+         "home_goals": 1, "away_goals": 0}
+        for i in range(1, 21)
+    ]
+    do_fotmob.linhas_de_mercado_do_fotmob(resultados, historico_ate=400)
+    assert len(buscados) == 20

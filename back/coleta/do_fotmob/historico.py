@@ -82,8 +82,8 @@ def completar_com_flashscore(resultado, resumo, id_fotmob):
     tentado_com_esta = resumo.get("flashscore_leitura") == LEITURA_DO_FLASHSCORE
     if "flashscore" in resumo and not recente and tentado_com_esta:
         return False
-    ano = None if inicio.year == date.today().year else inicio.year
-    jogos = flashscore.jogos_da_temporada(liga, ano)
+    jogos = flashscore.jogos_da_temporada(
+        liga, flashscore.temporada_do_jogo(liga, inicio))
     par = flashscore.par_do_jogo(
         jogos, resultado["date"], resultado["home"], resultado["away"],
         [resultado["home_goals"], resultado["away_goals"]],
@@ -180,10 +180,13 @@ def _do_cache_e_recentes(resultados, ids, buscar_ate, dias_recentes):
 def _completar_o_historico(antigos, linhas, historico_ate):
     """
     O historico que falta, aos poucos: os mais novos primeiro. Liga em que o
-    FotMob nao tem numero nenhum (so o placar: Eslovenia, Georgia...) sai da
-    fila depois de SEM_NUMEROS_BASTA jogos vazios - baixar o resto seria
-    pagar requisicao por nada. Acrescenta em `linhas`; devolve (completados,
-    pulados).
+    FotMob nao tem numero nenhum (so o placar) sai da fila depois de
+    SEM_NUMEROS_BASTA jogos vazios - baixar o resto seria pagar requisicao
+    por nada. A excecao sao as ligas com reserva no Flashscore (Eslovenia,
+    Georgia... desde 30/09/2026): o resumo do FotMob vem assim mesmo, e os
+    numeros entram pelo Flashscore nas execucoes seguintes
+    (completar_com_flashscore). Acrescenta em `linhas`; devolve
+    (completados, pulados).
     """
     antigos.sort(key=lambda par: str(par[0]["date"]), reverse=True)
     vistos: dict = {}
@@ -193,7 +196,8 @@ def _completar_o_historico(antigos, linhas, historico_ate):
     completados = pulados = 0
     for resultado, id_fotmob in antigos:
         liga = resultado["league"]
-        if vistos.get(liga, 0) >= SEM_NUMEROS_BASTA and not com_numero.get(liga):
+        if (vistos.get(liga, 0) >= SEM_NUMEROS_BASTA and not com_numero.get(liga)
+                and liga not in flashscore.RESERVA):
             pulados += 1
             continue
         if completados >= historico_ate:

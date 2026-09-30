@@ -1416,12 +1416,20 @@ Dois cuidados que as copas pediram:
 ### A quarta fonte: Flashscore, só de reserva
 
 O FotMob traz os lances do Campeonato Uruguaio, mas nenhuma estatística
-(posse, chutes, escanteios). O Flashscore traz. Ele entra só aí: para cada
-jogo do Uruguaio sem números no resumo do FotMob, acha o mesmo jogo no
-Flashscore (mesmo placar, horário próximo, nomes parecidos), lê os números
-e grava no próprio resumo do FotMob, que o treino de cartões e escanteios e
-a conferência já leem. São até 150 jogos por execução; cada jogo é tentado
-uma vez só.
+(posse, chutes, escanteios); de nove ligas das copas europeias (Eslovênia,
+Portugal 2ª, Azerbaijão, Armênia, Geórgia, Cazaquistão, Lituânia, Albânia,
+Bósnia), só o placar. O Flashscore traz os números de todas (conferido em
+30/09/2026: escanteios, cartões e chutes em todas as nove). Ele entra só
+aí: para cada jogo dessas ligas sem números no resumo do FotMob, acha o
+mesmo jogo no Flashscore (mesmo placar, horário próximo, nomes parecidos),
+lê os números e grava no próprio resumo do FotMob, que o treino de cartões
+e escanteios e a conferência já leem. São até 150 jogos por execução; o
+jogo recente é tentado de novo por 3 dias, o antigo uma vez só.
+
+A temporada de cada jogo sai de `temporada_do_jogo`: ano civil (Uruguai,
+Geórgia, Cazaquistão, Lituânia) ou dupla, de julho a junho (as outras). O
+histórico dessas ligas não é pulado por falta de números no FotMob: o
+resumo vem, e a reserva completa.
 
 Como o FotMob, não é oficial: é o feed que o site usa, com uma assinatura
 fixa (`x-fsign`) no JavaScript dele, e os termos de uso proíbem a raspagem.
@@ -2144,11 +2152,9 @@ acesso às fontes") confere se cada fonte responde a partir de lá.
 jogos; o log de cada execução diz "histórico do FotMob: ... ainda faltam",
 e é quando chegar a zero:
 
-- **Flashscore, a segunda parte:** os números por jogo das nove ligas em que
-  o FotMob só tem o placar (Eslovênia, Portugal 2ª, Azerbaijão, Armênia,
-  Geórgia, Cazaquistão, Lituânia, Albânia, Bósnia); a página do Torneio
-  Intermediário do Uruguaio (os 13 jogos que ficaram sem par); e os números
-  ao vivo do Uruguaio, que o card do ao vivo ainda não tem.
+- **Flashscore, a segunda parte:** os números ao vivo do Uruguaio, que o
+  card do ao vivo ainda não tem. (As nove ligas só com placar entraram em
+  30/09/2026; o Torneio Intermediário, em 29/09.)
 - **Ligas novas fora das copas:** MLS, Liga MX e Brasileirão Série C, que
   jogam nas datas FIFA e no verão europeu.
 - **A cota do histórico** (`HISTORICO_POR_EXECUCAO`, hoje 400): voltar para
