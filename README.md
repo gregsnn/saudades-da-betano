@@ -1782,6 +1782,9 @@ Três combinados de código (28/09/2026):
   `banco/migracoes.py`, numerado. O número do último passo feito fica
   dentro do arquivo (`PRAGMA user_version`); ao abrir, o banco faz os que
   faltam, cada um numa transação. Passo que já rodou no GitHub nunca muda;
+  campo novo no bilhete pede coluna nova, e o teste
+  `test_todo_campo_do_bilhete_guardado_tem_coluna` reprova se faltar (em
+  01/10/2026 o `roteiro` sem coluna barrou todos os bilhetes da manhã);
 - **arquivo que passa de ~500 linhas vira pacote**, com o mesmo nome, e
   função que não cabe numa tela vira etapas com nome. Quem importa não muda.
 

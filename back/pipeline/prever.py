@@ -144,6 +144,10 @@ def _montar_os_bilhetes(previsoes):
         if novos:
             log.info("Bilhetes do dia:")
             log.info(bilhetes_automaticos.resumo_para_o_log(novos))
+    except Exception as erro:
+        log.warning(f"  (sem os bilhetes do dia desta vez: {erro})")
+    # Separado: ate 01/10/2026 um erro nos do dia levava junto os ao vivo.
+    try:
         agora = datetime.now(UTC)
         ao_vivos = casos_automaticos.montar_ao_vivo_se_der(
             partidas_ao_vivo(agora, opcoes.BANCO), opcoes.BANCO, agora,
@@ -153,7 +157,7 @@ def _montar_os_bilhetes(previsoes):
             log.info("Bilhetes ao vivo:")
             log.info(bilhetes_automaticos.resumo_para_o_log(ao_vivos))
     except Exception as erro:
-        log.warning(f"  (sem bilhetes automáticos desta vez: {erro})")
+        log.warning(f"  (sem bilhetes ao vivo desta vez: {erro})")
 
 
 def _recalibrar(ajuste_de_calibracao):

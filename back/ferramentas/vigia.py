@@ -281,6 +281,13 @@ def log_da_execucao(texto):
         trecho = texto[texto.rindex("Traceback"):].strip().splitlines()
         achados.append(Achado(ALERTA, "log-erro", "Erro (Traceback) no log da execução",
                               trecho[-3:]))
+    # O gerador de bilhetes que falhou (pipeline/prever.py): em 01/10/2026
+    # falhou a manha toda, e so o "bilhetes do dia" das 7h dava pista.
+    falhas = sorted({linha.strip()[:200] for linha in texto.splitlines()
+                     if re.search(r"sem (os )?bilhetes .*desta vez", linha)})
+    if falhas:
+        achados.append(Achado(ALERTA, "bilhetes-falharam",
+                              "O gerador de bilhetes falhou na execução", falhas[:5]))
     avisos = sorted({re.sub(r"\s+", " ", linha.strip())[:160]
                      for linha in texto.splitlines() if "[AVISO]" in linha})
     if avisos:

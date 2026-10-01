@@ -24,7 +24,7 @@ from banco.conexao import Caminho, Dado, Linha, _abrir
 CAMPOS_DO_BILHETE = ("nome", "estrategia", "tipo", "origem", "criado_em",
                      "comentario", "valor")
 CAMPOS_DA_SELECAO = {"fixture_id", "chave", "jogo", "liga", "inicio", "mercado",
-                     "prob", "escudos", "ao_vivo", "partes", "aproximada"}
+                     "prob", "escudos", "ao_vivo", "partes", "aproximada", "roteiro"}
 CAMPOS_DO_AO_VIVO = {"minuto", "placar", "momento"}
 
 
@@ -61,15 +61,16 @@ def _inserir(conn: sqlite3.Connection, dia: str, ordem: int,
         conn.execute(
             "INSERT INTO bilhete_selecoes (dia, bilhete, ordem, fixture_id, chave, "
             "jogo, liga, inicio, mercado, prob, escudo_casa, escudo_fora, ao_vivo, "
-            "minuto, placar_casa, placar_fora, momento, aproximada) "
-            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "minuto, placar_casa, placar_fora, momento, aproximada, roteiro) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (dia, ordem, i, s["fixture_id"], s["chave"], s.get("jogo"),
              s.get("liga"), s.get("inicio"), s.get("mercado"), s.get("prob"),
              escudos[0], escudos[1],
              1 if ao_vivo is not None else 0,
              (ao_vivo or {}).get("minuto"), placar[0], placar[1],
              (ao_vivo or {}).get("momento"),
-             None if "aproximada" not in s else int(s["aproximada"])),
+             None if "aproximada" not in s else int(s["aproximada"]),
+             s.get("roteiro")),
         )
         for j, p in enumerate(s.get("partes") or []):
             conn.execute(
@@ -86,7 +87,7 @@ def _se_tem(destino: Dado, **campos: Any) -> None:
 def _selecao(linha: Linha, partes: list[Dado]) -> Dado:
     (fixture_id, chave, jogo, liga, inicio, mercado, prob, escudo_casa,
      escudo_fora, ao_vivo, minuto, placar_casa, placar_fora, momento,
-     aproximada) = linha
+     aproximada, roteiro) = linha
     s = {"fixture_id": fixture_id, "chave": chave}
     _se_tem(s, jogo=jogo, liga=liga, inicio=inicio)
     # A mesma ordem de chaves de quem monta: a de antes do jogo poe os
@@ -104,6 +105,8 @@ def _selecao(linha: Linha, partes: list[Dado]) -> Dado:
         s["ao_vivo"] = {"minuto": minuto, "placar": [placar_casa, placar_fora]}
         if momento is not None:
             s["ao_vivo"]["momento"] = momento
+    # Por ultimo, como a multipla poe (multiplas._com_roteiro).
+    _se_tem(s, roteiro=roteiro)
     return s
 
 
@@ -122,7 +125,7 @@ def bilhetes_gravados(db_path: Caminho,
         for d, b, *linha in conn.execute(
                 "SELECT dia, bilhete, fixture_id, chave, jogo, liga, inicio, mercado, "
                 "prob, escudo_casa, escudo_fora, ao_vivo, minuto, placar_casa, "
-                "placar_fora, momento, aproximada, ordem "
+                "placar_fora, momento, aproximada, roteiro, ordem "
                 f"FROM bilhete_selecoes {filtro} ORDER BY dia, bilhete, ordem",
                 parametros):
             selecoes.setdefault((d, b), []).append((linha[-1], linha[:-1]))

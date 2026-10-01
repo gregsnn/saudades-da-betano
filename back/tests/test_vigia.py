@@ -164,6 +164,13 @@ def test_log_com_erro_e_avisos(pasta):
     assert niveis["lenta"] == vigia.AVISO
 
 
+def test_gerador_de_bilhetes_que_falhou_e_alerta(pasta):
+    (pasta / "log_atualizar.txt").write_text(
+        "  (sem os bilhetes do dia desta vez: campo do bilhete sem coluna)\n"
+        "Tempo desta execução: 9.0 min\n", encoding="utf-8")
+    assert _niveis(vigia.conferir(pasta, AGORA))["bilhetes-falharam"] == vigia.ALERTA
+
+
 def test_vereditos_fora_do_esperado(pasta):
     (pasta / "dados" / "bilhetes.json").write_text(json.dumps({
         "estrategias": [{"estrategia": "ao vivo · bingo", "veredito": "acima",

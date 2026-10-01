@@ -47,7 +47,12 @@ def os_do_dia_se_faltarem(agora):
     if not arquivo.exists():
         return []
     previsoes = json.loads(arquivo.read_text(encoding="utf-8"))
-    return casos_automaticos.montar_se_for_a_hora(previsoes, opcoes.BANCO, agora)
+    # Um erro aqui nao leva junto os ao vivo (ate 01/10/2026 levava).
+    try:
+        return casos_automaticos.montar_se_for_a_hora(previsoes, opcoes.BANCO, agora)
+    except Exception as erro:
+        print(f"Sem os bilhetes do dia desta vez: {erro}")
+        return []
 
 
 def main():

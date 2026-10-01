@@ -530,6 +530,14 @@ CREATE TABLE jogos_fora_de_jogo (
 ) WITHOUT ROWID;
 """
 
+# O nome do roteiro da selecao (Massacre, Jogo pegado...), que as multiplas
+# poem desde antes das tabelas: o passo 4 nao viu nenhum no banco de
+# 30/09/2026, e em 01/10/2026 o primeiro roteiro do dia barrou a gravacao de
+# todos os bilhetes (os do dia e os ao vivo).
+ROTEIRO = """
+ALTER TABLE bilhete_selecoes ADD COLUMN roteiro TEXT;
+"""
+
 
 # (numero, o que muda, como). So acrescentar no fim.
 MIGRACOES: list[tuple[int, str, str | Callable[[sqlite3.Connection], None]]] = [
@@ -539,6 +547,7 @@ MIGRACOES: list[tuple[int, str, str | Callable[[sqlite3.Connection], None]]] = [
     (4, "bilhetes automaticos em tabelas, nao em JSON", _bilhetes_em_tabelas),
     (5, "o antes e o depois dos jogos e os extras em tabelas", _jogos_em_tabelas),
     (6, "jogos cancelados, adiados ou suspensos", FORA_DE_JOGO),
+    (7, "o roteiro da selecao", ROTEIRO),
 ]
 
 

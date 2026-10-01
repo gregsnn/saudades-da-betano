@@ -136,6 +136,28 @@ def test_regravar_a_mesma_ordem_troca_as_selecoes(tmp_path):
     assert [b for _, b in banco.bilhetes_gravados(db)] == [AO_VIVO]
 
 
+def test_roteiro_da_selecao_volta_igual(tmp_path):
+    # Em 01/10/2026 o primeiro roteiro do dia barrou a gravacao de todos.
+    db = tmp_path / "h.db"
+    com_roteiro = {**DE_ANTES, "selecoes": [
+        {**DE_ANTES["selecoes"][1], "roteiro": "Jogo aberto"}]}
+    banco.gravar_bilhetes(db, "2026-09-30", [com_roteiro])
+    lidos = [b for _, b in banco.bilhetes_gravados(db)]
+    assert json.dumps(lidos) == json.dumps([com_roteiro])
+
+
+def test_todo_campo_do_bilhete_guardado_tem_coluna():
+    # O tipo do bilhete (modelo/bilhetes/tipos.py) e o que o gerador pode por:
+    # campo novo nele sem coluna no banco reprova aqui, e nao na producao.
+    from banco import bilhetes_do_dia
+    from modelo.bilhetes import tipos
+    so_dos_feitos_a_mao = {"linha", "chance"}
+    assert set(tipos.Selecao.__annotations__) - so_dos_feitos_a_mao <= (
+        bilhetes_do_dia.CAMPOS_DA_SELECAO)
+    assert set(tipos.Bilhete.__annotations__) - so_dos_feitos_a_mao <= {
+        *bilhetes_do_dia.CAMPOS_DO_BILHETE, "selecoes", "dia"}
+
+
 def test_campo_sem_coluna_e_recusado(tmp_path):
     novo = {**AO_VIVO, "selecoes": [{**AO_VIVO["selecoes"][0], "odd": 1.9}]}
     with pytest.raises(ValueError, match="odd"):
