@@ -64,7 +64,8 @@ const chaveDoBilhete = (b: Bilhete) => b.id;
 export function TelaBilhetes() {
   const { data, error } = useBilhetes();
   // O mesmo retrato da aba Ao vivo (ja relido a cada 30 s pelo App).
-  const aoVivo = useAoVivo().data;
+  const leituraAoVivo = useAoVivo();
+  const aoVivo = leituraAoVivo.data;
   const listaDeJogos = useJogos().data;
   const [escolhas, setEscolhas] = useState<Omit<Filtro, "dia"> & { dia: string }>({
     dia: "",
@@ -108,6 +109,11 @@ export function TelaBilhetes() {
       ),
     [doDia, estados, filtro],
   );
+  // Bilhete aguardando e o ao vivo ainda nao chegou: o placar do dia seria
+  // o do bilhetes.json (de quando o pipeline rodou) e mudaria segundos
+  // depois. Ate o ao vivo responder (ou falhar), "–" (01/10/2026).
+  const conferindo =
+    !aoVivo && !leituraAoVivo.isError && doDia.some(b => b.situacao === "aguardando");
   const secoes = useMemo(() => {
     const visiveis = doDia.filter(b => passaNoFiltro(b, filtro, estados));
     return SECOES.map(([fase, titulo]) => ({
@@ -141,6 +147,7 @@ export function TelaBilhetes() {
       <Filtros filtro={filtro} dias={dias} quantos={quantos} aoMudar={mudar} />
       <ResumoDoDia
         resumo={resumo}
+        conferindo={conferindo}
         escolhido={filtro.resultado}
         aoEscolher={resultado => mudar({ resultado })}
       />

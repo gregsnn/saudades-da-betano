@@ -2,6 +2,8 @@
 // jogo e ainda vao comecar - contados como os cards mostram (o provisorio
 // do ao vivo entra) - e os pontos dos que ja se decidiram. Cada numero e
 // um botao: filtra a lista por aquele resultado (de novo, tira o filtro).
+// `conferindo`: o ao vivo ainda nao chegou, e os numeros seriam os de
+// quando o pipeline rodou - no lugar deles, "–".
 
 import { cx } from "../../ui/cx";
 import type { Resultado } from "../../util/bilhetes";
@@ -21,10 +23,12 @@ const CASAS: [Resultado, string, string][] = [
 
 export function ResumoDoDia({
   resumo,
+  conferindo = false,
   escolhido,
   aoEscolher,
 }: {
   resumo: Resumo;
+  conferindo?: boolean;
   escolhido: Resultado | "todos";
   aoEscolher: (r: Resultado | "todos") => void;
 }) {
@@ -40,13 +44,15 @@ export function ResumoDoDia({
             aria-pressed={escolhido === resultado}
             onClick={() => aoEscolher(escolhido === resultado ? "todos" : resultado)}
           >
-            <b>{resumo[resultado]}</b>
+            <b>{conferindo ? "–" : resumo[resultado]}</b>
             <span>{rotulo}</span>
           </button>
         ),
       )}
       <div className={css.rdPontos}>
-        {decididos ? (
+        {conferindo ? (
+          <span>Conferindo com o ao vivo…</span>
+        ) : decididos ? (
           <>
             <b>{num(resumo.voltou)}</b>
             <span>
