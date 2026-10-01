@@ -76,3 +76,15 @@ def test_multipla_com_um_jogo_adiado_segue_com_os_outros():
     multipla = _bilhete(selecoes=[s, {**s, "fixture_id": 2}])
     jogos = {1: {"id": 1, "fase": "adiado"}, 2: {"id": 2, "fase": "antes"}}
     assert agora_do_bilhete(multipla, jogos, AGORA)["resultado"] == "esperando"
+
+
+def test_o_ao_vivo_manda_o_estado_dos_conferidos_de_ontem_e_hoje():
+    # 01/10/2026: so os que aguardavam iam, e a tela com o bilhetes.json de
+    # antes (ate 5 min) via o recem-conferido voltar a "em jogo".
+    from casos.ao_vivo import para_a_tela
+    bateu = _bilhete(id="b", situacao="bateu")
+    aberto = _bilhete(id="a")
+    velho = _bilhete(id="v", dia="2026-09-20", situacao="nao_bateu")
+    estados = para_a_tela({"jogos": []}, [bateu, aberto, velho], AGORA)["bilhetes"]
+    assert set(estados) == {"b", "a"}
+    assert estados["b"]["resultado"] == "bateu"
