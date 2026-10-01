@@ -77,6 +77,8 @@ jobs:
           if git fetch --depth 1 origin dados; then
             git archive FETCH_HEAD | tar -x
             ls -la historico.db
+            # O de antes, para o vigia ver se algum bilhete decidido mudou.
+            cp dados/bilhetes.json bilhetes_antes.json 2>/dev/null || true
             if [ -f detalhes_fotmob.tar.gz ]; then
               mkdir -p cache/fotmob
               tar -xzf detalhes_fotmob.tar.gz -C cache/fotmob
@@ -173,4 +175,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           DONO: ${{ github.repository_owner }}
-        run: python back/ferramentas/vigia.py . --github
+        run: python back/ferramentas/vigia.py . --github --antes bilhetes_antes.json

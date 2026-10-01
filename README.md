@@ -1740,6 +1740,19 @@ fora os testes e as ferramentas rodadas à mão. Em 30/09/2026: 87,8%. O
 piso (`fail_under`, 87) reprova no GitHub o envio que a derruba; sobe
 quando ela sobe.
 
+**O ensaio com os dados de produção** (`back/ferramentas/ensaio.py`, job
+`ensaio` do workflow Testes): a cada envio, o código novo roda sobre uma
+cópia do ramo `dados` - o banco e as abas de agora -, sem internet. Passa
+por tudo, não só pelo que mudou: as migrações e a integridade do banco, as
+leituras do desempenho e do modal do jogo, cada arquivo de aba no contrato
+da tela, os bilhetes do dia montados de novo e lidos iguais do banco, o
+`bilhetes.json` remontado, cada rota do servidor (inclusive o ao vivo) e o
+vigia. Para rodar à mão: `python ferramentas/ensaio.py <pasta do ramo
+dados>`. Existe desde 01/10/2026, quando dois bugs passaram pelos testes
+porque só apareciam com os dados de verdade e entre as peças. Pelo mesmo
+motivo, `tests/test_bilhetes_ponta_a_ponta.py` leva 16 jogos reais
+(`tests/amostras_jogos_do_dia.json`) do gerador até o ao vivo.
+
 As camadas não ficam só no combinado: `lint-imports` (`.importlinter`)
 reprova quem importar para cima - `nucleo` < `modelo`/`fontes` < `banco` <
 `casos` < `coleta`/`saida` < `pipeline`/`servidor`. No painel, o Biome (`front/biome.jsonc`) faz o mesmo:
@@ -2125,6 +2138,13 @@ aconteceu, e o contrário:
   placar, mercado parado sem conferir 3 dias depois do jogo, aviso de fonte
   no log, execução lenta, selo ou família fora do esperado, banco grande ou
   ainda não migrado.
+
+Desde 01/10/2026, também os bilhetes de ponta a ponta: a cor de cada um
+bate com a conferência, o `bilhetes.json` tem os mesmos bilhetes que o
+banco (ontem e hoje), nenhum bilhete decidido (bateu, caiu, anulado) muda
+ou some entre uma execução e outra - o Atualizar guarda o `bilhetes.json`
+de antes e passa com `--antes` -, e o gerador que falhou é alerta, não só
+linha no log. Aguardando com os jogos acabados há mais de 8h é aviso.
 
 Roda no fim de cada execução do Atualizar (mesmo quando ela falha) e, pelo
 `vigia.yml`, de 6 em 6 horas: é esse que pega o pipeline que nem começou.

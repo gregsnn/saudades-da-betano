@@ -153,8 +153,10 @@ def gravar_bilhetes(db_path: Caminho, dia: str, bilhetes: list[Dado],
     try:
         inicio = 0
         if acrescentar:
+            # Depois do maior, nao da contagem: com um buraco na ordem
+            # (bilhete apagado), a contagem caia em cima de um que existe.
             inicio = conn.execute(
-                "SELECT COUNT(*) FROM bilhetes WHERE dia = ?", (dia,)
+                "SELECT COALESCE(MAX(ordem) + 1, 0) FROM bilhetes WHERE dia = ?", (dia,)
             ).fetchone()[0]
         with conn:
             for ordem, b in enumerate(bilhetes, start=inicio):

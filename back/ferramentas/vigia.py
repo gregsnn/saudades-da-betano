@@ -26,6 +26,7 @@ import re
 import sqlite3
 import sys
 import urllib.request
+from collections import Counter
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -273,6 +274,90 @@ def vereditos(bilhetes_json):
                    f"{len(fora)} selo(s)/família(s) fora do esperado", detalhes)]
 
 
+# --------------------------------------------------------------------------
+# Os bilhetes de ponta a ponta (01/10/2026): o que a tela conta tem que bater
+# com o banco, e o que ja se decidiu nao volta atras.
+# --------------------------------------------------------------------------
+
+DECIDIDO = {"bateu": "bateu", "nao_bateu": "caiu", "anulado": "anulado"}
+# Bilhete aguardando com o ultimo jogo comecado ha mais que isto: a
+# conferencia nao fechou (falta placar ou numero do mercado).
+HORAS_PRESO = 8
+
+
+def _dias_recentes(agora):
+    hoje = _agora_em_brasilia(agora).date()
+    return {hoje.isoformat(), (hoje - timedelta(days=1)).isoformat()}
+
+
+def bilhetes_coerentes(bilhetes_json, conn, agora):
+    """O estado de cada bilhete bate com a situacao, e o arquivo com o banco."""
+    if not bilhetes_json:
+        return []
+    achados = []
+    lista = bilhetes_json.get("bilhetes") or []
+    tortos = [f"{b['dia']} {b['nome']}: {b['situacao']} mas mostra "
+              f"{b['estado']['resultado']}" for b in lista
+              if b.get("situacao") in DECIDIDO and b.get("estado")
+              and b["estado"]["resultado"] != DECIDIDO[b["situacao"]]]
+    if tortos:
+        achados.append(Achado(ALERTA, "estado-dos-bilhetes",
+                              f"{len(tortos)} bilhete(s) com a cor errada na tela",
+                              tortos[:10]))
+    dias = _dias_recentes(agora)
+    no_arquivo = Counter(b["dia"] for b in lista
+                         if b.get("origem") == "automatico" and b["dia"] in dias)
+    marcas = ",".join("?" * len(dias))
+    no_banco = Counter(dict(conn.execute(
+        f"SELECT dia, COUNT(*) FROM bilhetes WHERE dia IN ({marcas}) GROUP BY dia",
+        sorted(dias)).fetchall()))
+    if no_arquivo != no_banco:
+        achados.append(Achado(ALERTA, "arquivo-x-banco",
+                              "O bilhetes.json não tem os bilhetes que o banco tem",
+                              [f"{d}: {no_banco[d]} no banco, "
+                               f"{no_arquivo[d]} no arquivo" for d in sorted(dias)
+                               if no_banco[d] != no_arquivo[d]]))
+    limite = agora - timedelta(hours=HORAS_PRESO)
+    presos = [f"{b['dia']} {b['nome']}" for b in lista
+              if b.get("situacao") == "aguardando" and b.get("selecoes")
+              and max(_data(s["inicio"]) for s in b["selecoes"]) < limite]
+    if presos:
+        achados.append(Achado(AVISO, "bilhetes-presos",
+                              f"{len(presos)} bilhete(s) aguardando com os jogos "
+                              f"encerrados há mais de {HORAS_PRESO}h", presos[:10]))
+    if not achados:
+        achados.append(Achado(OK, "bilhetes-coerentes",
+                              "Bilhetes: tela, banco e conferência batem"))
+    return achados
+
+
+def decididos_que_mudaram(antes, depois):
+    """
+    Bilhete decidido na execucao anterior que mudou ou sumiu nesta: o que a
+    tela mostrou como bateu/caiu nao volta atras. `antes` e o bilhetes.json
+    do comeco da execucao (o ramo dados de antes).
+    """
+    if not antes or not depois:
+        return []
+    agora_por_id = {b.get("id"): b for b in depois.get("bilhetes") or []}
+    mudaram = []
+    for b in antes.get("bilhetes") or []:
+        if b.get("situacao") not in DECIDIDO:
+            continue
+        novo = agora_por_id.get(b.get("id"))
+        if novo is None:
+            mudaram.append(f"{b['dia']} {b['nome']}: era {b['situacao']}, sumiu")
+        elif novo.get("situacao") != b["situacao"]:
+            mudaram.append(f"{b['dia']} {b['nome']}: era {b['situacao']}, "
+                           f"agora {novo.get('situacao')}")
+    if mudaram:
+        return [Achado(ALERTA, "decididos-mudaram",
+                       f"{len(mudaram)} bilhete(s) decidido(s) mudaram desde a "
+                       "execução anterior", mudaram[:10])]
+    return [Achado(OK, "decididos-mudaram",
+                   "Nenhum bilhete decidido mudou desde a execução anterior")]
+
+
 def log_da_execucao(texto):
     if texto is None:
         return [Achado(AVISO, "log", "Sem log_atualizar.txt no ramo dados")]
@@ -358,10 +443,11 @@ def _ler_json(caminho):
         return None
 
 
-def conferir(pasta, agora=None, runs=None, tem_backup=None):
+def conferir(pasta, agora=None, runs=None, tem_backup=None, antes=None):
     """
     Todas as regras sobre a pasta do ramo dados. runs: {"Atualizar": [...],
-    "Ao vivo": [...]} da API do GitHub (None fora do GitHub).
+    "Ao vivo": [...]} da API do GitHub (None fora do GitHub). antes: o
+    bilhetes.json do comeco da execucao, para ver se algum decidido mudou.
     """
     agora = agora or datetime.now(UTC)
     pasta = Path(pasta)
@@ -374,7 +460,9 @@ def conferir(pasta, agora=None, runs=None, tem_backup=None):
     except OSError:
         texto = None
     achados += log_da_execucao(texto)
-    achados += vereditos(_ler_json(pasta / "dados" / "bilhetes.json"))
+    bilhetes_json = _ler_json(pasta / "dados" / "bilhetes.json")
+    achados += vereditos(bilhetes_json)
+    achados += decididos_que_mudaram(antes, bilhetes_json)
     banco = pasta / "historico.db"
     if not banco.exists():
         return achados + [Achado(ALERTA, "banco", "Sem historico.db no ramo dados")]
@@ -390,6 +478,12 @@ def conferir(pasta, agora=None, runs=None, tem_backup=None):
                 achados.append(Achado(AVISO, regra.__name__,
                                       f"Não deu para conferir {regra.__name__}",
                                       [str(erro)]))
+        try:
+            achados += bilhetes_coerentes(bilhetes_json, conn, agora)
+        except sqlite3.OperationalError as erro:
+            achados.append(Achado(AVISO, "bilhetes_coerentes",
+                                  "Não deu para conferir bilhetes_coerentes",
+                                  [str(erro)]))
     finally:
         conn.close()
     return achados
@@ -509,7 +603,10 @@ def main(argv):
             tem_backup = github.tem_artefato(f"banco-{dia}")
         except OSError as erro:
             print(f"[AVISO] artefatos fora: {erro}")
-    achados = conferir(pasta, agora, runs, tem_backup)
+    antes = None
+    if "--antes" in argv:
+        antes = _ler_json(argv[argv.index("--antes") + 1])
+    achados = conferir(pasta, agora, runs, tem_backup, antes)
     texto = relatorio(achados, agora)
     print(texto)
     resumo = os.environ.get("GITHUB_STEP_SUMMARY")

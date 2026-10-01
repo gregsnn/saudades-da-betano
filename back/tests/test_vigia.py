@@ -230,3 +230,41 @@ def test_issue_abre_muda_so_quando_os_alertas_mudam_e_fecha():
     assert github.cuidar_da_issue(
         [vigia.Achado(vigia.AVISO, "x", "y")], "texto", "dono") == "issue fechada"
     assert GitHubDeMentira().cuidar_da_issue([], "texto", "dono") == "sem issue"
+
+
+def _bilhete_do_json(nome, situacao, resultado, inicio=None, dia="2026-09-30"):
+    return {"id": nome, "nome": nome, "dia": dia, "origem": "automatico",
+            "situacao": situacao, "estado": {"resultado": resultado},
+            "selecoes": [{"inicio": inicio or _iso(timedelta(hours=-2))}]}
+
+
+def _com_bilhetes(pasta, *bilhetes):
+    (pasta / "dados" / "bilhetes.json").write_text(json.dumps(
+        {"estrategias": [], "familias": [], "bilhetes": list(bilhetes)}),
+        encoding="utf-8")
+
+
+def test_bilhete_com_a_cor_errada_e_arquivo_sem_os_do_banco(pasta):
+    # 01/10/2026: o que a tela conta tem que bater com a conferencia e o banco.
+    _com_bilhetes(pasta, _bilhete_do_json("A", "bateu", "rolando"))
+    niveis = _niveis(vigia.conferir(pasta, AGORA))
+    assert niveis["estado-dos-bilhetes"] == vigia.ALERTA
+    assert niveis["arquivo-x-banco"] == vigia.ALERTA  # 1 no arquivo, 0 no banco
+
+
+def test_bilhete_aguardando_com_jogos_acabados_ha_horas(pasta):
+    velho = _bilhete_do_json("A", "aguardando", "rolando", _iso(timedelta(hours=-12)))
+    _com_bilhetes(pasta, {**velho, "origem": "manual"})
+    assert _niveis(vigia.conferir(pasta, AGORA))["bilhetes-presos"] == vigia.AVISO
+
+
+def test_decidido_que_muda_ou_some_entre_execucoes_e_alerta():
+    antes = {"bilhetes": [_bilhete_do_json("A", "bateu", "bateu"),
+                          _bilhete_do_json("B", "nao_bateu", "caiu"),
+                          _bilhete_do_json("C", "aguardando", "rolando")]}
+    depois = {"bilhetes": [_bilhete_do_json("A", "aguardando", "rolando"),
+                           _bilhete_do_json("C", "bateu", "bateu")]}
+    achado = vigia.decididos_que_mudaram(antes, depois)[0]
+    assert achado.nivel == vigia.ALERTA
+    assert len(achado.detalhes) == 2  # A voltou atras, B sumiu; C pode decidir
+    assert vigia.decididos_que_mudaram(depois, depois)[0].nivel == vigia.OK

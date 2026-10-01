@@ -1,0 +1,249 @@
+"""
+O ensaio com os dados de producao: o codigo novo rodando sobre uma copia do
+ramo `dados` (o banco e as abas de agora), sem internet, antes de chegar ao
+Render. Roda no GitHub a cada envio (.github/workflows/testes.yml, "ensaio").
+
+    python ferramentas/ensaio.py <pasta com historico.db e dados/>
+
+Por que existe (01/10/2026): os testes conferem cada peca com dados feitos a
+mao, e os bugs daquele dia estavam entre as pecas e nos dados de verdade - o
+roteiro da multipla que o banco nao guardava (nenhum bilhete de teste tinha
+roteiro) e o estado do ao vivo que sumia quando o bilhete era conferido. Aqui
+cada etapa roda sobre o que a producao tem:
+
+  banco      as migracoes que faltam e a integridade do arquivo
+  leituras   o que o desempenho e o modal do jogo leem do banco
+  abas       cada arquivo de dados/ de agora cumpre o contrato da tela
+  bilhetes   os bilhetes do dia montados de novo, gravados e lidos iguais
+  arquivo    o bilhetes.json montado de novo (banca, selos), no contrato
+  servidor   cada rota que a tela chama, com resposta no contrato
+  vigia      as regras do vigia rodam sobre o resultado
+
+Etapa que quebra reprova o envio (sai com 1). O que o vigia acha nos dados
+e informacao: problema de dado nao e problema de codigo.
+"""
+
+import json
+import logging
+import os
+import shutil
+import sys
+import tempfile
+import traceback
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+AQUI = Path(__file__).resolve().parents[1]
+
+
+def _preparar(origem):
+    """Copia o ramo dados para uma pasta de trabalho e aponta as opcoes para ela."""
+    pasta = Path(tempfile.mkdtemp(prefix="ensaio-"))
+    shutil.copy2(origem / "historico.db", pasta / "historico.db")
+    shutil.copytree(origem / "dados", pasta / "dados")
+    for arquivo in ("log_atualizar.txt", "calibracao_ajustada.json"):
+        if (origem / arquivo).exists():
+            shutil.copy2(origem / arquivo, pasta / arquivo)
+    os.environ.update(HISTORICO_DB=str(pasta / "historico.db"),
+                      PASTA_DADOS=str(pasta / "dados"),
+                      CACHE_DIR=str(pasta / "cache" / "football_data"),
+                      FOOTBALL_DATA_API_KEY="")
+    # Sem rede: o servidor nao baixa o ramo dados, e o ao vivo nao le placar.
+    for variavel in ("GITHUB_TOKEN", "SENHA_DO_PAINEL"):
+        os.environ.pop(variavel, None)
+    sys.path.insert(0, str(AQUI))
+    return pasta
+
+
+def _validar(modelo, dado):
+    from pydantic import TypeAdapter
+    TypeAdapter(modelo).validate_python(dado)
+
+
+# --------------------------------------------------------------------------
+# As etapas: cada uma devolve uma linha do que conferiu, ou levanta erro.
+# --------------------------------------------------------------------------
+
+def banco_em_dia(_pasta):
+    import banco
+    from banco import migracoes
+    from nucleo import opcoes
+    conn = banco._abrir(opcoes.BANCO)
+    try:
+        versao = migracoes.versao(conn)
+        integridade = conn.execute("PRAGMA quick_check").fetchone()[0]
+    finally:
+        conn.close()
+    assert versao == migracoes.MIGRACOES[-1][0], f"banco na versao {versao}"
+    assert integridade == "ok", f"integridade: {integridade}"
+    return f"versao {versao}, integridade ok"
+
+
+def _conferidos_recentes(quantos=40):
+    import banco
+    from nucleo import opcoes
+    conn = banco._abrir(opcoes.BANCO)
+    try:
+        return [fid for (fid,) in conn.execute(
+            "SELECT fixture_id FROM previsoes WHERE gols_casa IS NOT NULL "
+            "ORDER BY data_jogo DESC LIMIT ?", (quantos,))]
+    finally:
+        conn.close()
+
+
+def leituras(_pasta):
+    import banco
+    from nucleo import opcoes
+    from saida.contrato import JogoDetalhado
+    from servidor import jogo as jogo_encerrado
+    mercados = banco.acerto_dos_mercados(opcoes.BANCO)
+    banco.calibracao_medida(opcoes.BANCO)
+    banco.acerto_do_modelo(opcoes.BANCO)
+    gravados = banco.bilhetes_gravados(opcoes.BANCO)
+    ids = _conferidos_recentes()
+    for fid in ids:
+        detalhado = jogo_encerrado.jogo(opcoes.BANCO, fid)
+        assert detalhado is not None, f"jogo {fid} sumiu do banco"
+        _validar(JogoDetalhado, json.loads(json.dumps(detalhado)))
+    return (f"{len((mercados or {}).get('mercados') or [])} mercados, "
+            f"{len(gravados)} bilhetes, {len(ids)} jogos encerrados no contrato")
+
+
+def abas_no_contrato(pasta):
+    from saida.contrato import ARQUIVOS
+    for aba, modelo in ARQUIVOS.items():
+        _validar(modelo, json.loads((pasta / "dados" / f"{aba}.json")
+                                    .read_text(encoding="utf-8")))
+    return f"{len(ARQUIVOS)} arquivos"
+
+
+def _agora_para_montar():
+    """Agora, ou as 6h05 de hoje se ainda for madrugada em Brasilia."""
+    from modelo import bilhetes_automaticos as automaticos
+    agora = datetime.now(UTC)
+    local = agora.astimezone(automaticos.BRASILIA)
+    if local.hour < automaticos.HORA_DE_MONTAR:
+        local = local.replace(hour=automaticos.HORA_DE_MONTAR, minute=5)
+    return local.astimezone(UTC)
+
+
+def bilhetes_do_dia(pasta):
+    import banco
+    from casos import bilhetes_automaticos as casos_automaticos
+    from modelo import bilhetes_automaticos as automaticos
+    from nucleo import opcoes
+    agora = _agora_para_montar()
+    dia = agora.astimezone(automaticos.BRASILIA).date().isoformat()
+    # Os de antes do jogo de hoje saem, para o gerador montar de novo.
+    conn = banco._abrir(opcoes.BANCO)
+    with conn:
+        apagar = [o for (o,) in conn.execute(
+            "SELECT ordem FROM bilhetes WHERE dia = ? AND tipo != 'ao_vivo'", (dia,))]
+        for tabela, coluna in (("bilhetes", "ordem"), ("bilhete_selecoes", "bilhete"),
+                               ("bilhete_partes", "bilhete")):
+            conn.executemany(f"DELETE FROM {tabela} WHERE dia = ? AND {coluna} = ?",
+                             [(dia, o) for o in apagar])
+    conn.close()
+    previsoes = json.loads((pasta / "dados" / "jogos.json").read_text(encoding="utf-8"))
+    novos = casos_automaticos.montar_se_for_a_hora(
+        previsoes, opcoes.BANCO, agora, pasta=pasta / "sem_bilhetes_a_mao")
+    lidos = [b for _, b in banco.bilhetes_gravados(opcoes.BANCO, dia)][-len(novos):]
+    if novos:
+        esperado = json.dumps(novos, ensure_ascii=False, sort_keys=True)
+        assert json.dumps(lidos, ensure_ascii=False, sort_keys=True) == esperado, (
+            "o bilhete lido do banco nao e o que o gerador montou")
+    roteiros = sum(1 for b in novos for s in b["selecoes"] if s.get("roteiro"))
+    return f"{len(novos)} montados e lidos iguais ({roteiros} selecoes com roteiro)"
+
+
+def arquivo_dos_bilhetes(pasta):
+    from casos import bilhetes
+    from nucleo import opcoes
+    from saida import dados_json
+    arquivo = bilhetes.montar_arquivo(opcoes.BANCO, pasta / "sem_bilhetes_a_mao")
+    # O mesmo caminho do pipeline: _escrever confere o contrato antes de gravar.
+    dados_json._escrever(pasta / "dados", "bilhetes.json", arquivo)
+    for b in arquivo["bilhetes"]:
+        esperado = {"bateu": "bateu", "nao_bateu": "caiu", "anulado": "anulado"}
+        if b["situacao"] in esperado:
+            assert b["estado"]["resultado"] == esperado[b["situacao"]], b["nome"]
+    return f"{len(arquivo['bilhetes'])} bilhetes, banca {arquivo['banca']['atual']:.2f}"
+
+
+def servidor(pasta):
+    from fastapi.testclient import TestClient
+
+    from modelo import bilhetes_automaticos as automaticos
+    from saida.contrato import AoVivo
+    from servidor.app import app
+    # O servidor liga o registro ao ser importado: um pedido por linha e ruido.
+    logging.getLogger("httpx2").setLevel(logging.WARNING)
+    cliente = TestClient(app)
+    conferidas = []
+
+    def pedir(caminho):
+        resposta = cliente.get(caminho)
+        assert resposta.status_code == 200, f"{caminho}: {resposta.status_code}"
+        conferidas.append(caminho)
+        return resposta.json()
+
+    pedir("/saude")
+    for aba in ("meta", "resultados", "revisao", "desempenho", "bilhetes"):
+        pedir(f"/api/{aba}")
+    lista = pedir("/api/jogos")
+    for jogo in lista[:5]:
+        pedir(f"/api/jogos/{jogo['fixture_id']}")
+    for fid in _conferidos_recentes(5):
+        pedir(f"/api/jogo/{fid}")
+    ao_vivo = pedir("/api/ao-vivo")
+    _validar(AoVivo, ao_vivo)
+    # Todo bilhete de ontem e de hoje tem o estado de agora (01/10/2026).
+    hoje = datetime.now(UTC).astimezone(automaticos.BRASILIA).date()
+    desde = (hoje - timedelta(days=1)).isoformat()
+    arquivo = json.loads((pasta / "dados" / "bilhetes.json")
+                         .read_text(encoding="utf-8"))
+    recentes = {b["id"] for b in arquivo["bilhetes"] if b["dia"] >= desde}
+    faltando = recentes - set(ao_vivo.get("bilhetes") or {})
+    assert not faltando, f"{len(faltando)} bilhetes recentes sem estado no ao vivo"
+    return f"{len(conferidas)} pedidos, {len(recentes)} bilhetes recentes com estado"
+
+
+def vigia(pasta):
+    from ferramentas import vigia as o_vigia
+    achados = o_vigia.conferir(pasta, datetime.now(UTC), runs={}, tem_backup=True)
+    contagem = {}
+    for a in achados:
+        contagem[a.nivel] = contagem.get(a.nivel, 0) + 1
+    for a in achados:
+        if a.nivel != o_vigia.OK:
+            print(f"      {o_vigia.ICONE[a.nivel]} {a.titulo}")
+    return ", ".join(f"{n} {nivel}" for nivel, n in sorted(contagem.items()))
+
+
+ETAPAS = [banco_em_dia, leituras, abas_no_contrato, bilhetes_do_dia,
+          arquivo_dos_bilhetes, servidor, vigia]
+
+
+def main(argv):
+    if len(argv) != 2:
+        print(__doc__)
+        return 2
+    pasta = _preparar(Path(argv[1]).resolve())
+    falhas = 0
+    print(f"Ensaio com os dados de producao (copia em {pasta})")
+    for etapa in ETAPAS:
+        try:
+            print(f"  ok    {etapa.__name__}: {etapa(pasta)}")
+        except Exception:
+            falhas += 1
+            print(f"  FALHOU {etapa.__name__}:")
+            erro = traceback.format_exc().strip()
+            print("        " + erro.replace("\n", "\n        "))
+    print(f"\n{len(ETAPAS) - falhas} de {len(ETAPAS)} etapas ok")
+    return 1 if falhas else 0
+
+
+if __name__ == "__main__":
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    sys.exit(main(sys.argv))

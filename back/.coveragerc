@@ -13,6 +13,8 @@ omit =
     ferramentas/icones.py
     ferramentas/revisar_bilhetes_do_dia.py
     ferramentas/teste_de_acesso.py
+    # O ensaio e teste: roda no job dele, sobre os dados de producao.
+    ferramentas/ensaio.py
 
 [report]
 # O piso: abaixo disto o GitHub reprova. Sobe quando a cobertura sobe; nunca
