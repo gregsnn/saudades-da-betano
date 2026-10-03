@@ -65,7 +65,8 @@ def separar_fora_de_jogo(marcados):
     remarcados = _remarcados(
         [p for p in marcados if p.get("status") not in api.FORA_DE_JOGO])
     if remarcados and banco.guardar_fora_de_jogo(opcoes.BANCO, [
-            (p["id"], "POSTPONED", str(antes)) for p, antes in remarcados]):
+            (p["id"], "POSTPONED", str(antes)) for p, antes in remarcados],
+            remarcados=True):
         log.info("")
         log.info(f"Jogos remarcados: {len(remarcados)}")
         for p, antes in remarcados:

@@ -216,20 +216,29 @@ def conferir_extras(db_path: Caminho,
 
 
 def guardar_fora_de_jogo(db_path: Caminho,
-                         jogos: Sequence[tuple[int, str, str | None]]) -> int:
+                         jogos: Sequence[tuple[int, str, str | None]],
+                         remarcados: bool = False) -> int:
     """
     jogos: [(fixture_id, status, inicio)] cancelados, adiados ou suspensos.
     Fica a primeira vez que cada um foi visto assim (e ela que anula os
     bilhetes montados antes). Devolve quantos sao novos.
+
+    `remarcados` (a data mudou, pipeline/coleta._remarcados): fica a ultima
+    mudanca, com a data de antes dela. Remarcado duas vezes, o bilhete
+    montado entre uma e outra tambem e anulado (03/10/2026).
     """
     if not jogos:
         return 0
     agora = datetime.now(UTC).isoformat(timespec="seconds")
+    comando = ("INSERT INTO jogos_fora_de_jogo VALUES (?,?,?,?) "
+               "ON CONFLICT(fixture_id) DO UPDATE SET status = excluded.status, "
+               "inicio = excluded.inicio, visto_em = excluded.visto_em"
+               if remarcados else
+               "INSERT OR IGNORE INTO jogos_fora_de_jogo VALUES (?,?,?,?)")
     conn = _abrir(db_path)
     with conn:
         novos = sum(conn.execute(
-            "INSERT OR IGNORE INTO jogos_fora_de_jogo VALUES (?,?,?,?)",
-            (int(fixture_id), status, inicio, agora)).rowcount
+            comando, (int(fixture_id), status, inicio, agora)).rowcount
             for fixture_id, status, inicio in jogos)
     conn.close()
     return novos

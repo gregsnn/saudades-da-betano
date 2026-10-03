@@ -268,3 +268,17 @@ def test_decidido_que_muda_ou_some_entre_execucoes_e_alerta():
     assert achado.nivel == vigia.ALERTA
     assert len(achado.detalhes) == 2  # A voltou atras, B sumiu; C pode decidir
     assert vigia.decididos_que_mudaram(depois, depois)[0].nivel == vigia.OK
+
+
+def test_jogo_remarcado_volta_a_contar_sem_placar(pasta):
+    # Cancelado na data dele: fora da conta. Remarcado para depois (03/10/2026):
+    # a data guardada passou da de quando saiu de jogo, e ele ainda vai ser
+    # jogado - sem placar 26h depois da data nova, e acusado.
+    _previsao(pasta, 1, _iso(timedelta(hours=-30)))
+    _previsao(pasta, 2, _iso(timedelta(hours=-30)))
+    banco.guardar_fora_de_jogo(pasta / "historico.db", [
+        (1, "CANCELLED", _iso(timedelta(hours=-30))),
+        (2, "POSTPONED", _iso(timedelta(days=-5)))], remarcados=True)
+    achado = next(a for a in vigia.conferir(pasta, AGORA) if a.regra == "sem-placar")
+    assert achado.nivel == vigia.AVISO
+    assert len(achado.detalhes) == 1  # so o remarcado

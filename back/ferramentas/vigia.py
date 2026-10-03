@@ -150,11 +150,15 @@ def bilhetes_do_dia(conn, agora):
 
 def jogos_sem_placar(conn, agora):
     limite = (agora - SEM_PLACAR_DEPOIS).astimezone(UTC).isoformat()[:19]
-    # Cancelado, adiado ou suspenso nao tem placar mesmo (migracao 6).
+    # Cancelado, adiado ou suspenso nao tem placar mesmo (migracao 6). O
+    # remarcado para depois (a data guardada passou da de quando saiu de
+    # jogo) volta a contar: ele ainda vai ser jogado (03/10/2026).
     tem_fora = conn.execute("SELECT 1 FROM sqlite_master WHERE name = "
                             "'jogos_fora_de_jogo'").fetchone()
-    sem_os_fora = (" AND fixture_id NOT IN (SELECT fixture_id FROM "
-                   "jogos_fora_de_jogo)" if tem_fora else "")
+    sem_os_fora = (" AND NOT EXISTS (SELECT 1 FROM jogos_fora_de_jogo f "
+                   "WHERE f.fixture_id = previsoes.fixture_id AND (f.inicio IS NULL "
+                   "OR substr(f.inicio, 1, 16) >= substr(previsoes.data_jogo, 1, 16)))"
+                   if tem_fora else "")
     linhas = conn.execute(
         "SELECT liga, casa, fora, data_jogo FROM previsoes WHERE gols_casa IS NULL "
         f"AND substr(data_jogo, 1, 19) < ?{sem_os_fora} ORDER BY data_jogo DESC",

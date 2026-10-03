@@ -991,3 +991,18 @@ def test_familia_com_mercados_que_se_completam_nao_vira_alarme():
     # O que e erro de verdade continua acusado: os 10% saem metade das vezes.
     zebras = [(j, "home_win", 0.1, j % 2) for j in range(40)]
     assert calibracao_por_familia((zebras, {}))[0]["veredito"] == "acima"
+
+
+def test_remarcado_duas_vezes_fica_a_ultima_mudanca(tmp_path):
+    db = tmp_path / "h.db"
+    banco.guardar_fora_de_jogo(db, [(5, "POSTPONED", "2026-10-02T01:00:00Z")],
+                               remarcados=True)
+    primeira = banco.fora_de_jogo(db, [5])[5][1]
+    import time
+    time.sleep(1.1)
+    banco.guardar_fora_de_jogo(db, [(5, "POSTPONED", "2026-10-04T21:05:00Z")],
+                               remarcados=True)
+    assert banco.fora_de_jogo(db, [5])[5][1] > primeira
+    # O cancelado comum guarda a primeira vez, como antes.
+    banco.guardar_fora_de_jogo(db, [(5, "CANCELLED", None)])
+    assert banco.fora_de_jogo(db, [5])[5][0] == "POSTPONED"
