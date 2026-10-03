@@ -102,9 +102,13 @@ REQUISICOES_POR_MINUTO = _inteiro("REQUESTS_PER_MINUTE", 10)
 MEIA_VIDA_EM_DIAS = _numero("HALF_LIFE_DAYS", 365)
 
 # Quanto a forca de um time e puxada de volta para a media do campeonato
-# enquanto a amostra e curta. Vale em "jogos equivalentes": com 8, um time
-# de 8 jogos fica na metade do caminho entre o que ele mostrou e a media.
-ENCOLHIMENTO_DOS_GOLS = _numero("SHRINK_K", 8)
+# enquanto a amostra e curta. Vale em "jogos equivalentes": com 13, um time
+# de 13 jogos fica na metade do caminho entre o que ele mostrou e a media.
+# 8 ate 02/10/2026: o modelo exagerava o quanto um jogo foge do normal da
+# liga (a linha que ele punha 4+ pontos acima da taxa entregava 3 a 4 a
+# menos). No backtest, 13 levou esse exagero de 3,64 para 1,98 pontos fora
+# da amostra, com o log loss igual ou melhor (0,6065 -> 0,6062).
+ENCOLHIMENTO_DOS_GOLS = _numero("SHRINK_K", 13)
 
 # Escanteios e cartoes precisam de um encolhimento cinco vezes maior. Foi
 # medido: com o valor dos gols, o modelo perdia para a media simples.

@@ -46,7 +46,7 @@ from nucleo import poisson
 
 # Etiqueta gravada junto de cada previsao. Quando o modelo muda, as previsoes
 # antigas continuam identificaveis e a comparacao entre versoes fica possivel.
-MODEL_VERSION = "poisson-calibrado-v8"
+MODEL_VERSION = "poisson-calibrado-v9"
 
 
 def _linha_de_modelo_externo(nome, competicao):

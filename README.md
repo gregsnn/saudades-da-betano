@@ -147,8 +147,8 @@ multiplicam** as chances: mais de 2.5 (69,7%) e ambas marcam (69,7%)
 multiplicados dão 48,6%; somando a matriz, 60,8%.
 
 - **Encolhimento:** time com poucos jogos é puxado para a média da liga
-  (`SHRINK_K`, hoje 8, em `nucleo/opcoes.py`). Ver
-  [O exagero do desvio](#o-exagero-do-desvio): o combinado é passar a 13.
+  (`SHRINK_K`, 13 desde 02/10/2026, em `nucleo/opcoes.py`; ver
+  [O exagero do desvio](#o-exagero-do-desvio)).
 - **Temporadas:** a atual e as 2 anteriores (`SEASONS_BACK`), cada jogo com
   peso que cai pela metade a cada 365 dias (`HALF_LIFE_DAYS`). Em
   setembro, um time europeu passa de 2 jogos em casa para 36 que pesam como
@@ -349,10 +349,11 @@ a 4 pontos a menos; a abaixo, 3 a mais (`ferramentas/medir_desvio.py`,
 6.121 jogos). Hoje o gerador de bilhetes deixa essas linhas fora das
 simples (`simples._exagerada`).
 
-A correção no próprio modelo foi medida: encolhimento dos gols de 8 para
-**13** reduz o exagero de 3,64 para 1,98 pontos fora da amostra, com o log
-loss igual ou melhor (0,6065 → 0,6062). **Combinado: aplicar no fim da
-pausa de coleta (02 a 07/10/2026)**, subindo a versão do modelo.
+A correção no próprio modelo, medida no backtest: encolhimento dos gols de
+8 para **13** reduz o exagero de 3,64 para 1,98 pontos fora da amostra, com
+o log loss igual ou melhor (0,6065 → 0,6062). **Aplicada em 02/10/2026**,
+no fim da pausa de coleta, com o modelo `poisson-calibrado-v9`. O filtro
+das simples fica até as previsões da v9 confirmarem a medição.
 
 ### O jogo rolando
 
@@ -865,10 +866,13 @@ servidor na 8000).
 
 **Combinados:**
 
-- **Fim da pausa de coleta (02 a 07/10/2026):** encolhimento dos gols de 8
-  para 13 (ver [O exagero do desvio](#o-exagero-do-desvio)), subindo a
-  versão do modelo; e ler a banca e as falhas dos bilhetes (mais azar ou
-  mais leitura errada?).
+- **Medir a v9** (encolhimento 13, desde 02/10/2026): o exagero do desvio
+  caiu como no backtest? Se sim, tirar o filtro das linhas exageradas das
+  simples. E ler a banca e as falhas dos bilhetes (mais azar ou mais
+  leitura errada?).
+- **Primeiro e segundo tempo** acima do esperado (50,2% previsto, 54,9%
+  aconteceu em 1.026 mercados, 02/10/2026): os mercados de gol por tempo
+  saem mais do que o modelo diz. Investigar a fatia de gols de cada tempo.
 - **Auditoria dos bilhetes** quando todo selo tiver 30+ conferidos.
 - **Semáforo de confiança** (o caminho para o app sugerir bilhetes): cada
   família de mercado, em cada faixa de chance, verde (~300 seleções
