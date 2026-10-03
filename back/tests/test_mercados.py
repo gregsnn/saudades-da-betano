@@ -6,7 +6,7 @@ O que mais importa testar aqui:
   * mercado de chance baixa também é guardado e conferido
   * depois do placar, o mercado congela (a previsão não se reescreve)
   * mercado de 1º/2º tempo sem placar do intervalo fica esperando, e não
-    é conferido como errado
+    é conferido como errado - a não ser que o placar final já decida
   * o acerto por faixa de chance separa "dentro do esperado" de desvio
 """
 import sqlite3
@@ -66,11 +66,26 @@ def test_confere_inclusive_o_que_nao_era_entrada(tmp_path):
 def test_sem_placar_do_intervalo_o_mercado_do_tempo_espera(tmp_path):
     db = tmp_path / "h.db"
     banco.guardar_mercados(db, [_previsao()])
-    banco.conferir_mercados(db, [_resultado(1, 0, 0)])
+    banco.conferir_mercados(db, [_resultado(1, 2, 1)])
     linhas = _linhas(db)
-    assert linhas["draw"] == 1
-    assert linhas["ht_over_0_5"] is None
+    assert linhas["home_win"] == 1
+    assert linhas["ht_over_0_5"] is None  # 2x1: o gol pode ter sido em qualquer tempo
     assert banco.acerto_dos_mercados(db)["pendentes"] == 1
+
+
+def test_sem_placar_do_intervalo_o_final_que_decide_confere(tmp_path):
+    # 03/10/2026, Suriname x Guatemala: 0x0 sem os numeros do intervalo, e o
+    # "gol antes do intervalo" esperava para sempre.
+    db = tmp_path / "h.db"
+    banco.guardar_mercados(db, [_previsao()])
+    banco.conferir_mercados(db, [_resultado(1, 0, 0)])
+    assert _linhas(db)["ht_over_0_5"] == 0
+    from modelo.modelo_de_gols import conferir_no_fim
+    assert conferir_no_fim("ht_under_0_5", 0, 0) is True
+    assert conferir_no_fim("sh_over_1_5", 1, 0) is False
+    assert conferir_no_fim("gol_nos_dois_tempos", 1, 0) is False
+    assert conferir_no_fim("ht_over_0_5", 1, 0) is None
+    assert conferir_no_fim("ht_over_0_5", 1, 0, 1, 0) is True
 
 
 def test_mercado_conferido_congela(tmp_path):

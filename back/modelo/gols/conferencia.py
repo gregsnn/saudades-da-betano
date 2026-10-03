@@ -28,6 +28,16 @@ def _com_ht(condicao):
     return avaliar
 
 
+# Os de primeiro e segundo tempo: condicao(gols do 1o, gols do 2o).
+DO_TEMPO = {
+    "ht_over_0_5": lambda primeiro, _segundo: primeiro >= 1,
+    "ht_over_1_5": lambda primeiro, _segundo: primeiro >= 2,
+    "ht_under_0_5": lambda primeiro, _segundo: primeiro == 0,
+    "sh_over_0_5": lambda _primeiro, segundo: segundo >= 1,
+    "sh_over_1_5": lambda _primeiro, segundo: segundo >= 2,
+    "gol_nos_dois_tempos": lambda primeiro, segundo: primeiro >= 1 and segundo >= 1,
+}
+
 VERIFICADORES = {
     "over_0_5": _sem_ht(lambda gc, gf: gc + gf >= 1),
     "over_1_5": _sem_ht(lambda gc, gf: gc + gf >= 2),
@@ -50,14 +60,7 @@ VERIFICADORES = {
     "home_or_draw": _sem_ht(lambda gc, gf: gc >= gf),
     "no_draw": _sem_ht(lambda gc, gf: gc != gf),
     "draw_or_away": _sem_ht(lambda gc, gf: gc <= gf),
-    "ht_over_0_5": _com_ht(lambda primeiro, _segundo: primeiro >= 1),
-    "ht_over_1_5": _com_ht(lambda primeiro, _segundo: primeiro >= 2),
-    "ht_under_0_5": _com_ht(lambda primeiro, _segundo: primeiro == 0),
-    "sh_over_0_5": _com_ht(lambda _primeiro, segundo: segundo >= 1),
-    "sh_over_1_5": _com_ht(lambda _primeiro, segundo: segundo >= 2),
-    "gol_nos_dois_tempos": _com_ht(
-        lambda primeiro, segundo: primeiro >= 1 and segundo >= 1
-    ),
+    **{chave: _com_ht(condicao) for chave, condicao in DO_TEMPO.items()},
 }
 
 # Margem, handicap e gols de cada time: todos pelo placar final.
@@ -68,3 +71,26 @@ VERIFICADORES.update({
 # As combinadas se conferem pela mesma condicao que as gerou.
 for _rotulo, _condicao in COMBINADAS:
     VERIFICADORES[_rotulo] = _sem_ht(_condicao)
+
+
+def conferir_no_fim(chave, gc, gf, gc_ht=None, gf_ht=None):
+    """
+    O mercado com o jogo encerrado: bateu (True/False) ou None se nao da
+    para dizer. Sem o placar do intervalo, o de primeiro ou segundo tempo
+    que o placar final ja decide: toda divisao possivel dos gols entre os
+    dois tempos da o mesmo resultado (0x0: nenhum gol no 1o tempo; 1x0: nem
+    2 gols no 2o). Desde 03/10/2026: sem os numeros do intervalo na fonte,
+    "gol antes do intervalo" num 0x0 ficava esperando para sempre
+    (Suriname x Guatemala). So para o placar final: no ao vivo o jogo ainda
+    pode mudar.
+    """
+    verificar = VERIFICADORES.get(chave)
+    if verificar is None:
+        return None
+    bateu = verificar(gc, gf, gc_ht, gf_ht)
+    if bateu is None and chave in DO_TEMPO:
+        total = gc + gf
+        possiveis = {DO_TEMPO[chave](p, total - p) for p in range(total + 1)}
+        if len(possiveis) == 1:
+            bateu = possiveis.pop()
+    return bateu

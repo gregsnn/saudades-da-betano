@@ -38,6 +38,7 @@ from modelo.gols.conferencia import (  # noqa: F401 (reexportados)
     VERIFICADORES,
     _com_ht,
     _sem_ht,
+    conferir_no_fim,
 )
 from modelo.gols.entradas import ENTRADAS  # noqa: F401 (reexportado)
 from modelo.gols.incerteza import (  # noqa: F401 (reexportados)

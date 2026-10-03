@@ -13,7 +13,7 @@ from typing import Any
 
 from banco.conexao import Caminho, Dado, Linha, _abrir, _uma
 from modelo.escanteios_e_cartoes import MERCADOS_DOS_EXTRAS
-from modelo.modelo_de_gols import VERIFICADORES
+from modelo.modelo_de_gols import VERIFICADORES, conferir_no_fim
 
 # Quanto tempo um mercado conferido fica linha a linha (o modal do jogo
 # mostra cada um; os bilhetes conferem por ele). Depois, vira soma.
@@ -64,7 +64,8 @@ def guardar_mercados(db_path: Caminho, previsoes: Iterable[Dado]) -> None:
 def conferir_mercados(db_path: Caminho, fixture_rows: Iterable[Dado]) -> int:
     """
     Confere cada mercado guardado contra o placar. Os de primeiro e segundo
-    tempo precisam do placar do intervalo; sem ele, ficam esperando.
+    tempo precisam do placar do intervalo, a nao ser que o final ja decida
+    (conferir_no_fim: 0x0 nao teve gol no 1o tempo); senao, ficam esperando.
     """
     placares = {
         f["fixture_id"]: (
@@ -82,10 +83,9 @@ def conferir_mercados(db_path: Caminho, fixture_rows: Iterable[Dado]) -> int:
         ).fetchall()
         for fixture_id, chave in pendentes:
             placar = placares.get(fixture_id)
-            verificar = VERIFICADORES.get(chave)
-            if not placar or not verificar:
+            if not placar or chave not in VERIFICADORES:
                 continue
-            bateu = verificar(*placar)
+            bateu = conferir_no_fim(chave, *placar)
             if bateu is None:
                 continue
             conn.execute(
