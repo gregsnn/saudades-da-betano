@@ -5,6 +5,7 @@ planilhas, Understat, selecoes).
 """
 
 import logging
+from datetime import datetime, timedelta
 
 import banco
 from coleta.do_fotmob import (
@@ -30,12 +31,46 @@ log = logging.getLogger(__name__)
 # --------------------------------------------------------------------------
 
 
+# Jogo ainda sem placar cuja data mudou ao menos isto: remarcado, que conta
+# como adiado. Menos que isso e troca de horario no mesmo dia (TV), e o
+# bilhete vale como nas casas.
+HORAS_PARA_REMARCADO = 12
+
+
+def _instante(texto):
+    return datetime.fromisoformat(str(texto).replace("Z", "+00:00"))
+
+
+def _remarcados(marcados):
+    """
+    Os marcados com a data mudada desde a ultima execucao: [(partida, data
+    de antes)]. Desde 02/10/2026: o FotMob nao marca "adiado", so muda a
+    data (Internacional de Bogota x Once Caldas, de 01 para 04/10), e os
+    bilhetes de antes ficavam esperando um placar de outro dia.
+    """
+    guardadas = banco.datas_marcadas(opcoes.BANCO, [p["id"] for p in marcados])
+    limite = timedelta(hours=HORAS_PARA_REMARCADO)
+    return [(p, guardadas[p["id"]]) for p in marcados if p["id"] in guardadas
+            and abs(_instante(p["utcDate"]) - _instante(guardadas[p["id"]])) >= limite]
+
+
 def separar_fora_de_jogo(marcados):
     """
     Os marcados sem os cancelados, adiados e suspensos, que vao para o banco
     (banco.guardar_fora_de_jogo): la eles anulam as selecoes dos bilhetes
-    montados antes, e saem da conta de "jogo sem placar".
+    montados antes, e saem da conta de "jogo sem placar". O remarcado vai
+    para o banco como adiado (com a data de antes), e fica nos marcados: ele
+    ainda vai ser jogado, e o bilhete montado para a data nova vale.
     """
+    remarcados = _remarcados(
+        [p for p in marcados if p.get("status") not in api.FORA_DE_JOGO])
+    if remarcados and banco.guardar_fora_de_jogo(opcoes.BANCO, [
+            (p["id"], "POSTPONED", str(antes)) for p, antes in remarcados]):
+        log.info("")
+        log.info(f"Jogos remarcados: {len(remarcados)}")
+        for p, antes in remarcados:
+            log.info(f"  {p['homeTeam']['name']} x {p['awayTeam']['name']} "
+                     f"({str(antes)[:16]} -> {str(p['utcDate'])[:16]})")
     fora = [p for p in marcados if p.get("status") in api.FORA_DE_JOGO]
     if fora:
         novos = banco.guardar_fora_de_jogo(opcoes.BANCO, [

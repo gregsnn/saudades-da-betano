@@ -220,8 +220,11 @@ def vigia(pasta):
     return ", ".join(f"{n} {nivel}" for nivel, n in sorted(contagem.items()))
 
 
-ETAPAS = [banco_em_dia, leituras, abas_no_contrato, bilhetes_do_dia,
-          arquivo_dos_bilhetes, servidor, vigia]
+# O vigia primeiro: ele julga a producao como esta, e bilhetes_do_dia apaga
+# e remonta os de hoje na copia (de noite, sem jogo a montar, ele via "os
+# bilhetes do dia nao sairam").
+ETAPAS = [banco_em_dia, vigia, leituras, abas_no_contrato, bilhetes_do_dia,
+          arquivo_dos_bilhetes, servidor]
 
 
 def main(argv):

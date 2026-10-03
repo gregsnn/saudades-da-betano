@@ -1292,3 +1292,19 @@ def test_time_da_champions_ganha_o_nome_da_liga_dele_nas_planilhas():
     assert jogos[0]["team"] == "Club Brugge"
     assert resultados[0]["home"] == "Club Brugge"
     assert marcados[0]["awayTeam"]["name"] == "Club Brugge"
+
+
+def test_jogo_remarcado_leva_a_data_nova_e_a_conferida_nao(tmp_path):
+    # 02/10/2026: a data ficava a primeira, e o jogo adiado parecia sem placar.
+    db = tmp_path / "historico.db"
+    previsoes, _ = previsao.montar_previsoes(
+        times_de_teste(), [jogo(91, "Time A", "Time B")]
+    )
+    banco.guardar_previsoes(db, previsoes)
+    nova = "2099-12-31T21:05:00Z"
+    banco.guardar_previsoes(db, [{**previsoes[0], "utc_date": nova}])
+    assert banco.datas_marcadas(db, [91]) == {91: nova}
+
+    banco.conferir_previsoes(db, [{"fixture_id": 91, "home_goals": 1, "away_goals": 0}])
+    banco.guardar_previsoes(db, [{**previsoes[0], "utc_date": "2100-01-01T00:00:00Z"}])
+    assert banco.datas_marcadas(db, [91]) == {}  # conferida: fora, e congelada

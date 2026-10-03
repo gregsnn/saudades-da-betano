@@ -181,6 +181,17 @@ def familia_de(chave):
     return "Combinadas"
 
 
+def variancia_do_jogo(sobra, variancia_esperada):
+    """
+    O quanto os mercados de uma familia num jogo podem fugir do previsto: o
+    que sobrou ao quadrado, mas nunca menos que a variacao esperada pelas
+    chances. Desde 02/10/2026: vitoria, empate e derrota (e as duplas
+    chances) somam o mesmo que aconteceu em todo jogo, a sobra e zero, e um
+    resto de arredondamento virava "acima" (Resultado: 50% e 50%).
+    """
+    return max(sobra * sobra, variancia_esperada)
+
+
 def calibracao_por_familia(lido):
     """
     Cada familia de mercado, com todos os mercados conferidos do banco (nao
@@ -206,8 +217,10 @@ def calibracao_por_familia(lido):
         # independentes acusaria erro onde e so sorte.
         por_jogo: dict = {}
         for fixture_id, p, b in trios:
-            por_jogo[fixture_id] = por_jogo.get(fixture_id, 0.0) + (b - p)
-        desvio = math.sqrt(sum(d * d for d in por_jogo.values()) + velho_q) / n
+            sobra, variancia = por_jogo.get(fixture_id, (0.0, 0.0))
+            por_jogo[fixture_id] = (sobra + b - p, variancia + p * (1 - p))
+        desvio = math.sqrt(sum(variancia_do_jogo(*s) for s in por_jogo.values())
+                           + velho_q) / n
         saida.append({
             "familia": familia, "mercados": n, "previsto": previsto,
             "aconteceu": aconteceu,

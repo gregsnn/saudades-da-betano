@@ -30,7 +30,12 @@ def _medias_dos_extras(extras: Dado | None) -> dict[str, list[float]] | None:
 
 
 def guardar_previsoes(db_path: Caminho, previsoes: Iterable[Dado]) -> None:
-    """Guarda a previsao. Depois do jogo apitado, ela congela."""
+    """
+    Guarda a previsao, e a refaz a cada execucao ate o resultado entrar;
+    dai ela congela. A data acompanha o jogo remarcado (desde 02/10/2026:
+    antes ficava a primeira, e o jogo de Bogota adiado de 01 para 04/10
+    parecia "sem placar" com os bilhetes dele presos).
+    """
     agora = datetime.now(UTC).isoformat(timespec="seconds")
     conn = _abrir(db_path)
     with conn:
@@ -46,6 +51,7 @@ def guardar_previsoes(db_path: Caminho, previsoes: Iterable[Dado]) -> None:
                 ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
                 ON CONFLICT(fixture_id) DO UPDATE SET
                     atualizado_em = excluded.atualizado_em,
+                    data_jogo     = excluded.data_jogo,
                     lambda_casa   = excluded.lambda_casa,
                     lambda_fora   = excluded.lambda_fora,
                     jogos_casa    = excluded.jogos_casa,
@@ -424,6 +430,24 @@ def dias_com_jogo_a_conferir(db_path: Caminho, id_minimo: int, agora: datetime,
         if inicio <= quando <= fim:
             dias.add(quando.date())
     return sorted(dias)
+
+
+def datas_marcadas(db_path: Caminho, fixture_ids: Iterable[int]) -> dict[int, str]:
+    """fixture_id -> a data guardada, dos jogos pedidos ainda sem resultado."""
+    ids = [int(i) for i in fixture_ids]
+    if not ids or not Path(db_path).exists():
+        return {}
+    conexao = _abrir(db_path)
+    try:
+        saida: dict[int, str] = {}
+        for inicio in range(0, len(ids), 500):
+            lote = ids[inicio:inicio + 500]
+            saida.update(conexao.execute(
+                "SELECT fixture_id, data_jogo FROM previsoes WHERE gols_casa IS NULL "
+                f"AND fixture_id IN ({','.join('?' * len(lote))})", lote).fetchall())
+        return saida
+    finally:
+        conexao.close()
 
 
 def previsto_antes(db_path: Caminho, fixture_ids: Iterable[int]) -> dict[int, Dado]:

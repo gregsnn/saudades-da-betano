@@ -69,6 +69,7 @@ from banco.previsoes import (  # noqa: F401
     acerto_do_modelo,
     calibracao_medida,
     conferir_previsoes,
+    datas_marcadas,
     dias_com_jogo_a_conferir,
     guardar_previsoes,
     media_de_gols_da_liga,

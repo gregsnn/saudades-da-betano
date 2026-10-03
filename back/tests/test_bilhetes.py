@@ -937,3 +937,57 @@ def test_fora_de_jogo_guarda_a_primeira_vez_e_a_coleta_separa(tmp_path, monkeypa
     marcados = [partida(1, "TIMED", 1), partida(2, "POSTPONED", 0)]
     assert [p["id"] for p in coleta.separar_fora_de_jogo(marcados)] == [1]
     assert 2 in banco.fora_de_jogo(db, [2])
+
+
+def test_jogo_remarcado_vira_adiado_e_anula_o_bilhete_de_antes(tmp_path, monkeypatch):
+    from modelo.bilhetes import conferencia
+    from nucleo import opcoes
+    from pipeline import coleta
+
+    # Internacional de Bogota x Once Caldas: marcado para 02/10 01h (UTC), o
+    # FotMob passou para 04/10 sem dizer "adiado".
+    db = tmp_path / "h.db"
+    conn = banco._abrir(db)
+    with conn:
+        conn.executemany(
+            "INSERT INTO previsoes (fixture_id, criado_em, atualizado_em, data_jogo) "
+            "VALUES (?, 'x', 'x', ?)",
+            [(1, "2026-10-02T01:00:00Z"), (2, "2026-10-02T18:00:00Z")])
+    conn.close()
+    monkeypatch.setattr(opcoes, "BANCO", db)
+
+    def partida(id_, quando):
+        return {"id": id_, "status": "TIMED", "utcDate": quando,
+                "homeTeam": {"name": "A"}, "awayTeam": {"name": "B"}}
+    marcados = [partida(1, "2026-10-04T21:05:00Z"),   # remarcado
+                partida(2, "2026-10-02T20:30:00Z")]   # so trocou o horario
+    assert [p["id"] for p in coleta.separar_fora_de_jogo(marcados)] == [1, 2]
+    fora = banco.fora_de_jogo(db, [1, 2])
+    assert set(fora) == {1} and fora[1][0] == "POSTPONED"
+
+    # O bilhete de antes da remarcacao: anulado. O de depois: vale.
+    antes = _bilhete(_selecao(1, "btts", 0.5), criado_em="2026-10-01T09:00:00Z")
+    depois = _bilhete(_selecao(1, "btts", 0.5, inicio="2099-01-02T21:05:00Z"),
+                      criado_em="2099-01-01T09:00:00Z")
+    [a, d] = conferencia.conferir([antes, depois], {(1, "btts"): True}, {}, fora)
+    assert a["situacao"] == "anulado"
+    assert d["situacao"] == "bateu"
+
+
+def test_familia_com_mercados_que_se_completam_nao_vira_alarme():
+    from modelo.bilhetes.placar import calibracao_por_familia
+
+    # 02/10/2026: vitoria, empate e derrota do mesmo jogo somam o que
+    # aconteceu, o desvio ia a zero e um resto de arredondamento virava
+    # "acima". Com o modelo certo: dentro do esperado.
+    linhas = []
+    for jogo in range(40):
+        resultado = jogo % 3  # casa, empate, fora, em rodizio
+        for i, (chave, p) in enumerate((("home_win", 0.33335), ("draw", 0.33333),
+                                        ("away_win", 0.33333))):
+            linhas.append((jogo, chave, p, int(i == resultado)))
+    [resultado] = calibracao_por_familia((linhas, {}))
+    assert resultado["veredito"] == "dentro do esperado"
+    # O que e erro de verdade continua acusado: os 10% saem metade das vezes.
+    zebras = [(j, "home_win", 0.1, j % 2) for j in range(40)]
+    assert calibracao_por_familia((zebras, {}))[0]["veredito"] == "acima"

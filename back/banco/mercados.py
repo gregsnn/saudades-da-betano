@@ -189,6 +189,7 @@ def compactar_mercados(db_path: Caminho, protegidos: Collection[int] = (),
     dos bilhetes, que conferem por linha) fica. Devolve quantas sairam.
     """
     from modelo.bilhetes import familia_de
+    from modelo.bilhetes.placar import variancia_do_jogo
 
     agora = agora or datetime.now(UTC)
     corte = (agora - timedelta(days=dias)).isoformat()[:19]
@@ -209,7 +210,7 @@ def compactar_mercados(db_path: Caminho, protegidos: Collection[int] = (),
         return 0
     por_chave: dict = {}
     por_familia: dict[str, list] = {}
-    por_jogo: dict[tuple, float] = {}
+    por_jogo: dict[tuple, tuple[float, float]] = {}
     for fixture_id, chave, prob, bateu in linhas:
         _somar(por_chave, (chave, _faixa(prob)), 1, prob, bateu,
                (prob - bateu) ** 2, prob * (1 - prob))
@@ -218,11 +219,14 @@ def compactar_mercados(db_path: Caminho, protegidos: Collection[int] = (),
         atual[0] += 1
         atual[1] += prob
         atual[2] += bateu
-        por_jogo[(familia, fixture_id)] = por_jogo.get((familia, fixture_id), 0.0) \
-            + (bateu - prob)
+        sobra, variancia = por_jogo.get((familia, fixture_id), (0.0, 0.0))
+        por_jogo[(familia, fixture_id)] = (sobra + bateu - prob,
+                                           variancia + prob * (1 - prob))
+    # A mesma conta de calibracao_por_familia, guardada ja somada.
     quadrados: dict[str, float] = {}
-    for (familia, _), diferenca in por_jogo.items():
-        quadrados[familia] = quadrados.get(familia, 0.0) + diferenca * diferenca
+    for (familia, _), (sobra, variancia) in por_jogo.items():
+        quadrados[familia] = (quadrados.get(familia, 0.0)
+                              + variancia_do_jogo(sobra, variancia))
     with conn:
         for (chave, faixa), (n, sp, sy, sb, sv) in por_chave.items():
             conn.execute(
