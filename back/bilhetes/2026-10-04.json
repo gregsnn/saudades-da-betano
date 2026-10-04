@@ -1,78 +1,5 @@
 [
   {
-    "nome": "Zebra de seleções · 5 jogos",
-    "criado_em": "2026-10-04T21:16:44Z",
-    "comentario": "Pedido do usuário: Letônia 0.5, Bósnia, Romênia e França 1.5 (gols totais), mais Japão 0.5. Liga das Nações e amistoso de 05/10.",
-    "valor": 1.0,
-    "selecoes": [
-      {
-        "fixture_id": 3005181927,
-        "chave": "over_0_5",
-        "jogo": "Cyprus x Latvia",
-        "liga": "Liga das Nações UEFA C",
-        "inicio": "2026-10-05T16:00:00Z",
-        "escudos": [
-          "https://images.fotmob.com/image_resources/logo/teamlogo/5793.png",
-          "https://images.fotmob.com/image_resources/logo/teamlogo/5795.png"
-        ],
-        "mercado": "Mais de 0.5 gols",
-        "prob": 0.9155
-      },
-      {
-        "fixture_id": 3005181843,
-        "chave": "over_1_5",
-        "jogo": "Bosnia and Herzegovina x Poland",
-        "liga": "Liga das Nações UEFA B",
-        "inicio": "2026-10-05T18:45:00Z",
-        "escudos": [
-          "https://images.fotmob.com/image_resources/logo/teamlogo/10106.png",
-          "https://images.fotmob.com/image_resources/logo/teamlogo/8568.png"
-        ],
-        "mercado": "Mais de 1.5 gols",
-        "prob": 0.6833
-      },
-      {
-        "fixture_id": 3005181844,
-        "chave": "over_1_5",
-        "jogo": "Romania x Sweden",
-        "liga": "Liga das Nações UEFA B",
-        "inicio": "2026-10-05T18:45:00Z",
-        "escudos": [
-          "https://images.fotmob.com/image_resources/logo/teamlogo/9730.png",
-          "https://images.fotmob.com/image_resources/logo/teamlogo/8520.png"
-        ],
-        "mercado": "Mais de 1.5 gols",
-        "prob": 0.6879
-      },
-      {
-        "fixture_id": 3005181794,
-        "chave": "over_1_5",
-        "jogo": "France x Belgium",
-        "liga": "Liga das Nações UEFA A",
-        "inicio": "2026-10-05T18:45:00Z",
-        "escudos": [
-          "https://images.fotmob.com/image_resources/logo/teamlogo/6723.png",
-          "https://images.fotmob.com/image_resources/logo/teamlogo/8263.png"
-        ],
-        "mercado": "Mais de 1.5 gols",
-        "prob": 0.7176
-      },
-      {
-        "fixture_id": 3006369014,
-        "chave": "over_0_5",
-        "jogo": "Japan x New Zealand",
-        "liga": "Amistosos de seleções",
-        "inicio": "2026-10-05T10:30:00Z",
-        "escudos": [
-          "https://images.fotmob.com/image_resources/logo/teamlogo/6715.png",
-          "https://images.fotmob.com/image_resources/logo/teamlogo/5820.png"
-        ],
-        "mercado": "Mais de 0.5 gols",
-        "prob": 0.947
-      }
-    ]
-  },
-  {
     "nome": "Zebra de seleções · 10 jogos",
     "criado_em": "2026-10-04T21:16:59Z",
     "comentario": "Pedido do usuário: 10 jogos de seleção de 05/10, gols totais - mais de 1.5 nos dois mais altos (Japão, Montenegro) e mais de 0.5 nos outros oito de 91% a 92,5%.",
@@ -207,6 +134,79 @@
         ],
         "mercado": "Mais de 0.5 gols",
         "prob": 0.9119
+      }
+    ]
+  },
+  {
+    "nome": "Zebra de seleções · 5 jogos",
+    "criado_em": "2026-10-04T21:19:03Z",
+    "comentario": "Pedido do usuário: Letônia 0.5, Bósnia e Romênia 1.5, França 0.5 (trocada do 1.5 a pedido) e Japão 0.5, gols totais. Liga das Nações e amistoso de 05/10.",
+    "valor": 1.0,
+    "selecoes": [
+      {
+        "fixture_id": 3005181927,
+        "chave": "over_0_5",
+        "jogo": "Cyprus x Latvia",
+        "liga": "Liga das Nações UEFA C",
+        "inicio": "2026-10-05T16:00:00Z",
+        "escudos": [
+          "https://images.fotmob.com/image_resources/logo/teamlogo/5793.png",
+          "https://images.fotmob.com/image_resources/logo/teamlogo/5795.png"
+        ],
+        "mercado": "Mais de 0.5 gols",
+        "prob": 0.9155
+      },
+      {
+        "fixture_id": 3005181843,
+        "chave": "over_1_5",
+        "jogo": "Bosnia and Herzegovina x Poland",
+        "liga": "Liga das Nações UEFA B",
+        "inicio": "2026-10-05T18:45:00Z",
+        "escudos": [
+          "https://images.fotmob.com/image_resources/logo/teamlogo/10106.png",
+          "https://images.fotmob.com/image_resources/logo/teamlogo/8568.png"
+        ],
+        "mercado": "Mais de 1.5 gols",
+        "prob": 0.6833
+      },
+      {
+        "fixture_id": 3005181844,
+        "chave": "over_1_5",
+        "jogo": "Romania x Sweden",
+        "liga": "Liga das Nações UEFA B",
+        "inicio": "2026-10-05T18:45:00Z",
+        "escudos": [
+          "https://images.fotmob.com/image_resources/logo/teamlogo/9730.png",
+          "https://images.fotmob.com/image_resources/logo/teamlogo/8520.png"
+        ],
+        "mercado": "Mais de 1.5 gols",
+        "prob": 0.6879
+      },
+      {
+        "fixture_id": 3005181794,
+        "chave": "over_0_5",
+        "jogo": "France x Belgium",
+        "liga": "Liga das Nações UEFA A",
+        "inicio": "2026-10-05T18:45:00Z",
+        "escudos": [
+          "https://images.fotmob.com/image_resources/logo/teamlogo/6723.png",
+          "https://images.fotmob.com/image_resources/logo/teamlogo/8263.png"
+        ],
+        "mercado": "Mais de 0.5 gols",
+        "prob": 0.9198
+      },
+      {
+        "fixture_id": 3006369014,
+        "chave": "over_0_5",
+        "jogo": "Japan x New Zealand",
+        "liga": "Amistosos de seleções",
+        "inicio": "2026-10-05T10:30:00Z",
+        "escudos": [
+          "https://images.fotmob.com/image_resources/logo/teamlogo/6715.png",
+          "https://images.fotmob.com/image_resources/logo/teamlogo/5820.png"
+        ],
+        "mercado": "Mais de 0.5 gols",
+        "prob": 0.947
       }
     ]
   }
