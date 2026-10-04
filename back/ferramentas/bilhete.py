@@ -12,7 +12,8 @@ Monta os bilhetes (modelo/bilhetes.py) a partir das chances do painel.
 As chances vem de dados/jogos.json: traga antes o dados/ do ramo dados do
 GitHub, para montar com as da ultima execucao. A chance fica gravada no bilhete como
 estava na hora de montar, junto com a hora - e e ela que vale nos pontos.
-O arquivo vai para bilhetes/AAAA-MM-DD.json (dia de Brasilia); depois e so
+O arquivo vai para bilhetes/AAAA-MM-DD.json, o dia (de Brasilia) do primeiro
+jogo do bilhete; depois e so
 enviar para o GitHub, antes do primeiro jogo.
 """
 
@@ -107,7 +108,12 @@ def montar(nome, comentario, pedidos, valor=1.0):
         "valor": valor,
         "selecoes": selecoes,
     }
-    arquivo = guardados.PASTA / f"{agora.date().isoformat()}.json"
+    # O dia do bilhete e o do primeiro jogo (o nome do arquivo e o dia na
+    # aba Bilhetes), nao o de quando foi montado: ate 04/10/2026 o montado na
+    # vespera ia para o dia anterior, longe dos jogos dele.
+    primeiro = min(_inicio(jogos[s["fixture_id"]]) for s in selecoes)
+    dia = primeiro.astimezone(BRASILIA).date().isoformat()
+    arquivo = guardados.PASTA / f"{dia}.json"
     arquivo.parent.mkdir(exist_ok=True)
     do_dia = json.loads(arquivo.read_text(encoding="utf-8")) if arquivo.exists() else []
     do_dia.append(bilhete)
