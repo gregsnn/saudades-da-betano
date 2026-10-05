@@ -1,7 +1,8 @@
 // Aba Ao vivo: a chance andando junto com o placar. O servidor le o placar
-// quando alguem esta olhando (servidor/ao_vivo.py); a tela pergunta a cada
-// 30 segundos (useAoVivo, em api/consultas.ts).
+// quando alguem esta olhando (servidor/ao_vivo.py), a cada 30 segundos com
+// jogo rolando; a tela pergunta a cada 10 (useAoVivo, em api/consultas.ts).
 
+import { useEffect, useState } from "react";
 import type { AoVivo, JogoAoVivo } from "../api/tipos";
 import { CartaoAoVivo } from "../componentes/aovivo/CartaoAoVivo";
 import { Aviso } from "../componentes/basicos";
@@ -30,7 +31,28 @@ function pesoDoJogo(j: JogoAoVivo) {
   );
 }
 
+// O relogio da tela, para o "atualizado ha X s" andar entre uma resposta e
+// outra.
+function useAgora(aCada: number) {
+  const [agora, setAgora] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setAgora(Date.now()), aCada);
+    return () => clearInterval(id);
+  }, [aCada]);
+  return agora;
+}
+
+// "ha 12 s", "ha 3 min": quanto tempo tem o placar que esta na tela.
+function haQuanto(iso: string, agora: number) {
+  const segundos = Math.max(0, Math.round((agora - new Date(iso).getTime()) / 1000));
+  if (segundos < 90) return `há ${segundos} s`;
+  if (segundos < 90 * 60) return `há ${Math.round(segundos / 60)} min`;
+  if (segundos < 48 * 3600) return `há ${Math.round(segundos / 3600)} h`;
+  return `há ${Math.round(segundos / 86400)} dias`;
+}
+
 function Situacao({ dados, erro }: { dados?: AoVivo; erro?: Error | null }) {
+  const agora = useAgora(1000);
   if (erro)
     return (
       <div className={cx(css.avStatus, css.alerta)}>O ao vivo não respondeu: {erro.message}</div>
@@ -45,13 +67,10 @@ function Situacao({ dados, erro }: { dados?: AoVivo; erro?: Error | null }) {
       </div>
     );
   }
-  const atualizado = `Atualizado às ${hora(dados.atualizado_em)}`;
+  const atualizado = `Atualizado ${haQuanto(dados.atualizado_em, agora)} (às ${hora(dados.atualizado_em)})`;
   if (dados.encerrado)
     return <div className={css.avStatus}>{atualizado}. Os jogos do dia terminaram.</div>;
-  if (
-    dados.proxima_leitura &&
-    Date.now() > new Date(dados.proxima_leitura).getTime() + 3 * 60_000
-  ) {
+  if (dados.proxima_leitura && agora > new Date(dados.proxima_leitura).getTime() + 3 * 60_000) {
     return (
       <div className={cx(css.avStatus, css.alerta)}>
         {atualizado}. A próxima leitura já devia ter chegado.
@@ -95,8 +114,8 @@ export function TelaAoVivo({
         de agora também muda, porque o tempo passa. A coluna <b>antes</b> é a de antes do jogo; a{" "}
         <b>agora</b> já conta o placar e o tempo que falta.
         <br />
-        <br />O placar chega com até um minuto de atraso, e o modelo só sabe de minuto e placar:
-        expulsão, lesão e pressão em campo ficam de fora.
+        <br />O placar chega com uns 20 a 40 segundos de atraso, e o modelo só sabe de minuto e
+        placar: expulsão, lesão e pressão em campo ficam de fora.
       </Aviso>
       <Situacao dados={dados} erro={erro} />
       {!dados && !erro && <EsqueletoAoVivo />}

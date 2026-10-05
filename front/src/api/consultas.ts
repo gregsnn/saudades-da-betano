@@ -130,13 +130,19 @@ export function useJogo(id: number | null) {
 }
 
 // O ao vivo e relido a cada 30 segundos, com qualquer aba aberta: e o que
-// acende o ponto vermelho na aba quando tem jogo rolando. O servidor so le o
-// placar de verdade quando ja passou a hora da proxima leitura.
-export function useAoVivo() {
+// acende o ponto vermelho na aba quando tem jogo rolando. Com a aba Ao vivo
+// aberta e jogo rolando (`rapido`), a cada 10 segundos (05/10/2026: com o
+// servidor lendo a cada 30 s, o placar chega em ~20 s, contra ate ~2 min
+// antes). A resposta sai da memoria do servidor: perguntar e barato; ele so
+// le o placar de verdade quando ja passou a hora da proxima leitura.
+const RODANDO = new Set(["1t", "intervalo", "2t"]);
+
+export function useAoVivo(rapido = false) {
   return useQuery({
     queryKey: ["ao-vivo"],
     queryFn: ({ signal }) => buscar<AoVivo>("/api/ao-vivo", contrato.AoVivo, signal),
-    refetchInterval: 30_000,
+    refetchInterval: consulta =>
+      rapido && consulta.state.data?.jogos.some(j => RODANDO.has(j.fase)) ? 10_000 : 30_000,
     refetchIntervalInBackground: false,
   });
 }

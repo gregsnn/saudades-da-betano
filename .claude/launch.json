@@ -4,20 +4,53 @@
     {
       "name": "servidor",
       "runtimeExecutable": ".venv/Scripts/python.exe",
-      "runtimeArgs": ["-m", "uvicorn", "servidor.app:app", "--app-dir", "back", "--host", "127.0.0.1", "--port", "8000"],
+      "runtimeArgs": [
+        "-m",
+        "uvicorn",
+        "servidor.app:app",
+        "--app-dir",
+        "back",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "8000"
+      ],
       "port": 8000
     },
     {
       "name": "painel-dev",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["--prefix", "front", "run", "dev"],
+      "runtimeArgs": [
+        "--prefix",
+        "front",
+        "run",
+        "dev"
+      ],
       "port": 5173
     },
     {
       "name": "storybook",
       "runtimeExecutable": ".venv/Scripts/python.exe",
-      "runtimeArgs": ["-m", "http.server", "6006", "--bind", "127.0.0.1", "--directory", "front/storybook-static"],
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "6006",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "front/storybook-static"
+      ],
       "port": 6006
+    },
+    {
+      "name": "amostra",
+      "runtimeExecutable": "C:/Users/User/.nvm/versions/node/v25.9.0/bin/node.exe",
+      "runtimeArgs": [
+        "scripts/servidor-de-amostra.mjs",
+        "4173"
+      ],
+      "port": 4173,
+      "cwd": "front"
     }
   ]
 }

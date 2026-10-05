@@ -164,9 +164,11 @@ ARQUIVO_CALIBRACAO = BANCO.with_name("calibracao_ajustada.json")
 ESTADO_AO_VIVO = CACHE_DA_API / "ao_vivo_estado.json"
 
 # De quanto em quanto tempo o ao vivo consulta a API com jogo rolando.
-# Uma requisicao por leitura: 60 segundos gasta 1 das 10 por minuto do
-# plano gratuito, e o atualizar.py pode rodar junto sem estourar.
-INTERVALO_AO_VIVO = _inteiro("LIVE_POLL_SECONDS", 60)
+# Uma requisicao por leitura: 30 segundos gasta 2 das 10 por minuto do
+# plano gratuito, e o atualizar.py pode rodar junto sem estourar. 60 ate
+# 05/10/2026: somado a tela perguntando a cada 30 s, o placar chegava com
+# ate ~2 minutos de atraso.
+INTERVALO_AO_VIVO = _inteiro("LIVE_POLL_SECONDS", 30)
 
 # Quantos dias a frente o painel olha. Nao custa requisicao nenhuma: o
 # calendario ja vem junto com o historico de cada competicao.

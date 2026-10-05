@@ -22,6 +22,7 @@ from fontes import fonte_football_data_org as api
 from fontes import fonte_fotmob as fotmob
 from modelo.acompanhamento import ANTES, Acompanhamento
 from nucleo import opcoes
+from servidor.cota_do_fotmob import COTA
 
 log = logging.getLogger(__name__)
 
@@ -137,6 +138,9 @@ def _do_fotmob(acompanhamento, agora):
             dias.add(datetime.fromisoformat(e["inicio"].replace("Z", "+00:00")).date())
     partidas = []
     for dia in sorted(dias):
+        # O relogio do placar vai sempre, mas conta na cota do minuto: os
+        # lances dos jogos e que esperam a vez (servidor/cota_do_fotmob.py).
+        COTA.registrar()
         try:
             partidas.extend(fotmob.jogos_do_dia(dia, ligas, de_selecoes))
         except fotmob.ErroDoFotmob as erro:

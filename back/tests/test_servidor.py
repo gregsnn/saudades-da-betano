@@ -162,17 +162,37 @@ def test_ao_vivo_sob_demanda_so_le_quando_passou_a_hora(tmp_path, monkeypatch):
     monkeypatch.setattr(opcoes, "ESTADO_AO_VIVO", tmp_path / "estado.json")
     monkeypatch.setattr(opcoes, "CHAVE_DA_API", "chave-falsa")
     agora = datetime(2026, 9, 26, 20, 0, tzinfo=UTC)
-    leituras = _leitura_falsa(monkeypatch, [], agora + timedelta(minutes=1))
+    monkeypatch.setattr(opcoes, "INTERVALO_AO_VIVO", 30)
+    leituras = _leitura_falsa(monkeypatch, [], agora + timedelta(seconds=30))
 
     monitor = AoVivoSobDemanda()
     primeiro = monitor.retrato(agora)                 # a primeira espera a leitura
     assert len(leituras) == 1
-    monitor.retrato(agora + timedelta(seconds=30))   # ainda nao: mesmo retrato
+    monitor.retrato(agora + timedelta(seconds=20))   # ainda nao: mesmo retrato
     assert len(leituras) == 1
     # Passou a hora: devolve na hora o que ja tinha e le em segundo plano.
-    assert monitor.retrato(agora + timedelta(seconds=61)) is primeiro
+    assert monitor.retrato(agora + timedelta(seconds=45)) is primeiro
     monitor.esperar_leitura()
     assert len(leituras) == 2
+
+
+def test_ao_vivo_velho_espera_a_leitura_nova(tmp_path, monkeypatch):
+    # 05/10/2026: a aba voltava do segundo plano (ou a pagina recarregava) e
+    # recebia o placar de minutos atras; o novo so no pedido seguinte.
+    from datetime import UTC, datetime, timedelta
+
+    monkeypatch.setattr(opcoes, "ESTADO_AO_VIVO", tmp_path / "estado.json")
+    monkeypatch.setattr(opcoes, "CHAVE_DA_API", "chave-falsa")
+    monkeypatch.setattr(opcoes, "INTERVALO_AO_VIVO", 30)
+    agora = datetime(2026, 9, 26, 20, 0, tzinfo=UTC)
+    leituras = _leitura_falsa(monkeypatch, [], agora + timedelta(seconds=30))
+
+    monitor = AoVivoSobDemanda()
+    monitor.retrato(agora)
+    depois = agora + timedelta(minutes=5)             # mais de dois intervalos
+    novo = monitor.retrato(depois)
+    assert len(leituras) == 2
+    assert novo["atualizado_em"] == depois.isoformat()
 
 
 def test_ao_vivo_sob_demanda_sem_chave_nao_le(tmp_path, monkeypatch):

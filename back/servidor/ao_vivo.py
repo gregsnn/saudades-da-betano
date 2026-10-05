@@ -20,8 +20,13 @@ from modelo import ao_vivo
 from modelo.acompanhamento import mercados_do_card
 from nucleo import opcoes
 from servidor import leitura_ao_vivo
+from servidor.cota_do_fotmob import COTA
 
 log = logging.getLogger(__name__)
+
+# Quanto um pedido espera a leitura nova quando o retrato esta velho: a
+# football-data e o FotMob costumam responder em 2 a 4 segundos.
+ESPERA_PELO_NOVO = 10
 
 class AoVivoSobDemanda:
     """
@@ -38,6 +43,7 @@ class AoVivoSobDemanda:
         self._acompanhamento = None
         self._proxima = None
         self._retrato = None
+        self._lido_em: datetime | None = None
         self._lendo: threading.Thread | None = None
 
     def _do_dia(self, agora):
@@ -56,18 +62,39 @@ class AoVivoSobDemanda:
         return self._acompanhamento
 
     def retrato(self, agora=None):
-        """O estado dos jogos de hoje, lendo o placar so se ja for a hora."""
+        """
+        O estado dos jogos de hoje, lendo o placar so se ja for a hora. O
+        retrato velho (passou de dois intervalos: a aba voltou do segundo
+        plano, ninguem olhou por um tempo) espera a leitura nova, em vez de
+        ir para a tela e o novo so chegar no pedido seguinte - ate 05/10/2026
+        a pessoa recarregava a pagina e via o placar de antes.
+        """
         agora = agora or datetime.now(UTC)
+        esperar = None
         with self._trava:
             self._do_dia(agora)
             ainda_vale = self._proxima is None or agora < self._proxima
             if self._retrato is not None:
-                if not ainda_vale and not (self._lendo and self._lendo.is_alive()):
-                    self._lendo = threading.Thread(target=self._ler, args=(agora,),
-                                                   name="ler-ao-vivo", daemon=True)
-                    self._lendo.start()
-                return self._retrato
+                if ainda_vale:
+                    return self._retrato
+                lendo = self._lendo is not None and self._lendo.is_alive()
+                if not self._velho(agora):
+                    if not lendo:
+                        self._lendo = threading.Thread(
+                            target=self._ler, args=(agora,), name="ler-ao-vivo",
+                            daemon=True)
+                        self._lendo.start()
+                    return self._retrato
+                if lendo:
+                    esperar = self._lendo
+        if esperar is not None:
+            esperar.join(ESPERA_PELO_NOVO)
+            return self._retrato
         return self._ler(agora)
+
+    def _velho(self, agora):
+        idade = timedelta(seconds=2 * opcoes.INTERVALO_AO_VIVO)
+        return self._lido_em is None or agora - self._lido_em > idade
 
     def esperar_leitura(self, segundos=10):
         """Espera a leitura em segundo plano terminar (os testes usam)."""
@@ -101,6 +128,7 @@ class AoVivoSobDemanda:
             self._retrato = acompanhamento.retrato(
                 agora, self._proxima, encerrado=self._proxima is None
             )
+            self._lido_em = agora
             return self._retrato
 
 
@@ -112,11 +140,13 @@ class AoVivoSobDemanda:
 # cartao com minuto e jogador, e escanteios, cartoes, chutes e posse do
 # momento. Um pedido por jogo, entao:
 #   * so para jogo rolando (e uma ultima vez quando acaba);
-#   * no maximo a cada DETALHE_A_CADA segundos por jogo;
+#   * no maximo a cada DETALHE_A_CADA segundos por jogo, e todos juntos
+#     dentro da cota por minuto (servidor/cota_do_fotmob.py), o jogo de
+#     dado mais velho primeiro;
 #   * em segundo plano: a resposta a tela nunca espera o FotMob - ela leva o
 #     que ja chegou, e o resto aparece na leitura seguinte.
 
-DETALHE_A_CADA = 90  # segundos
+DETALHE_A_CADA = 60  # segundos (90 ate 05/10/2026)
 
 _RODANDO = {"1t", "intervalo", "2t"}
 
@@ -170,6 +200,10 @@ class DetalhesDoFotmob:
                 id_fotmob = self._id_no_fotmob(jogo)
                 if id_fotmob is None:
                     continue
+                # Passou da cota do minuto: os que faltam ficam para a
+                # proxima volta (ja vem na frente, pelo dado mais velho).
+                if not COTA.usar():
+                    break
                 try:
                     detalhe = fotmob.ao_vivo(id_fotmob)
                 except fotmob.ErroDoFotmob:
@@ -192,7 +226,9 @@ class DetalhesDoFotmob:
         """O retrato com lances e estatisticas; pede em segundo plano o que falta."""
         agora = time.monotonic()
         with self._trava:
-            faltam = [j for j in retrato.get("jogos", []) if self._precisa(j, agora)]
+            faltam = sorted(
+                (j for j in retrato.get("jogos", []) if self._precisa(j, agora)),
+                key=lambda j: self._guardados.get(j["id"], (0.0, None))[0])
             if faltam and not self._trabalhando:
                 self._trabalhando = True
                 threading.Thread(

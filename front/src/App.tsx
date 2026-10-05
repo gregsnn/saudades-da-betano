@@ -74,7 +74,7 @@ export function App() {
   const [gaveta, setGaveta] = useState(false);
   // O ao vivo e lido aqui, e nao na aba: o menu acende o ponto vermelho no
   // campeonato que tem jogo rolando, com qualquer aba aberta.
-  const aoVivo = useAoVivo();
+  const aoVivo = useAoVivo(rota.aba === "ao-vivo");
   const { nomes } = useCampeonatos(aoVivo.data);
   const aba = ABAS.find(a => a.id === rota.aba)!;
   const campeonato = rota.campeonato;

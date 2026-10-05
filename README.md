@@ -367,11 +367,28 @@ jogos (prevendo o 2º tempo aos 45'):
   mais de 2.5 ao vivo perdia 0,5%;
 - quem está vencendo **não desacelera** no modelo (mudava 0,2% no 1X2).
 
-Não sabe de expulsão nem de pressão em campo: só minuto e placar. O
-servidor lê os jogos quando alguém abre a aba (uma leitura por minuto com
-jogo rolando; ninguém olhando, nenhuma requisição) e pode ser reiniciado
-no meio do jogo sem inventar eventos. Código em `modelo/ao_vivo.py`,
-`modelo/acompanhamento.py` e `servidor/leitura_ao_vivo.py`.
+Não sabe de expulsão nem de pressão em campo: só minuto e placar. Código
+em `modelo/ao_vivo.py`, `modelo/acompanhamento.py` e
+`servidor/leitura_ao_vivo.py`.
+
+**O caminho do placar até a tela** (desde 05/10/2026, de ~2 minutos de
+atraso para ~20 s típicos e ~40 s no máximo):
+
+- o servidor lê o placar só quando alguém está olhando: **a cada 30 s**
+  com jogo rolando (2 das 10 requisições por minuto da football-data),
+  perto do início do próximo jogo fora disso; ninguém olhando, nenhuma
+  requisição. Pode ser reiniciado no meio do jogo sem inventar eventos;
+- a tela pergunta **a cada 10 s** na aba Ao vivo com jogo rolando (30 s no
+  resto). A resposta sai da memória do servidor;
+- **retrato velho espera o novo:** se o que o servidor tem passou de dois
+  intervalos (aba voltando do segundo plano, servidor acordando), o pedido
+  espera a leitura nova em vez de levar o placar de minutos atrás;
+- lances e números do FotMob: **a cada 60 s por jogo**, todos juntos dentro
+  de uma **cota de 20 pedidos por minuto** (`servidor/cota_do_fotmob.py`),
+  o jogo de dado mais velho primeiro, e o relógio do placar com prioridade.
+  Se o FotMob responder **403 ou 429**, nenhum pedido sai por 15 minutos
+  (`fontes/fonte_fotmob/rede.py`): insistir é o caminho do bloqueio;
+- a aba mostra "atualizado há X s".
 
 ### O que o modelo não faz
 
