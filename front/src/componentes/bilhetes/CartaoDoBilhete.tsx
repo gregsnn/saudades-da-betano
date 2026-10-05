@@ -4,7 +4,12 @@
 // linha do tempo - a linha em destaque ("Menos de 4.5") e o mercado embaixo
 // ("Total de gols") -, com o estado de cada passo e a contagem ao vivo ao
 // lado; e, no rodape, os pontos e quanto volta se bater.
+//
+// `limpo` (05/10/2026): a versao da foto para compartilhar
+// (FotoDoBilhete.tsx) - sem aposta, retorno nem odd, que sao da banca de
+// teste; so as selecoes, a chance e a situacao.
 
+import { useState } from "react";
 import type {
   Avaliacao,
   Bilhete,
@@ -20,7 +25,9 @@ import cartaoCss from "../../ui/cartao.module.css";
 import { cx } from "../../ui/cx";
 import { BarraDaLinha, contagemDoPasso, LinhaDoPasso, Passos } from "../../ui/Passo";
 import { comNomes, type EstadosAoVivo, estadoDe } from "../../util/bilhetes";
+import type { ComoFoi } from "../../util/compartilhar";
 import { num, pct } from "../../util/numeros";
+import { FotoDoBilhete } from "./FotoDoBilhete";
 
 export type JogosPrevistos = Map<number, JogoDaLista>;
 export type JogosAoVivo = Map<number, JogoAoVivo>;
@@ -54,10 +61,12 @@ function JogoDoBilhete({
   s,
   jogo,
   previsto,
+  limpo,
 }: {
   s: Selecao;
   jogo?: JogoAoVivo;
   previsto?: JogoDaLista;
+  limpo: boolean;
 }) {
   const [casaNome, foraNome] = s.jogo.split(" x ");
   const casa = previsto?.home_short ?? casaNome ?? s.jogo;
@@ -79,11 +88,11 @@ function JogoDoBilhete({
       >
         <span className={cartaoCss.btTimes}>
           <span>
-            <Brasao url={escudoCasa} nome={casa} />
+            <Brasao url={escudoCasa} nome={casa} paraFoto={limpo} />
             {casa}
           </span>
           <span>
-            <Brasao url={escudoFora} nome={fora} />
+            <Brasao url={escudoFora} nome={fora} paraFoto={limpo} />
             {fora}
           </span>
         </span>
@@ -149,17 +158,35 @@ function movimentoNaTela(
   return b.aposta != null ? `−${num(b.aposta, 2)} em jogo` : "em jogo";
 }
 
+// O que o botao de compartilhar diz depois da foto.
+const DEPOIS_DA_FOTO: Record<ComoFoi | "falhou", string> = {
+  compartilhada: "Compartilhada",
+  copiada: "Imagem copiada",
+  baixada: "Imagem baixada",
+  cancelada: "",
+  falhou: "Não deu para gerar a foto",
+};
+
 export function CartaoDoBilhete({
   b,
   jogos,
   estados,
   previstos,
+  limpo = false,
 }: {
   b: Bilhete;
   jogos: JogosAoVivo;
   estados: EstadosAoVivo;
   previstos: JogosPrevistos;
+  limpo?: boolean;
 }) {
+  const [fotografando, setFotografando] = useState(false);
+  const [aviso, setAviso] = useState("");
+  const terminar = (como: ComoFoi | "falhou") => {
+    setFotografando(false);
+    setAviso(DEPOIS_DA_FOTO[como]);
+    setTimeout(() => setAviso(""), 2500);
+  };
   const estado = estadoDe(b, estados);
   const provisorio = estado.provisorio;
   const classe = provisorio
@@ -195,34 +222,80 @@ export function CartaoDoBilhete({
             {b.nivel}
           </span>
         )}
-        {paga && (
-          <span className={cartaoCss.btOdd} title="Quanto paga: 1 ÷ a chance">
-            {num(paga, 2)}
-          </span>
+        {limpo
+          ? b.chance != null && <span className={cartaoCss.btOdd}>{pct(b.chance)}</span>
+          : paga && (
+              <span className={cartaoCss.btOdd} title="Quanto paga: 1 ÷ a chance">
+                {num(paga, 2)}
+              </span>
+            )}
+        {!limpo && (
+          <button
+            type="button"
+            className={cartaoCss.btCompartilhar}
+            onClick={() => setFotografando(true)}
+            disabled={fotografando}
+            aria-label="Compartilhar a foto do bilhete"
+            title="Compartilhar a foto do bilhete"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" />
+            </svg>
+          </button>
         )}
       </header>
+      {aviso && (
+        <div className={cartaoCss.btAvisoDaFoto} role="status">
+          {aviso}
+        </div>
+      )}
       {b.selecoes.map((s, i) => (
         <JogoDoBilhete
           key={i}
           s={s}
           jogo={jogos.get(s.fixture_id)}
           previsto={previstos.get(s.fixture_id)}
+          limpo={limpo}
         />
       ))}
-      <footer className={cartaoCss.btRodape}>
-        <div>
-          <span>Aposta</span>
-          <b>{b.aposta != null ? num(b.aposta, 2) : "–"}</b>
-        </div>
-        <div>
-          <span>Volta se bater</span>
-          <b>{paga && b.aposta != null ? num(b.aposta * paga, 2) : "–"}</b>
-        </div>
-        <div className={cx(cartaoCss.btSituacao, cartaoCss[classe])}>
-          <span>{situacao}</span>
-          <b>{movimentoNaTela(b, provisorio, paga)}</b>
-        </div>
-      </footer>
+      {limpo ? (
+        <footer
+          className={cx(
+            cartaoCss.btRodapeDaFoto,
+            cartaoCss[classe],
+            estado.fase === "rolando" ? cartaoCss.rolando : undefined,
+          )}
+        >
+          <b>{estado.fase === "esperando" ? "A começar" : situacao}</b>
+          <span>
+            {b.selecoes.length} {b.selecoes.length === 1 ? "jogo" : "jogos"}
+          </span>
+        </footer>
+      ) : (
+        <footer className={cartaoCss.btRodape}>
+          <div>
+            <span>Aposta</span>
+            <b>{b.aposta != null ? num(b.aposta, 2) : "–"}</b>
+          </div>
+          <div>
+            <span>Volta se bater</span>
+            <b>{paga && b.aposta != null ? num(b.aposta * paga, 2) : "–"}</b>
+          </div>
+          <div className={cx(cartaoCss.btSituacao, cartaoCss[classe])}>
+            <span>{situacao}</span>
+            <b>{movimentoNaTela(b, provisorio, paga)}</b>
+          </div>
+        </footer>
+      )}
+      {fotografando && (
+        <FotoDoBilhete
+          b={b}
+          jogos={jogos}
+          estados={estados}
+          previstos={previstos}
+          aoTerminar={terminar}
+        />
+      )}
     </article>
   );
 }

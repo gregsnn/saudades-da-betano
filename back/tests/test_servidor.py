@@ -416,3 +416,32 @@ def test_toda_resposta_leva_os_cabecalhos_de_seguranca(cliente):
     assert "script-src 'self'" in politica and "frame-ancestors 'none'" in politica
     # O Swagger vem de um CDN: a documentacao fica sem a politica.
     assert "content-security-policy" not in http.get("/api/docs").headers
+
+
+def test_escudo_pelo_servidor_so_dos_sites_de_escudo(cliente, monkeypatch):
+    # 05/10/2026: a foto do bilhete precisa dos escudos pelo proprio painel.
+    from servidor import escudos
+
+    class Resposta:
+        status_code = 200
+        headers = {"content-type": "image/png"}
+        content = b"\x89PNG..."
+
+    pedidos = []
+    monkeypatch.setattr(escudos, "_guardados", escudos.OrderedDict())
+    monkeypatch.setattr(escudos.requests, "get",
+                        lambda url, **_k: pedidos.append(url) or Resposta())
+    c, _ = cliente
+    url = "https://images.fotmob.com/image_resources/logo/teamlogo/5890.png"
+    r = c.get("/api/escudo", params={"url": url})
+    assert r.status_code == 200 and r.content == Resposta.content
+    assert r.headers["content-type"] == "image/png"
+    c.get("/api/escudo", params={"url": url})
+    assert pedidos == [url]                       # a segunda veio da memoria
+    for fora in ("https://exemplo.com/x.png", "http://images.fotmob.com/x.png",
+                 "https://images.fotmob.com.exemplo.com/x.png"):
+        assert c.get("/api/escudo", params={"url": fora}).status_code == 400
+
+    Resposta.headers = {"content-type": "text/html"}
+    outro = "https://crests.football-data.org/1.png"
+    assert c.get("/api/escudo", params={"url": outro}).status_code == 400

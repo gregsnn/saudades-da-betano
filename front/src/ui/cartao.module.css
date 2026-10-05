@@ -232,4 +232,73 @@
   .bt-situacao.nao_bateu span {
     color: var(--ruim);
   }
+
+  /* Compartilhar a foto do bilhete (FotoDoBilhete.tsx): o botao no topo, o
+     aviso de depois e o rodape da versao limpa. */
+  .bt-compartilhar {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    margin-left: auto;
+    padding: 0;
+    border: 1px solid var(--linha);
+    border-radius: var(--r-p);
+    background: var(--sup-1);
+    color: var(--ink-2);
+    cursor: pointer;
+  }
+  .bt-odd + .bt-compartilhar {
+    margin-left: 0;
+  }
+  .bt-compartilhar:hover,
+  .bt-compartilhar:focus-visible {
+    color: var(--ink);
+    border-color: var(--linha-forte);
+  }
+  .bt-compartilhar:disabled {
+    opacity: 0.5;
+    cursor: progress;
+  }
+  .bt-compartilhar svg {
+    width: 15px;
+    height: 15px;
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .bt-aviso-da-foto {
+    padding: 6px 14px;
+    font-size: var(--t-pp);
+    color: var(--bom);
+    background: var(--sup-2);
+    border-top: 1px solid var(--linha);
+  }
+  .bt-rodape-da-foto {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 12px 14px;
+    border-top: 1px solid var(--linha);
+    background: var(--sup-2);
+  }
+  .bt-rodape-da-foto b {
+    font-size: 15px;
+    color: var(--ink);
+  }
+  .bt-rodape-da-foto span {
+    font-size: var(--t-pp);
+    color: var(--ink-3);
+  }
+  .bt-rodape-da-foto.bateu b {
+    color: var(--bom);
+  }
+  .bt-rodape-da-foto.nao_bateu b {
+    color: var(--ruim);
+  }
+  .bt-rodape-da-foto.rolando b {
+    color: var(--alerta);
+  }
 }

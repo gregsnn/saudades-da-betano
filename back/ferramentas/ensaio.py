@@ -195,6 +195,10 @@ def servidor(pasta):
         pedir(f"/api/jogos/{jogo['fixture_id']}")
     for fid in _conferidos_recentes(5):
         pedir(f"/api/jogo/{fid}")
+    # O escudo pelo servidor (a foto do bilhete): sem rede aqui, so a porta -
+    # endereco fora dos sites de escudo e recusado.
+    fora = cliente.get("/api/escudo", params={"url": "https://exemplo.com/x.png"})
+    assert fora.status_code == 400, f"/api/escudo aceitou outro site: {fora}"
     ao_vivo = pedir("/api/ao-vivo")
     _validar(AoVivo, ao_vivo)
     # Todo bilhete de ontem e de hoje tem o estado de agora (01/10/2026).

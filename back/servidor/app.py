@@ -46,8 +46,8 @@ from casos.ao_vivo import para_a_tela
 from modelo.bilhetes import pronto_para_a_tela
 from nucleo import opcoes, registro
 from saida.contrato import CAMPOS_DA_LISTA
+from servidor import escudos, nuvem, observabilidade, seguranca, telemetria
 from servidor import jogo as jogo_encerrado
-from servidor import nuvem, observabilidade, seguranca, telemetria
 from servidor.ao_vivo import (
     AoVivoSobDemanda,
     DetalhesDoFotmob,
@@ -199,6 +199,24 @@ def _bilhetes_de_antes_completos(bruto):
     for b in bilhetes:
         pronto_para_a_tela(b, agora)
     return json.dumps(arquivo, ensure_ascii=False).encode()
+
+
+# O escudo pelo proprio servidor, para a foto do bilhete (servidor/escudos.py).
+# Guardado no navegador por 30 dias: escudo nao muda. Um SVG nunca roda
+# script daqui (a politica dele nao deixa nada).
+@app.get("/api/escudo")
+def escudo(url: str):
+    try:
+        conteudo, tipo = escudos.escudo(url)
+    except escudos.EscudoRecusado as erro:
+        raise HTTPException(400, str(erro)) from erro
+    except LookupError as erro:
+        raise HTTPException(502, str(erro)) from erro
+    cabecalhos = {"Cache-Control": "public, max-age=2592000"}
+    if tipo == "image/svg+xml":
+        cabecalhos["Content-Security-Policy"] = (
+            "default-src 'none'; style-src 'unsafe-inline'")
+    return Response(conteudo, media_type=tipo, headers=cabecalhos)
 
 
 @app.get("/api/jogo/{fixture_id}")

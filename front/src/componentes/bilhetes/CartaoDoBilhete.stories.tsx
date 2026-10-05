@@ -84,3 +84,6 @@ export const CaiuPeloAoVivo: Historia = {
 };
 export const AnuladoPorJogoCancelado: Historia = { args: { b: anulado } };
 export const MultiplaComUmJogoCancelado: Historia = { args: { b: multiplaComCancelado } };
+// A versao da foto para compartilhar (FotoDoBilhete): sem aposta nem retorno.
+export const FotoLimpa: Historia = { args: { b: emJogo, limpo: true } };
+export const FotoLimpaQueBateu: Historia = { args: { b: bateu, limpo: true } };

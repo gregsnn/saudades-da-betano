@@ -121,6 +121,18 @@ A banca, o placar e os selos de cada forma e nível, o "errar só o
 esperado" por faixa de chance, as falhas (azar ou leitura errada) e os
 bilhetes de cada dia. Ver [Bilhetes](#bilhetes).
 
+**Compartilhar** (o botão no canto de cada card): a foto de um bilhete, do
+jeito do CodeSnap - o card na versão limpa, sem aposta nem retorno (só as
+seleções, a chance e a situação), numa moldura com a assinatura do painel.
+Vale para qualquer bilhete: a começar, em andamento, fechado ou anulado. No
+celular abre o compartilhar do sistema; no computador, copia a imagem (ou
+baixa, se o navegador não deixar copiar). A imagem é desenhada no próprio
+navegador (`componentes/bilhetes/FotoDoBilhete.tsx`, com o html-to-image
+baixado só no primeiro clique), e os escudos vêm pelo servidor
+(`/api/escudo`, `servidor/escudos.py`: só dos sites de escudo do FotMob e
+da football-data.org), porque o site deles não deixa outra página copiar a
+imagem.
+
 ### O jogo encerrado
 
 Um jogo previsto abre um modal (em Já aconteceram, Revisão, Ao vivo e

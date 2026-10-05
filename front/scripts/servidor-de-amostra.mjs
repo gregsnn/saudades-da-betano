@@ -24,6 +24,11 @@ const TIPOS = {
   ".webmanifest": "application/manifest+json",
 };
 
+const PIXEL = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+  "base64",
+);
+
 const amanha = () => new Date(Date.now() + 26 * 3600 * 1000).toISOString();
 
 function amostra(caminho) {
@@ -52,6 +57,11 @@ function enviar(pedido, resposta, tipo, corpo) {
 
 createServer((pedido, resposta) => {
   const url = new URL(pedido.url, "http://amostra");
+  // O escudo pelo servidor (a foto do bilhete): aqui, um PNG de 1 pixel.
+  if (url.pathname === "/api/escudo") {
+    resposta.writeHead(200, { "Content-Type": "image/png" }).end(PIXEL);
+    return;
+  }
   if (url.pathname.startsWith("/api/")) {
     if (pedido.method === "POST") {
       resposta.writeHead(204).end(); // a telemetria

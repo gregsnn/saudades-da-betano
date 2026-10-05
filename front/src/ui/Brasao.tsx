@@ -11,7 +11,18 @@ import { cx } from "./cx";
 // nao carrega): a coluna tem sempre o mesmo tamanho, e os nomes alinham. A
 // falha fica no estado do componente - trocar o elemento direto no DOM
 // (como era ate 28/09/2026) engana o React no redesenho seguinte.
-export function Brasao({ url, nome }: { url?: string | null; nome: string }) {
+// `paraFoto`: o escudo pelo proprio servidor (/api/escudo) e sem esperar a
+// rolagem - a foto do bilhete (componentes/bilhetes/FotoDoBilhete.tsx) e
+// desenhada fora da tela, e o site do escudo nao deixa copiar a imagem dele.
+export function Brasao({
+  url,
+  nome,
+  paraFoto = false,
+}: {
+  url?: string | null;
+  nome: string;
+  paraFoto?: boolean;
+}) {
   const [falhou, setFalhou] = useState(false);
   if (!url || falhou) {
     return (
@@ -21,7 +32,13 @@ export function Brasao({ url, nome }: { url?: string | null; nome: string }) {
     );
   }
   return (
-    <img className={css.btBrasao} src={url} alt="" loading="lazy" onError={() => setFalhou(true)} />
+    <img
+      className={css.btBrasao}
+      src={paraFoto ? `/api/escudo?url=${encodeURIComponent(url)}` : url}
+      alt=""
+      loading={paraFoto ? "eager" : "lazy"}
+      onError={() => setFalhou(true)}
+    />
   );
 }
 

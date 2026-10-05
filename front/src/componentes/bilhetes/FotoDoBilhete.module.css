@@ -1,0 +1,43 @@
+/* A foto do bilhete: a moldura que vira PNG (FotoDoBilhete.tsx). */
+
+@layer componentes {
+  /* Desenhada fora da tela: a foto existe so o tempo de virar imagem. */
+  .fora-da-tela {
+    position: fixed;
+    top: 0;
+    left: -10000px;
+    pointer-events: none;
+  }
+
+  .moldura {
+    width: 460px;
+    padding: 28px 28px 18px;
+    background:
+      radial-gradient(circle at 15% 0%, var(--luz-fria), transparent 60%),
+      radial-gradient(circle at 100% 100%, var(--luz-roxa), transparent 55%), var(--fundo);
+    color: var(--ink);
+  }
+
+  .moldura > article {
+    box-shadow: 0 18px 40px var(--veu);
+  }
+
+  .assinatura {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-top: 14px;
+    font-size: var(--t-pp);
+    color: var(--ink-3);
+  }
+
+  .assinatura b {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--ink);
+  }
+
+  .assinatura b span {
+    color: var(--alerta);
+  }
+}

@@ -1,5 +1,5 @@
 // A tela inteira de pe: cada aba abre sem erro, o card do jogo abre, o modal
-// abre, e no celular o menu vira gaveta.
+// abre, a foto do bilhete sai, e no celular o menu vira gaveta.
 import { expect, type Page, test } from "@playwright/test";
 
 // Erro no console ou erro mandado a telemetria reprova o teste.
@@ -62,4 +62,30 @@ test("no celular o menu vira gaveta", async ({ page, isMobile }) => {
   await page.goto("/#jogos");
   await page.getByRole("button", { name: "Abrir o menu" }).click();
   await expect(page.getByRole("navigation", { name: "Seções do painel" })).toBeInViewport();
+});
+
+test("a foto do bilhete sai e vai para a area de transferencia", async ({ page }) => {
+  const erros = vigiarErros(page);
+  // Sem o compartilhar do sistema nem a area de transferencia de verdade:
+  // a imagem fica guardada na pagina, para o teste conferir.
+  await page.addInitScript(() => {
+    const w = window as unknown as { __fotos: Blob[] };
+    w.__fotos = [];
+    Object.defineProperty(navigator, "canShare", { value: undefined });
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        write: async (itens: ClipboardItem[]) => {
+          for (const item of itens) w.__fotos.push(await item.getType("image/png"));
+        },
+      },
+    });
+  });
+  await page.goto("/#bilhetes");
+  await page.getByRole("button", { name: "Compartilhar a foto do bilhete" }).first().click();
+  await expect(page.getByRole("status").filter({ hasText: "Imagem copiada" })).toBeVisible();
+  const tamanho = await page.evaluate(
+    () => (window as unknown as { __fotos: Blob[] }).__fotos[0]?.size ?? 0,
+  );
+  expect(tamanho).toBeGreaterThan(10_000);
+  expect(erros).toEqual([]);
 });
