@@ -50,7 +50,10 @@ export function FotoDoBilhete({
       try {
         await imagensProntas(no);
         const { toBlob } = await import("html-to-image");
-        const blob = await toBlob(no, { pixelRatio: 2 });
+        // includeQueryParams: todo escudo vem de /api/escudo?url=..., e sem
+        // isto a biblioteca guarda as imagens pelo endereco sem o "?" e poe
+        // o primeiro escudo nos dois times (05/10/2026, Recoleta x Libertad).
+        const blob = await toBlob(no, { pixelRatio: 2, includeQueryParams: true });
         if (!blob) throw new Error("a foto saiu vazia");
         const nome = `bilhete-${b.dia}-${b.id}.png`;
         const como = await compartilharImagem(blob, nome);

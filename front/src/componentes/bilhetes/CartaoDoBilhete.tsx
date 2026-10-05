@@ -192,13 +192,21 @@ export function CartaoDoBilhete({
   const classe = provisorio
     ? { bateu: "bateu", caiu: "nao_bateu", anulado: "anulado" }[provisorio]
     : b.situacao;
+  // Todos os jogos ja acabaram e falta so a conferencia (um numero que o ao
+  // vivo nao tem, o pipeline ainda nao rodou): "em andamento" com o jogo em
+  // "Fim" confundia, ainda mais na foto (05/10/2026).
+  const jogosAcabaram = b.selecoes.every(
+    s => s.situacao !== "aguardando" || !!s.placar_final || jogos.get(s.fixture_id)?.fase === "fim",
+  );
   const situacao = provisorio
     ? `${{ bateu: "Bateu", caiu: "Caiu", anulado: "Anulado" }[provisorio]} (provisório)`
-    : b.situacao === "aguardando" && estado.fase === "rolando"
-      ? "Em andamento"
-      : { aguardando: "Aguardando", bateu: "Bateu", nao_bateu: "Não bateu", anulado: "Anulado" }[
-          b.situacao
-        ];
+    : b.situacao === "aguardando" && jogosAcabaram
+      ? "Aguardando conferência"
+      : b.situacao === "aguardando" && estado.fase === "rolando"
+        ? "Em andamento"
+        : { aguardando: "Aguardando", bateu: "Bateu", nao_bateu: "Não bateu", anulado: "Anulado" }[
+            b.situacao
+          ];
   const paga = b.chance ? 1 / b.chance : null;
   return (
     <article
