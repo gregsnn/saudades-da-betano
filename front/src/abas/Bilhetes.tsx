@@ -8,7 +8,7 @@
 // selo, resultado, fase - vem pronto do servidor, e util/bilhetes.ts so
 // escolhe, ordena e conta.
 
-import { useMemo, useState } from "react";
+import { startTransition, useEffect, useMemo, useState } from "react";
 import { useAoVivo, useBilhetes, useJogos } from "../api/consultas";
 import type { Bilhete } from "../api/tipos";
 import { Carregando } from "../componentes/basicos";
@@ -60,6 +60,35 @@ const SECOES: [FaseDoBilhete, string][] = [
 ];
 
 const chaveDoBilhete = (b: Bilhete) => b.id;
+
+// Os cards entram em lotes (05/10/2026): banca, placar e filtros aparecem
+// primeiro, e os cards do dia vem logo depois, LOTE de cada vez, um lote
+// atras do outro. O mosaico mede a altura de cada card ao montar, e isso o
+// React nao interrompe: os ~25 de uma vez travavam a tela ~130 ms, e no
+// Lighthouse da CI a aba caiu a 87. Lote pequeno fica abaixo dos 50 ms que
+// contam como tela travada. O mosaico distribui pela ordem, entao o lote
+// novo nao mexe nos cards que ja estao na tela.
+const LOTE = 6;
+
+function useEmLotes(total: number, recomeco: string) {
+  const [quantos, setQuantos] = useState(LOTE);
+  const [recomecoAtual, setRecomecoAtual] = useState(recomeco);
+  if (recomecoAtual !== recomeco) {
+    setRecomecoAtual(recomeco);
+    setQuantos(LOTE);
+  }
+  useEffect(() => {
+    if (quantos >= total) return;
+    const proximo = setTimeout(() => startTransition(() => setQuantos(q => q + LOTE)), 0);
+    return () => clearTimeout(proximo);
+  }, [quantos, total]);
+  return quantos;
+}
+
+// Quantos cards ficam nas secoes antes da `i` (o lote conta todas juntas).
+function antes(secoes: { lista: unknown[] }[], i: number) {
+  return secoes.slice(0, i).reduce((soma, s) => soma + s.lista.length, 0);
+}
 
 export function TelaBilhetes() {
   const { data, error } = useBilhetes();
@@ -124,6 +153,11 @@ export function TelaBilhetes() {
         .sort(ordemDaSecao(fase, estados)),
     })).filter(s => s.lista.length);
   }, [doDia, estados, filtro]);
+  const total = secoes.reduce((soma, s) => soma + s.lista.length, 0);
+  const naTela = useEmLotes(
+    total,
+    `${filtro.dia}|${filtro.forma}|${filtro.nivel}|${filtro.resultado}`,
+  );
 
   if (!data)
     return (
@@ -151,13 +185,13 @@ export function TelaBilhetes() {
         escolhido={filtro.resultado}
         aoEscolher={resultado => mudar({ resultado })}
       />
-      {secoes.map(({ fase, titulo, lista }) => (
+      {secoes.map(({ fase, titulo, lista }, i) => (
         <div key={fase}>
           <div className={cartaoCss.avGrupo}>
             {titulo} · {lista.length}
           </div>
           <Mosaico
-            itens={lista}
+            itens={lista.slice(0, Math.max(0, naTela - antes(secoes, i)))}
             chave={chaveDoBilhete}
             peso={pesoDoBilhete}
             recomeco={recomeco}

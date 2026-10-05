@@ -19,6 +19,19 @@ const PAGINAS = ["/#jogos", "/#bilhetes", "/#ao-vivo"];
 // a casca no index.html. O piso de 90 deixa folga para a maquina da CI e pega
 // a queda de verdade; os outros dois nao tem por que cair.
 const PISO = { performance: 90, accessibility: 100, "best-practices": 100 };
+// Cada pagina medida RODADAS vezes, valendo a mediana (05/10/2026): uma
+// medida so oscila varios pontos na maquina da CI - a aba Bilhetes deu 87
+// la e 95 a 98 aqui, mesmo com a CPU 8x mais lenta. A mediana tira o azar
+// de uma rodada e continua pegando a piora de verdade.
+const RODADAS = 3;
+// As metricas que fazem a nota de desempenho, para dizer qual caiu.
+const METRICAS = {
+  "first-contentful-paint": "primeiro desenho",
+  "largest-contentful-paint": "principal na tela",
+  "total-blocking-time": "tela travada",
+  "cumulative-layout-shift": "tela pulando",
+  "speed-index": "velocidade",
+};
 
 const DEPURACAO = 9223;
 
@@ -31,14 +44,22 @@ const navegador = await chromium.launch({ args: [`--remote-debugging-port=${DEPU
 let reprovou = false;
 try {
   for (const pagina of PAGINAS) {
-    const resultado = await lighthouse(`http://127.0.0.1:${PORTA}${pagina}`, {
-      port: DEPURACAO,
-      onlyCategories: Object.keys(PISO),
-      // As rotas sao por # (#jogos, #bilhetes): o Lighthouse le cada link do
-      // menu como "pular para o conteudo" sem alvo. Nao se aplica.
-      skipAudits: ["skip-link"],
-      logLevel: "error",
-    });
+    const rodadas = [];
+    for (let i = 0; i < RODADAS; i++) {
+      const { lhr } = await lighthouse(`http://127.0.0.1:${PORTA}${pagina}`, {
+        port: DEPURACAO,
+        onlyCategories: Object.keys(PISO),
+        // As rotas sao por # (#jogos, #bilhetes): o Lighthouse le cada link do
+        // menu como "pular para o conteudo" sem alvo. Nao se aplica.
+        skipAudits: ["skip-link"],
+        logLevel: "error",
+      });
+      rodadas.push(lhr);
+    }
+    // A rodada mediana pelo desempenho: as notas e as metricas sao dela.
+    rodadas.sort((x, y) => x.categories.performance.score - y.categories.performance.score);
+    const lhr = rodadas[Math.floor(rodadas.length / 2)];
+    const resultado = { lhr };
     const notas = Object.fromEntries(
       Object.entries(resultado.lhr.categories).map(([k, c]) => [k, Math.round(c.score * 100)]),
     );
@@ -51,6 +72,13 @@ try {
           .join(" · "),
     );
     for (const [k] of abaixo) {
+      if (k === "performance") {
+        const de = Object.entries(METRICAS)
+          .map(([id, nome]) => `${nome} ${resultado.lhr.audits[id].displayValue}`)
+          .join(" · ");
+        console.log(`         performance (mediana de ${RODADAS}): ${de}`);
+        continue;
+      }
       const falhas = Object.values(resultado.lhr.audits)
         .filter(a => a.score !== null && a.score < 0.9 && a.scoreDisplayMode === "binary")
         .slice(0, 5)
