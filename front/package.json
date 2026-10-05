@@ -20,7 +20,7 @@
     "contrato": "json2ts -i src/api/contrato.schema.json -o src/api/contrato.ts --additionalProperties=false --bannerComment \"/* Gerado de saida/contrato.py (ferramentas/contrato.py + npm run contrato). Nao edite. */\" && node scripts/contrato-zod.mjs"
   },
   "dependencies": {
-    "@tanstack/react-query": "5.104.0",
+    "@tanstack/react-query": "5.104.1",
     "html-to-image": "1.11.13",
     "react": "19.3.0",
     "react-dom": "19.3.0",
@@ -28,7 +28,7 @@
     "zod": "4.6.5"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.5.14",
+    "@biomejs/biome": "2.5.15",
     "@playwright/test": "1.63.0",
     "@storybook/react-vite": "10.6.1",
     "@testing-library/react": "16.3.3",
@@ -40,11 +40,11 @@
     "lighthouse": "13.5.0",
     "msw": "3.0.1",
     "storybook": "10.6.1",
-    "stylelint": "17.15.0",
+    "stylelint": "17.16.0",
     "stylelint-config-standard": "40.0.0",
     "typescript": "7.0.2",
-    "vite": "8.3.1",
-    "vitest": "5.0.2"
+    "vite": "8.3.2",
+    "vitest": "5.0.3"
   },
   "engines": {
     "node": ">=22.12"
