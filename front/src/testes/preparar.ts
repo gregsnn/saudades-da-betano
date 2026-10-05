@@ -11,6 +11,8 @@ const fetchDoNode = globalThis.fetch;
 globalThis.fetch = (entrada, opcoes) =>
   fetchDoNode(typeof entrada === "string" ? new URL(entrada, location.href) : entrada, opcoes);
 
-beforeAll(() => servidor.listen({ onUnhandledRequest: "error" }));
+// onUnhandledFrame: o onUnhandledRequest do MSW 2 (no 3 ele tambem cobre
+// WebSocket). Com o nome antigo o MSW 3 so avisava, e o teste passava.
+beforeAll(() => servidor.listen({ onUnhandledFrame: "error" }));
 afterEach(() => servidor.resetHandlers());
 afterAll(() => servidor.close());
