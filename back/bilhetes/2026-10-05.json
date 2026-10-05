@@ -209,5 +209,208 @@
         "prob": 0.947
       }
     ]
+  },
+  {
+    "nome": "Modelo x casa · 15 seleções",
+    "criado_em": "2026-10-05T13:04:11Z",
+    "comentario": "A múltipla de 15 seleções de 05 e 06/10 que o usuário trouxe de uma casa (paga 32,7x, ~3,1% pela odd). Montada nas chances do modelo para medir quem acerta mais: o modelo diverge mais em Croácia x Espanha +2.5 (51,7% x 68%), Itália x Turquia +1.5 (71,8% x 85,5%) e nos -4.5 de Romênia e França (~90% x 80%).",
+    "valor": 1.0,
+    "selecoes": [
+      {
+        "fixture_id": 3005181795,
+        "chave": "over_1_5",
+        "jogo": "Italy x Turkiye",
+        "liga": "Liga das Nações UEFA A",
+        "inicio": "2026-10-05T18:45:00Z",
+        "escudos": [
+          "https://images.fotmob.com/image_resources/logo/teamlogo/8204.png",
+          "https://images.fotmob.com/image_resources/logo/teamlogo/6595.png"
+        ],
+        "mercado": "Mais de 1.5 gols",
+        "prob": 0.7176
+      },
+      {
+        "fixture_id": 3005181927,
+        "chave": "over_1_5",
+        "jogo": "Cyprus x Latvia",
+        "liga": "Liga das Nações UEFA C",
+        "inicio": "2026-10-05T16:00:00Z",
+        "escudos": [
+          "https://images.fotmob.com/image_resources/logo/teamlogo/5793.png",
+          "https://images.fotmob.com/image_resources/logo/teamlogo/5795.png"
+        ],
+        "mercado": "Mais de 1.5 gols",
+        "prob": 0.7067
+      },
+      {
+        "fixture_id": 3005181844,
+        "chave": "under_4_5",
+        "jogo": "Romania x Sweden",
+        "liga": "Liga das Nações UEFA B",
+        "inicio": "2026-10-05T18:45:00Z",
+        "escudos": [
+          "https://images.fotmob.com/image_resources/logo/teamlogo/9730.png",
+          "https://images.fotmob.com/image_resources/logo/teamlogo/8520.png"
+        ],
+        "mercado": "Menos de 4.5 gols",
+        "prob": 0.9062
+      },
+      {
+        "fixture_id": 3005181807,
+        "chave": "under_3_5",
+        "jogo": "Ukraine x Hungary",
+        "liga": "Liga das Nações UEFA B",
+        "inicio": "2026-10-05T18:45:00Z",
+        "escudos": [
+          "https://images.fotmob.com/image_resources/logo/teamlogo/6718.png",
+          "https://images.fotmob.com/image_resources/logo/teamlogo/8565.png"
+        ],
+        "mercado": "Menos de 3.5 gols",
+        "prob": 0.787
+      },
+      {
+        "fixture_id": 3005181928,
+        "chave": "over_1_5",
+        "jogo": "Montenegro x Armenia",
+        "liga": "Liga das Nações UEFA C",
+        "inicio": "2026-10-05T18:45:00Z",
+        "escudos": [
+          "https://images.fotmob.com/image_resources/logo/teamlogo/49437.png",
+          "https://images.fotmob.com/image_resources/logo/teamlogo/6583.png"
+        ],
+        "mercado": "Mais de 1.5 gols",
+        "prob": 0.7339
+      },
+      {
+        "fixture_id": 3005181843,
+        "chave": "under_3_5",
+        "jogo": "Bosnia and Herzegovina x Poland",
+        "liga": "Liga das Nações UEFA B",
+        "inicio": "2026-10-05T18:45:00Z",
+        "escudos": [
+          "https://images.fotmob.com/image_resources/logo/teamlogo/10106.png",
+          "https://images.fotmob.com/image_resources/logo/teamlogo/8568.png"
+        ],
+        "mercado": "Menos de 3.5 gols",
+        "prob": 0.7865
+      },
+      {
+        "fixture_id": 3005181806,
+        "chave": "over_1_5",
+        "jogo": "Northern Ireland x Georgia",
+        "liga": "Liga das Nações UEFA B",
+        "inicio": "2026-10-05T18:45:00Z",
+        "escudos": [
+          "https://images.fotmob.com/image_resources/logo/teamlogo/10259.png",
+          "https://images.fotmob.com/image_resources/logo/teamlogo/8268.png"
+        ],
+        "mercado": "Mais de 1.5 gols",
+        "prob": 0.7019
+      },
+      {
+        "fixture_id": 3005181794,
+        "chave": "under_4_5",
+        "jogo": "France x Belgium",
+        "liga": "Liga das Nações UEFA A",
+        "inicio": "2026-10-05T18:45:00Z",
+        "escudos": [
+          "https://images.fotmob.com/image_resources/logo/teamlogo/6723.png",
+          "https://images.fotmob.com/image_resources/logo/teamlogo/8263.png"
+        ],
+        "mercado": "Menos de 4.5 gols",
+        "prob": 0.888
+      },
+      {
+        "fixture_id": 3005181939,
+        "chave": "over_0_5",
+        "jogo": "Kazakhstan x Faroe Islands",
+        "liga": "Liga das Nações UEFA C",
+        "inicio": "2026-10-06T14:00:00Z",
+        "escudos": [
+          "https://images.fotmob.com/image_resources/logo/teamlogo/8265.png",
+          "https://images.fotmob.com/image_resources/logo/teamlogo/8269.png"
+        ],
+        "mercado": "Mais de 0.5 gols",
+        "prob": 0.9083
+      },
+      {
+        "fixture_id": 3005181955,
+        "chave": "under_4_5",
+        "jogo": "Estonia x Iceland",
+        "liga": "Liga das Nações UEFA C",
+        "inicio": "2026-10-06T18:45:00Z",
+        "escudos": [
+          "https://images.fotmob.com/image_resources/logo/teamlogo/8261.png",
+          "https://images.fotmob.com/image_resources/logo/teamlogo/8536.png"
+        ],
+        "mercado": "Menos de 4.5 gols",
+        "prob": 0.905
+      },
+      {
+        "fixture_id": 3005181901,
+        "chave": "under_3_5",
+        "jogo": "Belarus x Finland",
+        "liga": "Liga das Nações UEFA C",
+        "inicio": "2026-10-06T18:45:00Z",
+        "escudos": [
+          "https://images.fotmob.com/image_resources/logo/teamlogo/10057.png",
+          "https://images.fotmob.com/image_resources/logo/teamlogo/7871.png"
+        ],
+        "mercado": "Menos de 3.5 gols",
+        "prob": 0.7875
+      },
+      {
+        "fixture_id": 3005181782,
+        "chave": "under_3_5",
+        "jogo": "Scotland x Slovenia",
+        "liga": "Liga das Nações UEFA B",
+        "inicio": "2026-10-06T18:45:00Z",
+        "escudos": [
+          "https://images.fotmob.com/image_resources/logo/teamlogo/8498.png",
+          "https://images.fotmob.com/image_resources/logo/teamlogo/5787.png"
+        ],
+        "mercado": "Menos de 3.5 gols",
+        "prob": 0.7701
+      },
+      {
+        "fixture_id": 3005181856,
+        "chave": "home_win",
+        "jogo": "England x Czechia",
+        "liga": "Liga das Nações UEFA A",
+        "inicio": "2026-10-06T18:45:00Z",
+        "escudos": [
+          "https://images.fotmob.com/image_resources/logo/teamlogo/8491.png",
+          "https://images.fotmob.com/image_resources/logo/teamlogo/8496.png"
+        ],
+        "mercado": "England vence",
+        "prob": 0.9063
+      },
+      {
+        "fixture_id": 3005181855,
+        "chave": "over_2_5",
+        "jogo": "Croatia x Spain",
+        "liga": "Liga das Nações UEFA A",
+        "inicio": "2026-10-06T18:45:00Z",
+        "escudos": [
+          "https://images.fotmob.com/image_resources/logo/teamlogo/10155.png",
+          "https://images.fotmob.com/image_resources/logo/teamlogo/6720.png"
+        ],
+        "mercado": "Mais de 2.5 gols",
+        "prob": 0.5174
+      },
+      {
+        "fixture_id": 3005181956,
+        "chave": "under_3_5",
+        "jogo": "Luxembourg x Bulgaria",
+        "liga": "Liga das Nações UEFA C",
+        "inicio": "2026-10-06T18:45:00Z",
+        "escudos": [
+          "https://images.fotmob.com/image_resources/logo/teamlogo/5792.png",
+          "https://images.fotmob.com/image_resources/logo/teamlogo/10150.png"
+        ],
+        "mercado": "Menos de 3.5 gols",
+        "prob": 0.7794
+      }
+    ]
   }
 ]
