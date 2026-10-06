@@ -1,0 +1,101 @@
+[
+  {
+    "nome": "Múltipla barbada de gols · 7 jogos",
+    "criado_em": "2026-10-06T14:13:53Z",
+    "comentario": "Pedido do usuário: múltipla barbada de 7 jogos, só total de gols. As 7 linhas de total mais altas dos jogos de 06/10 ainda por começar (todas mais de 0.5).",
+    "valor": 1.0,
+    "selecoes": [
+      {
+        "fixture_id": 3005181900,
+        "chave": "over_0_5",
+        "jogo": "Albania x San Marino",
+        "liga": "Liga das Nações UEFA C",
+        "inicio": "2026-10-06T18:45:00Z",
+        "escudos": [
+          "https://images.fotmob.com/image_resources/logo/teamlogo/10024.png",
+          "https://images.fotmob.com/image_resources/logo/teamlogo/6035.png"
+        ],
+        "mercado": "Mais de 0.5 gols",
+        "prob": 0.9973
+      },
+      {
+        "fixture_id": 3006266053,
+        "chave": "over_0_5",
+        "jogo": "Argentina x Benin",
+        "liga": "Amistosos de seleções",
+        "inicio": "2026-10-06T23:00:00Z",
+        "escudos": [
+          "https://images.fotmob.com/image_resources/logo/teamlogo/6706.png",
+          "https://images.fotmob.com/image_resources/logo/teamlogo/5883.png"
+        ],
+        "mercado": "Mais de 0.5 gols",
+        "prob": 0.9945
+      },
+      {
+        "fixture_id": 3005181856,
+        "chave": "over_0_5",
+        "jogo": "England x Czechia",
+        "liga": "Liga das Nações UEFA A",
+        "inicio": "2026-10-06T18:45:00Z",
+        "escudos": [
+          "https://images.fotmob.com/image_resources/logo/teamlogo/8491.png",
+          "https://images.fotmob.com/image_resources/logo/teamlogo/8496.png"
+        ],
+        "mercado": "Mais de 0.5 gols",
+        "prob": 0.9758
+      },
+      {
+        "fixture_id": 3005181783,
+        "chave": "over_0_5",
+        "jogo": "Switzerland x North Macedonia",
+        "liga": "Liga das Nações UEFA B",
+        "inicio": "2026-10-06T18:45:00Z",
+        "escudos": [
+          "https://images.fotmob.com/image_resources/logo/teamlogo/6717.png",
+          "https://images.fotmob.com/image_resources/logo/teamlogo/8260.png"
+        ],
+        "mercado": "Mais de 0.5 gols",
+        "prob": 0.9693
+      },
+      {
+        "fixture_id": 3005991955,
+        "chave": "over_0_5",
+        "jogo": "Saint Martin x Bahamas",
+        "liga": "Liga das Nações CONCACAF",
+        "inicio": "2026-10-06T20:00:00Z",
+        "escudos": [
+          "https://images.fotmob.com/image_resources/logo/teamlogo/929189.png",
+          "https://images.fotmob.com/image_resources/logo/teamlogo/73596.png"
+        ],
+        "mercado": "Mais de 0.5 gols",
+        "prob": 0.961
+      },
+      {
+        "fixture_id": 3006366761,
+        "chave": "over_0_5",
+        "jogo": "Algeria x Niger",
+        "liga": "Amistosos de seleções",
+        "inicio": "2026-10-06T17:00:00Z",
+        "escudos": [
+          "https://images.fotmob.com/image_resources/logo/teamlogo/6317.png",
+          "https://images.fotmob.com/image_resources/logo/teamlogo/121281.png"
+        ],
+        "mercado": "Mais de 0.5 gols",
+        "prob": 0.9535
+      },
+      {
+        "fixture_id": 3005071211,
+        "chave": "over_0_5",
+        "jogo": "Chicago Fire FC x Vancouver Whitecaps",
+        "liga": "MLS",
+        "inicio": "2026-10-07T00:30:00Z",
+        "escudos": [
+          "https://images.fotmob.com/image_resources/logo/teamlogo/6397.png",
+          "https://images.fotmob.com/image_resources/logo/teamlogo/307691.png"
+        ],
+        "mercado": "Mais de 0.5 gols",
+        "prob": 0.9516
+      }
+    ]
+  }
+]
