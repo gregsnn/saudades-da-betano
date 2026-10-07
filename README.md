@@ -702,8 +702,9 @@ minutos sem visita e leva uns 30-60 segundos para acordar.
 
 O `CLAUDE.md` da raiz guarda os combinados de como mexer no projeto (lido por
 toda sessão do Claude Code, inclusive a rotina do relatório). Em `.claude/`:
-`settings.json` (a trava que roda as checagens do back e do front antes de
-qualquer `git push`, `conferir_antes_do_push.sh`, e as permissões dos
+`settings.json` (a trava que roda as checagens do back e do front, e procura
+chave ou token nas linhas novas, antes de qualquer `git push`,
+`conferir_antes_do_push.sh`; e as permissões dos
 comandos que só leem) e `skills/` (os comandos `/relatorio`, `/bilhete`,
 `/ensaio` e `/auditoria`, esta com `back/ferramentas/auditoria_bilhetes.py`).
 
@@ -855,7 +856,9 @@ npm run storybook
 O que o GitHub confere a cada envio (`testes.yml`):
 
 - **back:** ruff, mypy, camadas e os testes com cobertura. A cobertura mede
-  só o código de produção (`back/.coveragerc`) e reprova abaixo do piso;
+  só o código de produção (`back/.coveragerc`) e reprova abaixo do piso; e
+  `pip-audit` nas dependências do pipeline e do servidor (falha conhecida
+  reprova);
 - **ensaio com os dados de produção** (`ferramentas/ensaio.py`): o código
   novo sobre uma cópia do ramo `dados`, sem internet. Migrações e
   integridade, leituras do Desempenho e do modal, as 6 abas no contrato,
@@ -866,7 +869,8 @@ O que o GitHub confere a cada envio (`testes.yml`):
   motivo, `tests/test_bilhetes_ponta_a_ponta.py` leva 16 jogos reais do
   gerador até o ao vivo. **Coisa nova (aba, rota, arquivo) ganha etapa no
   ensaio e regra no vigia;**
-- **front:** os tipos do contrato em dia, Biome e Stylelint, os testes
+- **front:** `npm audit` no que vai para o site (falha alta reprova), os
+  tipos do contrato em dia, Biome e Stylelint, os testes
   (Vitest, com o servidor simulado pelo MSW), o build, o Storybook, o
   Playwright em cada aba, o card, o modal e o menu no celular, o
   Lighthouse (piso 90 em desempenho) e o **orçamento de peso**

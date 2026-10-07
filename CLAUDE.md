@@ -48,7 +48,8 @@ combinados de como mexer nele.
 ## Antes de subir (sessões interativas)
 
 1. **Back** (de `back/`): `python -m ruff check .`, `python -m mypy`,
-   `lint-imports`, `python -m pytest -q --cov`. O hook do push confere de novo.
+   `lint-imports`, `python -m pytest -q --cov`. O hook do push confere de novo
+   (e barra linha com cara de chave ou token, e o `.env`).
 2. **Front** (de `front/`): `npm run lint`, `npm test`, `npm run build`; se
    mexeu em tela, `npm run e2e` (e `npm run lighthouse`/`orcamento` se pesou).
 3. **Ensaio com os dados de produção**: `python ferramentas/ensaio.py <pasta com
@@ -61,6 +62,11 @@ combinados de como mexer nele.
 
 ## Jeito de trabalhar
 
+- **Reaproveitar antes de escrever**: antes de código novo, procurar o que já
+  existe no projeto, na biblioteca padrão do Python e no próprio navegador
+  (um `<input type="date">` antes de uma biblioteca de calendário).
+  Dependência nova só quando economiza muito mais do que custa, e com versão
+  fixa. A menor mudança que resolve é a melhor.
 - **Mudança grande** (mais de um módulo, regra do modelo, formato de dado,
   tela nova): mostrar o plano em poucas linhas e esperar o ok antes de codar.
   Correção pequena e óbvia segue direto.

@@ -27,6 +27,21 @@ falhou() {
   exit 2
 }
 
+# Segredo nao entra no Git (07/10/2026): as linhas novas dos commits que vao
+# subir, e o .env, nunca. Chaves e tokens moram nos secrets do GitHub, no
+# Render e no cron-job.org.
+cd "$raiz" || exit 2
+base=$(git rev-parse --verify -q '@{u}' 2>/dev/null || echo origin/master)
+if git diff --name-only "$base"...HEAD 2>/dev/null | grep -E -q '(^|/)\.env$'; then
+  falhou "a busca por segredos" "Um arquivo .env esta nos commits que iam subir."
+fi
+suspeitas=$(git diff "$base"...HEAD 2>/dev/null | grep -E '^\+[^+]' | grep -E -i \
+  'ghp_[A-Za-z0-9]{20,}|gho_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-ant-[A-Za-z0-9_-]{20,}|sk-[A-Za-z0-9]{32,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY|discord(app)?\.com/api/webhooks/[0-9]+/|(API_KEY|TOKEN|SENHA|SECRET|PASSWORD)[A-Z_]*["'"'"']?[[:space:]]*[:=][[:space:]]*["'"'"']?[A-Za-z0-9_-]{16,}')
+if [ -n "$suspeitas" ]; then
+  falhou "a busca por segredos" "Linhas com cara de chave ou token (nao mostradas por inteiro):
+$(echo "$suspeitas" | cut -c1-40 | sed 's/$/.../')"
+fi
+
 cd "$raiz/back" || exit 2
 saida=$("$python" -m ruff check . 2>&1) || falhou "ruff (back)" "$saida"
 saida=$("$python" -m mypy 2>&1) || falhou "mypy (back)" "$saida"
