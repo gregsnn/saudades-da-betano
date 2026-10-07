@@ -1,0 +1,3 @@
+# Scripts do bash sempre com fim de linha LF: com CRLF (o padrao do Git no
+# Windows) o bash quebra. A trava do push e um deles.
+*.sh text eol=lf
