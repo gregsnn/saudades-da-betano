@@ -27,7 +27,8 @@ export function CardDoJogo({
           <span className={css.quando}>{quando(j.utc_date)}</span>
           <span className={css.liga}>{j.league_nome}</span>
           <span className={css.direita}>
-            <span className={cx(css.selo, css[j.tag])}>{j.tag_label}</span>
+            {/* "Dentro do normal" e o comum: so o jogo fora do normal ganha selo. */}
+            {j.tag !== "neutro" && <span className={cx(css.selo, css[j.tag])}>{j.tag_label}</span>}
             {/* Confianca alta ou media e o normal: so a baixa pede atencao. */}
             {j.confidence === "baixa" && (
               <span className={cx(css.selo, css.baixa)}>Confiança baixa</span>

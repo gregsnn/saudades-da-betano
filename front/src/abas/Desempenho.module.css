@@ -16,14 +16,13 @@
     /* Em tela larga as secoes ficam lado a lado (duas ou tres colunas), em
        vez de uma fila comprida de texto; a frase de abertura e os
        detalhes ocupam a largura toda. */
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 640px), 1fr));
-    gap: var(--esp-4) var(--esp-6);
-    align-items: start;
+    columns: 620px;
+    column-gap: var(--esp-6);
   }
 
   .bloco {
-    min-width: 0;
+    break-inside: avoid;
+    margin-bottom: var(--esp-4);
   }
 
   .bloco > h2:first-child {
@@ -32,7 +31,7 @@
 
   .resumo,
   .detalhes {
-    grid-column: 1 / -1;
+    column-span: all;
   }
 
   .painel-desempenho h2 {

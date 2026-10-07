@@ -29,10 +29,13 @@
 
   /* As ligas em colunas, quantas couberem (no ultrawide, 2 ou 3). */
   .lista {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 720px), 1fr));
-    gap: var(--esp-4);
-    align-items: start;
+    columns: 700px;
+    column-gap: var(--esp-4);
+  }
+
+  .lista > * {
+    break-inside: avoid;
+    margin-bottom: var(--esp-4);
   }
 
   .rv-liga {

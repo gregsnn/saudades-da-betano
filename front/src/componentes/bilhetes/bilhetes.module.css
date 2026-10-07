@@ -12,10 +12,13 @@
   /* Os paineis do topo (banca, placar, estrategias...) lado a lado, quantos
      couberem; os filtros e os cards de bilhete ficam na largura toda. */
   .bl-paineis {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 560px), 1fr));
-    gap: var(--esp-4);
-    align-items: start;
+    columns: 660px;
+    column-gap: var(--esp-4);
+  }
+
+  .bl-paineis > * {
+    break-inside: avoid;
+    margin-bottom: var(--esp-4);
   }
 
   /* --- a banca --- */
