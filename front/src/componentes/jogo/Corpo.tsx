@@ -1,4 +1,5 @@
-// O card aberto: as chances, o placar, a leitura, os extras e o elenco.
+// O card aberto: a leitura em frase, as chances, o placar e, por ultimo, o
+// que e mais fraco ou de apoio (escanteios, cartoes, elenco, como foi calculado).
 
 import type { Jogo } from "../../api/tipos";
 import painelCss from "../../ui/painel.module.css";
@@ -13,6 +14,16 @@ export function Corpo({ j }: { j: Jogo }) {
   const d = j.deltas ?? {};
   return (
     <div className={css.corpo}>
+      <div className={painelCss.painel}>
+        <div className={painelCss.painelTitulo}>Leitura do jogo</div>
+        <Leitura j={j} />
+        <ul className={css.porques}>
+          {(j.why ?? []).map((t, i) => (
+            <li key={i}>{t}</li>
+          ))}
+        </ul>
+      </div>
+
       <div className={painelCss.painel}>
         <div className={painelCss.painelTitulo}>
           Chance de cada coisa acontecer
@@ -94,15 +105,12 @@ export function Corpo({ j }: { j: Jogo }) {
       </div>
 
       <div className={painelCss.painel}>
-        <div className={painelCss.painelTitulo}>Leitura do jogo</div>
-        <Leitura j={j} />
-        <ul className={css.porques}>
-          {(j.why ?? []).map((t, i) => (
-            <li key={i}>{t}</li>
-          ))}
-        </ul>
         <Extras j={j} />
         <Elenco j={j} />
+      </div>
+
+      <div className={painelCss.painel}>
+        <div className={painelCss.painelTitulo}>Como foi calculado</div>
         <div className={css.amostra}>
           <b>{j.lambda_home.toFixed(2)}</b> gols do {j.home_short} e{" "}
           <b>{j.lambda_away.toFixed(2)}</b> do {j.away_short}; {j.ht_expected.toFixed(2)} no
