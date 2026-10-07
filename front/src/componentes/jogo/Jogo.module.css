@@ -22,11 +22,26 @@
     align-items: stretch;
   }
 
+  /* Com um card aberto, os vizinhos nao esticam ate a altura dele. */
+  .grid:has(> .card[open]) {
+    align-items: start;
+  }
+
   .grid > .card[open] {
     grid-column: 1 / -1;
   }
 
+  /* Em tela larga o card aberto ocupa duas colunas da grade, e nao a linha
+     inteira: o corpo nao precisa de mais que isso. */
+  @media (width >= 1100px) {
+    .grid > .card[open] {
+      grid-column: span 2;
+    }
+  }
+
+  /* O corpo aberto se arruma pela largura do card, e nao da tela. */
   .card {
+    container: card / inline-size;
     background: var(--sup-1);
     border: 1px solid var(--linha);
     border-radius: var(--r-g);
@@ -363,13 +378,13 @@
     container-type: inline-size;
   }
 
-  @media (width >= 880px) {
+  @container card (width >= 720px) {
     .corpo {
       grid-template-columns: 1.15fr 1fr;
     }
   }
 
-  @media (width >= 1200px) {
+  @container card (width >= 1500px) {
     .corpo {
       grid-template-columns: 1.1fr 0.95fr 0.95fr;
     }
@@ -448,9 +463,10 @@
   /* --- matriz de placares --- */
   .matriz {
     display: grid;
-    grid-template-columns: auto repeat(6, 1fr);
+    grid-template-columns: auto repeat(6, minmax(0, 1fr));
     gap: 2px;
     margin-top: var(--esp-2);
+    max-width: 440px;
   }
 
   .matriz div {
