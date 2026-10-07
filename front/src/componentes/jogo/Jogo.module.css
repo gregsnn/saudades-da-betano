@@ -3,34 +3,9 @@
    escanteios e cartoes. */
 
 @layer componentes {
-  /* O corpo aberto se arruma pela largura do card, e nao da tela. */
-  .card {
-    container: card / inline-size;
-    background: linear-gradient(155deg, var(--card-topo) 0%, var(--sup-1) 62%);
-    border: 1px solid var(--borda-card);
-    border-radius: var(--r-g);
-    overflow: hidden;
-    transition: border-color var(--transicao);
-  }
-
-  .card:hover {
-    border-color: var(--casa-fraca);
-    box-shadow: 0 10px 30px -14px rgb(var(--casa-rgb) / 40%);
-  }
-
-  .card[open] {
-    border-color: var(--linha-forte);
-    box-shadow: var(--sombra);
-  }
-
-  .card > summary {
-    list-style: none;
-    cursor: pointer;
-    padding: var(--esp-4) clamp(14px, 2vw, 22px);
-  }
-
-  .card > summary::-webkit-details-marker {
-    display: none;
+  /* O resumo do jogo, no alto do painel (CabecaDoJogo). */
+  .cabeca {
+    padding: var(--esp-4) clamp(14px, 2vw, 22px) 0;
   }
 
   /* --- linha de cima: hora, liga, etiquetas --- */
@@ -198,7 +173,7 @@
     font-weight: 800;
     line-height: 0.95;
     letter-spacing: -0.045em;
-    background: linear-gradient(180deg, var(--branco) 15%, var(--casa-forte) 150%);
+    background: linear-gradient(180deg, var(--mega-topo) 15%, var(--casa-forte) 150%);
 
     /* O prefixo ainda e preciso: sem ele, Chrome antes do 120 mostra o
        numero transparente. */
@@ -210,7 +185,7 @@
 
   /* Jogo bem acima da media do campeonato: o numero esquenta. */
   .mega.quente {
-    background: linear-gradient(180deg, var(--branco) 10%, var(--fora-forte) 150%);
+    background: linear-gradient(180deg, var(--mega-topo) 10%, var(--fora-forte) 150%);
     background-clip: text;
 
     /* stylelint-disable-next-line property-no-vendor-prefix */
@@ -275,10 +250,6 @@
     border-radius: 0 999px 999px 0;
   }
 
-  .card:hover .faixa i {
-    filter: brightness(1.12);
-  }
-
   .faixa-legenda {
     display: flex;
     justify-content: space-between;
@@ -318,17 +289,6 @@
   .destaque > span:first-child {
     flex: 1;
     min-width: 0;
-  }
-
-  .destaque .abrir {
-    margin-left: auto;
-    color: var(--ink-3);
-    font-weight: 700;
-    white-space: nowrap;
-  }
-
-  .card[open] .destaque .abrir {
-    color: var(--casa);
   }
 
   /* ==================================================================

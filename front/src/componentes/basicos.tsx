@@ -4,11 +4,12 @@ import type { ReactNode } from "react";
 import css from "../ui/basicos.module.css";
 import controlesCss from "../ui/controles.module.css";
 
-export function Escudo({ url }: { url?: string | null }) {
-  if (!url) return <div className={css.escudo} />;
+export function Escudo({ url, pequeno }: { url?: string | null; pequeno?: boolean }) {
+  const classe = pequeno ? css.escudoPequeno : css.escudo;
+  if (!url) return <div className={classe} />;
   return (
     <img
-      className={css.escudo}
+      className={classe}
       src={url}
       alt=""
       loading="lazy"

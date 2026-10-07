@@ -18,7 +18,7 @@ function vigiarErros(pagina: Page) {
 }
 
 const ABAS: [string, RegExp][] = [
-  ["jogos", /^gols esperados$/],
+  ["jogos", /^gols$/],
   ["ao-vivo", /ver o jogo completo/],
   ["bilhetes", /Banca/],
   ["resultados", /Rodada|rodada/],
@@ -36,12 +36,11 @@ for (const [aba, texto] of ABAS) {
   });
 }
 
-test("o card do jogo abre com o corpo", async ({ page }) => {
+test("escolher um jogo abre o painel com o corpo", async ({ page }) => {
   const erros = vigiarErros(page);
   await page.goto("/#jogos");
-  const card = page.locator("details").first();
-  await card.locator("summary").click();
-  await expect(card.getByText("Chance de cada coisa acontecer")).toBeVisible();
+  await page.locator("button[aria-pressed]").first().click();
+  await expect(page.getByText("Chance de cada coisa acontecer")).toBeVisible();
   expect(erros).toEqual([]);
 });
 

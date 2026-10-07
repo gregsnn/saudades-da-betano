@@ -26,35 +26,35 @@ function servidorComOsJogos() {
   });
 }
 
-test("mostra o esqueleto e depois um card por jogo", async () => {
+const linhas = (c: HTMLElement) => c.querySelectorAll("button[aria-pressed]");
+
+test("mostra o esqueleto e depois uma linha por jogo", async () => {
   servidorComOsJogos();
   const { container } = desenhar(<TelaJogos campeonato={null} />);
   expect(screen.getByRole("status", { name: "Carregando" })).toBeTruthy();
-  await waitFor(() => expect(container.querySelectorAll("details.card")).toHaveLength(3));
+  await waitFor(() => expect(linhas(container)).toHaveLength(3));
   expect(screen.getAllByText(primeiro!.home_short).length).toBeGreaterThan(0);
 });
 
 test("a busca deixa so o jogo do time digitado", async () => {
   servidorComOsJogos();
   const { container } = desenhar(<TelaJogos campeonato={null} />);
-  await waitFor(() => expect(container.querySelectorAll("details.card")).toHaveLength(3));
+  await waitFor(() => expect(linhas(container)).toHaveLength(3));
   fireEvent.change(screen.getByPlaceholderText("Buscar time..."), {
     target: { value: segundo!.home },
   });
-  await waitFor(() => expect(container.querySelectorAll("details.card")).toHaveLength(1));
-  expect(container.querySelector("details.card")!.textContent).toContain(segundo!.home_short);
+  await waitFor(() => expect(linhas(container)).toHaveLength(1));
+  expect(linhas(container)[0]!.textContent).toContain(segundo!.home_short);
 });
 
-test("abrir o card busca o jogo inteiro so entao", async () => {
+test("escolher o jogo busca o jogo inteiro so entao", async () => {
   const pedidos = servidorComOsJogos();
   const { container } = desenhar(<TelaJogos campeonato={null} />);
-  await waitFor(() => expect(container.querySelectorAll("details.card")).toHaveLength(3));
+  await waitFor(() => expect(linhas(container)).toHaveLength(3));
   expect(pedidos.some(p => p.startsWith("/api/jogos/"))).toBe(false);
 
-  const card = container.querySelector("details.card") as HTMLDetailsElement;
-  card.open = true;
-  fireEvent(card, new Event("toggle"));
-  await waitFor(() => expect(card.textContent).toContain("Chance de cada coisa acontecer"));
+  fireEvent.click(linhas(container)[0]!);
+  await waitFor(() => expect(container.textContent).toContain("Chance de cada coisa acontecer"));
   expect(pedidos.filter(p => p.startsWith("/api/jogos/"))).toHaveLength(1);
 });
 

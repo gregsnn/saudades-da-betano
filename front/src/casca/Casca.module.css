@@ -27,6 +27,8 @@
   }
 
   .lateral {
+    display: flex;
+    flex-direction: column;
     position: sticky;
     top: 0;
     height: 100vh;
@@ -37,6 +39,29 @@
     border-right: 1px solid var(--linha);
     scrollbar-width: thin;
     scrollbar-color: transparent transparent;
+  }
+
+  /* O botao do tema, no pe da lateral. */
+  .tema {
+    margin-top: auto;
+    padding: var(--esp-2) var(--esp-3);
+    border: 1px solid var(--linha);
+    border-radius: var(--r-m);
+    background: var(--sup-1);
+    color: var(--ink-2);
+    font: inherit;
+    font-size: var(--t-p);
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+    transition:
+      border-color var(--transicao),
+      color var(--transicao);
+  }
+
+  .tema:hover {
+    border-color: var(--linha-forte);
+    color: var(--ink);
   }
 
   .lateral-marca {

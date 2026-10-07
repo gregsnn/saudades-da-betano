@@ -25,67 +25,84 @@
 @layer tokens, base, ui, componentes, casca, telas;
 
 @layer tokens {
+  /* Dois temas num bloco so: cada cor e light-dark(claro, escuro), e o
+     color-scheme decide qual vale - o do sistema (padrao) ou o que a pessoa
+     escolheu no botao do menu (data-tema="claro" | "escuro", casca/Tema.tsx).
+     Os canais --*-rgb nao mudam de um tema para o outro: servem so ao fundo
+     translucido (rgb(var(--bom-rgb) / .12)), que em qualquer tema e uma
+     lavagem da cor. */
+  :root[data-tema="claro"] {
+    color-scheme: light;
+  }
+
+  :root[data-tema="escuro"] {
+    color-scheme: dark;
+  }
+
   :root {
+    color-scheme: light dark;
+
     /* Superficies: cinco degraus, do fundo ao card levantado. Mais de
        cinco e ninguem distingue; menos e tudo fica chapado. */
-    --fundo: #070a15;
-    --fundo-2: #0a0f21;
-    --sup-1: #10172e;
-    --sup-2: #172140;
-    --sup-3: #202c52;
-    --linha: #1f2a4d;
-    --linha-forte: #33427a;
+    --fundo: light-dark(#f3f5fb, #070a15);
+    --fundo-2: light-dark(#fff, #0a0f21);
+    --sup-1: light-dark(#fff, #10172e);
+    --sup-2: light-dark(#eef1f9, #172140);
+    --sup-3: light-dark(#e2e7f3, #202c52);
+    --linha: light-dark(#dce2f0, #1f2a4d);
+    --linha-forte: light-dark(#c2cbe2, #33427a);
 
     /* Tinta: tres niveis. O terceiro e para o que so precisa estar la. */
-    --ink: #f6f8ff;
-    --ink-2: #aab5da;
-    --ink-3: #8a97c4;
+    --ink: light-dark(#0f1830, #f6f8ff);
+    --ink-2: light-dark(#44507a, #aab5da);
+    --ink-3: light-dark(#5f6c94, #8a97c4);
     --branco: #fff;
 
+    /* O topo do degrade do numero grande do card (o fim e a cor do tema). */
+    --mega-topo: light-dark(#0f1830, #fff);
+
     /* O texto sobre o azul do mandante (o chip ligado). */
-    --tinta-sobre-casa: #05121f;
+    --tinta-sobre-casa: light-dark(#fff, #05121f);
 
     /* Identidade. Mandante e visitante, sempre os mesmos dois. */
     --casa-rgb: 77 163 255;
-    --casa: #4da3ff;
-    --casa-forte: #9bcbff;
-    --casa-fraca: #1b4f94;
-    --fora: #ff7a33;
-    --fora-forte: #ffab75;
-    --fora-fraca: #6b3010;
-    --neutro: #4e5768;
+    --casa: light-dark(#1f6fe0, #4da3ff);
+    --casa-forte: light-dark(#1553b8, #9bcbff);
+    --casa-fraca: light-dark(#a9c8f6, #1b4f94);
+    --fora: light-dark(#e0561a, #ff7a33);
+    --fora-forte: light-dark(#b8420f, #ffab75);
+    --fora-fraca: light-dark(#f4bd9f, #6b3010);
+    --neutro: light-dark(#98a2bc, #4e5768);
 
     /* Estado. Reservados: nunca viram serie de dado. */
     --bom-rgb: 46 230 166;
-    --bom: #2ee6a6;
+    --bom: light-dark(#0b8f62, #2ee6a6);
     --alerta-rgb: 255 200 61;
-    --alerta: #ffc83d;
+    --alerta: light-dark(#9c6200, #ffc83d);
     --ruim-rgb: 255 93 122;
-    --ruim: #ff5d7a;
+    --ruim: light-dark(#d02a49, #ff5d7a);
 
     /* O cartao amarelo do lance: o amarelo do cartao, nao o de atencao. */
     --cartao-amarelo: #f5c518;
 
-    /* O titulo dos grupos do menu (Brasil, Europa...): lavanda clara. O
-       cinza era o mesmo dos numeros ao lado; o azul ja marca o mandante e
-       o item aberto, e competiria com eles. */
-    --lavanda: #b9a8ff;
+    /* O titulo dos grupos do menu (Brasil, Europa...): lavanda. */
+    --lavanda: light-dark(#5b49c9, #b9a8ff);
 
-    /* As duas luzes frias do fundo, no topo da pagina. */
-    --luz-fria: #143a85;
-    --luz-roxa: #4a1f8f;
-    --luz-ciano: #0c3a4a;
+    /* As luzes frias do fundo, no topo da pagina. */
+    --luz-fria: light-dark(#d8e5ff, #143a85);
+    --luz-roxa: light-dark(#e8ddff, #4a1f8f);
+    --luz-ciano: light-dark(#d6f0f4, #0c3a4a);
 
     /* O topo do degrade do card e da lateral (o resto e --sup-1 / --fundo). */
-    --card-topo: #1a2548;
-    --lateral-topo: #0b1226;
-    --borda-card: #2a3868;
+    --card-topo: light-dark(#f6f8ff, #1a2548);
+    --lateral-topo: light-dark(#fff, #0b1226);
+    --borda-card: light-dark(#d3dbee, #2a3868);
 
     /* Veus e sombras. */
-    --veu: rgb(0 0 0 / 55%);
-    --veu-do-modal: rgb(5 8 14 / 72%);
-    --sombra-do-escudo: rgb(0 0 0 / 50%);
-    --reflexo: rgb(255 255 255 / 5.5%);
+    --veu: light-dark(rgb(15 24 48 / 35%), rgb(0 0 0 / 55%));
+    --veu-do-modal: light-dark(rgb(15 24 48 / 45%), rgb(5 8 14 / 72%));
+    --sombra-do-escudo: light-dark(rgb(0 0 0 / 18%), rgb(0 0 0 / 50%));
+    --reflexo: light-dark(rgb(0 0 0 / 4%), rgb(255 255 255 / 5.5%));
 
     /* Raios e espacos */
     --r-g: 18px;
@@ -111,7 +128,9 @@
     --fonte:
       -apple-system, blinkmacsystemfont, "Segoe UI", inter, roboto, "Helvetica Neue", arial,
       sans-serif;
-    --sombra: 0 1px 2px rgb(0 0 0 / 40%), 0 8px 24px -12px rgb(0 0 0 / 60%);
+    --sombra:
+      0 1px 2px light-dark(rgb(20 30 60 / 10%), rgb(0 0 0 / 40%)),
+      0 8px 24px -12px light-dark(rgb(20 30 60 / 25%), rgb(0 0 0 / 60%));
     --transicao: 160ms cubic-bezier(0.4, 0, 0.2, 1);
   }
 }

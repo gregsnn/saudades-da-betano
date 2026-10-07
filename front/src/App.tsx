@@ -10,6 +10,7 @@ import { Conexao } from "./casca/Conexao";
 import { Menu, useCampeonatos } from "./casca/Menu";
 import { ModalDoJogo } from "./casca/ModalDoJogo";
 import { SeletorDeCampeonato } from "./casca/SeletorDeCampeonato";
+import { BotaoDoTema } from "./casca/Tema";
 import { Barreira } from "./componentes/Barreira";
 import {
   EsqueletoAoVivo,
@@ -106,6 +107,7 @@ export function App() {
         <Barreira onde="menu" recomeco={rota.aba}>
           <Menu rota={rota} aoVivo={aoVivo.data} aoEscolher={() => setGaveta(false)} />
         </Barreira>
+        <BotaoDoTema />
       </aside>
       {gaveta && (
         // biome-ignore lint/a11y/noStaticElementInteractions: o fundo e atalho do mouse; o teclado fecha com Esc.

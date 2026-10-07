@@ -6,6 +6,7 @@
 //
 //   npm run build
 //   node scripts/fotos.mjs <pasta do ramo dados> <pasta de saida> [abas] [larguras]
+//   TEMA=claro node scripts/fotos.mjs ...   (padrao: escuro; as fotos ganham -claro)
 //
 // A pasta do ramo dados vem de:
 //   git fetch origin dados && git archive origin/dados historico.db dados | tar -x -C <pasta>
@@ -28,6 +29,8 @@ if (!pasta || !saida) {
 const ABAS = (abasArg ?? "jogos,ao-vivo,resultados,revisao,desempenho,bilhetes").split(",");
 const LARGURAS = (largurasArg ?? "390,1440,1920,2560").split(",").map(Number);
 const PORTA = 4181;
+const CLARO = process.env.TEMA === "claro";
+const SUFIXO = CLARO ? "-claro" : "";
 mkdirSync(saida, { recursive: true });
 
 // Os escudos vem de fora (sem internet na foto): um circulo no lugar, do
@@ -128,6 +131,7 @@ try {
         ? r.fulfill({ status: 200, contentType: "image/svg+xml", body: ESCUDO })
         : r.abort(),
     );
+    await pagina.emulateMedia({ colorScheme: CLARO ? "light" : "dark" });
     const erros = [];
     pagina.on("pageerror", e => erros.push(e.message));
     for (const aba of ABAS) {
@@ -135,13 +139,13 @@ try {
       await pagina.reload();
       await pagina.waitForTimeout(2500);
       const achados = await pagina.evaluate(conferir);
-      await foto(pagina, join(saida, `${aba}-${largura}.png`));
-      // Jogos: o card aberto tambem.
+      await foto(pagina, join(saida, `${aba}-${largura}${SUFIXO}.png`));
+      // Jogos: um jogo escolhido (o painel) tambem.
       if (aba === "jogos") {
-        await pagina.locator("main details summary").first().click();
+        await pagina.locator("main button[aria-pressed]").nth(2).click();
         await pagina.waitForTimeout(1500);
         achados.push(...(await pagina.evaluate(conferir)));
-        await foto(pagina, join(saida, `${aba}-aberto-${largura}.png`));
+        await foto(pagina, join(saida, `${aba}-aberto-${largura}${SUFIXO}.png`));
       }
       total += achados.length;
       console.log(`${aba} ${largura}px: ${achados.length ? "" : "sem achados"}`);

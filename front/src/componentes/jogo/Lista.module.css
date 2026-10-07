@@ -1,0 +1,430 @@
+/* A aba Jogos em lista: os filtros, os jogos por campeonato (uma linha cada) e
+   o painel do jogo escolhido.
+
+   Tres tamanhos (a largura e da janela, menos o menu):
+   - ate 1099 px: filtros em cima, a lista, e o painel por cima de tudo
+     quando se escolhe um jogo (botao "Voltar a lista");
+   - 1100 a 1699 px: filtros em cima e, embaixo, a lista ao lado do painel;
+   - 1700 px ou mais (o ultrawide): os filtros viram uma coluna a esquerda,
+     depois a lista e o painel. */
+
+@layer componentes {
+  .tela {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "filtros"
+      "lista";
+    gap: var(--esp-4);
+    align-items: start;
+  }
+
+  @media (width >= 1100px) {
+    .tela {
+      grid-template-columns: minmax(0, 1fr) clamp(480px, 34vw, 640px);
+      grid-template-areas:
+        "filtros filtros"
+        "lista painel";
+    }
+  }
+
+  @media (width >= 1700px) {
+    .tela {
+      grid-template-columns: 250px minmax(0, 1fr) clamp(520px, 30vw, 700px);
+      grid-template-areas: "filtros lista painel";
+    }
+  }
+
+  /* --- os filtros --- */
+  /* Em tela estreita ou media: os dias numa fileira e, embaixo, a busca e a
+     ordem lado a lado. No ultrawide viram uma coluna a esquerda. */
+  .filtros {
+    grid-area: filtros;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--esp-3);
+    padding: var(--esp-3);
+    background: var(--sup-1);
+    border: 1px solid var(--linha);
+    border-radius: var(--r-m);
+  }
+
+  .filtros > * {
+    flex: 1 1 220px;
+  }
+
+  .filtros > :first-child {
+    flex-basis: 100%;
+  }
+
+  @media (width >= 1700px) {
+    .filtros {
+      position: sticky;
+      top: var(--esp-4);
+      flex-flow: column nowrap;
+      align-items: stretch;
+    }
+
+    /* Na coluna, o campo nao herda a base de 220 px de altura. */
+    .filtros > * {
+      flex: none;
+    }
+
+    .chips-dia {
+      flex-direction: column;
+      align-items: stretch;
+    }
+  }
+
+  .filtros > .total {
+    flex: 0 0 auto;
+    margin: 0;
+    color: var(--ink-3);
+    font-size: var(--t-p);
+  }
+
+  /* --- a lista --- */
+  .lista {
+    grid-area: lista;
+    container: lista / inline-size;
+    display: flex;
+    flex-direction: column;
+    gap: var(--esp-3);
+    min-width: 0;
+  }
+
+  .grupo {
+    background: var(--sup-1);
+    border: 1px solid var(--borda-card);
+    border-radius: var(--r-m);
+    overflow: hidden;
+  }
+
+  .grupo > summary {
+    display: flex;
+    align-items: center;
+    gap: var(--esp-3);
+    padding: 10px 14px;
+    background: linear-gradient(90deg, var(--card-topo), var(--sup-1));
+    cursor: pointer;
+    list-style: none;
+    font-size: var(--t-base);
+    font-weight: 800;
+  }
+
+  .grupo > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .grupo > summary::after {
+    content: "›";
+    color: var(--ink-3);
+    transition: transform var(--transicao);
+  }
+
+  .grupo[open] > summary::after {
+    transform: rotate(90deg);
+  }
+
+  .grupo-esqueleto {
+    padding: 14px;
+    background: linear-gradient(90deg, var(--card-topo), var(--sup-1));
+  }
+
+  .grupo-n {
+    margin-left: auto;
+    padding: 1px 9px;
+    border-radius: 999px;
+    background: var(--sup-2);
+    color: var(--ink-3);
+    font-size: var(--t-p);
+    font-weight: 700;
+  }
+
+  /* --- uma linha: hora | os dois times | gols esperados | chances --- */
+  .linha {
+    display: grid;
+    grid-template-columns: 76px minmax(150px, 1fr) minmax(0, 1.3fr) 58px minmax(120px, 160px);
+    align-items: center;
+    gap: var(--esp-3);
+    width: 100%;
+    padding: 10px 14px;
+    border: 0;
+    border-top: 1px solid var(--linha);
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background var(--transicao);
+  }
+
+  /* Na lista corrida (sem cabecalho de campeonato) cada linha e um cartao. */
+  .lista > .linha {
+    border: 1px solid var(--borda-card);
+    border-radius: var(--r-m);
+    background: var(--sup-1);
+  }
+
+  .linha:hover {
+    background: var(--sup-2);
+  }
+
+  .linha.ativa {
+    background: rgb(var(--casa-rgb) / 12%);
+    box-shadow: inset 3px 0 0 var(--casa);
+  }
+
+  .hora {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    color: var(--ink-3);
+    font-size: var(--t-p);
+  }
+
+  .hora b {
+    color: var(--ink);
+    font-size: var(--t-base);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hora i {
+    font-style: normal;
+  }
+
+  /* A frase do destaque (o mercado que mais foge do normal): preenche o meio
+     da linha quando a lista e larga. */
+  .destaque {
+    min-width: 0;
+    color: var(--ink-2);
+    font-size: var(--t-p);
+  }
+
+  .destaque b {
+    color: var(--ink);
+  }
+
+  .times {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+  }
+
+  .time {
+    display: flex;
+    align-items: center;
+    gap: var(--esp-2);
+    min-width: 0;
+  }
+
+  .nome {
+    overflow: hidden;
+    font-size: var(--t-base);
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .liga {
+    color: var(--ink-3);
+    font-size: var(--t-pp);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .etiquetas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .etiqueta {
+    padding: 1px 8px;
+    border: 1px solid var(--linha);
+    border-radius: 999px;
+    color: var(--ink-2);
+    font-size: var(--t-pp);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .etiqueta.gols {
+    border-color: rgb(var(--bom-rgb) / 30%);
+    background: rgb(var(--bom-rgb) / 12%);
+    color: var(--bom);
+  }
+
+  .etiqueta.poucos {
+    border-color: rgb(var(--casa-rgb) / 30%);
+    background: rgb(var(--casa-rgb) / 12%);
+    color: var(--casa);
+  }
+
+  .etiqueta.baixa {
+    border-color: rgb(var(--ruim-rgb) / 30%);
+    background: rgb(var(--ruim-rgb) / 12%);
+    color: var(--ruim);
+  }
+
+  .gols {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1.05;
+  }
+
+  .gols b {
+    font-size: clamp(18px, 0.5vw + 13px, 26px);
+    font-variant-numeric: tabular-nums;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+  }
+
+  .gols i {
+    color: var(--ink-3);
+    font-size: var(--t-pp);
+    font-style: normal;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .chances {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .pcts {
+    display: flex;
+    justify-content: space-between;
+    color: var(--ink-3);
+    font-size: var(--t-p);
+    font-variant-numeric: tabular-nums;
+    font-weight: 800;
+  }
+
+  .p-casa {
+    color: var(--casa);
+  }
+
+  .p-fora {
+    color: var(--fora);
+  }
+
+  .faixa {
+    display: flex;
+    gap: 2px;
+    height: 6px;
+    overflow: hidden;
+    border-radius: 999px;
+  }
+
+  .faixa i {
+    display: block;
+    min-width: 4px;
+  }
+
+  .f-casa {
+    background: var(--casa);
+  }
+
+  .f-empate {
+    background: var(--neutro);
+  }
+
+  .f-fora {
+    background: var(--fora);
+  }
+
+  /* Lista estreita: sem a frase do destaque. */
+  @container lista (width < 820px) {
+    .linha {
+      grid-template-columns: 76px minmax(0, 1fr) 58px minmax(120px, 160px);
+    }
+
+    .destaque {
+      display: none;
+    }
+  }
+
+  @media (width <= 700px) {
+    .linha {
+      grid-template-columns: 54px minmax(0, 1fr) 50px;
+      row-gap: var(--esp-2);
+    }
+
+    .chances {
+      grid-column: 1 / -1;
+    }
+  }
+
+  /* --- o painel do jogo escolhido --- */
+  .painel-col {
+    grid-area: painel;
+    display: none;
+    container: card / inline-size;
+    background: linear-gradient(155deg, var(--card-topo) 0%, var(--sup-1) 62%);
+    border: 1px solid var(--borda-card);
+    border-radius: var(--r-g);
+  }
+
+  /* No celular o painel abre por cima da lista, em tela cheia. */
+  .painel-col.aberto {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 35;
+    overflow-y: auto;
+    border: 0;
+    border-radius: 0;
+    background: var(--fundo);
+  }
+
+  @media (width >= 1100px) {
+    .painel-col,
+    .painel-col.aberto {
+      display: block;
+      position: sticky;
+      top: var(--esp-4);
+      z-index: auto;
+      max-height: calc(100vh - 2 * var(--esp-4));
+      overflow-y: auto;
+      border: 1px solid var(--borda-card);
+      border-radius: var(--r-g);
+      background: linear-gradient(155deg, var(--card-topo) 0%, var(--sup-1) 62%);
+      scrollbar-width: thin;
+      scrollbar-color: var(--linha-forte) transparent;
+    }
+  }
+
+  .painel {
+    display: flex;
+    flex-direction: column;
+    gap: var(--esp-4);
+    padding-bottom: var(--esp-4);
+  }
+
+  .voltar {
+    align-self: flex-start;
+    margin: var(--esp-4) var(--esp-4) 0;
+    padding: 6px 14px;
+    border: 1px solid var(--linha);
+    border-radius: 999px;
+    background: var(--sup-1);
+    color: var(--ink-2);
+    cursor: pointer;
+    font: inherit;
+    font-size: var(--t-p);
+    font-weight: 700;
+  }
+
+  @media (width >= 1100px) {
+    .voltar {
+      display: none;
+    }
+  }
+}

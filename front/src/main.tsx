@@ -8,6 +8,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import { medirComoATelaAnda, vigiarErrosSoltos } from "./api/telemetria";
+import { iniciarTema } from "./casca/Tema";
 
 const consultas = new QueryClient({
   defaultOptions: {
@@ -17,6 +18,7 @@ const consultas = new QueryClient({
   },
 });
 
+iniciarTema();
 vigiarErrosSoltos();
 medirComoATelaAnda();
 

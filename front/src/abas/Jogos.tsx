@@ -1,10 +1,12 @@
-// Aba Jogos: os proximos jogos, um card por jogo.
+// Aba Jogos: os proximos jogos em lista, por campeonato, com o jogo escolhido
+// aberto num painel ao lado (no celular, por cima da lista).
 
-import { useDeferredValue, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { useJogoInteiro, useJogos } from "../api/consultas";
 import type { JogoDaLista } from "../api/tipos";
+import { useAosPoucos } from "../componentes/AosPoucos";
 import { Busca, Carregando, Escolha } from "../componentes/basicos";
-import { EsqueletoDeJogos, EsqueletoDoCorpo } from "../componentes/Esqueletos";
+import { EsqueletoDeJogos } from "../componentes/Esqueletos";
 import {
   ChipsDia,
   casaComBusca,
@@ -12,14 +14,24 @@ import {
   opcoesDeDia,
   passaNoDia,
 } from "../componentes/filtros";
-import { CardDoJogo } from "../componentes/jogo/CardDoJogo";
-import { Corpo } from "../componentes/jogo/Corpo";
-import jogoCss from "../componentes/jogo/Jogo.module.css";
-import { Mosaico } from "../componentes/Mosaico";
+import css from "../componentes/jogo/Lista.module.css";
+import { ListaDeJogos } from "../componentes/jogo/ListaDeJogos";
+import { PainelDoJogo } from "../componentes/jogo/PainelDoJogo";
+import { useMidia } from "../componentes/midia";
 import basicosCss from "../ui/basicos.module.css";
-import controlesCss from "../ui/controles.module.css";
+import { cx } from "../ui/cx";
+import { nomeCurto, REGIOES, regiao } from "../util/ligas";
+import { normalizar } from "../util/numeros";
+
+// Por campeonato: as regioes na ordem de sempre (Brasil primeiro), os
+// campeonatos por nome e, dentro de cada um, por horario.
+const chaveDoCampeonato = (j: JogoDaLista) =>
+  `${String(REGIOES.indexOf(regiao(j.league))).padStart(2, "0")}|${normalizar(
+    nomeCurto(j.league, j.league_curto),
+  )}|${j.utc_date}`;
 
 const ORDENS: Record<string, (j: JogoDaLista) => number | string> = {
+  campeonato: chaveDoCampeonato,
   // Confianca baixa desce na lista: o desvio existe, mas apoiado em pouco.
   leitura: j => -Math.abs(j.highlight?.delta ?? 0) * (j.confidence === "baixa" ? 0.5 : 1),
   data: j => j.utc_date,
@@ -30,6 +42,7 @@ const ORDENS: Record<string, (j: JogoDaLista) => number | string> = {
 };
 
 const OPCOES_DE_ORDEM = [
+  ["campeonato", "Por campeonato"],
   ["leitura", "Jogos que mais fogem do normal primeiro"],
   ["data", "Por horário do jogo"],
   ["gols", "Mais gols esperados primeiro"],
@@ -38,36 +51,19 @@ const OPCOES_DE_ORDEM = [
   ["under", "Maior chance de sair no máximo 2 gols"],
 ] as const;
 
-// O card aberto: o jogo inteiro so vem entao (a lista traz o que o card
-// fechado mostra); o esqueleto segura o lugar enquanto ele chega.
-function CorpoDoJogo({ id }: { id: number }) {
-  const { data: j, error } = useJogoInteiro(id);
-  if (error)
-    return (
-      <div className={jogoCss.corpo}>
-        <Carregando erro={error} />
-      </div>
-    );
-  if (!j) return <EsqueletoDoCorpo />;
-  return <Corpo j={j} />;
-}
-
-// A altura de um card fechado, estimada (o Mosaico so precisa da proporcao).
-const pesoDoCard = () => 300;
-
-const corpoDoJogo = (id: number) => <CorpoDoJogo id={id} />;
-
 export function TelaJogos({ campeonato }: { campeonato: string | null }) {
   const { data: jogos, error } = useJogos();
   const [dia, setDia] = useState<string | null>(null);
-  const [ordem, setOrdem] = useState<string>("leitura");
+  const [ordem, setOrdem] = useState<string>("campeonato");
   const [busca, setBusca] = useState("");
+  const [escolhido, setEscolhido] = useState<number | null>(null);
   // A lista segue a busca um instante depois: a letra aparece no campo na
   // hora, e o filtro dos jogos roda sem segurar a digitacao.
   const buscaDaLista = useDeferredValue(busca);
+  const largo = useMidia("(min-width: 1100px)");
 
-  // O campeonato vem do endereco (menu lateral). Os dias sao os dele: um
-  // campeonato que so joga daqui a cinco dias abre no dia em que joga.
+  // O campeonato vem do endereco (seletor do cabecalho). Os dias sao os dele:
+  // um campeonato que so joga daqui a cinco dias abre no dia em que joga.
   const doEscolhido = useMemo(
     () => (jogos ?? []).filter(j => doCampeonato(j, campeonato)),
     [jogos, campeonato],
@@ -89,27 +85,62 @@ export function TelaJogos({ campeonato }: { campeonato: string | null }) {
       .sort((a, b) => (chave(a) > chave(b) ? 1 : -1));
   }, [doEscolhido, diaAtivo, buscaDaLista, ordem]);
 
+  const { visiveis, fimDaLista } = useAosPoucos(
+    lista,
+    `${campeonato}|${diaAtivo}|${buscaDaLista}|${ordem}`,
+    60,
+  );
+
+  // O jogo aberto no painel: o que a pessoa escolheu, se ainda esta na lista
+  // (um filtro novo pode te-lo tirado); em tela larga, na falta dele, o
+  // primeiro - para o painel nao ficar vazio.
+  const escolhidoNaLista = lista.find(j => j.fixture_id === escolhido) ?? null;
+  const ativo = escolhidoNaLista ?? (largo ? (lista[0] ?? null) : null);
+  const emTelaCheia = escolhidoNaLista !== null && !largo;
+  const detalhe = useJogoInteiro(ativo?.fixture_id ?? null);
+
+  // O painel por cima da lista (celular): a pagina de tras nao rola.
+  useEffect(() => {
+    if (!emTelaCheia) return;
+    document.body.classList.add("gaveta-aberta");
+    return () => document.body.classList.remove("gaveta-aberta");
+  }, [emTelaCheia]);
+
   if (!jogos) return <Carregando erro={error} esqueleto={<EsqueletoDeJogos />} />;
 
   return (
-    <section>
-      <div className={controlesCss.controls}>
-        <ChipsDia opcoes={dias} atual={diaAtivo} aoTrocar={setDia} />
-        <div className={controlesCss.barraFiltros}>
-          <Busca valor={busca} aoTrocar={setBusca} />
-          <Escolha valor={ordem} opcoes={OPCOES_DE_ORDEM} aoTrocar={setOrdem} rotulo="Ordem" />
-        </div>
-      </div>
+    <section className={css.tela}>
+      <aside className={css.filtros} aria-label="Filtros">
+        <ChipsDia opcoes={dias} atual={diaAtivo} aoTrocar={setDia} classe={css.chipsDia} />
+        <Busca valor={busca} aoTrocar={setBusca} />
+        <Escolha valor={ordem} opcoes={OPCOES_DE_ORDEM} aoTrocar={setOrdem} rotulo="Ordem" />
+        <p className={css.total}>
+          {lista.length} {lista.length === 1 ? "jogo" : "jogos"}
+        </p>
+      </aside>
       {lista.length ? (
-        <Mosaico
-          itens={lista}
-          chave={j => j.fixture_id}
-          peso={pesoDoCard}
-          recomeco={`${campeonato}|${diaAtivo}|${buscaDaLista}|${ordem}`}
-          render={j => <CardDoJogo j={j} corpo={corpoDoJogo} />}
-        />
+        <>
+          <ListaDeJogos
+            jogos={visiveis}
+            agrupar={ordem === "campeonato"}
+            escolhido={ativo?.fixture_id ?? null}
+            aoEscolher={setEscolhido}
+            rodape={fimDaLista}
+          />
+          <aside className={cx(css.painelCol, emTelaCheia ? css.aberto : undefined)}>
+            {ativo && (
+              <PainelDoJogo
+                key={ativo.fixture_id}
+                j={ativo}
+                inteiro={detalhe.data}
+                erro={detalhe.error}
+                aoFechar={() => setEscolhido(null)}
+              />
+            )}
+          </aside>
+        </>
       ) : (
-        <div className={basicosCss.empty}>
+        <div className={basicosCss.empty} style={{ gridArea: "lista" }}>
           {jogos.length
             ? "Nenhum jogo nesse dia. Tente outro filtro."
             : "Nenhum jogo marcado para os próximos dias."}

@@ -110,9 +110,10 @@ export const useBilhetes = () => useAba<Bilhetes>("bilhetes", contrato.Bilhetes)
 
 // Um dos proximos jogos com tudo (intervalos, forma, extras, elenco): so
 // quando o card abre na aba Jogos.
-export function useJogoInteiro(id: number) {
+export function useJogoInteiro(id: number | null) {
   return useQuery({
     queryKey: ["jogo-inteiro", id],
+    enabled: id !== null,
     queryFn: ({ signal }) => buscar<Jogo>(`/api/jogos/${id}`, contrato.Jogo, signal),
     staleTime: CINCO_MINUTOS,
   });

@@ -51,13 +51,15 @@ export function ChipsDia({
   opcoes,
   atual,
   aoTrocar,
+  classe,
 }: {
   opcoes: [string, string][];
   atual: string;
   aoTrocar: (v: string) => void;
+  classe?: string;
 }) {
   return (
-    <div className={css.chips}>
+    <div className={cx(css.chips, classe)}>
       {opcoes.map(([v, r]) => (
         <button
           type="button"

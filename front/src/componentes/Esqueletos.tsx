@@ -9,6 +9,7 @@ import { cx } from "../ui/cx";
 import painelCss from "../ui/painel.module.css";
 import css from "./Esqueletos.module.css";
 import jogoCss from "./jogo/Jogo.module.css";
+import listaCss from "./jogo/Lista.module.css";
 import { Mosaico } from "./Mosaico";
 
 // Um pedaco cinza com o brilho passando (estilo.css, .osso).
@@ -48,49 +49,31 @@ const varia = (i: number, base: number) => `${Math.round(base * VARIA[i % VARIA.
 
 // ------------------------------------------------------------ aba Jogos
 
-function LadoOsso({ visita, i }: { visita?: boolean; i: number }) {
+export function EsqueletoDeJogos({ n = 8 }: { n?: number }) {
   return (
-    <div className={cx(jogoCss.lado, css.lado, visita ? jogoCss.visita : jogoCss.dono)}>
-      <Osso l="clamp(30px, 3.4vw, 42px)" a="clamp(30px, 3.4vw, 42px)" r="50%" />
-      <div className={cx(css.ossoPilha, visita ? css.aDireita : css.aEsquerda)}>
-        <Osso l={varia(i + (visita ? 2 : 0), 120)} a={16} max={140} />
-        <Osso l={70} a={10} />
-        <Osso l={96} a={14} r={999} />
-      </div>
-    </div>
-  );
-}
-
-export function EsqueletoDeJogos({ n = 6 }: { n?: number }) {
-  return (
-    <Esperando classe={jogoCss.grid}>
-      {Array.from({ length: n }, (_, i) => (
-        <div key={i} className={jogoCss.card}>
-          <div className={css.cardOsso}>
-            <div className={jogoCss.cardTopo}>
-              <Osso l={88} a={12} />
-              <Osso l={varia(i, 30)} a={12} max={180} />
-              <span className={jogoCss.direita}>
-                <Osso l={90} a={20} r={999} />
-                <Osso l={110} a={20} r={999} />
-              </span>
+    <Esperando classe={listaCss.lista}>
+      <div className={listaCss.grupo}>
+        <div className={listaCss.grupoEsqueleto}>
+          <Osso l={varia(1, 220)} a={14} max={240} />
+        </div>
+        {Array.from({ length: n }, (_, i) => (
+          <div key={i} className={listaCss.linha}>
+            <div className={css.ossoPilha}>
+              <Osso l={40} a={14} />
+              <Osso l={46} a={10} />
             </div>
-            <div className={jogoCss.confronto}>
-              <LadoOsso i={i} />
-              <div className={cx(jogoCss.megaBloco, css.megaBloco)}>
-                <Osso l={84} a={44} r={10} />
-                <Osso l={90} a={10} />
-              </div>
-              <LadoOsso visita i={i} />
+            <div className={css.ossoPilha}>
+              <Osso l={varia(i, 70)} a={14} max={200} />
+              <Osso l={varia(i + 3, 70)} a={14} max={200} />
             </div>
-            <Osso a={8} r={999} classe={css.ossoAfastado} />
-            <div className={cx(css.ossoLinha, css.afastada)}>
-              <Osso l={varia(i + 1, 45)} a={12} />
-              <Osso l={110} a={12} />
+            <Osso l={44} a={24} r={8} />
+            <div className={css.ossoPilha}>
+              <Osso a={10} />
+              <Osso a={6} r={999} />
             </div>
           </div>
-        </div>
-      ))}
+        ))}
+      </div>
     </Esperando>
   );
 }

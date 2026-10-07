@@ -35,6 +35,14 @@
     scrollbar-color: var(--linha-forte) transparent;
   }
 
+  /* O escudo da linha da lista: pequeno, ao lado do nome. */
+  .escudo-pequeno {
+    width: 22px;
+    height: 22px;
+    object-fit: contain;
+    flex-shrink: 0;
+  }
+
   .escudo {
     width: clamp(30px, 3.4vw, 42px);
     height: clamp(30px, 3.4vw, 42px);
