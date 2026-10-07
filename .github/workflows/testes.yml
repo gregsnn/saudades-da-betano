@@ -9,6 +9,11 @@ on:
   pull_request:
   workflow_dispatch:
 
+# So le o repositorio (o ensaio busca o ramo dados): o token do workflow nao
+# escreve nada. Sem isto, valia o padrao do repositorio (07/10/2026).
+permissions:
+  contents: read
+
 jobs:
   # O back (Python): estilo, tipos, camadas e testes.
   back:
@@ -38,6 +43,13 @@ jobs:
 
       # Com a cobertura: abaixo do piso (.coveragerc, fail_under) reprova.
       - run: python -m pytest -q --cov --cov-report=term
+
+      # Falha conhecida nas dependencias do pipeline e do servidor reprova
+      # (pip-audit, base de falhas do PyPI). O Dependabot so atualiza versao.
+      - name: Dependencias sem falha conhecida
+        run: |
+          pip install pip-audit
+          pip-audit -r requirements.txt -r requirements-servidor.txt --progress-spinner off
 
   # O ensaio (back/ferramentas/ensaio.py): o codigo novo sobre uma copia do
   # ramo dados - o banco e as abas de producao de agora -, sem internet:
@@ -85,6 +97,11 @@ jobs:
           cache-dependency-path: front/package-lock.json
 
       - run: npm ci
+
+      # Falha alta ou critica no que vai para o site reprova. As ferramentas de
+      # desenvolvimento ficam de fora: so rodam no nosso codigo, aqui.
+      - name: Dependencias da tela sem falha conhecida
+        run: npm audit --omit=dev --audit-level=high
 
       # Os tipos gerados (contrato.ts) batem com o contrato do Python? O
       # schema em dia o pytest confere; aqui, o TypeScript gerado dele.

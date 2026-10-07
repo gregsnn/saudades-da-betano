@@ -6,6 +6,10 @@ name: Teste de acesso às fontes
 on:
   workflow_dispatch:
 
+# So le o repositorio: o token do workflow nao escreve nada (07/10/2026).
+permissions:
+  contents: read
+
 jobs:
   testar:
     runs-on: ubuntu-24.04
