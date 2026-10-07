@@ -142,7 +142,7 @@ function Liga({ l, aberta }: { l: LigaRevisada; aberta: boolean }) {
         {alerta ? (
           <Veredito v="erro sistemático" />
         ) : (
-          <span className={css.rvSub}>{a.jogos} jogos conferidos</span>
+          <span className={css.rvSub}>{a.jogos} jogos conferidos · sem erro repetido</span>
         )}
       </summary>
       <div className={css.rvCorpo}>

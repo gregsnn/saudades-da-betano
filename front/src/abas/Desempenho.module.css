@@ -43,4 +43,25 @@
   .painel-desempenho td:last-child {
     white-space: nowrap;
   }
+
+  /* A frase que abre a aba. */
+  .resumo {
+    font-size: var(--t-m);
+    line-height: 1.5;
+    color: var(--ink);
+    margin-bottom: var(--esp-4);
+  }
+
+  /* Conta de conferencia e explicacao: fechadas, a um clique. */
+  .detalhes {
+    margin-top: var(--esp-4);
+    padding-top: var(--esp-3);
+    border-top: 1px solid var(--linha);
+  }
+
+  .detalhes > summary {
+    cursor: pointer;
+    font-weight: 800;
+    color: var(--ink);
+  }
 }

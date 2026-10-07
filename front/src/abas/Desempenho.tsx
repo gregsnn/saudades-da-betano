@@ -1,5 +1,6 @@
 // Aba Desempenho: quanto o modelo acerta, medido contra o que aconteceu.
 
+import type { ReactNode } from "react";
 import { useDesempenho } from "../api/consultas";
 import type { Desempenho, MercadoConferido } from "../api/tipos";
 import { Aviso, Carregando, Tabela } from "../componentes/basicos";
@@ -10,6 +11,38 @@ import css from "./Desempenho.module.css";
 
 const ganho = (v: number) => `${v > 0 ? "+" : ""}${(v * 100).toFixed(1).replace(".", ",")}%`;
 const talvez = (v: number | null | undefined, f: (x: number) => string) => (v == null ? "–" : f(v));
+
+// A frase que abre a aba: o resultado das tabelas de baixo, em palavras.
+function Resumo({ mercados }: { mercados: Desempenho["mercados"] }) {
+  if (!mercados?.conferidos) return null;
+  const medidos = mercados.mercados.filter(m => m.veredito !== "poucos jogos");
+  if (!medidos.length) return null;
+  const dentro = medidos.filter(m => m.veredito === "dentro do esperado").length;
+  const fora = medidos.length - dentro;
+  return (
+    <p className={css.resumo}>
+      O modelo já foi conferido contra o placar real em <b>{mercados.conferidos}</b> previsões de
+      jogos encerrados. Em{" "}
+      <b>
+        {dentro} de {medidos.length}
+      </b>{" "}
+      mercados, o que ele previu bate com o que aconteceu (a diferença é só sorteio).{" "}
+      {fora
+        ? `${fora} ${fora === 1 ? "mercado pede" : "mercados pedem"} atenção: saiu mais ou menos do que o modelo dizia.`
+        : "Nenhum mercado está saindo diferente do previsto."}
+    </p>
+  );
+}
+
+// O que e conta de conferencia: continua na tela, mas fechado.
+function Detalhes({ titulo, children }: { titulo: string; children: ReactNode }) {
+  return (
+    <details className={css.detalhes}>
+      <summary>{titulo}</summary>
+      {children}
+    </details>
+  );
+}
 
 function Acerto({ metricas }: { metricas: Desempenho["metricas"] }) {
   if (!metricas?.length) {
@@ -195,8 +228,7 @@ function DeOndeVem() {
       <p>
         Nos <b>cartões</b>, entra. Quando a fonte já publicou quem apita, os cartões esperados são
         corrigidos pelo histórico do árbitro, encolhido como se ele tivesse mais 40 jogos na média.
-        Medido em 5.813 jogos: melhora pequena (+0,5% nas linhas de cartões), mas acima do que o
-        sorteio explica.
+        A melhora medida é pequena, mas acima do que o sorteio explica.
       </p>
       <p>
         Tudo aqui descreve o que já aconteceu em campo. Não entra escalação, lesão, suspensão,
@@ -218,11 +250,6 @@ function Regua({ r }: { r: Desempenho["regua"] }) {
         cada resultado. Aqui ela serve de régua: quanto o modelo erra a mais que ela, nos mesmos
         jogos. <b>Não é para apostar</b>; é para saber o tamanho da distância e se ela cai quando o
         modelo melhora. Só as ligas com odd nas planilhas públicas (as europeias e o Brasileirão).
-      </p>
-      <p>
-        No passado (5.675 jogos, andando no tempo), o modelo errou <b>3,6% a mais</b> que o
-        fechamento no resultado e <b>2,7% a mais</b> no mais de 2.5 gols. Misturar o modelo ao preço
-        piorou o preço: ele ainda não sabe nada que o mercado não saiba.
       </p>
       {r ? (
         <Tabela
@@ -261,12 +288,17 @@ export function TelaDesempenho() {
         cada linha é conferida sozinha, a cada rodada, contra o placar real.
       </Aviso>
       <div className={css.painelDesempenho}>
-        <Acerto metricas={data.metricas} />
+        <Resumo mercados={data.mercados} />
         <Calibracao calibracao={data.calibracao} />
         <TodosOsMercados acerto={data.mercados} />
-        <Recalibracao r={data.recalibracao} />
-        <Regua r={data.regua} />
-        <DeOndeVem />
+        <Detalhes titulo="Detalhes técnicos: erro do modelo, calibração e régua do mercado">
+          <Acerto metricas={data.metricas} />
+          <Recalibracao r={data.recalibracao} />
+          <Regua r={data.regua} />
+        </Detalhes>
+        <Detalhes titulo="Como funciona a conta">
+          <DeOndeVem />
+        </Detalhes>
       </div>
     </section>
   );
