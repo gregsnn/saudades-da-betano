@@ -35,20 +35,22 @@ export function ResumoDoDia({
   const decididos = resumo.bateu + resumo.caiu;
   return (
     <div className={css.rd} role="toolbar" aria-label="Resultado dos bilhetes do dia">
-      {CASAS.filter(([r]) => r !== "anulado" || resumo.anulado > 0).map(
-        ([resultado, rotulo, cor]) => (
-          <button
-            key={resultado}
-            type="button"
-            className={cx(css.rdCasa, css[cor], escolhido === resultado ? css.on : undefined)}
-            aria-pressed={escolhido === resultado}
-            onClick={() => aoEscolher(escolhido === resultado ? "todos" : resultado)}
-          >
-            <b>{conferindo ? "–" : resumo[resultado]}</b>
-            <span>{rotulo}</span>
-          </button>
-        ),
-      )}
+      <div className={css.rdCasas}>
+        {CASAS.filter(([r]) => r !== "anulado" || resumo.anulado > 0).map(
+          ([resultado, rotulo, cor]) => (
+            <button
+              key={resultado}
+              type="button"
+              className={cx(css.rdCasa, css[cor], escolhido === resultado ? css.on : undefined)}
+              aria-pressed={escolhido === resultado}
+              onClick={() => aoEscolher(escolhido === resultado ? "todos" : resultado)}
+            >
+              <b>{conferindo ? "–" : resumo[resultado]}</b>
+              <span>{rotulo}</span>
+            </button>
+          ),
+        )}
+      </div>
       <div className={css.rdPontos}>
         {conferindo ? (
           <span>Conferindo com o ao vivo…</span>
