@@ -35,6 +35,18 @@
     }
   }
 
+  /* A tela sem filtros (Ao vivo): so a lista e o painel. */
+  .tela.sem-filtros {
+    grid-template-areas: "lista";
+  }
+
+  @media (width >= 1100px) {
+    .tela.sem-filtros {
+      grid-template-columns: minmax(0, 1fr) clamp(480px, 34vw, 700px);
+      grid-template-areas: "lista painel";
+    }
+  }
+
   /* --- os filtros --- */
   /* Em tela estreita ou media: os dias numa fileira e, embaixo, a busca e a
      ordem lado a lado. No ultrawide viram uma coluna a esquerda. */

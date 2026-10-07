@@ -1,35 +1,25 @@
 // Aba Ao vivo: a chance andando junto com o placar. O servidor le o placar
 // quando alguem esta olhando (servidor/ao_vivo.py), a cada 30 segundos com
 // jogo rolando; a tela pergunta a cada 10 (useAoVivo, em api/consultas.ts).
+//
+// Os jogos de hoje numa lista (os que rolam primeiro) e, ao lado, o painel do
+// jogo escolhido - o mesmo desenho da aba Jogos.
 
 import { useEffect, useState } from "react";
 import type { AoVivo, JogoAoVivo } from "../api/tipos";
-import { CartaoAoVivo } from "../componentes/aovivo/CartaoAoVivo";
+import { LinhaAoVivo } from "../componentes/aovivo/LinhaAoVivo";
+import { PainelAoVivo } from "../componentes/aovivo/PainelAoVivo";
 import { Aviso } from "../componentes/basicos";
 import { EsqueletoAoVivo } from "../componentes/Esqueletos";
-import { Mosaico } from "../componentes/Mosaico";
+import listaCss from "../componentes/jogo/Lista.module.css";
+import { useMidia } from "../componentes/midia";
 import basicosCss from "../ui/basicos.module.css";
-import cartaoCss from "../ui/cartao.module.css";
 import { cx } from "../ui/cx";
 import { slug } from "../util/ligas";
 import { hora } from "../util/numeros";
 import css from "./AoVivo.module.css";
 
 const RODANDO = new Set(["1t", "intervalo", "2t"]);
-
-// A altura de um card do ao vivo, estimada pelo que ele mostra (Mosaico so
-// precisa da proporcao): mercados, numeros e lances.
-function pesoDoJogo(j: JogoAoVivo) {
-  const numeros = j.estatisticas ? Object.keys(j.estatisticas).length : 0;
-  const lances = j.lances?.length ?? j.eventos.length;
-  return (
-    190 +
-    (RODANDO.has(j.fase) ? 90 : 0) +
-    50 * (j.mercados?.length ?? 0) +
-    (numeros ? 40 + 32 * numeros : 0) +
-    (lances ? 50 + 40 * lances : 0)
-  );
-}
 
 // O relogio da tela, para o "atualizado ha X s" andar entre uma resposta e
 // outra.
@@ -100,41 +90,73 @@ export function TelaAoVivo({
   erro?: Error | null;
   campeonato: string | null;
 }) {
+  const [escolhido, setEscolhido] = useState<number | null>(null);
+  const largo = useMidia("(min-width: 1100px)");
   const doEscolhido = (dados?.jogos ?? []).filter(j => !campeonato || slug(j.liga) === campeonato);
   const grupos = dados
     ? GRUPOS.map(([titulo, filtro]) => [titulo, doEscolhido.filter(filtro)] as const).filter(
         ([, lista]) => lista.length,
       )
     : [];
+  const todos = grupos.flatMap(([, lista]) => lista);
+
+  // O jogo aberto no painel: o que a pessoa escolheu, se ainda esta na lista
+  // (a leitura nova traz o jogo atualizado, com o mesmo id); em tela larga,
+  // na falta dele, o primeiro - para o painel nao ficar vazio.
+  const escolhidoNaLista = todos.find(j => j.id === escolhido) ?? null;
+  const ativo = escolhidoNaLista ?? (largo ? (todos[0] ?? null) : null);
+  const emTelaCheia = escolhidoNaLista !== null && !largo;
+
+  // O painel por cima da lista (celular): a pagina de tras nao rola.
+  useEffect(() => {
+    if (!emTelaCheia) return;
+    document.body.classList.add("gaveta-aberta");
+    return () => document.body.classList.remove("gaveta-aberta");
+  }, [emTelaCheia]);
+
   return (
     <section>
-      <Aviso>
-        <b>A chance andando junto com o placar.</b> Com a aba aberta, o painel lê o placar sozinho:
-        a cada gol, no intervalo, no começo do 2º tempo e no fim. Entre um evento e outro, a chance
-        de agora também muda, porque o tempo passa. A coluna <b>antes</b> é a de antes do jogo; a{" "}
-        <b>agora</b> já conta o placar e o tempo que falta.
-        <br />
-        <br />O placar chega com uns 20 a 40 segundos de atraso, e o modelo só sabe de minuto e
-        placar: expulsão, lesão e pressão em campo ficam de fora.
-      </Aviso>
+      <details className={css.comoLer}>
+        <summary>Como ler esta aba</summary>
+        <Aviso>
+          <b>A chance andando junto com o placar.</b> Com a aba aberta, o painel lê o placar
+          sozinho: a cada gol, no intervalo, no começo do 2º tempo e no fim. Entre um evento e
+          outro, a chance de agora também muda, porque o tempo passa. A coluna <b>antes</b> é a de
+          antes do jogo; a <b>agora</b> já conta o placar e o tempo que falta.
+          <br />
+          <br />O placar chega com uns 20 a 40 segundos de atraso, e o modelo só sabe de minuto e
+          placar: expulsão, lesão e pressão em campo ficam de fora.
+        </Aviso>
+      </details>
       <Situacao dados={dados} erro={erro} />
       {!dados && !erro && <EsqueletoAoVivo />}
       {dados?.atualizado_em &&
-        (grupos.length ? (
-          grupos.map(([titulo, lista]) => (
-            <div key={titulo}>
-              <div className={cartaoCss.avGrupo}>
-                {titulo} · {lista.length}
-              </div>
-              <Mosaico
-                itens={[...lista]}
-                chave={j => j.id}
-                peso={pesoDoJogo}
-                recomeco={campeonato ?? ""}
-                render={j => <CartaoAoVivo jogo={j} />}
-              />
+        (todos.length ? (
+          <div className={cx(listaCss.tela, listaCss.semFiltros)}>
+            <div className={listaCss.lista}>
+              {grupos.map(([titulo, lista]) => (
+                <details key={titulo} className={listaCss.grupo} open>
+                  <summary>
+                    <span className={listaCss.grupoNome}>{titulo}</span>
+                    <span className={listaCss.grupoN}>{lista.length}</span>
+                  </summary>
+                  {lista.map(j => (
+                    <LinhaAoVivo
+                      key={j.id}
+                      jogo={j}
+                      ativa={j.id === ativo?.id}
+                      aoEscolher={() => setEscolhido(j.id)}
+                    />
+                  ))}
+                </details>
+              ))}
             </div>
-          ))
+            <aside className={cx(listaCss.painelCol, emTelaCheia ? listaCss.aberto : undefined)}>
+              {ativo && (
+                <PainelAoVivo key={ativo.id} jogo={ativo} aoFechar={() => setEscolhido(null)} />
+              )}
+            </aside>
+          </div>
         ) : (
           <div className={basicosCss.empty}>
             {campeonato

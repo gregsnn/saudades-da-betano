@@ -153,36 +153,9 @@ export function EsqueletoDeBilhetes() {
   );
 }
 
-function AoVivoOsso({ i }: { i: number }) {
-  return (
-    <div className={cx(css.avCard, css.ossoPilha)}>
-      <div className={css.ossoLinha}>
-        <Osso l={varia(i, 50)} a={11} />
-        <Osso l={40} a={11} classe={css.aDireitaDoResto} />
-      </div>
-      <div className={cx(css.ossoLinha, css.nasPontas)}>
-        <Osso l={36} a={36} r="50%" />
-        <Osso l={70} a={30} r={8} />
-        <Osso l={36} a={36} r="50%" />
-      </div>
-      {Array.from({ length: PESOS[i % PESOS.length]! }, (_, k) => (
-        <Osso key={k} l={varia(i + k, 100)} a={10} />
-      ))}
-    </div>
-  );
-}
-
+// O Ao vivo e uma lista como a de Jogos: o mesmo esqueleto, com menos linhas.
 export function EsqueletoAoVivo() {
-  return (
-    <Esperando>
-      <Mosaico
-        itens={[0, 1, 2, 3]}
-        chave={i => i}
-        peso={i => PESOS[i]!}
-        render={i => <AoVivoOsso i={i} />}
-      />
-    </Esperando>
-  );
+  return <EsqueletoDeJogos n={5} />;
 }
 
 // -------------------------------------------- resultados, revisao, desempenho

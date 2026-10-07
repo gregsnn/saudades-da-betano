@@ -19,7 +19,7 @@ function vigiarErros(pagina: Page) {
 
 const ABAS: [string, RegExp][] = [
   ["jogos", /^gols$/],
-  ["ao-vivo", /ver o jogo completo/],
+  ["ao-vivo", /Rolando agora/],
   ["bilhetes", /Banca/],
   ["resultados", /Rodada|rodada/],
   ["revisao", /Revis|revis/],
@@ -47,7 +47,8 @@ test("escolher um jogo abre o painel com o corpo", async ({ page }) => {
 test("o modal do jogo abre pelo ao vivo e fecha", async ({ page }) => {
   const erros = vigiarErros(page);
   await page.goto("/#ao-vivo");
-  await page.getByRole("button", { name: "Ver o jogo" }).first().click();
+  await page.locator("button[aria-pressed]").first().click();
+  await page.getByRole("button", { name: /ver o jogo completo/ }).click();
   const modal = page.locator("dialog[open]");
   await expect(modal).toBeVisible();
   await expect(modal.getByText(/Os mais prováveis/)).toBeVisible();
