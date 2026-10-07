@@ -81,6 +81,11 @@ combinados de como mexer nele.
 - Refatoração prova que não muda nada: código velho (um `git worktree` do
   commit anterior) e novo sobre a mesma cópia do banco, saídas comparadas.
 - Uma sessão por assunto; o que fica para depois vai para a memória com data.
+  Na barra lateral: **Dia a dia** (relatório, bilhete, perguntas; sem mudança
+  grande), **Mudanças** (uma sessão por mudança, com o assunto no nome; acaba
+  quando sobe) e o pacote de investigação da vez (ex.: **Pacote 09/10**, uma
+  sessão por tema). Assunto novo no meio de outro vai para a memória ou para
+  outra sessão.
 - Segredos (chaves, tokens, senhas) **nunca** passam pela conversa nem pelo
   código: ficam nos secrets do GitHub, no Render ou no cron-job.org. O `.env`
   não se lê nem se versiona.
