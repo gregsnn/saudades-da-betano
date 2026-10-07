@@ -27,7 +27,7 @@ import { useAosPoucos } from "./AosPoucos";
 import { Barreira } from "./Barreira";
 import css from "./Mosaico.module.css";
 
-const LARGURA_MINIMA = 360;
+const LARGURA_MINIMA = 420;
 const MAXIMO_DE_COLUNAS = 6;
 const VAO = 16;
 // Diferenca de altura que nao muda nada na divisao (evita redesenhar por 1px).

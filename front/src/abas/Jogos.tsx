@@ -3,8 +3,6 @@
 import { useDeferredValue, useMemo, useState } from "react";
 import { useJogoInteiro, useJogos } from "../api/consultas";
 import type { JogoDaLista } from "../api/tipos";
-import { useAosPoucos } from "../componentes/AosPoucos";
-import { Barreira } from "../componentes/Barreira";
 import { Busca, Carregando, Escolha } from "../componentes/basicos";
 import { EsqueletoDeJogos, EsqueletoDoCorpo } from "../componentes/Esqueletos";
 import {
@@ -17,6 +15,7 @@ import {
 import { CardDoJogo } from "../componentes/jogo/CardDoJogo";
 import { Corpo } from "../componentes/jogo/Corpo";
 import jogoCss from "../componentes/jogo/Jogo.module.css";
+import { Mosaico } from "../componentes/Mosaico";
 import basicosCss from "../ui/basicos.module.css";
 import controlesCss from "../ui/controles.module.css";
 
@@ -53,6 +52,9 @@ function CorpoDoJogo({ id }: { id: number }) {
   return <Corpo j={j} />;
 }
 
+// A altura de um card fechado, estimada (o Mosaico so precisa da proporcao).
+const pesoDoCard = () => 300;
+
 const corpoDoJogo = (id: number) => <CorpoDoJogo id={id} />;
 
 export function TelaJogos({ campeonato }: { campeonato: string | null }) {
@@ -87,11 +89,6 @@ export function TelaJogos({ campeonato }: { campeonato: string | null }) {
       .sort((a, b) => (chave(a) > chave(b) ? 1 : -1));
   }, [doEscolhido, diaAtivo, buscaDaLista, ordem]);
 
-  const { visiveis, fimDaLista } = useAosPoucos(
-    lista,
-    `${campeonato}|${diaAtivo}|${buscaDaLista}|${ordem}`,
-  );
-
   if (!jogos) return <Carregando erro={error} esqueleto={<EsqueletoDeJogos />} />;
 
   return (
@@ -104,16 +101,13 @@ export function TelaJogos({ campeonato }: { campeonato: string | null }) {
         </div>
       </div>
       {lista.length ? (
-        <>
-          <div className={jogoCss.grid}>
-            {visiveis.map(j => (
-              <Barreira key={j.fixture_id} tamanho="card" onde="card de jogo">
-                <CardDoJogo j={j} corpo={corpoDoJogo} />
-              </Barreira>
-            ))}
-          </div>
-          {fimDaLista}
-        </>
+        <Mosaico
+          itens={lista}
+          chave={j => j.fixture_id}
+          peso={pesoDoCard}
+          recomeco={`${campeonato}|${diaAtivo}|${buscaDaLista}|${ordem}`}
+          render={j => <CardDoJogo j={j} corpo={corpoDoJogo} />}
+        />
       ) : (
         <div className={basicosCss.empty}>
           {jogos.length

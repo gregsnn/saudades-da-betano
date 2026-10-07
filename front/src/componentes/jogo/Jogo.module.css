@@ -3,42 +3,6 @@
    escanteios e cartoes. */
 
 @layer componentes {
-  /* Card de jogo fora da tela: o navegador guarda o lugar (a altura do card
-     fechado) e so monta o desenho quando ele se aproxima. "auto" lembra a
-     altura de verdade depois da primeira vez. */
-  .grid > .card {
-    content-visibility: auto;
-    contain-intrinsic-size: auto 190px;
-  }
-
-  /* Os jogos lado a lado: quantos couberem na largura (no ultrawide, 5 ou
-     6 por linha), em vez de uma coluna comprida. O card aberto ocupa a
-     linha inteira - o corpo tem tres colunas e precisa dessa largura - e os
-     vizinhos se rearrumam em volta. */
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(clamp(320px, 21vw, 520px), 1fr));
-    gap: var(--esp-4);
-    align-items: stretch;
-  }
-
-  /* Com um card aberto, os vizinhos nao esticam ate a altura dele. */
-  .grid:has(> .card[open]) {
-    align-items: start;
-  }
-
-  .grid > .card[open] {
-    grid-column: 1 / -1;
-  }
-
-  /* Em tela larga o card aberto ocupa duas colunas da grade, e nao a linha
-     inteira: o corpo nao precisa de mais que isso. */
-  @media (width >= 1100px) {
-    .grid > .card[open] {
-      grid-column: span 2;
-    }
-  }
-
   /* O corpo aberto se arruma pela largura do card, e nao da tela. */
   .card {
     container: card / inline-size;
@@ -146,12 +110,12 @@
   }
 
   .nome-time {
-    font-size: var(--t-m);
+    font-size: clamp(14px, 0.3vw + 9px, 17px);
     font-weight: 800;
     letter-spacing: -0.01em;
     line-height: 1.2;
     text-wrap: balance;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
   }
 
   .mando {
@@ -229,7 +193,7 @@
   .mega {
     font-variant-numeric: tabular-nums;
     font-feature-settings: "tnum" 1;
-    font-size: clamp(34px, 1.6vw + 18px, 54px);
+    font-size: clamp(34px, 1vw + 22px, 48px);
     font-weight: 800;
     line-height: 0.95;
     letter-spacing: -0.045em;
