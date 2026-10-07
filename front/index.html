@@ -18,7 +18,16 @@ na hora, em vez de 3 s de tela branca no celular enquanto o codigo chega. O
 React troca tudo dentro de #app pela tela de verdade. As cores e a fonte sao
 as de src/estilos/tokens.css (--fundo, --ink, --casa, --fonte). -->
 <style>
-  html, body { margin: 0; background: #070a15; color: #f6f8ff; }
+  /* A mesma ordem de camadas de src/estilos/tokens.css, e o fundo na camada
+     base: fora de camada ele venceria o var(--fundo) do app e, ao escolher o
+     tema pelo botao (contra o do sistema), o fundo ficava na cor errada. */
+  @layer tokens, base, ui, componentes, casca, telas;
+  @layer base {
+    html, body { margin: 0; background: #070a15; color: #f6f8ff; }
+    @media (prefers-color-scheme: light) {
+      html, body { background: #f3f5fb; color: #0f1830; }
+    }
+  }
   .casca-inicial {
     font-family: -apple-system, blinkmacsystemfont, "Segoe UI", inter, roboto,
       "Helvetica Neue", arial, sans-serif;
@@ -28,7 +37,6 @@ as de src/estilos/tokens.css (--fundo, --ink, --casa, --fonte). -->
   .casca-inicial b span { color: #4da3ff; }
   .casca-inicial p { color: #aab5da; font-size: 14px; margin: 12px 0 0; }
   @media (prefers-color-scheme: light) {
-    html, body { background: #f3f5fb; color: #0f1830; }
     .casca-inicial p { color: #44507a; }
   }
 </style>
