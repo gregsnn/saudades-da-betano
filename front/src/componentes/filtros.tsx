@@ -3,7 +3,7 @@
 import type { Jogo } from "../api/tipos";
 import css from "../ui/controles.module.css";
 import { cx } from "../ui/cx";
-import { nomeCurto, slug } from "../util/ligas";
+import { slug } from "../util/ligas";
 import { diasAte, normalizar } from "../util/numeros";
 
 export function passaNoDia(j: Pick<Jogo, "utc_date">, filtro: string, hoje = new Date()) {
@@ -29,23 +29,6 @@ export function opcoesDeDia(lista: Pick<Jogo, "utc_date">[], hoje = new Date()) 
   if (tem("7") && dias.some(d => d > 2)) opcoes.push(["7", "Próximos 7 dias"]);
   if (dias.some(d => d > 6)) opcoes.push(["todos", "Tudo o que já tem data"]);
   return opcoes.length ? opcoes : [["todos", "Tudo o que já tem data"] as [string, string]];
-}
-
-// Por nome, com quantos jogos cada competicao tem. O valor e o slug do
-// campeonato - o mesmo do endereco (#jogos/<slug>) e do menu lateral.
-export function opcoesDeLiga(lista: Pick<Jogo, "league" | "league_curto">[]): [string, string][] {
-  const contagem = new Map<string, { nome: string; n: number }>();
-  for (const j of lista) {
-    const chave = slug(j.league);
-    const atual = contagem.get(chave) ?? { nome: nomeCurto(j.league, j.league_curto), n: 0 };
-    atual.n += 1;
-    contagem.set(chave, atual);
-  }
-  const ordenadas = [...contagem].sort((a, b) => a[1].nome.localeCompare(b[1].nome));
-  return [
-    ["todas", `Todos os campeonatos (${lista.length})`],
-    ...ordenadas.map(([codigo, { nome, n }]): [string, string] => [codigo, `${nome} (${n})`]),
-  ];
 }
 
 // O jogo e do campeonato do endereco? Sem campeonato, todos sao.

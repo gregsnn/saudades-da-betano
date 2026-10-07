@@ -9,6 +9,7 @@ import css from "./casca/Casca.module.css";
 import { Conexao } from "./casca/Conexao";
 import { Menu, useCampeonatos } from "./casca/Menu";
 import { ModalDoJogo } from "./casca/ModalDoJogo";
+import { SeletorDeCampeonato } from "./casca/SeletorDeCampeonato";
 import { Barreira } from "./componentes/Barreira";
 import {
   EsqueletoAoVivo,
@@ -72,10 +73,9 @@ export function App() {
   // O ao vivo e lido aqui, e nao na aba: o menu acende o ponto vermelho no
   // campeonato que tem jogo rolando, com qualquer aba aberta.
   const aoVivo = useAoVivo(rota.aba === "ao-vivo");
-  const { nomes } = useCampeonatos(aoVivo.data);
+  const { porAba } = useCampeonatos(aoVivo.data);
   const aba = ABAS.find(a => a.id === rota.aba)!;
   const campeonato = rota.campeonato;
-  const nomeDoCampeonato = campeonato ? (nomes.get(campeonato) ?? campeonato) : null;
 
   // Gaveta aberta no celular: Esc fecha, e a pagina nao rola por baixo.
   useEffect(() => {
@@ -124,18 +124,17 @@ export function App() {
           >
             <span aria-hidden="true">☰</span> Menu
           </button>
-          <h1>
-            Chance de gol nos próximos jogos<span className={css.ponto}>.</span>
-          </h1>
-          <Subtitulo />
-          <Conexao />
-          <div className={css.trilha}>
-            <a href={endereco(aba.id)}>{aba.nome}</a>
-            {nomeDoCampeonato && (
-              <>
-                {" "}
-                <span aria-hidden="true">›</span> <b>{nomeDoCampeonato}</b>
-              </>
+          <div className={css.cabeca}>
+            <div>
+              <h1>
+                {aba.titulo}
+                <span className={css.ponto}>.</span>
+              </h1>
+              {"descricao" in aba ? <div className={css.sub}>{aba.descricao}</div> : <Subtitulo />}
+              <Conexao />
+            </div>
+            {aba.porCampeonato && (
+              <SeletorDeCampeonato aba={aba.id} itens={porAba[aba.id] ?? []} atual={campeonato} />
             )}
           </div>
         </header>

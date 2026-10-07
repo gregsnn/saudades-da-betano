@@ -12,13 +12,11 @@ import {
   casaComBusca,
   doCampeonato,
   opcoesDeDia,
-  opcoesDeLiga,
   passaNoDia,
 } from "../componentes/filtros";
 import { CardDoJogo } from "../componentes/jogo/CardDoJogo";
 import { Corpo } from "../componentes/jogo/Corpo";
 import jogoCss from "../componentes/jogo/Jogo.module.css";
-import { irPara } from "../navegacao";
 import basicosCss from "../ui/basicos.module.css";
 import controlesCss from "../ui/controles.module.css";
 
@@ -80,7 +78,6 @@ export function TelaJogos({ campeonato }: { campeonato: string | null }) {
     setDia(null);
   }
   const dias = useMemo(() => opcoesDeDia(doEscolhido), [doEscolhido]);
-  const ligas = useMemo(() => (jogos ? opcoesDeLiga(jogos) : []), [jogos]);
   const diaAtivo = dia ?? dias[0]?.[0] ?? "todos";
 
   const lista = useMemo(() => {
@@ -103,12 +100,6 @@ export function TelaJogos({ campeonato }: { campeonato: string | null }) {
         <ChipsDia opcoes={dias} atual={diaAtivo} aoTrocar={setDia} />
         <div className={controlesCss.barraFiltros}>
           <Busca valor={busca} aoTrocar={setBusca} />
-          <Escolha
-            valor={campeonato ?? "todas"}
-            opcoes={ligas}
-            aoTrocar={v => irPara("jogos", v === "todas" ? null : v)}
-            rotulo="Campeonato"
-          />
           <Escolha valor={ordem} opcoes={OPCOES_DE_ORDEM} aoTrocar={setOrdem} rotulo="Ordem" />
         </div>
       </div>

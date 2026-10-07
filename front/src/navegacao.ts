@@ -4,13 +4,46 @@
 
 import { type KeyboardEvent, useEffect, useState } from "react";
 
+// `descricao`: a linha sob o titulo da aba; a de Jogos vem do meta.json
+// (casca/App.tsx, Subtitulo), com a contagem do dia.
 export const ABAS = [
-  { id: "jogos", nome: "Jogos", porCampeonato: true },
-  { id: "ao-vivo", nome: "Ao vivo", porCampeonato: true },
-  { id: "resultados", nome: "Já aconteceram", porCampeonato: true },
-  { id: "revisao", nome: "Revisão", porCampeonato: true },
-  { id: "desempenho", nome: "Desempenho", porCampeonato: false },
-  { id: "bilhetes", nome: "Bilhetes", porCampeonato: false },
+  { id: "jogos", nome: "Jogos", titulo: "Próximos jogos", porCampeonato: true },
+  {
+    id: "ao-vivo",
+    nome: "Ao vivo",
+    titulo: "Ao vivo",
+    descricao: "Os jogos de hoje, com placar e chances atualizados enquanto rolam.",
+    porCampeonato: true,
+  },
+  {
+    id: "resultados",
+    nome: "Já aconteceram",
+    titulo: "Já aconteceram",
+    descricao: "O que o modelo previu contra o placar de cada jogo encerrado.",
+    porCampeonato: true,
+  },
+  {
+    id: "revisao",
+    nome: "Revisão",
+    titulo: "Revisão",
+    descricao:
+      "Previsto contra o que aconteceu, por campeonato e rodada, contando a variação normal do sorteio.",
+    porCampeonato: true,
+  },
+  {
+    id: "desempenho",
+    nome: "Desempenho",
+    titulo: "Desempenho",
+    descricao: "Quanto o modelo acerta, medido contra o que de fato aconteceu.",
+    porCampeonato: false,
+  },
+  {
+    id: "bilhetes",
+    nome: "Bilhetes",
+    titulo: "Bilhetes",
+    descricao: "Bilhetes de pontos, só para medir o modelo: não é conselho de aposta.",
+    porCampeonato: false,
+  },
 ] as const;
 
 export type IdDaAba = (typeof ABAS)[number]["id"];
