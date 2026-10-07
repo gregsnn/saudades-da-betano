@@ -439,4 +439,18 @@
       display: none;
     }
   }
+
+  /* O painel que so segura um card que ja tem moldura (o bilhete): sem a
+     moldura do painel por fora, que dava linha dupla e uma faixa vazia. */
+  @media (width >= 1100px) {
+    .painel-col.so-card {
+      overflow: visible;
+      border: 0;
+      background: none;
+    }
+  }
+
+  .painel.limpo {
+    padding-bottom: 0;
+  }
 }

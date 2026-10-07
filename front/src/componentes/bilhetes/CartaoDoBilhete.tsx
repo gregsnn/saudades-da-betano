@@ -209,13 +209,7 @@ export function CartaoDoBilhete({
           ];
   const paga = b.chance ? 1 / b.chance : null;
   return (
-    <article
-      className={cx(
-        cartaoCss.bt,
-        cartaoCss[classe],
-        estado.fase === "rolando" ? cartaoCss.rolando : undefined,
-      )}
-    >
+    <article className={cx(cartaoCss.bt, cartaoCss[classe])}>
       <header className={cartaoCss.btTopo}>
         <span className={cartaoCss.btBola} aria-hidden="true">
           ⚽

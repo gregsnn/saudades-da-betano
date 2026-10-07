@@ -5,22 +5,22 @@
      Verde e vermelho so para o que ja se decidiu - a cor de estado do
      sistema (estilo.css) - e o numero em tinta, nunca na cor. */
   .rd {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 2fr);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     gap: var(--esp-2);
-    margin-bottom: var(--esp-3);
   }
 
+  /* Cada casa e uma pilula pequena: o numero e o rotulo na mesma linha. */
   .rd-casa {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 2px;
-    padding: 10px 12px;
+    display: inline-flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 7px 14px;
     background: var(--sup-1);
     border: 1px solid var(--linha);
     border-left: 3px solid var(--linha-forte);
-    border-radius: var(--r-p);
+    border-radius: 999px;
     color: var(--ink-2);
     font: inherit;
     font-size: var(--t-p);
@@ -33,7 +33,7 @@
 
   .rd-casa b {
     color: var(--ink);
-    font-size: var(--t-g);
+    font-size: var(--t-m);
     font-weight: 800;
     font-variant-numeric: tabular-nums;
     line-height: 1.1;
@@ -62,10 +62,11 @@
 
   .rd-pontos {
     display: flex;
+    flex: 1 1 260px;
     flex-direction: column;
     justify-content: center;
     gap: 2px;
-    padding: 10px 12px;
+    padding: 4px 12px;
     color: var(--ink-3);
     font-size: var(--t-p);
   }
@@ -75,14 +76,5 @@
     font-size: var(--t-g);
     font-weight: 800;
     font-variant-numeric: tabular-nums;
-  }
-
-  @media (width <= 720px) {
-    .rd {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-    .rd-pontos {
-      grid-column: 1 / -1;
-    }
   }
 }

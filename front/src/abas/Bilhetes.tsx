@@ -213,9 +213,15 @@ export function TelaBilhetes() {
                   </details>
                 ))}
               </div>
-              <aside className={cx(listaCss.painelCol, emTelaCheia ? listaCss.aberto : undefined)}>
+              <aside
+                className={cx(
+                  listaCss.painelCol,
+                  listaCss.soCard,
+                  emTelaCheia ? listaCss.aberto : undefined,
+                )}
+              >
                 {ativo && (
-                  <div className={listaCss.painel}>
+                  <div className={cx(listaCss.painel, listaCss.limpo)}>
                     <button
                       type="button"
                       className={listaCss.voltar}

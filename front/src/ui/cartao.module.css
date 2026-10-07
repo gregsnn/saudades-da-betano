@@ -37,12 +37,6 @@
     opacity: 0.6;
   }
 
-  /* Jogo rolando (o card do ao vivo, e o bilhete com jogo em andamento): a
-     borda ambar. */
-  .bt.rolando {
-    border-color: color-mix(in srgb, var(--alerta) 45%, var(--linha));
-  }
-
   .bt-topo {
     display: flex;
     align-items: center;
