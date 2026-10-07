@@ -1,7 +1,7 @@
 // Aba Jogos: os proximos jogos em lista, por campeonato, com o jogo escolhido
 // aberto num painel ao lado (no celular, por cima da lista).
 
-import { useDeferredValue, useEffect, useMemo, useState } from "react";
+import { useDeferredValue, useMemo, useState } from "react";
 import { useJogoInteiro, useJogos } from "../api/consultas";
 import type { JogoDaLista } from "../api/tipos";
 import { useAosPoucos } from "../componentes/AosPoucos";
@@ -17,7 +17,7 @@ import {
 import css from "../componentes/jogo/Lista.module.css";
 import { ListaDeJogos } from "../componentes/jogo/ListaDeJogos";
 import { PainelDoJogo } from "../componentes/jogo/PainelDoJogo";
-import { useMidia } from "../componentes/midia";
+import { useEscolhido } from "../componentes/useEscolhido";
 import basicosCss from "../ui/basicos.module.css";
 import { cx } from "../ui/cx";
 import { nomeCurto, REGIOES, regiao } from "../util/ligas";
@@ -56,11 +56,9 @@ export function TelaJogos({ campeonato }: { campeonato: string | null }) {
   const [dia, setDia] = useState<string | null>(null);
   const [ordem, setOrdem] = useState<string>("campeonato");
   const [busca, setBusca] = useState("");
-  const [escolhido, setEscolhido] = useState<number | null>(null);
   // A lista segue a busca um instante depois: a letra aparece no campo na
   // hora, e o filtro dos jogos roda sem segurar a digitacao.
   const buscaDaLista = useDeferredValue(busca);
-  const largo = useMidia("(min-width: 1100px)");
 
   // O campeonato vem do endereco (seletor do cabecalho). Os dias sao os dele:
   // um campeonato que so joga daqui a cinco dias abre no dia em que joga.
@@ -91,20 +89,8 @@ export function TelaJogos({ campeonato }: { campeonato: string | null }) {
     60,
   );
 
-  // O jogo aberto no painel: o que a pessoa escolheu, se ainda esta na lista
-  // (um filtro novo pode te-lo tirado); em tela larga, na falta dele, o
-  // primeiro - para o painel nao ficar vazio.
-  const escolhidoNaLista = lista.find(j => j.fixture_id === escolhido) ?? null;
-  const ativo = escolhidoNaLista ?? (largo ? (lista[0] ?? null) : null);
-  const emTelaCheia = escolhidoNaLista !== null && !largo;
+  const { ativo, emTelaCheia, escolher, fechar } = useEscolhido(lista, j => j.fixture_id);
   const detalhe = useJogoInteiro(ativo?.fixture_id ?? null);
-
-  // O painel por cima da lista (celular): a pagina de tras nao rola.
-  useEffect(() => {
-    if (!emTelaCheia) return;
-    document.body.classList.add("gaveta-aberta");
-    return () => document.body.classList.remove("gaveta-aberta");
-  }, [emTelaCheia]);
 
   if (!jogos) return <Carregando erro={error} esqueleto={<EsqueletoDeJogos />} />;
 
@@ -124,7 +110,7 @@ export function TelaJogos({ campeonato }: { campeonato: string | null }) {
             jogos={visiveis}
             agrupar={ordem === "campeonato"}
             escolhido={ativo?.fixture_id ?? null}
-            aoEscolher={setEscolhido}
+            aoEscolher={escolher}
             rodape={fimDaLista}
           />
           <aside className={cx(css.painelCol, emTelaCheia ? css.aberto : undefined)}>
@@ -134,7 +120,7 @@ export function TelaJogos({ campeonato }: { campeonato: string | null }) {
                 j={ativo}
                 inteiro={detalhe.data}
                 erro={detalhe.error}
-                aoFechar={() => setEscolhido(null)}
+                aoFechar={fechar}
               />
             )}
           </aside>

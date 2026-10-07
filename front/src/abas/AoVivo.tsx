@@ -12,7 +12,7 @@ import { PainelAoVivo } from "../componentes/aovivo/PainelAoVivo";
 import { ComoLer } from "../componentes/basicos";
 import { EsqueletoAoVivo } from "../componentes/Esqueletos";
 import listaCss from "../componentes/jogo/Lista.module.css";
-import { useMidia } from "../componentes/midia";
+import { useEscolhido } from "../componentes/useEscolhido";
 import basicosCss from "../ui/basicos.module.css";
 import { cx } from "../ui/cx";
 import { slug } from "../util/ligas";
@@ -90,8 +90,6 @@ export function TelaAoVivo({
   erro?: Error | null;
   campeonato: string | null;
 }) {
-  const [escolhido, setEscolhido] = useState<number | null>(null);
-  const largo = useMidia("(min-width: 1100px)");
   const doEscolhido = (dados?.jogos ?? []).filter(j => !campeonato || slug(j.liga) === campeonato);
   const grupos = dados
     ? GRUPOS.map(([titulo, filtro]) => [titulo, doEscolhido.filter(filtro)] as const).filter(
@@ -100,19 +98,7 @@ export function TelaAoVivo({
     : [];
   const todos = grupos.flatMap(([, lista]) => lista);
 
-  // O jogo aberto no painel: o que a pessoa escolheu, se ainda esta na lista
-  // (a leitura nova traz o jogo atualizado, com o mesmo id); em tela larga,
-  // na falta dele, o primeiro - para o painel nao ficar vazio.
-  const escolhidoNaLista = todos.find(j => j.id === escolhido) ?? null;
-  const ativo = escolhidoNaLista ?? (largo ? (todos[0] ?? null) : null);
-  const emTelaCheia = escolhidoNaLista !== null && !largo;
-
-  // O painel por cima da lista (celular): a pagina de tras nao rola.
-  useEffect(() => {
-    if (!emTelaCheia) return;
-    document.body.classList.add("gaveta-aberta");
-    return () => document.body.classList.remove("gaveta-aberta");
-  }, [emTelaCheia]);
+  const { ativo, emTelaCheia, escolher, fechar } = useEscolhido(todos, j => j.id);
 
   return (
     <section>
@@ -142,16 +128,14 @@ export function TelaAoVivo({
                       key={j.id}
                       jogo={j}
                       ativa={j.id === ativo?.id}
-                      aoEscolher={() => setEscolhido(j.id)}
+                      aoEscolher={() => escolher(j.id)}
                     />
                   ))}
                 </details>
               ))}
             </div>
             <aside className={cx(listaCss.painelCol, emTelaCheia ? listaCss.aberto : undefined)}>
-              {ativo && (
-                <PainelAoVivo key={ativo.id} jogo={ativo} aoFechar={() => setEscolhido(null)} />
-              )}
+              {ativo && <PainelAoVivo key={ativo.id} jogo={ativo} aoFechar={fechar} />}
             </aside>
           </div>
         ) : (

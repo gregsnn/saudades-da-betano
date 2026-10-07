@@ -12,7 +12,7 @@
 // com o escolhido aberto num painel ao lado - o mesmo desenho de Jogos) e
 // "Análise" (como o modelo foi: calibracao, estrategias, familias).
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useAoVivo, useBilhetes, useJogos } from "../api/consultas";
 import { Carregando } from "../componentes/basicos";
 import { Banca } from "../componentes/bilhetes/Banca";
@@ -31,7 +31,7 @@ import { Estrategias, Familias } from "../componentes/bilhetes/Tabelas";
 import { EsqueletoDeBilhetes } from "../componentes/Esqueletos";
 import listaCss from "../componentes/jogo/Lista.module.css";
 import { Mosaico } from "../componentes/Mosaico";
-import { useMidia } from "../componentes/midia";
+import { useEscolhido } from "../componentes/useEscolhido";
 import basicosCss from "../ui/basicos.module.css";
 import controlesCss from "../ui/controles.module.css";
 import { cx } from "../ui/cx";
@@ -119,21 +119,8 @@ export function TelaBilhetes() {
     })).filter(s => s.lista.length);
   }, [doDia, estados, filtro]);
   const [vista, setVista] = useState<Vista>("dia");
-  const [escolhido, setEscolhido] = useState<string | null>(null);
-  const largo = useMidia("(min-width: 1100px)");
   const todos = secoes.flatMap(s => s.lista);
-  // O bilhete aberto no painel: o que a pessoa escolheu, se ainda esta na
-  // lista; em tela larga, na falta dele, o primeiro - para o painel nao ficar
-  // vazio.
-  const escolhidoNaLista = todos.find(b => b.id === escolhido) ?? null;
-  const ativo = escolhidoNaLista ?? (largo ? (todos[0] ?? null) : null);
-  const emTelaCheia = vista === "dia" && escolhidoNaLista !== null && !largo;
-  // O painel por cima da lista (celular): a pagina de tras nao rola.
-  useEffect(() => {
-    if (!emTelaCheia) return;
-    document.body.classList.add("gaveta-aberta");
-    return () => document.body.classList.remove("gaveta-aberta");
-  }, [emTelaCheia]);
+  const { ativo, emTelaCheia, escolher, fechar } = useEscolhido(todos, b => b.id, vista === "dia");
 
   if (!data)
     return (
@@ -207,7 +194,7 @@ export function TelaBilhetes() {
                         b={b}
                         estados={estados}
                         ativa={b.id === ativo?.id}
-                        aoEscolher={() => setEscolhido(b.id)}
+                        aoEscolher={() => escolher(b.id)}
                       />
                     ))}
                   </details>
@@ -222,11 +209,7 @@ export function TelaBilhetes() {
               >
                 {ativo && (
                   <div className={cx(listaCss.painel, listaCss.limpo)}>
-                    <button
-                      type="button"
-                      className={listaCss.voltar}
-                      onClick={() => setEscolhido(null)}
-                    >
+                    <button type="button" className={listaCss.voltar} onClick={fechar}>
                       ‹ Voltar à lista
                     </button>
                     <CartaoDoBilhete
