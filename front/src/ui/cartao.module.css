@@ -5,16 +5,6 @@
    ui/Brasao. */
 
 @layer ui {
-  /* O titulo de cada secao de cartoes (Em andamento, Encerrados...). */
-  .av-grupo {
-    font-size: var(--t-p);
-    font-weight: 800;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--ink-3);
-    margin: var(--esp-5) 0 var(--esp-3);
-  }
-
   .bt {
     min-width: 0;
     background: var(--sup-1);

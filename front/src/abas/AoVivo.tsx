@@ -9,7 +9,7 @@ import { useEffect, useState } from "react";
 import type { AoVivo, JogoAoVivo } from "../api/tipos";
 import { LinhaAoVivo } from "../componentes/aovivo/LinhaAoVivo";
 import { PainelAoVivo } from "../componentes/aovivo/PainelAoVivo";
-import { Aviso } from "../componentes/basicos";
+import { ComoLer } from "../componentes/basicos";
 import { EsqueletoAoVivo } from "../componentes/Esqueletos";
 import listaCss from "../componentes/jogo/Lista.module.css";
 import { useMidia } from "../componentes/midia";
@@ -116,18 +116,15 @@ export function TelaAoVivo({
 
   return (
     <section>
-      <details className={css.comoLer}>
-        <summary>Como ler esta aba</summary>
-        <Aviso>
-          <b>A chance andando junto com o placar.</b> Com a aba aberta, o painel lê o placar
-          sozinho: a cada gol, no intervalo, no começo do 2º tempo e no fim. Entre um evento e
-          outro, a chance de agora também muda, porque o tempo passa. A coluna <b>antes</b> é a de
-          antes do jogo; a <b>agora</b> já conta o placar e o tempo que falta.
-          <br />
-          <br />O placar chega com uns 20 a 40 segundos de atraso, e o modelo só sabe de minuto e
-          placar: expulsão, lesão e pressão em campo ficam de fora.
-        </Aviso>
-      </details>
+      <ComoLer>
+        <b>A chance andando junto com o placar.</b> Com a aba aberta, o painel lê o placar sozinho:
+        a cada gol, no intervalo, no começo do 2º tempo e no fim. Entre um evento e outro, a chance
+        de agora também muda, porque o tempo passa. A coluna <b>antes</b> é a de antes do jogo; a{" "}
+        <b>agora</b> já conta o placar e o tempo que falta.
+        <br />
+        <br />O placar chega com uns 20 a 40 segundos de atraso, e o modelo só sabe de minuto e
+        placar: expulsão, lesão e pressão em campo ficam de fora.
+      </ComoLer>
       <Situacao dados={dados} erro={erro} />
       {!dados && !erro && <EsqueletoAoVivo />}
       {dados?.atualizado_em &&

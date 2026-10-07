@@ -34,10 +34,6 @@
     }
   }
 
-  .osso-afastado {
-    margin-top: var(--esp-4);
-  }
-
   .a-direita-do-resto {
     margin-left: auto;
   }
@@ -56,39 +52,8 @@
     min-width: 0;
   }
 
-  .osso-pilha.a-esquerda {
-    align-items: flex-start;
-  }
-
-  .osso-pilha.a-direita {
-    align-items: flex-end;
-  }
-
   .osso-pilha.no-cartao {
     padding: 12px 14px;
-  }
-
-  .osso-linha.afastada {
-    margin-top: var(--esp-3);
-  }
-
-  .osso-linha.nas-pontas {
-    justify-content: space-between;
-  }
-
-  .card-osso {
-    padding: var(--esp-4) clamp(14px, 2vw, 22px);
-  }
-
-  .card-osso .lado .osso-pilha {
-    flex: 1;
-  }
-
-  .card-osso .mega-bloco {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
   }
 
   .osso-faixa {
@@ -117,16 +82,5 @@
     .osso::after {
       display: none;
     }
-  }
-
-  .av-card {
-    background: var(--sup-1);
-    border: 1px solid var(--linha);
-    border-radius: var(--r-g);
-    padding: var(--esp-4);
-  }
-
-  .av-card.rolando {
-    border-color: var(--linha-forte);
   }
 }

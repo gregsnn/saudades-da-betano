@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { useDesempenho } from "../api/consultas";
 import type { Desempenho, MercadoConferido } from "../api/tipos";
-import { Aviso, Carregando, Tabela } from "../componentes/basicos";
+import { Carregando, ComoLer, Tabela } from "../componentes/basicos";
 import { EsqueletoDeTabela } from "../componentes/Esqueletos";
 import { GraficoDeCalibracao } from "../componentes/GraficoDeCalibracao";
 import { cx } from "../ui/cx";
@@ -311,14 +311,11 @@ export function TelaDesempenho() {
   if (!data) return <Carregando erro={error} esqueleto={<EsqueletoDeTabela blocos={3} />} />;
   return (
     <section className={css.tela}>
-      <details className={css.comoLer}>
-        <summary>Como ler esta aba</summary>
-        <Aviso>
-          <b>O modelo pode ser bom e o painel, ruim — ou o contrário.</b> Aqui é onde as duas coisas
-          são medidas separadamente, contra o que de fato aconteceu. Nenhum número aqui é opinião:
-          cada linha é conferida sozinha, a cada rodada, contra o placar real.
-        </Aviso>
-      </details>
+      <ComoLer>
+        <b>O modelo pode ser bom e o painel, ruim — ou o contrário.</b> Aqui é onde as duas coisas
+        são medidas separadamente, contra o que de fato aconteceu. Nenhum número aqui é opinião:
+        cada linha é conferida sozinha, a cada rodada, contra o placar real.
+      </ComoLer>
       <NumerosChave mercados={data.mercados} metricas={data.metricas} />
       <div className={css.grade}>
         <Calibracao calibracao={data.calibracao} />

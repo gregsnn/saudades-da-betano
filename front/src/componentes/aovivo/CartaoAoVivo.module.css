@@ -8,41 +8,6 @@
     min-width: 0;
   }
 
-  .av-ver-jogo {
-    align-self: flex-start;
-    border: 1px solid var(--linha);
-    border-radius: 999px;
-    background: transparent;
-    color: var(--ink-2);
-    padding: 5px 12px;
-    font: inherit;
-    font-size: var(--t-p);
-    cursor: pointer;
-  }
-
-  .av-ver-jogo:hover {
-    color: var(--ink);
-    background: var(--sup-2);
-  }
-
-  .av2-relogio {
-    font-weight: 700;
-  }
-
-  .av2-times > span {
-    font-size: 15px;
-  }
-
-  .av2-gols {
-    font-size: 18px;
-  }
-
-  .av2-primeiro-tempo {
-    margin: 6px 0 0 28px;
-    font-size: var(--t-pp);
-    color: var(--ink-3);
-  }
-
   .av2-resumo {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
@@ -98,16 +63,6 @@
   }
 
   .av2-andou.igual {
-    color: var(--ink-3);
-  }
-
-  .av2-rodape {
-    display: block;
-  }
-
-  .av2-vazio {
-    margin: 0;
-    font-size: var(--t-p);
     color: var(--ink-3);
   }
 

@@ -32,15 +32,17 @@ export function ListaDeJogos({
   if (!agrupar) {
     return (
       <div className={css.lista}>
-        {jogos.map(j => (
-          <LinhaDoJogo
-            key={j.fixture_id}
-            j={j}
-            comLiga
-            ativa={j.fixture_id === escolhido}
-            aoEscolher={() => aoEscolher(j.fixture_id)}
-          />
-        ))}
+        <div className={css.grupo}>
+          {jogos.map(j => (
+            <LinhaDoJogo
+              key={j.fixture_id}
+              j={j}
+              comLiga
+              ativa={j.fixture_id === escolhido}
+              aoEscolher={() => aoEscolher(j.fixture_id)}
+            />
+          ))}
+        </div>
         {rodape}
       </div>
     );

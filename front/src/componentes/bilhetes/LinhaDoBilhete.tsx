@@ -6,6 +6,7 @@
 import type { Bilhete } from "../../api/tipos";
 import cartaoCss from "../../ui/cartao.module.css";
 import { cx } from "../../ui/cx";
+import linha from "../../ui/linha.module.css";
 import { type EstadosAoVivo, estadoDe } from "../../util/bilhetes";
 import { num, pct } from "../../util/numeros";
 import css from "./LinhaDoBilhete.module.css";
@@ -36,7 +37,7 @@ export function LinhaDoBilhete({
   return (
     <button
       type="button"
-      className={cx(css.linha, ativa ? css.ativa : undefined)}
+      className={cx(linha.base, css.linha, ativa ? linha.ativa : undefined)}
       aria-pressed={ativa}
       onClick={aoEscolher}
     >

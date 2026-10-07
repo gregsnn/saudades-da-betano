@@ -12,7 +12,7 @@ import type {
   SurpresaRevisada,
   Veredito as TipoVeredito,
 } from "../api/tipos";
-import { Aviso, Carregando } from "../componentes/basicos";
+import { Carregando, ComoLer } from "../componentes/basicos";
 import { EsqueletoDeTabela } from "../componentes/Esqueletos";
 import listaCss from "../componentes/jogo/Lista.module.css";
 import { LinhaDeCampeonato } from "../componentes/LinhaDeCampeonato";
@@ -200,20 +200,17 @@ export function TelaRevisao({ campeonato }: { campeonato: string | null }) {
   if (!data) return <Carregando erro={error} esqueleto={<EsqueletoDeTabela blocos={2} />} />;
   return (
     <section>
-      <details className={css.comoLer}>
-        <summary>Como ler esta aba</summary>
-        <Aviso>
-          <b>O modelo errou, ou só deu azar?</b> Chance não é certeza: 60% de vitória quer dizer que
-          em 4 de cada 10 jogos assim o favorito <b>não</b> vence. Por isso cada número aqui é
-          comparado com o que o próprio modelo esperava, <b>contando a variação natural</b>.
-          <br />
-          <br />
-          <Veredito v="dentro do esperado" /> a rodada ficou na faixa normal de sorteio.{" "}
-          <Veredito v="fora do esperado" /> passou de dois desvios: vale olhar, mas uma rodada assim
-          em cada vinte é puro acaso. <Veredito v="erro sistemático" /> o mesmo desvio se repete em
-          30 jogos ou mais da liga: aí é o modelo, não o sorteio.
-        </Aviso>
-      </details>
+      <ComoLer>
+        <b>O modelo errou, ou só deu azar?</b> Chance não é certeza: 60% de vitória quer dizer que
+        em 4 de cada 10 jogos assim o favorito <b>não</b> vence. Por isso cada número aqui é
+        comparado com o que o próprio modelo esperava, <b>contando a variação natural</b>.
+        <br />
+        <br />
+        <Veredito v="dentro do esperado" /> a rodada ficou na faixa normal de sorteio.{" "}
+        <Veredito v="fora do esperado" /> passou de dois desvios: vale olhar, mas uma rodada assim
+        em cada vinte é puro acaso. <Veredito v="erro sistemático" /> o mesmo desvio se repete em 30
+        jogos ou mais da liga: aí é o modelo, não o sorteio.
+      </ComoLer>
       {ligas.length ? (
         <div className={cx(listaCss.tela, listaCss.largo)}>
           <div className={listaCss.lista}>

@@ -5,6 +5,7 @@
 
 import type { ReactNode } from "react";
 import { cx } from "../ui/cx";
+import linha from "../ui/linha.module.css";
 import css from "./LinhaDeCampeonato.module.css";
 
 export function LinhaDeCampeonato({
@@ -27,7 +28,7 @@ export function LinhaDeCampeonato({
   return (
     <button
       type="button"
-      className={cx(css.linha, ativa ? css.ativa : undefined)}
+      className={cx(linha.base, css.linha, ativa ? linha.ativa : undefined)}
       aria-pressed={ativa}
       onClick={aoEscolher}
     >

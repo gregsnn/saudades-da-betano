@@ -3,29 +3,7 @@
 
 @layer componentes {
   .linha {
-    display: grid;
     grid-template-columns: minmax(0, 1fr) auto auto;
-    align-items: center;
-    gap: var(--esp-3);
-    width: 100%;
-    padding: 10px 14px;
-    border: 0;
-    border-top: 1px solid var(--linha);
-    background: none;
-    color: inherit;
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
-    transition: background var(--transicao);
-  }
-
-  .linha:hover {
-    background: var(--sup-2);
-  }
-
-  .linha.ativa {
-    background: rgb(var(--casa-rgb) / 12%);
-    box-shadow: inset 3px 0 0 var(--casa);
   }
 
   .nome {

@@ -5,6 +5,7 @@
 import type { JogoAoVivo } from "../../api/tipos";
 import { Brasao, Relogio } from "../../ui/Brasao";
 import { cx } from "../../ui/cx";
+import linha from "../../ui/linha.module.css";
 import { pct } from "../../util/numeros";
 import css from "./LinhaAoVivo.module.css";
 import { Andou } from "./PartesAoVivo";
@@ -49,7 +50,7 @@ export function LinhaAoVivo({
   return (
     <button
       type="button"
-      className={cx(css.linha, ativa ? css.ativa : undefined)}
+      className={cx(linha.base, css.linha, ativa ? linha.ativa : undefined)}
       aria-pressed={ativa}
       onClick={aoEscolher}
     >

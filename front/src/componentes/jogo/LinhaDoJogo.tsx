@@ -4,6 +4,7 @@
 
 import type { JogoDaLista } from "../../api/tipos";
 import { cx } from "../../ui/cx";
+import linha from "../../ui/linha.module.css";
 import { hora, pct } from "../../util/numeros";
 import { Escudo } from "../basicos";
 import { ResumoDestaque } from "./Leitura";
@@ -32,7 +33,7 @@ export function LinhaDoJogo({
   return (
     <button
       type="button"
-      className={cx(css.linha, ativa ? css.ativa : undefined)}
+      className={cx(linha.base, css.linha, ativa ? linha.ativa : undefined)}
       aria-pressed={ativa}
       onClick={aoEscolher}
     >

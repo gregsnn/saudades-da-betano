@@ -42,26 +42,6 @@
     padding: var(--esp-4) clamp(14px, 2vw, 22px) 0;
   }
 
-  /* A explicacao da aba, recolhida. */
-  .como-ler {
-    margin-bottom: var(--esp-3);
-  }
-
-  .como-ler > summary {
-    display: inline-block;
-    padding: 4px 12px;
-    border: 1px solid var(--linha);
-    border-radius: 999px;
-    color: var(--ink-2);
-    cursor: pointer;
-    font-size: var(--t-p);
-    font-weight: 700;
-  }
-
-  .como-ler[open] > summary {
-    margin-bottom: var(--esp-3);
-  }
-
   .rv-titulo {
     font-size: var(--t-pp);
     font-weight: 800;

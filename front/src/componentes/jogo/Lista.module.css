@@ -169,36 +169,7 @@
 
   /* --- uma linha: hora | os dois times | gols esperados | chances --- */
   .linha {
-    display: grid;
     grid-template-columns: 76px minmax(150px, 1fr) minmax(0, 1.3fr) 58px minmax(120px, 160px);
-    align-items: center;
-    gap: var(--esp-3);
-    width: 100%;
-    padding: 10px 14px;
-    border: 0;
-    border-top: 1px solid var(--linha);
-    background: none;
-    color: inherit;
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
-    transition: background var(--transicao);
-  }
-
-  /* Na lista corrida (sem cabecalho de campeonato) cada linha e um cartao. */
-  .lista > .linha {
-    border: 1px solid var(--borda-card);
-    border-radius: var(--r-m);
-    background: var(--sup-1);
-  }
-
-  .linha:hover {
-    background: var(--sup-2);
-  }
-
-  .linha.ativa {
-    background: rgb(var(--casa-rgb) / 12%);
-    box-shadow: inset 3px 0 0 var(--casa);
   }
 
   .hora {

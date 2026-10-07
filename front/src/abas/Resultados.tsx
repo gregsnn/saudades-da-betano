@@ -5,7 +5,7 @@
 import { useMemo } from "react";
 import { useResultados } from "../api/consultas";
 import type { Campeonato, JogoEncerrado, ResumoDaRodada, RodadaEncerrada } from "../api/tipos";
-import { Aviso, Carregando } from "../componentes/basicos";
+import { Carregando, ComoLer } from "../componentes/basicos";
 import { EsqueletoDeTabela } from "../componentes/Esqueletos";
 import listaCss from "../componentes/jogo/Lista.module.css";
 import { LinhaDeCampeonato } from "../componentes/LinhaDeCampeonato";
@@ -186,21 +186,18 @@ export function TelaResultados({ campeonato }: { campeonato: string | null }) {
 
   return (
     <section>
-      <details className={css.comoLer}>
-        <summary>Como ler esta aba</summary>
-        <Aviso>
-          <b>Isto é contexto.</b> Cada campeonato aqui mostra as <b>duas últimas rodadas</b> e
-          quanto saiu de gol nelas, ao lado da média da própria temporada. A comparação é sempre do
-          campeonato com ele mesmo: a Bundesliga sempre teve mais gol que a Serie A, e saber disso
-          não ajuda em nada. O que ajuda é saber que a Serie A saiu 3,9 gols por jogo numa rodada em
-          que a média dela é 2,5.
-          <br />
-          <br />
-          Dez jogos não viram tendência: eles mostram o que aconteceu. Se uma rodada saiu muito
-          acima da média, o mais provável é que a seguinte volte para perto dela, não que o
-          campeonato tenha mudado.
-        </Aviso>
-      </details>
+      <ComoLer>
+        <b>Isto é contexto.</b> Cada campeonato aqui mostra as <b>duas últimas rodadas</b> e quanto
+        saiu de gol nelas, ao lado da média da própria temporada. A comparação é sempre do
+        campeonato com ele mesmo: a Bundesliga sempre teve mais gol que a Serie A, e saber disso não
+        ajuda em nada. O que ajuda é saber que a Serie A saiu 3,9 gols por jogo numa rodada em que a
+        média dela é 2,5.
+        <br />
+        <br />
+        Dez jogos não viram tendência: eles mostram o que aconteceu. Se uma rodada saiu muito acima
+        da média, o mais provável é que a seguinte volte para perto dela, não que o campeonato tenha
+        mudado.
+      </ComoLer>
       <div className={cx(listaCss.tela, listaCss.largo)}>
         {lista.length ? (
           <>

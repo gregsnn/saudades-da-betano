@@ -43,27 +43,10 @@
     border: 1px solid transparent;
   }
 
-  .selo.alta {
-    background: rgb(var(--bom-rgb) / 12%);
-    color: var(--bom);
-    border-color: rgb(var(--bom-rgb) / 24%);
-  }
-
-  .selo.media {
-    background: rgb(var(--alerta-rgb) / 12%);
-    color: var(--alerta);
-    border-color: rgb(var(--alerta-rgb) / 24%);
-  }
-
   .selo.baixa {
     background: rgb(var(--ruim-rgb) / 12%);
     color: var(--ruim);
     border-color: rgb(var(--ruim-rgb) / 24%);
-  }
-
-  .selo.neutro {
-    background: var(--sup-3);
-    color: var(--ink-2);
   }
 
   /* --- o confronto, fechado --- */
@@ -386,12 +369,6 @@
 
   .delta.zero {
     color: var(--ink-3);
-  }
-
-  /* O sinal dentro da frase da leitura. */
-  .delta.na-frase {
-    display: inline;
-    font-style: normal;
   }
 
   /* --- matriz de placares --- */

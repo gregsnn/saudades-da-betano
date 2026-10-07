@@ -213,10 +213,6 @@
     font-weight: 700;
   }
 
-  .bl-veredito.dentro-do-esperado {
-    color: var(--ink-2);
-  }
-
   /* Dentro da tabela: pesa mais que ".bl-estrategias td" sem !important. */
   .bl-estrategias .bl-acima {
     color: var(--bom);

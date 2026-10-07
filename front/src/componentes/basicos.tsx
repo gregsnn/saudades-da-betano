@@ -31,6 +31,17 @@ export function Aviso({ children }: { children: ReactNode }) {
   return <div className={css.aviso}>{children}</div>;
 }
 
+// A explicacao de uma aba, recolhida num botao ("Como ler esta aba"): quem ja
+// sabe nao precisa ve-la toda vez.
+export function ComoLer({ children }: { children: ReactNode }) {
+  return (
+    <details className={css.comoLer}>
+      <summary>Como ler esta aba</summary>
+      <Aviso>{children}</Aviso>
+    </details>
+  );
+}
+
 // Uma lista de escolha: [[valor, rotulo], ...].
 export function Escolha({
   valor,

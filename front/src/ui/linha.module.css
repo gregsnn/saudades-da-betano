@@ -1,0 +1,31 @@
+/* A base de uma linha de lista que e um botao (jogo, ao vivo, bilhete,
+   campeonato): o reset do botao, o espaco, o filete de cima, o hover e a
+   linha escolhida (a do painel aberto). Cada lista so acrescenta as colunas
+   dela (grid-template-columns) no proprio modulo. */
+
+@layer ui {
+  .base {
+    display: grid;
+    align-items: center;
+    gap: var(--esp-3);
+    width: 100%;
+    padding: 10px 14px;
+    border: 0;
+    border-top: 1px solid var(--linha);
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background var(--transicao);
+  }
+
+  .base:hover {
+    background: var(--sup-2);
+  }
+
+  .ativa {
+    background: rgb(var(--casa-rgb) / 12%);
+    box-shadow: inset 3px 0 0 var(--casa);
+  }
+}

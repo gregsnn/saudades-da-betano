@@ -85,9 +85,6 @@
     /* O cartao amarelo do lance: o amarelo do cartao, nao o de atencao. */
     --cartao-amarelo: #f5c518;
 
-    /* O titulo dos grupos do menu (Brasil, Europa...): lavanda. */
-    --lavanda: light-dark(#5b49c9, #b9a8ff);
-
     /* As luzes frias do fundo, no topo da pagina. */
     --luz-fria: light-dark(#d8e5ff, #143a85);
     --luz-roxa: light-dark(#e8ddff, #4a1f8f);
@@ -119,7 +116,6 @@
     /* Escala tipografica. Cada degrau cresce com a tela, sem breakpoint, e
        so para num teto: num monitor QHD ultrawide (2560 px) o texto de
        15 px do notebook ficava miudo. Ate 1440 px ela vale o que valia. */
-    --t-mega: clamp(38px, 3.4vw + 22px, 76px);
     --t-g: clamp(20px, 0.8vw + 17px, 34px);
     --t-m: clamp(15px, 0.35vw + 11.5px, 20px);
     --t-base: clamp(13.5px, 0.35vw + 10px, 18px);

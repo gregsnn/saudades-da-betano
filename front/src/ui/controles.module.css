@@ -7,17 +7,6 @@
    formulario parecer "sem design". */
 
 @layer ui {
-  .controls {
-    display: flex;
-    flex-direction: column;
-    gap: var(--esp-3);
-    margin-bottom: var(--esp-4);
-    padding: var(--esp-3);
-    background: var(--sup-1);
-    border: 1px solid var(--linha);
-    border-radius: var(--r-m);
-  }
-
   .chips {
     display: flex;
     flex-wrap: wrap;
@@ -53,20 +42,6 @@
        o mais na pagina, entao o filtro ativo nao parece um elemento
        novo, so o mesmo sistema aplicado a um botao. */
     box-shadow: 0 0 0 3px var(--casa-fraca);
-  }
-
-  /* A fileira de baixo so ganha separador quando ha chips acima dela -
-     na aba de resultados, que nao tem atalho de dia, ela e a unica linha
-     e nao precisa de divisoria. */
-  .chips + .barra-filtros {
-    padding-top: var(--esp-3);
-    border-top: 1px solid var(--linha);
-  }
-
-  .barra-filtros {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--esp-2);
   }
 
   /* A busca, com a lupa embutida - sem markup extra, um background-image
