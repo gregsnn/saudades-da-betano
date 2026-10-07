@@ -47,6 +47,19 @@
     }
   }
 
+  /* Painel mais largo (Ja aconteceram e Revisao: o painel tem tabelas e
+     placares, e a lista so precisa do nome e de um numero). */
+  .tela.largo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  @media (width >= 1100px) {
+    .tela.largo {
+      grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+      grid-template-areas: "lista painel";
+    }
+  }
+
   /* --- os filtros --- */
   /* Em tela estreita ou media: os dias numa fileira e, embaixo, a busca e a
      ordem lado a lado. No ultrawide viram uma coluna a esquerda. */

@@ -215,7 +215,7 @@ export function TelaRevisao({ campeonato }: { campeonato: string | null }) {
         </Aviso>
       </details>
       {ligas.length ? (
-        <div className={cx(listaCss.tela, listaCss.semFiltros)}>
+        <div className={cx(listaCss.tela, listaCss.largo)}>
           <div className={listaCss.lista}>
             <div className={listaCss.grupo}>
               {ligas.map(l => {

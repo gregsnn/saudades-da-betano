@@ -2,10 +2,10 @@
 // saiu de gol, contra a media da propria temporada. Os campeonatos numa lista
 // e, ao lado, as rodadas do escolhido (o mesmo desenho da aba Jogos).
 
-import { useDeferredValue, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useResultados } from "../api/consultas";
 import type { Campeonato, JogoEncerrado, ResumoDaRodada, RodadaEncerrada } from "../api/tipos";
-import { Aviso, Busca, Carregando, Escolha } from "../componentes/basicos";
+import { Aviso, Carregando } from "../componentes/basicos";
 import { EsqueletoDeTabela } from "../componentes/Esqueletos";
 import listaCss from "../componentes/jogo/Lista.module.css";
 import { LinhaDeCampeonato } from "../componentes/LinhaDeCampeonato";
@@ -17,12 +17,6 @@ import { cx } from "../ui/cx";
 import { slug } from "../util/ligas";
 import { diaMes, pct } from "../util/numeros";
 import css from "./Resultados.module.css";
-
-const OPCOES_DE_ORDEM = [
-  ["recente", "Campeonato que jogou mais recentemente"],
-  ["gols", "Rodada com mais gols primeiro"],
-  ["fuga", "Rodada que mais fugiu da média primeiro"],
-] as const;
 
 // A diferenca para a media da temporada. Menos de 0,2 gol nao merece cor:
 // e a oscilacao normal de dez jogos.
@@ -177,34 +171,15 @@ function PainelDoCampeonato({ c, aoFechar }: { c: Campeonato; aoFechar: () => vo
 
 export function TelaResultados({ campeonato }: { campeonato: string | null }) {
   const { data, error } = useResultados();
-  const [busca, setBusca] = useState("");
-  // A lista segue a busca um instante depois (a digitacao nunca espera).
-  const buscaDaLista = useDeferredValue(busca);
-  const [ordem, setOrdem] = useState<string>("recente");
 
-  const lista = useMemo(() => {
-    if (!data) return [];
-    const termo = buscaDaLista.trim().toLowerCase();
-    const filtrados = data.campeonatos
-      .filter(c => !campeonato || slug(c.liga) === campeonato)
-      .filter(
-        c =>
-          !termo ||
-          c.liga.toLowerCase().includes(termo) ||
-          c.rodadas.some(r =>
-            r.jogos.some(j => `${j.casa} ${j.fora}`.toLowerCase().includes(termo)),
-          ),
-      );
-    const primeira = (c: Campeonato) => c.rodadas[0];
-    const chave = {
-      recente: (c: Campeonato) => c.ultimo_jogo,
-      gols: (c: Campeonato) => -(primeira(c)?.resumo.gols_por_jogo ?? 0),
-      fuga: (c: Campeonato) => -Math.abs(primeira(c)?.diferenca_de_gols ?? 0),
-    }[ordem as "recente"];
-    const ordenados = [...filtrados].sort((a, b) => (chave(a) > chave(b) ? 1 : -1));
-    return ordem === "recente" ? ordenados.reverse() : ordenados;
-  }, [data, buscaDaLista, ordem, campeonato]);
-
+  // O campeonato que jogou mais recentemente primeiro.
+  const lista = useMemo(
+    () =>
+      (data?.campeonatos ?? [])
+        .filter(c => !campeonato || slug(c.liga) === campeonato)
+        .sort((a, b) => b.ultimo_jogo.localeCompare(a.ultimo_jogo)),
+    [data, campeonato],
+  );
   const { ativo, emTelaCheia, escolher, fechar } = useEscolhido(lista, c => c.liga);
 
   if (!data) return <Carregando erro={error} esqueleto={<EsqueletoDeTabela blocos={2} />} />;
@@ -226,14 +201,7 @@ export function TelaResultados({ campeonato }: { campeonato: string | null }) {
           campeonato tenha mudado.
         </Aviso>
       </details>
-      <div className={listaCss.tela}>
-        <aside className={listaCss.filtros} aria-label="Filtros">
-          <Busca valor={busca} aoTrocar={setBusca} dica="Buscar campeonato ou time..." />
-          <Escolha valor={ordem} opcoes={OPCOES_DE_ORDEM} aoTrocar={setOrdem} rotulo="Ordem" />
-          <p className={listaCss.total}>
-            {lista.length} {lista.length === 1 ? "campeonato" : "campeonatos"}
-          </p>
-        </aside>
+      <div className={cx(listaCss.tela, listaCss.largo)}>
         {lista.length ? (
           <>
             <div className={listaCss.lista}>
