@@ -81,6 +81,8 @@ test("a foto do bilhete sai e vai para a area de transferencia", async ({ page }
     });
   });
   await page.goto("/#bilhetes");
+  // O card do bilhete fica no painel: no celular, so depois de escolher um.
+  await page.locator("details button[aria-pressed]").first().click();
   await page.getByRole("button", { name: "Compartilhar a foto do bilhete" }).first().click();
   await expect(page.getByRole("status").filter({ hasText: "Imagem copiada" })).toBeVisible();
   const tamanho = await page.evaluate(

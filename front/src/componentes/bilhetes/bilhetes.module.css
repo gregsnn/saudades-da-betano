@@ -9,6 +9,14 @@
     gap: var(--esp-4);
   }
 
+  /* A banca e o placar do dia lado a lado, quando ha largura. */
+  .bl-topo {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr));
+    gap: var(--esp-4);
+    align-items: stretch;
+  }
+
   /* --- a banca --- */
   .bl-banca {
     display: flex;

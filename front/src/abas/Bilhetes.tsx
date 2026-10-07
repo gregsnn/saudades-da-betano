@@ -7,10 +7,13 @@
 // A aba so monta as pecas (componentes/bilhetes/); o que cada bilhete e -
 // selo, resultado, fase - vem pronto do servidor, e util/bilhetes.ts so
 // escolhe, ordena e conta.
+//
+// Duas vistas: "Do dia" (a banca, o placar do dia e os bilhetes numa lista,
+// com o escolhido aberto num painel ao lado - o mesmo desenho de Jogos) e
+// "Análise" (como o modelo foi: calibracao, estrategias, familias).
 
-import { startTransition, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useAoVivo, useBilhetes, useJogos } from "../api/consultas";
-import type { Bilhete } from "../api/tipos";
 import { Carregando } from "../componentes/basicos";
 import { Banca } from "../componentes/bilhetes/Banca";
 import bilhetesCss from "../componentes/bilhetes/bilhetes.module.css";
@@ -21,13 +24,17 @@ import {
 } from "../componentes/bilhetes/CartaoDoBilhete";
 import { ErrarOEsperado } from "../componentes/bilhetes/ErrarOEsperado";
 import { Filtros } from "../componentes/bilhetes/Filtros";
+import { LinhaDoBilhete } from "../componentes/bilhetes/LinhaDoBilhete";
 import { Falhas, Placar } from "../componentes/bilhetes/Placar";
 import { ResumoDoDia } from "../componentes/bilhetes/ResumoDoDia";
 import { Estrategias, Familias } from "../componentes/bilhetes/Tabelas";
 import { EsqueletoDeBilhetes } from "../componentes/Esqueletos";
+import listaCss from "../componentes/jogo/Lista.module.css";
 import { Mosaico } from "../componentes/Mosaico";
+import { useMidia } from "../componentes/midia";
 import basicosCss from "../ui/basicos.module.css";
-import cartaoCss from "../ui/cartao.module.css";
+import controlesCss from "../ui/controles.module.css";
+import { cx } from "../ui/cx";
 import {
   type EstadosAoVivo,
   estadoDe,
@@ -38,19 +45,6 @@ import {
   resumoDoDia,
 } from "../util/bilhetes";
 
-// A altura de um card de bilhete, estimada pelo que ele mostra: cada jogo,
-// cada passo, o roteiro e o motivo da falha (Mosaico so precisa da proporcao).
-function pesoDoBilhete(b: Bilhete) {
-  return (
-    140 +
-    b.selecoes.reduce(
-      (soma, s) =>
-        soma + 110 + 52 * s.chave.split("+").length + (s.roteiro ? 24 : 0) + (s.motivo ? 48 : 0),
-      0,
-    )
-  );
-}
-
 // As secoes da lista, como as da aba Ao vivo. Os encerrados logo depois dos
 // que estao rolando: o bilhete que acabou de fechar fica a vista.
 const SECOES: [FaseDoBilhete, string][] = [
@@ -59,36 +53,7 @@ const SECOES: [FaseDoBilhete, string][] = [
   ["esperando", "Ainda não começaram"],
 ];
 
-const chaveDoBilhete = (b: Bilhete) => b.id;
-
-// Os cards entram em lotes (05/10/2026): banca, placar e filtros aparecem
-// primeiro, e os cards do dia vem logo depois, LOTE de cada vez, um lote
-// atras do outro. O mosaico mede a altura de cada card ao montar, e isso o
-// React nao interrompe: os ~25 de uma vez travavam a tela ~130 ms, e no
-// Lighthouse da CI a aba caiu a 87. Lote pequeno fica abaixo dos 50 ms que
-// contam como tela travada. O mosaico distribui pela ordem, entao o lote
-// novo nao mexe nos cards que ja estao na tela.
-const LOTE = 6;
-
-function useEmLotes(total: number, recomeco: string) {
-  const [quantos, setQuantos] = useState(LOTE);
-  const [recomecoAtual, setRecomecoAtual] = useState(recomeco);
-  if (recomecoAtual !== recomeco) {
-    setRecomecoAtual(recomeco);
-    setQuantos(LOTE);
-  }
-  useEffect(() => {
-    if (quantos >= total) return;
-    const proximo = setTimeout(() => startTransition(() => setQuantos(q => q + LOTE)), 0);
-    return () => clearTimeout(proximo);
-  }, [quantos, total]);
-  return quantos;
-}
-
-// Quantos cards ficam nas secoes antes da `i` (o lote conta todas juntas).
-function antes(secoes: { lista: unknown[] }[], i: number) {
-  return secoes.slice(0, i).reduce((soma, s) => soma + s.lista.length, 0);
-}
+type Vista = "dia" | "analise";
 
 export function TelaBilhetes() {
   const { data, error } = useBilhetes();
@@ -153,11 +118,22 @@ export function TelaBilhetes() {
         .sort(ordemDaSecao(fase, estados)),
     })).filter(s => s.lista.length);
   }, [doDia, estados, filtro]);
-  const total = secoes.reduce((soma, s) => soma + s.lista.length, 0);
-  const naTela = useEmLotes(
-    total,
-    `${filtro.dia}|${filtro.forma}|${filtro.nivel}|${filtro.resultado}`,
-  );
+  const [vista, setVista] = useState<Vista>("dia");
+  const [escolhido, setEscolhido] = useState<string | null>(null);
+  const largo = useMidia("(min-width: 1100px)");
+  const todos = secoes.flatMap(s => s.lista);
+  // O bilhete aberto no painel: o que a pessoa escolheu, se ainda esta na
+  // lista; em tela larga, na falta dele, o primeiro - para o painel nao ficar
+  // vazio.
+  const escolhidoNaLista = todos.find(b => b.id === escolhido) ?? null;
+  const ativo = escolhidoNaLista ?? (largo ? (todos[0] ?? null) : null);
+  const emTelaCheia = vista === "dia" && escolhidoNaLista !== null && !largo;
+  // O painel por cima da lista (celular): a pagina de tras nao rola.
+  useEffect(() => {
+    if (!emTelaCheia) return;
+    document.body.classList.add("gaveta-aberta");
+    return () => document.body.classList.remove("gaveta-aberta");
+  }, [emTelaCheia]);
 
   if (!data)
     return (
@@ -165,10 +141,8 @@ export function TelaBilhetes() {
         <Carregando erro={error} esqueleto={<EsqueletoDeBilhetes />} />
       </section>
     );
-  const quantos = secoes.reduce((soma, s) => soma + s.lista.length, 0);
-  const recomeco = `${filtro.dia}|${filtro.forma}|${filtro.nivel}|${filtro.resultado}`;
+  const quantos = todos.length;
   const paineis = [
-    { id: "banca", painel: <Banca b={data.banca} /> },
     { id: "placar", painel: <Placar r={data.resumo} /> },
     { id: "falhas", painel: <Falhas f={data.resumo.falhas} /> },
     { id: "errar", painel: <ErrarOEsperado faixas={data.resumo.faixas} /> },
@@ -179,38 +153,91 @@ export function TelaBilhetes() {
 
   return (
     <section className={bilhetesCss.bl}>
-      <Mosaico
-        itens={paineis}
-        chave={p => p.id}
-        peso={() => 400}
-        larguraMinima={600}
-        render={p => p.painel}
-      />
-      <Filtros filtro={filtro} dias={dias} quantos={quantos} aoMudar={mudar} />
-      <ResumoDoDia
-        resumo={resumo}
-        conferindo={conferindo}
-        escolhido={filtro.resultado}
-        aoEscolher={resultado => mudar({ resultado })}
-      />
-      {secoes.map(({ fase, titulo, lista }, i) => (
-        <div key={fase}>
-          <div className={cartaoCss.avGrupo}>
-            {titulo} · {lista.length}
+      <div className={controlesCss.chips} role="tablist" aria-label="Vista">
+        {(
+          [
+            ["dia", "Do dia"],
+            ["analise", "Análise do modelo"],
+          ] as [Vista, string][]
+        ).map(([id, nome]) => (
+          <button
+            type="button"
+            key={id}
+            role="tab"
+            aria-selected={vista === id}
+            className={cx(controlesCss.chip, vista === id ? controlesCss.on : undefined)}
+            onClick={() => setVista(id)}
+          >
+            {nome}
+          </button>
+        ))}
+      </div>
+      {vista === "analise" ? (
+        <Mosaico
+          itens={paineis}
+          chave={p => p.id}
+          peso={() => 400}
+          larguraMinima={600}
+          render={p => p.painel}
+        />
+      ) : (
+        <>
+          <div className={bilhetesCss.blTopo}>
+            <Banca b={data.banca} />
+            <ResumoDoDia
+              resumo={resumo}
+              conferindo={conferindo}
+              escolhido={filtro.resultado}
+              aoEscolher={resultado => mudar({ resultado })}
+            />
           </div>
-          <Mosaico
-            itens={lista.slice(0, Math.max(0, naTela - antes(secoes, i)))}
-            chave={chaveDoBilhete}
-            peso={pesoDoBilhete}
-            recomeco={recomeco}
-            render={b => (
-              <CartaoDoBilhete b={b} jogos={jogos} estados={estados} previstos={previstos} />
-            )}
-          />
-        </div>
-      ))}
-      {!quantos && (
-        <div className={basicosCss.empty}>Nenhum bilhete com esses filtros neste dia.</div>
+          <Filtros filtro={filtro} dias={dias} quantos={quantos} aoMudar={mudar} />
+          {quantos ? (
+            <div className={cx(listaCss.tela, listaCss.semFiltros)}>
+              <div className={listaCss.lista}>
+                {secoes.map(({ fase, titulo, lista }) => (
+                  <details key={fase} className={listaCss.grupo} open>
+                    <summary>
+                      <span className={listaCss.grupoNome}>{titulo}</span>
+                      <span className={listaCss.grupoN}>{lista.length}</span>
+                    </summary>
+                    {lista.map(b => (
+                      <LinhaDoBilhete
+                        key={b.id}
+                        b={b}
+                        estados={estados}
+                        ativa={b.id === ativo?.id}
+                        aoEscolher={() => setEscolhido(b.id)}
+                      />
+                    ))}
+                  </details>
+                ))}
+              </div>
+              <aside className={cx(listaCss.painelCol, emTelaCheia ? listaCss.aberto : undefined)}>
+                {ativo && (
+                  <div className={listaCss.painel}>
+                    <button
+                      type="button"
+                      className={listaCss.voltar}
+                      onClick={() => setEscolhido(null)}
+                    >
+                      ‹ Voltar à lista
+                    </button>
+                    <CartaoDoBilhete
+                      key={ativo.id}
+                      b={ativo}
+                      jogos={jogos}
+                      estados={estados}
+                      previstos={previstos}
+                    />
+                  </div>
+                )}
+              </aside>
+            </div>
+          ) : (
+            <div className={basicosCss.empty}>Nenhum bilhete com esses filtros neste dia.</div>
+          )}
+        </>
       )}
     </section>
   );

@@ -16,6 +16,9 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+// As linhas da lista (as do placar do dia tambem sao botoes, mas fora dos grupos).
+const linhas = (c: HTMLElement) => c.querySelectorAll("details button[aria-pressed]");
+
 function abrir(bilhetes: Bilhetes = dados) {
   servidorFalso({
     "/api/bilhetes": bilhetes,
@@ -27,7 +30,7 @@ function abrir(bilhetes: Bilhetes = dados) {
 
 test("todos os bilhetes do dia, cada um com o selo de forma e nivel", async () => {
   const { container } = abrir();
-  await waitFor(() => expect(container.querySelectorAll(".bt")).toHaveLength(8));
+  await waitFor(() => expect(linhas(container)).toHaveLength(8));
   for (const selo of container.querySelectorAll(".bt-tipo")) {
     const [forma, nivel] = selo.textContent!.split(" · ");
     expect(["simples", "múltipla", "ao vivo"]).toContain(forma);
@@ -38,7 +41,7 @@ test("todos os bilhetes do dia, cada um com o selo de forma e nivel", async () =
 
 test("filtros de forma e nivel: so as multiplas bingo", async () => {
   const { container } = abrir();
-  await waitFor(() => expect(container.querySelectorAll(".bt")).toHaveLength(8));
+  await waitFor(() => expect(linhas(container)).toHaveLength(8));
   fireEvent.change(screen.getByLabelText("Forma"), { target: { value: "múltipla" } });
   fireEvent.change(screen.getByLabelText("Nível"), { target: { value: "bingo" } });
   await waitFor(() => {
@@ -47,37 +50,46 @@ test("filtros de forma e nivel: so as multiplas bingo", async () => {
     expect(new Set(selos)).toEqual(new Set(["múltipla · bingo"]));
   });
   fireEvent.click(screen.getByText("Limpar filtros"));
-  await waitFor(() => expect(container.querySelectorAll(".bt")).toHaveLength(8));
+  await waitFor(() => expect(linhas(container)).toHaveLength(8));
 });
 
 test("o placar do dia conta bateram e cairam, e clicar filtra", async () => {
   const { container } = abrir();
-  await waitFor(() => expect(container.querySelectorAll(".bt")).toHaveLength(8));
+  await waitFor(() => expect(linhas(container)).toHaveLength(8));
   const caiu = screen.getByRole("button", { name: /caíram/ });
   const quantos = Number(caiu.querySelector("b")!.textContent);
   expect(quantos).toBeGreaterThan(0);
   fireEvent.click(caiu);
-  await waitFor(() => expect(container.querySelectorAll(".bt")).toHaveLength(quantos));
+  await waitFor(() => expect(linhas(container)).toHaveLength(quantos));
   expect(caiu.getAttribute("aria-pressed")).toBe("true");
 });
 
 test("os encerrados ficam na secao deles", async () => {
   abrir();
-  const secao = await screen.findByText(/^Encerrados ·/);
+  const titulo = await screen.findByText("Encerrados");
   const encerrados = dados.bilhetes.filter(b => b.situacao !== "aguardando").length;
-  expect(secao.textContent).toContain(String(encerrados));
+  expect(titulo.parentElement!.textContent).toContain(String(encerrados));
   expect(within(document.body).getByText("Banca")).toBeTruthy();
 });
 
-test("jogo que ja saiu do ao vivo mostra Fim e o placar final da conferencia", async () => {
+test("a analise do modelo fica na outra vista", async () => {
+  const { container } = abrir();
+  await waitFor(() => expect(linhas(container)).toHaveLength(8));
+  expect(screen.queryByText(/Errar só o esperado/)).toBeNull();
+  fireEvent.click(screen.getByRole("tab", { name: "Análise do modelo" }));
+  await waitFor(() => expect(screen.getByText(/Errar só o esperado/)).toBeTruthy());
+  expect(linhas(container)).toHaveLength(0);
+});
+
+test("escolher o bilhete abre o card dele; jogo que ja saiu do ao vivo mostra Fim e o placar final", async () => {
   const comPlacar = structuredClone(dados);
-  const [primeiro] = comPlacar.bilhetes;
-  primeiro!.selecoes[0]!.placar_final = [2, 1];
+  for (const b of comPlacar.bilhetes) b.selecoes[0]!.placar_final = [2, 1];
   const { container } = abrir(comPlacar);
-  await waitFor(() => expect(container.querySelectorAll(".bt")).toHaveLength(8));
-  const jogo = [...container.querySelectorAll(".bt-jogo")].find(j =>
-    j.textContent!.includes(primeiro!.selecoes[0]!.jogo.split(" x ")[0]!),
-  )!;
+  await waitFor(() => expect(linhas(container)).toHaveLength(8));
+  expect(container.querySelectorAll(".bt")).toHaveLength(0);
+  fireEvent.click(linhas(container)[0]!);
+  await waitFor(() => expect(container.querySelectorAll(".bt")).toHaveLength(1));
+  const jogo = container.querySelector(".bt-jogo")!;
   expect(jogo.querySelector(".bt-hora")!.textContent).toBe("Fim");
   expect([...jogo.querySelectorAll(".bt-gols b")].map(b => b.textContent)).toEqual(["2", "1"]);
 });
