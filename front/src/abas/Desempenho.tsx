@@ -6,31 +6,55 @@ import type { Desempenho, MercadoConferido } from "../api/tipos";
 import { Aviso, Carregando, Tabela } from "../componentes/basicos";
 import { EsqueletoDeTabela } from "../componentes/Esqueletos";
 import { GraficoDeCalibracao } from "../componentes/GraficoDeCalibracao";
+import { cx } from "../ui/cx";
 import { pct } from "../util/numeros";
 import css from "./Desempenho.module.css";
 
 const ganho = (v: number) => `${v > 0 ? "+" : ""}${(v * 100).toFixed(1).replace(".", ",")}%`;
 const talvez = (v: number | null | undefined, f: (x: number) => string) => (v == null ? "–" : f(v));
 
-// A frase que abre a aba: o resultado das tabelas de baixo, em palavras.
-function Resumo({ mercados }: { mercados: Desempenho["mercados"] }) {
+// Os numeros-chave que abrem a aba (o resumo, antes das tabelas): quantas
+// previsoes ja foram conferidas, em quantos mercados o que o modelo previu
+// bate com o que aconteceu, quantos pedem atencao e o ganho sobre o chute.
+function NumerosChave({
+  mercados,
+  metricas,
+}: {
+  mercados: Desempenho["mercados"];
+  metricas: Desempenho["metricas"];
+}) {
   if (!mercados?.conferidos) return null;
   const medidos = mercados.mercados.filter(m => m.veredito !== "poucos jogos");
   if (!medidos.length) return null;
   const dentro = medidos.filter(m => m.veredito === "dentro do esperado").length;
   const fora = medidos.length - dentro;
+  // O mercado mais conhecido (3 gols ou mais), ou o primeiro que houver.
+  const referencia = metricas?.find(m => m.mercado === "Mais de 2.5 gols") ?? metricas?.[0];
   return (
-    <p className={css.resumo}>
-      O modelo já foi conferido contra o placar real em <b>{mercados.conferidos}</b> previsões de
-      jogos encerrados. Em{" "}
-      <b>
-        {dentro} de {medidos.length}
-      </b>{" "}
-      mercados, o que ele previu bate com o que aconteceu (a diferença é só sorteio).{" "}
-      {fora
-        ? `${fora} ${fora === 1 ? "mercado pede" : "mercados pedem"} atenção: saiu mais ou menos do que o modelo dizia.`
-        : "Nenhum mercado está saindo diferente do previsto."}
-    </p>
+    <div className={css.numerosChave}>
+      <div className={css.chave}>
+        <b>{mercados.conferidos.toLocaleString("pt-BR")}</b>
+        <span>previsões conferidas contra o placar real</span>
+      </div>
+      <div className={css.chave}>
+        <b>
+          {dentro} de {medidos.length}
+        </b>
+        <span>mercados em que o previsto bate com o que aconteceu (a diferença é só sorteio)</span>
+      </div>
+      <div className={cx(css.chave, fora ? css.alerta : undefined)}>
+        <b>{fora}</b>
+        <span>
+          {fora === 1 ? "mercado saiu" : "mercados saíram"} mais ou menos do que o modelo dizia
+        </span>
+      </div>
+      {referencia && (
+        <div className={css.chave}>
+          <b>{ganho(referencia.ganho)}</b>
+          <span>ganho sobre o chute da taxa histórica · {referencia.mercado}</span>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -89,14 +113,14 @@ function Acerto({ metricas }: { metricas: Desempenho["metricas"] }) {
 function Calibracao({ calibracao }: { calibracao: Desempenho["calibracao"] }) {
   if (!calibracao?.length) {
     return (
-      <div className={css.bloco}>
+      <div className={css.cartao}>
         <h2>Quando o modelo diz 70%, acontece 70% das vezes?</h2>
         <p>Ainda não há jogo previsto que tenha terminado.</p>
       </div>
     );
   }
   return (
-    <div className={css.bloco}>
+    <div className={cx(css.cartao, css.compacto)}>
       <h2>Quando o modelo diz 70%, acontece 70% das vezes?</h2>
       <p>
         Cada linha junta os jogos em que a previsão de <b>saírem 3 gols ou mais</b> caiu naquela
@@ -115,7 +139,7 @@ function TodosOsMercados({ acerto }: { acerto: Desempenho["mercados"] }) {
   if (!acerto) return null;
   if (!acerto.conferidos) {
     return (
-      <div className={css.bloco}>
+      <div className={css.cartao}>
         <h2>Todos os mercados, em todas as faixas</h2>
         <p>
           Cada mercado de cada previsão fica guardado, com qualquer chance, e é conferido depois do
@@ -134,7 +158,7 @@ function TodosOsMercados({ acerto }: { acerto: Desempenho["mercados"] }) {
   ];
   return (
     <>
-      <div className={css.bloco}>
+      <div className={cx(css.cartao, css.largo)}>
         <h2>Todos os mercados, em todas as faixas</h2>
         <p>
           Cada mercado de cada previsão, com qualquer chance, conferido depois do jogo.{" "}
@@ -142,18 +166,19 @@ function TodosOsMercados({ acerto }: { acerto: Desempenho["mercados"] }) {
           diferença que o sorteio explica (menos de dois desvios); com menos de 30 conferidos,
           nenhum veredito.
         </p>
-        <h3>Por faixa de chance</h3>
-        <GraficoDeCalibracao
-          titulo="Todos os mercados: o que o modelo disse contra o que aconteceu"
-          pontos={acerto.faixas.map(f => ({
-            rotulo: f.faixa ?? "",
-            previsto: f.previsto,
-            aconteceu: f.aconteceu,
-            jogos: f.jogos,
-            veredito: f.veredito,
-          }))}
-        />
-        <Tabela cabecalho={cabecalho} linhas={acerto.faixas.map(f => linha(f.faixa ?? "", f))} />
+        <div className={css.par}>
+          <GraficoDeCalibracao
+            titulo="O que o modelo disse contra o que aconteceu"
+            pontos={acerto.faixas.map(f => ({
+              rotulo: f.faixa ?? "",
+              previsto: f.previsto,
+              aconteceu: f.aconteceu,
+              jogos: f.jogos,
+              veredito: f.veredito,
+            }))}
+          />
+          <Tabela cabecalho={cabecalho} linhas={acerto.faixas.map(f => linha(f.faixa ?? "", f))} />
+        </div>
       </div>
       <details className={css.detalhes}>
         <summary>Por mercado: os {acerto.mercados.length} mercados, um a um</summary>
@@ -285,25 +310,28 @@ export function TelaDesempenho() {
   const { data, error } = useDesempenho();
   if (!data) return <Carregando erro={error} esqueleto={<EsqueletoDeTabela blocos={3} />} />;
   return (
-    <section>
-      <Aviso>
-        <b>O modelo pode ser bom e o painel, ruim — ou o contrário.</b> Aqui é onde as duas coisas
-        são medidas separadamente, contra o que de fato aconteceu. Nenhum número aqui é opinião:
-        cada linha é conferida sozinha, a cada rodada, contra o placar real.
-      </Aviso>
-      <div className={css.painelDesempenho}>
-        <Resumo mercados={data.mercados} />
+    <section className={css.tela}>
+      <details className={css.comoLer}>
+        <summary>Como ler esta aba</summary>
+        <Aviso>
+          <b>O modelo pode ser bom e o painel, ruim — ou o contrário.</b> Aqui é onde as duas coisas
+          são medidas separadamente, contra o que de fato aconteceu. Nenhum número aqui é opinião:
+          cada linha é conferida sozinha, a cada rodada, contra o placar real.
+        </Aviso>
+      </details>
+      <NumerosChave mercados={data.mercados} metricas={data.metricas} />
+      <div className={css.grade}>
         <Calibracao calibracao={data.calibracao} />
         <TodosOsMercados acerto={data.mercados} />
-        <Detalhes titulo="Detalhes técnicos: erro do modelo, calibração e régua do mercado">
-          <Acerto metricas={data.metricas} />
-          <Recalibracao r={data.recalibracao} />
-          <Regua r={data.regua} />
-        </Detalhes>
-        <Detalhes titulo="Como funciona a conta">
-          <DeOndeVem />
-        </Detalhes>
       </div>
+      <Detalhes titulo="Detalhes técnicos: erro do modelo, calibração e régua do mercado">
+        <Acerto metricas={data.metricas} />
+        <Recalibracao r={data.recalibracao} />
+        <Regua r={data.regua} />
+      </Detalhes>
+      <Detalhes titulo="Como funciona a conta">
+        <DeOndeVem />
+      </Detalhes>
     </section>
   );
 }

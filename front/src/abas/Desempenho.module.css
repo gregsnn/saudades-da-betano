@@ -1,98 +1,183 @@
-/* A aba Desempenho (abas/Desempenho.tsx). */
+/* A aba Desempenho (abas/Desempenho.tsx): os numeros-chave em cima, depois
+   cartoes separados (calibracao, todos os mercados) e, fechados, os detalhes
+   e a explicacao. */
 
 @layer telas {
-  /* A aba de desempenho: um painel so, com varias secoes h2 dentro. Sem a
-     borda de separacao que o rodape tinha - aqui e a pagina inteira, nao
-     um apendice embaixo de outra coisa. */
-  .painel-desempenho {
-    background: var(--sup-1);
-    border: 1px solid var(--linha);
-    border-radius: var(--r-g);
-    padding: clamp(18px, 2.4vw, 30px);
+  .tela {
+    display: flex;
+    flex-direction: column;
+    gap: var(--esp-4);
     color: var(--ink-2);
     font-size: var(--t-p);
-    line-height: 1.7;
-
-    /* Em tela larga as secoes ficam lado a lado (duas ou tres colunas), em
-       vez de uma fila comprida de texto; a frase de abertura e os
-       detalhes ocupam a largura toda. */
-    columns: 620px 2;
-    column-gap: var(--esp-6);
+    line-height: 1.65;
   }
 
-  /* O bloco pode quebrar entre uma coluna e outra, mas so entre os seus
-     elementos (titulo, texto, grafico, tabela), nunca no meio de um deles. */
-  .bloco {
-    margin-bottom: var(--esp-4);
-  }
-
-  .bloco > * {
-    break-inside: avoid;
-  }
-
-  .bloco > h2,
-  .bloco > h3,
-  .bloco > p {
-    break-after: avoid;
-  }
-
-  .bloco > h2:first-child {
-    margin-top: 0;
-  }
-
-  .resumo,
-  .detalhes {
-    column-span: all;
-  }
-
-  .painel-desempenho h2 {
+  .tela h2 {
+    margin: 0 0 var(--esp-2);
+    color: var(--ink);
     font-size: var(--t-m);
     font-weight: 800;
-    color: var(--ink);
-    margin: var(--esp-5) 0 var(--esp-2);
     letter-spacing: -0.01em;
   }
 
-  .painel-desempenho h2:first-child {
-    margin-top: 0;
+  .tela h3 {
+    margin: var(--esp-4) 0 var(--esp-2);
+    color: var(--ink);
+    font-size: var(--t-base);
+    font-weight: 800;
   }
 
-  .painel-desempenho p {
+  .tela p {
+    margin: 0 0 var(--esp-3);
     max-width: 82ch;
   }
 
-  .painel-desempenho b {
+  .tela b {
     color: var(--ink);
   }
 
-  /* As tabelas: a faixa ("0% a 10%") e o nome do mercado nao partem no
-     meio; a tabela rola dentro do cartao se faltar espaco. */
-  .painel-desempenho td:first-child {
+  /* A explicacao da aba, recolhida. */
+  .como-ler > summary {
+    display: inline-block;
+    padding: 4px 12px;
+    border: 1px solid var(--linha);
+    border-radius: 999px;
+    color: var(--ink-2);
+    cursor: pointer;
+    font-size: var(--t-p);
+    font-weight: 700;
+  }
+
+  .como-ler[open] > summary {
+    margin-bottom: var(--esp-3);
+  }
+
+  /* --- os numeros-chave --- */
+  .numeros-chave {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+    gap: var(--esp-3);
+  }
+
+  .chave {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: var(--esp-4);
+    background: linear-gradient(155deg, var(--card-topo) 0%, var(--sup-1) 62%);
+    border: 1px solid var(--borda-card);
+    border-radius: var(--r-m);
+  }
+
+  .chave b {
+    font-size: var(--t-g);
+    font-variant-numeric: tabular-nums;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+
+  .chave span {
+    color: var(--ink-2);
+    font-size: var(--t-p);
+    line-height: 1.4;
+  }
+
+  /* Mercados fora do esperado: o numero esquenta. */
+  .chave.alerta b {
+    color: var(--alerta);
+  }
+
+  /* --- os cartoes --- */
+  .grade {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--esp-4);
+    align-items: start;
+  }
+
+  @media (width >= 1100px) {
+    .grade {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr);
+    }
+  }
+
+  /* O "por mercado" fechado ocupa a linha toda da grade. */
+  .grade > .detalhes {
+    grid-column: 1 / -1;
+  }
+
+  .cartao {
+    padding: clamp(16px, 2vw, 24px);
+    background: var(--sup-1);
+    border: 1px solid var(--linha);
+    border-radius: var(--r-g);
+  }
+
+  /* Tabela de quatro colunas numericas: cabe sem a largura minima das outras. */
+  .compacto table {
+    min-width: 0;
+  }
+
+  /* O grafico ao lado da tabela das faixas, quando ha largura. */
+  .par {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--esp-5);
+  }
+
+  .par > :first-child {
+    flex: 0 1 380px;
+    min-width: 0;
+  }
+
+  .par > :last-child {
+    flex: 1 1 360px;
+    min-width: 0;
+  }
+
+  /* As tabelas: o nome do mercado e a faixa nao partem no meio; a ultima
+     coluna (o veredito) quebra se faltar espaco; a tabela rola dentro do
+     cartao se precisar. */
+  .tela td:first-child,
+  .tela td:last-child {
     white-space: nowrap;
   }
 
-  .painel-desempenho td:last-child {
-    white-space: nowrap;
+  /* Ao lado do grafico a tabela e estreita: sem a largura minima das outras.
+     Em tela estreita (a tabela embaixo do grafico) vale o normal: largura
+     minima e rolagem lateral. */
+  @media (width >= 1100px) {
+    .par table {
+      min-width: 0;
+    }
   }
 
-  /* A frase que abre a aba. */
-  .resumo {
-    font-size: var(--t-m);
-    line-height: 1.5;
-    color: var(--ink);
-    margin-bottom: var(--esp-4);
-  }
-
-  /* Conta de conferencia e explicacao: fechadas, a um clique. */
+  /* Conta de conferencia e explicacao: cada uma num cartao fechado, a um
+     clique. */
   .detalhes {
-    margin-top: var(--esp-4);
-    padding-top: var(--esp-3);
-    border-top: 1px solid var(--linha);
+    padding: var(--esp-3) clamp(16px, 2vw, 24px);
+    background: var(--sup-1);
+    border: 1px solid var(--linha);
+    border-radius: var(--r-m);
   }
 
   .detalhes > summary {
     cursor: pointer;
-    font-weight: 800;
     color: var(--ink);
+    font-weight: 800;
+  }
+
+  .detalhes[open] > summary {
+    margin-bottom: var(--esp-3);
+  }
+
+  .bloco {
+    margin-bottom: var(--esp-4);
+  }
+
+  .bloco:last-child {
+    margin-bottom: 0;
   }
 }
