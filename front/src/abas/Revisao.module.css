@@ -153,4 +153,13 @@
       gap: 2px;
     }
   }
+
+  /* "ver os outros N jogos": o resto da rodada, a um clique. */
+  .rv-mais > summary {
+    cursor: pointer;
+    padding: var(--esp-2) 0;
+    color: var(--casa-forte);
+    font-size: var(--t-p);
+    font-weight: 700;
+  }
 }

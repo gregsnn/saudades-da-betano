@@ -5,6 +5,11 @@
 // padrao ("proximos 3 dias") qualquer que seja o dia do teste.
 //
 //   node scripts/servidor-de-amostra.mjs [porta]   (padrao 4173)
+//
+// Com DADOS=<pasta do ramo dados> (a que traz dados/*.json), serve os dados de
+// producao de verdade - centenas de jogos, nomes longos, tabelas compridas -,
+// que e onde o layout quebra (scripts/fotos.mjs usa isto). O que a pasta nao
+// tem (o ao vivo) cai na amostra.
 
 import { existsSync, readFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -13,7 +18,9 @@ import { gzipSync } from "node:zlib";
 
 const PORTA = Number(process.argv[2] ?? 4173);
 const DIST = "dist";
-const DADOS = "e2e/amostras";
+const AMOSTRAS = "e2e/amostras";
+const DADOS_REAIS = process.env.DADOS ? join(process.env.DADOS, "dados") : null;
+const DADOS = DADOS_REAIS ?? AMOSTRAS;
 const TIPOS = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript",
@@ -31,10 +38,19 @@ const PIXEL = Buffer.from(
 
 const amanha = () => new Date(Date.now() + 26 * 3600 * 1000).toISOString();
 
+let todos = null;
+
 function amostra(caminho) {
-  const arquivo = join(DADOS, `${caminho}.json`);
+  if (DADOS_REAIS && (caminho === "jogos" || caminho.startsWith("jogos/"))) {
+    todos ??= JSON.parse(readFileSync(join(DADOS_REAIS, "jogos.json"), "utf-8"));
+    if (caminho === "jogos") return todos;
+    return todos.find(j => String(j.fixture_id) === caminho.slice(6)) ?? null;
+  }
+  let arquivo = join(DADOS, `${caminho}.json`);
+  if (DADOS_REAIS && !existsSync(arquivo)) arquivo = join(AMOSTRAS, `${caminho}.json`);
   if (!existsSync(arquivo)) return null;
   const dados = JSON.parse(readFileSync(arquivo, "utf-8"));
+  if (DADOS_REAIS) return dados;
   if (caminho === "jogos") return dados.map(j => ({ ...j, utc_date: amanha() }));
   if (caminho.startsWith("jogos/")) return { ...dados, utc_date: amanha() };
   return dados;

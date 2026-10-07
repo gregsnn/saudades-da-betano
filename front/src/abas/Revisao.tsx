@@ -22,6 +22,10 @@ import { slug } from "../util/ligas";
 import { diaMes, pct } from "../util/numeros";
 import css from "./Revisao.module.css";
 
+// Os jogos de uma rodada, do mais surpreendente: os primeiros ficam a vista
+// (uma rodada de selecoes chega a ter mais de cem jogos).
+const JOGOS_A_VISTA = 8;
+
 const CLASSE_DO_VEREDITO: Record<string, string> = {
   "dentro do esperado": "dentro",
   "fora do esperado": "fora",
@@ -158,9 +162,17 @@ function Liga({ l, aberta }: { l: LigaRevisada; aberta: boolean }) {
             </div>
             <Resumo r={r.resumo} />
             <div className={css.rvTitulo}>Do mais surpreendente ao mais esperado</div>
-            {r.jogos.map((j, k) => (
+            {r.jogos.slice(0, JOGOS_A_VISTA).map((j, k) => (
               <JogoConferido key={k} j={j} />
             ))}
+            {r.jogos.length > JOGOS_A_VISTA && (
+              <details className={css.rvMais}>
+                <summary>ver os outros {r.jogos.length - JOGOS_A_VISTA} jogos</summary>
+                {r.jogos.slice(JOGOS_A_VISTA).map((j, k) => (
+                  <JogoConferido key={k} j={j} />
+                ))}
+              </details>
+            )}
           </div>
         ))}
       </div>

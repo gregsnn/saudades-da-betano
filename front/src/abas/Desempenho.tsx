@@ -155,13 +155,13 @@ function TodosOsMercados({ acerto }: { acerto: Desempenho["mercados"] }) {
         />
         <Tabela cabecalho={cabecalho} linhas={acerto.faixas.map(f => linha(f.faixa ?? "", f))} />
       </div>
-      <div className={css.bloco}>
-        <h3>Por mercado</h3>
+      <details className={css.detalhes}>
+        <summary>Por mercado: os {acerto.mercados.length} mercados, um a um</summary>
         <Tabela
           cabecalho={cabecalho}
           linhas={acerto.mercados.map(m => linha(m.rotulo ?? m.chave ?? "", m))}
         />
-      </div>
+      </details>
     </>
   );
 }

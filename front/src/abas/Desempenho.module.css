@@ -20,9 +20,20 @@
     column-gap: var(--esp-6);
   }
 
+  /* O bloco pode quebrar entre uma coluna e outra, mas so entre os seus
+     elementos (titulo, texto, grafico, tabela), nunca no meio de um deles. */
   .bloco {
-    break-inside: avoid;
     margin-bottom: var(--esp-4);
+  }
+
+  .bloco > * {
+    break-inside: avoid;
+  }
+
+  .bloco > h2,
+  .bloco > h3,
+  .bloco > p {
+    break-after: avoid;
   }
 
   .bloco > h2:first-child {
