@@ -229,6 +229,14 @@
     font-weight: 700;
   }
 
+  /* A referencia do numero grande: quanto o campeonato costuma ter. */
+  .mega-normal {
+    display: block;
+    margin-top: 2px;
+    font-size: var(--t-pp);
+    color: var(--ink-3);
+  }
+
   /* --- a faixa de quem ganha: escala divergente --- */
   .quemganha {
     margin-top: var(--esp-4);

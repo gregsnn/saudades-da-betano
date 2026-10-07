@@ -1,8 +1,7 @@
 // O que mais chama atencao no jogo: aberto (a frase) e fechado (o resumo).
 
 import type { Jogo, JogoDaLista } from "../../api/tipos";
-import { cx } from "../../ui/cx";
-import { pct, sinal } from "../../util/numeros";
+import { pct } from "../../util/numeros";
 import css from "./Jogo.module.css";
 
 export function Leitura({ j }: { j: Jogo }) {
@@ -28,20 +27,15 @@ export function Leitura({ j }: { j: Jogo }) {
   );
 }
 
+// O card fechado diz so a chance, em frase; "quantos pontos acima do normal"
+// fica para o card aberto (Leitura), onde quem abriu foi procurar isso.
 export function ResumoDestaque({ j }: { j: JogoDaLista }) {
   const h = j.highlight;
   if (!h || h.delta === null || h.delta === undefined) return null;
-  const pontos = Math.round(h.delta * 100);
-  if (Math.abs(pontos) < 3) return <span>nada foge do normal</span>;
+  if (Math.abs(Math.round(h.delta * 100)) < 3) return <span>nada foge do normal</span>;
   return (
     <span>
-      <b>{h.market}</b>{" "}
-      <span className={"junto"}>
-        {pct(h.prob)}{" "}
-        <i className={cx(css.delta, css.naFrase, pontos > 0 ? css.up : css.down)}>
-          {sinal(pontos)}
-        </i>
-      </span>
+      <b>{h.market}</b> <span className="junto">tem {pct(h.prob)} de chance</span>
     </span>
   );
 }

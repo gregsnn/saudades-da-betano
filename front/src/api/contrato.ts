@@ -359,6 +359,7 @@ export interface Jogo {
   extras?: Extras | null;
   fixture_id: number;
   gol_nos_dois_tempos: number;
+  gols_normais?: number | null;
   highlight?: Destaque | null;
   home: string;
   home_clean_sheet: number;
@@ -473,6 +474,7 @@ export interface JogoDaLista {
   draw: number;
   expected_total: number;
   fixture_id: number;
+  gols_normais?: number | null;
   highlight?: Destaque | null;
   home: string;
   home_colocacao?: number | null;

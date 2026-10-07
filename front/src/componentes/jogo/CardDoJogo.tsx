@@ -10,9 +10,6 @@ import { Lado } from "./Lado";
 import { ResumoDestaque } from "./Leitura";
 import { FaixaResultado } from "./Resultado";
 
-// O valor no JSON vem sem acento ("media"); na tela, com.
-const NOME_DA_CONFIANCA = { alta: "alta", media: "média", baixa: "baixa" } as const;
-
 // `corpo`: o card aberto - quem usa o card busca o jogo inteiro e desenha
 // (a aba), e o card so decide quando mostrar.
 export function CardDoJogo({
@@ -31,9 +28,10 @@ export function CardDoJogo({
           <span className={css.liga}>{j.league_nome}</span>
           <span className={css.direita}>
             <span className={cx(css.selo, css[j.tag])}>{j.tag_label}</span>
-            <span className={cx(css.selo, css[j.confidence])}>
-              Confiança {NOME_DA_CONFIANCA[j.confidence]}
-            </span>
+            {/* Confianca alta ou media e o normal: so a baixa pede atencao. */}
+            {j.confidence === "baixa" && (
+              <span className={cx(css.selo, css.baixa)}>Confiança baixa</span>
+            )}
           </span>
         </div>
         <div className={css.confronto}>
@@ -41,6 +39,11 @@ export function CardDoJogo({
           <div className={css.megaBloco}>
             <div className={css.mega}>{j.expected_total.toFixed(2)}</div>
             <span className={css.megaRotulo}>gols esperados</span>
+            {j.gols_normais != null && (
+              <span className={css.megaNormal}>
+                média do campeonato {j.gols_normais.toFixed(1).replace(".", ",")}
+              </span>
+            )}
           </div>
           <Lado j={j} lado="away" />
         </div>

@@ -99,6 +99,7 @@ class Jogo(Modelo):
     lambda_home: float
     lambda_away: float
     expected_total: float
+    gols_normais: float | None = None
     ht_expected: float
     sh_expected: float
 
@@ -155,7 +156,7 @@ class Jogo(Modelo):
 CAMPOS_DA_LISTA = (
     "fixture_id", "utc_date", "league", "league_code", "league_curto",
     "league_nome", "home", "away", "home_short", "away_short", "home_crest",
-    "away_crest", "expected_total", "home_win", "draw", "away_win",
+    "away_crest", "expected_total", "gols_normais", "home_win", "draw", "away_win",
     "over_2_5", "under_2_5", "btts", "highlight", "tag", "tag_label",
     "confidence", "home_colocacao", "away_colocacao", "home_forma",
     "away_forma", "home_sequencia", "away_sequencia", "home_saldo_recente",

@@ -118,6 +118,9 @@ def assess(probs, base, home, away, bases_liga, home_nome, away_nome):
         # A liga inteira, para a tela de entradas cruzar qualquer planilhas_publicas.
         "base_completa": {k: v for k, v in base.items() if k != "matches"},
         "deltas": deltas,
+        # Quantos gols o campeonato costuma ter por jogo: a referencia do
+        # "gols esperados" no card.
+        "gols_normais": base_home + base_away,
         "tag": tag,
         "tag_label": tag_label,
         "confidence": nivel,

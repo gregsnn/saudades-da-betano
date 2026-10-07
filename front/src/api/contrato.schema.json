@@ -1392,6 +1392,17 @@
         "gol_nos_dois_tempos": {
           "type": "number"
         },
+        "gols_normais": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "highlight": {
           "anyOf": [
             {
@@ -1919,6 +1930,17 @@
         },
         "fixture_id": {
           "type": "integer"
+        },
+        "gols_normais": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "highlight": {
           "anyOf": [
