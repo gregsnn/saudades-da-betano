@@ -66,9 +66,6 @@ const ESPERANDO_A_ABA: Record<string, ReactNode> = {
   bilhetes: <EsqueletoDeBilhetes />,
 };
 
-// As abas de cards, que ocupam a tela larga (app.css, .conteudo.larga).
-const ABAS_LARGAS = new Set<string>(["ao-vivo", "bilhetes"]);
-
 export function App() {
   const rota = useRota();
   const [gaveta, setGaveta] = useState(false);
@@ -116,7 +113,7 @@ export function App() {
         <div className={css.lateralFundo} onClick={() => setGaveta(false)} />
       )}
 
-      <main className={cx(css.conteudo, ABAS_LARGAS.has(rota.aba) ? css.larga : undefined)}>
+      <main className={css.conteudo}>
         <header>
           <button
             type="button"

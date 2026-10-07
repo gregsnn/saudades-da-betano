@@ -92,15 +92,16 @@
     --esp-4: 16px;
     --esp-5: 24px;
     --esp-6: 32px;
-    --larg: min(1360px, 100%);
 
-    /* Escala tipografica. Cada degrau cresce com a tela, sem breakpoint. */
-    --t-mega: clamp(38px, 3.4vw + 22px, 62px);
-    --t-g: clamp(20px, 0.8vw + 17px, 27px);
-    --t-m: clamp(15px, 0.3vw + 14px, 17px);
-    --t-base: clamp(13.5px, 0.2vw + 13px, 15px);
-    --t-p: clamp(11.5px, 0.14vw + 11px, 12.5px);
-    --t-pp: clamp(10px, 0.1vw + 9.7px, 11px);
+    /* Escala tipografica. Cada degrau cresce com a tela, sem breakpoint, e
+       so para num teto: num monitor QHD ultrawide (2560 px) o texto de
+       15 px do notebook ficava miudo. Ate 1440 px ela vale o que valia. */
+    --t-mega: clamp(38px, 3.4vw + 22px, 76px);
+    --t-g: clamp(20px, 0.8vw + 17px, 34px);
+    --t-m: clamp(15px, 0.35vw + 11.5px, 20px);
+    --t-base: clamp(13.5px, 0.35vw + 10px, 18px);
+    --t-p: clamp(11.5px, 0.22vw + 9px, 14.5px);
+    --t-pp: clamp(10px, 0.16vw + 8px, 12.5px);
     --fonte:
       -apple-system, blinkmacsystemfont, "Segoe UI", inter, roboto, "Helvetica Neue", arial,
       sans-serif;

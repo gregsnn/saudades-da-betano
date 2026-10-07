@@ -169,7 +169,6 @@ export function TelaBilhetes() {
   const recomeco = `${filtro.dia}|${filtro.forma}|${filtro.nivel}|${filtro.resultado}`;
   const mudar = (mudanca: Partial<Filtro>) => setEscolhas(atual => ({ ...atual, ...mudanca }));
 
-  // Dentro de <section>: a largura das abas de cards (app.css, .larga).
   return (
     <section className={bilhetesCss.bl}>
       <Banca b={data.banca} />

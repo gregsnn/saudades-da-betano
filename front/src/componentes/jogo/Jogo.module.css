@@ -11,10 +11,19 @@
     contain-intrinsic-size: auto 190px;
   }
 
+  /* Os jogos lado a lado: quantos couberem na largura (no ultrawide, 5 ou
+     6 por linha), em vez de uma coluna comprida. O card aberto ocupa a
+     linha inteira - o corpo tem tres colunas e precisa dessa largura - e os
+     vizinhos se rearrumam em volta. */
   .grid {
-    display: flex;
-    flex-direction: column;
-    gap: var(--esp-3);
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(clamp(320px, 21vw, 520px), 1fr));
+    gap: var(--esp-4);
+    align-items: start;
+  }
+
+  .grid > .card[open] {
+    grid-column: 1 / -1;
   }
 
   .card {
