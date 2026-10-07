@@ -21,7 +21,7 @@ const ABAS: [string, RegExp][] = [
   ["jogos", /^gols$/],
   ["ao-vivo", /Rolando agora/],
   ["bilhetes", /Banca/],
-  ["resultados", /Rodada|rodada/],
+  ["resultados", /gols por jogo/],
   ["revisao", /Revis|revis/],
   ["desempenho", /calibra/i],
 ];

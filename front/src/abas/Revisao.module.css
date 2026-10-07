@@ -27,28 +27,6 @@
     border-color: rgb(var(--ruim-rgb) / 40%);
   }
 
-  .rv-liga {
-    background: var(--sup-1);
-    border: 1px solid var(--linha);
-    border-radius: var(--r-g);
-    overflow: hidden;
-  }
-
-  .rv-liga > summary {
-    list-style: none;
-    cursor: pointer;
-    padding: var(--esp-3) var(--esp-4);
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--esp-2) var(--esp-4);
-    align-items: center;
-    background: linear-gradient(180deg, var(--sup-2), var(--sup-1));
-  }
-
-  .rv-liga > summary::-webkit-details-marker {
-    display: none;
-  }
-
   .rv-nome {
     font-weight: 800;
     font-size: var(--t-m);
@@ -61,7 +39,27 @@
   }
 
   .rv-corpo {
-    padding: var(--esp-3) var(--esp-4) var(--esp-4);
+    padding: var(--esp-4) clamp(14px, 2vw, 22px) 0;
+  }
+
+  /* A explicacao da aba, recolhida. */
+  .como-ler {
+    margin-bottom: var(--esp-3);
+  }
+
+  .como-ler > summary {
+    display: inline-block;
+    padding: 4px 12px;
+    border: 1px solid var(--linha);
+    border-radius: 999px;
+    color: var(--ink-2);
+    cursor: pointer;
+    font-size: var(--t-p);
+    font-weight: 700;
+  }
+
+  .como-ler[open] > summary {
+    margin-bottom: var(--esp-3);
   }
 
   .rv-titulo {

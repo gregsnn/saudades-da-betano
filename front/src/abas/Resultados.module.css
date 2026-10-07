@@ -1,24 +1,34 @@
 /* A aba Ja aconteceram (abas/Resultados.tsx): as rodadas encerradas. */
 
 @layer telas {
-  .campeonato {
-    background: var(--sup-1);
+  /* No painel, os quatro numeros da rodada em 2 x 2. */
+  .painel-corpo .numeros {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* O corpo do painel: a margem lateral e o respiro de cima. */
+  .painel-corpo {
+    padding: var(--esp-4) clamp(14px, 2vw, 22px) 0;
+  }
+
+  /* A explicacao da aba, recolhida. */
+  .como-ler {
+    margin-bottom: var(--esp-3);
+  }
+
+  .como-ler > summary {
+    display: inline-block;
+    padding: 4px 12px;
     border: 1px solid var(--linha);
-    border-radius: var(--r-g);
-    padding: clamp(14px, 2vw, 22px);
-  }
-
-  .campeonato > summary {
+    border-radius: 999px;
+    color: var(--ink-2);
     cursor: pointer;
-    list-style: none;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 6px var(--esp-3);
+    font-size: var(--t-p);
+    font-weight: 700;
   }
 
-  .campeonato > summary::-webkit-details-marker {
-    display: none;
+  .como-ler[open] > summary {
+    margin-bottom: var(--esp-3);
   }
 
   .campeonato-nome {
@@ -64,7 +74,7 @@
 
   .numeros {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
     gap: var(--esp-2);
     margin: var(--esp-3) 0;
   }

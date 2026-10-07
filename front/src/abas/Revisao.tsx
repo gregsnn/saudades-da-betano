@@ -1,6 +1,7 @@
 // Aba Revisao: previsto x aconteceu, por liga e rodada, com a variacao
 // natural na conta (modelo/revisao.py).
 
+import { useMemo } from "react";
 import { useRevisao } from "../api/consultas";
 import type {
   GolsRevisados,
@@ -13,7 +14,9 @@ import type {
 } from "../api/tipos";
 import { Aviso, Carregando } from "../componentes/basicos";
 import { EsqueletoDeTabela } from "../componentes/Esqueletos";
-import { Mosaico } from "../componentes/Mosaico";
+import listaCss from "../componentes/jogo/Lista.module.css";
+import { LinhaDeCampeonato } from "../componentes/LinhaDeCampeonato";
+import { useEscolhido } from "../componentes/useEscolhido";
 import { propsDeAbrir } from "../navegacao";
 import abreJogoCss from "../ui/abreJogo.module.css";
 import basicosCss from "../ui/basicos.module.css";
@@ -128,29 +131,30 @@ function JogoConferido({ j }: { j: JogoRevisado }) {
   );
 }
 
-function Liga({ l, aberta }: { l: LigaRevisada; aberta: boolean }) {
+// Quantos veredictos "erro sistematico" a liga tem: o que precisa ser visto.
+function alertasDaLiga(l: LigaRevisada) {
   const a = l.acumulado;
-  // Liga com erro sistematico abre sozinha: e o que precisa ser visto.
-  const alerta = [a.gols, a.surpresa_1x2, ...a.mercados].filter(
-    x => x && x.veredito === "erro sistemático",
-  ).length;
+  return [a.gols, a.surpresa_1x2, ...a.mercados].filter(x => x && x.veredito === "erro sistemático")
+    .length;
+}
+
+// A liga escolhida, no painel ao lado da lista: tudo que ja foi conferido e,
+// por rodada, o resumo e os jogos do mais surpreendente ao mais esperado.
+function PainelDaLiga({ l, aoFechar }: { l: LigaRevisada; aoFechar: () => void }) {
+  const a = l.acumulado;
   const n = l.competicoes?.length ?? 0;
   return (
-    <details className={css.rvLiga} open={aberta || alerta > 0}>
-      <summary>
-        <span className={css.rvNome}>{l.liga}</span>
-        {n > 0 && (
-          <span className={css.rvSub}>
-            soma de {n} {n === 1 ? "competição" : "competições"}
-          </span>
-        )}
-        {alerta ? (
-          <Veredito v="erro sistemático" />
-        ) : (
-          <span className={css.rvSub}>{a.jogos} jogos conferidos · sem erro repetido</span>
-        )}
-      </summary>
+    <div className={listaCss.painel}>
+      <button type="button" className={listaCss.voltar} onClick={aoFechar}>
+        ‹ Voltar à lista
+      </button>
       <div className={css.rvCorpo}>
+        <div className={css.rvNome}>{l.liga}</div>
+        {n > 0 && (
+          <div className={css.rvSub}>
+            soma de {n} {n === 1 ? "competição" : "competições"}
+          </div>
+        )}
         <div className={css.rvTitulo}>Tudo que já foi conferido nesta liga · {a.jogos} jogos</div>
         <Resumo r={a} />
         {l.rodadas.map((r, i) => (
@@ -176,36 +180,66 @@ function Liga({ l, aberta }: { l: LigaRevisada; aberta: boolean }) {
           </div>
         ))}
       </div>
-    </details>
+    </div>
   );
 }
 
 export function TelaRevisao({ campeonato }: { campeonato: string | null }) {
   const { data, error } = useRevisao();
+  // As ligas com erro sistematico primeiro: e o que precisa ser visto.
+  const ligas = useMemo(
+    () =>
+      (data?.ligas ?? [])
+        .filter(l => !campeonato || slug(l.liga) === campeonato)
+        .map((l, i) => ({ l, i, alerta: alertasDaLiga(l) }))
+        .sort((x, y) => (y.alerta > 0 ? 1 : 0) - (x.alerta > 0 ? 1 : 0) || x.i - y.i)
+        .map(({ l }) => l),
+    [data, campeonato],
+  );
+  const { ativo, emTelaCheia, escolher, fechar } = useEscolhido(ligas, l => l.liga);
   if (!data) return <Carregando erro={error} esqueleto={<EsqueletoDeTabela blocos={2} />} />;
-  const ligas = data.ligas.filter(l => !campeonato || slug(l.liga) === campeonato);
   return (
     <section>
-      <Aviso>
-        <b>O modelo errou, ou só deu azar?</b> Chance não é certeza: 60% de vitória quer dizer que
-        em 4 de cada 10 jogos assim o favorito <b>não</b> vence. Por isso cada número aqui é
-        comparado com o que o próprio modelo esperava, <b>contando a variação natural</b>.
-        <br />
-        <br />
-        <Veredito v="dentro do esperado" /> a rodada ficou na faixa normal de sorteio.{" "}
-        <Veredito v="fora do esperado" /> passou de dois desvios: vale olhar, mas uma rodada assim
-        em cada vinte é puro acaso. <Veredito v="erro sistemático" /> o mesmo desvio se repete em 30
-        jogos ou mais da liga: aí é o modelo, não o sorteio.
-      </Aviso>
+      <details className={css.comoLer}>
+        <summary>Como ler esta aba</summary>
+        <Aviso>
+          <b>O modelo errou, ou só deu azar?</b> Chance não é certeza: 60% de vitória quer dizer que
+          em 4 de cada 10 jogos assim o favorito <b>não</b> vence. Por isso cada número aqui é
+          comparado com o que o próprio modelo esperava, <b>contando a variação natural</b>.
+          <br />
+          <br />
+          <Veredito v="dentro do esperado" /> a rodada ficou na faixa normal de sorteio.{" "}
+          <Veredito v="fora do esperado" /> passou de dois desvios: vale olhar, mas uma rodada assim
+          em cada vinte é puro acaso. <Veredito v="erro sistemático" /> o mesmo desvio se repete em
+          30 jogos ou mais da liga: aí é o modelo, não o sorteio.
+        </Aviso>
+      </details>
       {ligas.length ? (
-        <Mosaico
-          itens={ligas}
-          chave={l => l.liga}
-          peso={() => 400}
-          larguraMinima={640}
-          recomeco={campeonato ?? ""}
-          render={l => <Liga l={l} aberta={!!campeonato} />}
-        />
+        <div className={cx(listaCss.tela, listaCss.semFiltros)}>
+          <div className={listaCss.lista}>
+            <div className={listaCss.grupo}>
+              {ligas.map(l => {
+                const g = l.acumulado.gols;
+                return (
+                  <LinhaDeCampeonato
+                    key={l.liga}
+                    nome={l.liga}
+                    apoio={`${l.acumulado.jogos} ${l.acumulado.jogos === 1 ? "jogo conferido" : "jogos conferidos"}${g ? ` · previsto ${g.por_jogo_esperado.toFixed(2)} gols por jogo` : ""}`}
+                    valor={g ? g.por_jogo_saiu.toFixed(2) : "–"}
+                    legenda="saíram por jogo"
+                    // So o alerta ganha selo: "sem erro repetido" e o normal.
+                    selo={alertasDaLiga(l) ? <Veredito v="erro sistemático" /> : null}
+                    ativa={l.liga === ativo?.liga}
+                    aoEscolher={() => escolher(l.liga)}
+                  />
+                );
+              })}
+            </div>
+          </div>
+          <aside className={cx(listaCss.painelCol, emTelaCheia ? listaCss.aberto : undefined)}>
+            {ativo && <PainelDaLiga key={ativo.liga} l={ativo} aoFechar={fechar} />}
+          </aside>
+        </div>
       ) : (
         <div className={basicosCss.empty}>
           Ainda não há jogos conferidos. A revisão aparece depois da primeira rodada com previsão

@@ -1,16 +1,18 @@
 // Aba Ja aconteceram: as duas ultimas rodadas de cada campeonato, quanto
-// saiu de gol, contra a media da propria temporada.
+// saiu de gol, contra a media da propria temporada. Os campeonatos numa lista
+// e, ao lado, as rodadas do escolhido (o mesmo desenho da aba Jogos).
 
 import { useDeferredValue, useMemo, useState } from "react";
 import { useResultados } from "../api/consultas";
 import type { Campeonato, JogoEncerrado, ResumoDaRodada, RodadaEncerrada } from "../api/tipos";
 import { Aviso, Busca, Carregando, Escolha } from "../componentes/basicos";
 import { EsqueletoDeTabela } from "../componentes/Esqueletos";
-import { Mosaico } from "../componentes/Mosaico";
+import listaCss from "../componentes/jogo/Lista.module.css";
+import { LinhaDeCampeonato } from "../componentes/LinhaDeCampeonato";
+import { useEscolhido } from "../componentes/useEscolhido";
 import { propsDeAbrir } from "../navegacao";
 import abreJogoCss from "../ui/abreJogo.module.css";
 import basicosCss from "../ui/basicos.module.css";
-import controlesCss from "../ui/controles.module.css";
 import { cx } from "../ui/cx";
 import { slug } from "../util/ligas";
 import { diaMes, pct } from "../util/numeros";
@@ -115,16 +117,7 @@ function Rodada({
   temporada?: ResumoDaRodada | null;
   posicao: number;
 }) {
-  // O mata-mata nao tem numero: o nome e a fase ("Quartas de final"). Sem
-  // numero nem fase, "Ultima" e "Anterior" e a unica ordenacao honesta.
-  const nome =
-    rodada.numero_exato && rodada.numero != null
-      ? [`Rodada ${rodada.numero}`, rodada.fase].filter(Boolean).join(" · ")
-      : rodada.numero_exato && rodada.fase
-        ? rodada.fase
-        : posicao === 0
-          ? "Última rodada (agrupada por data)"
-          : "Rodada anterior (agrupada por data)";
+  const nome = nomeDaRodada(rodada, posicao);
   const datas =
     rodada.de === rodada.ate ? diaMes(rodada.de) : `${diaMes(rodada.de)} a ${diaMes(rodada.ate)}`;
   return (
@@ -145,23 +138,40 @@ function Rodada({
   );
 }
 
-function CampeonatoEncerrado({ c }: { c: Campeonato }) {
+// O nome e as datas de uma rodada, para a lista e para o painel.
+function nomeDaRodada(rodada: RodadaEncerrada, posicao: number) {
+  // O mata-mata nao tem numero: o nome e a fase ("Quartas de final"). Sem
+  // numero nem fase, "Ultima" e "Anterior" e a unica ordenacao honesta.
+  return rodada.numero_exato && rodada.numero != null
+    ? [`Rodada ${rodada.numero}`, rodada.fase].filter(Boolean).join(" · ")
+    : rodada.numero_exato && rodada.fase
+      ? rodada.fase
+      : posicao === 0
+        ? "Última rodada (agrupada por data)"
+        : "Rodada anterior (agrupada por data)";
+}
+
+// As rodadas do campeonato escolhido, no painel ao lado da lista.
+function PainelDoCampeonato({ c, aoFechar }: { c: Campeonato; aoFechar: () => void }) {
   const t = c.temporada;
   return (
-    <details className={css.campeonato} open>
-      <summary>
-        <span className={css.campeonatoNome}>{c.liga}</span>
+    <div className={listaCss.painel}>
+      <button type="button" className={listaCss.voltar} onClick={aoFechar}>
+        ‹ Voltar à lista
+      </button>
+      <div className={css.painelCorpo}>
+        <div className={css.campeonatoNome}>{c.liga}</div>
         {t && (
-          <span className={css.campeonatoMedia}>
+          <div className={css.campeonatoMedia}>
             na temporada: <b>{t.gols_por_jogo.toFixed(2)}</b> gols por jogo · 3 gols ou mais em{" "}
             <b>{pct(t.over_2_5)}</b> · os dois marcam em <b>{pct(t.btts)}</b> · {t.jogos} jogos
-          </span>
+          </div>
         )}
-      </summary>
-      {c.rodadas.map((r, i) => (
-        <Rodada key={r.de} rodada={r} temporada={t} posicao={i} />
-      ))}
-    </details>
+        {c.rodadas.map((r, i) => (
+          <Rodada key={r.de} rodada={r} temporada={t} posicao={i} />
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -195,41 +205,70 @@ export function TelaResultados({ campeonato }: { campeonato: string | null }) {
     return ordem === "recente" ? ordenados.reverse() : ordenados;
   }, [data, buscaDaLista, ordem, campeonato]);
 
-  // Um campeonato tem duas rodadas de placares: 6 por lote.
+  const { ativo, emTelaCheia, escolher, fechar } = useEscolhido(lista, c => c.liga);
+
   if (!data) return <Carregando erro={error} esqueleto={<EsqueletoDeTabela blocos={2} />} />;
 
   return (
     <section>
-      <Aviso>
-        <b>Isto é contexto.</b> Cada campeonato aqui mostra as <b>duas últimas rodadas</b> e quanto
-        saiu de gol nelas, ao lado da média da própria temporada. A comparação é sempre do
-        campeonato com ele mesmo: a Bundesliga sempre teve mais gol que a Serie A, e saber disso não
-        ajuda em nada. O que ajuda é saber que a Serie A saiu 3,9 gols por jogo numa rodada em que a
-        média dela é 2,5.
-        <br />
-        <br />
-        Dez jogos não viram tendência: eles mostram o que aconteceu. Se uma rodada saiu muito acima
-        da média, o mais provável é que a seguinte volte para perto dela, não que o campeonato tenha
-        mudado.
-      </Aviso>
-      <div className={controlesCss.controls}>
-        <div className={controlesCss.barraFiltros}>
+      <details className={css.comoLer}>
+        <summary>Como ler esta aba</summary>
+        <Aviso>
+          <b>Isto é contexto.</b> Cada campeonato aqui mostra as <b>duas últimas rodadas</b> e
+          quanto saiu de gol nelas, ao lado da média da própria temporada. A comparação é sempre do
+          campeonato com ele mesmo: a Bundesliga sempre teve mais gol que a Serie A, e saber disso
+          não ajuda em nada. O que ajuda é saber que a Serie A saiu 3,9 gols por jogo numa rodada em
+          que a média dela é 2,5.
+          <br />
+          <br />
+          Dez jogos não viram tendência: eles mostram o que aconteceu. Se uma rodada saiu muito
+          acima da média, o mais provável é que a seguinte volte para perto dela, não que o
+          campeonato tenha mudado.
+        </Aviso>
+      </details>
+      <div className={listaCss.tela}>
+        <aside className={listaCss.filtros} aria-label="Filtros">
           <Busca valor={busca} aoTrocar={setBusca} dica="Buscar campeonato ou time..." />
           <Escolha valor={ordem} opcoes={OPCOES_DE_ORDEM} aoTrocar={setOrdem} rotulo="Ordem" />
-        </div>
+          <p className={listaCss.total}>
+            {lista.length} {lista.length === 1 ? "campeonato" : "campeonatos"}
+          </p>
+        </aside>
+        {lista.length ? (
+          <>
+            <div className={listaCss.lista}>
+              <div className={listaCss.grupo}>
+                {lista.map(c => {
+                  const r = c.rodadas[0];
+                  return (
+                    <LinhaDeCampeonato
+                      key={c.liga}
+                      nome={c.liga}
+                      apoio={
+                        r
+                          ? `${nomeDaRodada(r, 0)} · ${r.resumo.jogos} ${r.resumo.jogos === 1 ? "jogo" : "jogos"}`
+                          : ""
+                      }
+                      valor={r ? r.resumo.gols_por_jogo.toFixed(2) : "–"}
+                      legenda="gols por jogo"
+                      selo={r && <ContraAMedia diferenca={r.diferenca_de_gols} />}
+                      ativa={c.liga === ativo?.liga}
+                      aoEscolher={() => escolher(c.liga)}
+                    />
+                  );
+                })}
+              </div>
+            </div>
+            <aside className={cx(listaCss.painelCol, emTelaCheia ? listaCss.aberto : undefined)}>
+              {ativo && <PainelDoCampeonato key={ativo.liga} c={ativo} aoFechar={fechar} />}
+            </aside>
+          </>
+        ) : (
+          <div className={basicosCss.empty} style={{ gridArea: "lista" }}>
+            Nenhum campeonato encontrado.
+          </div>
+        )}
       </div>
-      {lista.length ? (
-        <Mosaico
-          itens={lista}
-          chave={c => c.liga}
-          peso={() => 500}
-          larguraMinima={640}
-          recomeco={`${campeonato}|${buscaDaLista}|${ordem}`}
-          render={c => <CampeonatoEncerrado c={c} />}
-        />
-      ) : (
-        <div className={basicosCss.empty}>Nenhum campeonato encontrado.</div>
-      )}
     </section>
   );
 }
