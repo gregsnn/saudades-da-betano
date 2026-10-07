@@ -39,7 +39,7 @@ O que a máquina guarda entre uma execução e outra:
 | ramo `dados` | `historico.db`, `dados/*.json`, o log da última execução, a calibração ajustada e os resumos de jogo do FotMob. Um commit só, substituído a cada execução: o histórico mora dentro do banco |
 | artefatos do Actions | o backup diário do ramo `dados` (`banco-AAAA-MM-DD`, 30 dias) |
 | cache do Actions | os downloads das fontes. Se sumir, a execução seguinte baixa de novo |
-| ramo `relatorios` | o relatório diário da rotina na nuvem (`relatorios/AAAA-MM-DD.md`) |
+| ramo `relatorios` | o relatório diário da rotina na nuvem (`relatorios/AAAA-MM-DD.md`) e o que as outras rotinas deixam (`pesquisas/`, `triagem/`, `diagnosticos/`) |
 
 ---
 
@@ -674,6 +674,15 @@ roda o vigia, analisa as últimas 24h (acerto do modelo, bilhetes, selos,
 cancelados, coleta) e grava `relatorios/AAAA-MM-DD.md` no ramo
 `relatorios`. Só lê `master` e `dados`. Precisa do aplicativo do Claude no
 GitHub com acesso a este repositório.
+
+Desde 07/10/2026, mais três rotinas escrevem no mesmo ramo, e o relatório
+diário cita o que elas deixaram. Nenhuma mexe em `master` nem em `dados`.
+
+| rotina | quando | o que faz | onde grava |
+|---|---|---|---|
+| Pesquisador | domingo, 21h | testa uma hipótese do modelo com os dados de produção, fora da amostra; só propõe | `pesquisas/AAAA-MM-DD.md` |
+| Triagem | segunda, 10h | roda as checagens nos PRs do Dependabot; conserta só no ramo `dependabot/*` do PR | `triagem/AAAA-MM-DD.md` |
+| Mecânico | quando o vigia abre/atualiza a issue de alerta | diagnostica a causa (fase 1: não muda código) | `diagnosticos/AAAA-MM-DD-HHMM.md` |
 
 ### Segredos
 

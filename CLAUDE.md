@@ -23,6 +23,10 @@ combinados de como mexer nele.
   analisar: `git fetch origin dados && git archive origin/dados ... | tar -x`.
 - **A rotina do relatório diário só lê**: nunca commit/push em `master` nem em
   `dados`; a única escrita é `relatorios/AAAA-MM-DD.md` no ramo `relatorios`.
+- **As outras rotinas na nuvem** (desde 07/10/2026) seguem a mesma regra e
+  gravam no ramo `relatorios`: Pesquisador (`pesquisas/`, só propõe), Triagem
+  (`triagem/`; pode consertar só no ramo `dependabot/*` do próprio PR) e
+  Mecânico (`diagnosticos/`; fase 1, só diagnostica).
 
 ## Combinados de código
 
