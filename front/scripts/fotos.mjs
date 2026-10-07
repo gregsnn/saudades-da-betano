@@ -62,9 +62,17 @@ function conferir() {
     }
   }
   // Cards que se sobrepoem (os do mosaico e os da lista).
-  const cards = [...document.querySelectorAll("main details, main [data-mosaico]")].map(e =>
-    e.getBoundingClientRect(),
-  );
+  // So o que aparece: o que mora dentro de um <details> fechado tem geometria
+  // falsa e daria alarme falso.
+  const aparece = e => {
+    for (let pai = e.parentElement; pai; pai = pai.parentElement) {
+      if (pai.tagName === "DETAILS" && !pai.open) return false;
+    }
+    return true;
+  };
+  const cards = [...document.querySelectorAll("main details, main [data-mosaico]")]
+    .filter(aparece)
+    .map(e => e.getBoundingClientRect());
   let sobrepostos = 0;
   for (let i = 0; i < cards.length && i < 80; i++)
     for (let j = i + 1; j < cards.length && j < 80; j++) {
