@@ -24,8 +24,9 @@
        alguns motores de renderizacao. O brilho decai bem antes da
        dobra, entao rolar com ele nao muda nada visivel mesmo assim. */
     background-image:
-      radial-gradient(1100px 520px at 12% -12%, var(--luz-fria) 0%, transparent 62%),
-      radial-gradient(900px 440px at 88% -8%, var(--luz-roxa) 0%, transparent 58%);
+      radial-gradient(1300px 640px at 10% -14%, var(--luz-fria) 0%, transparent 62%),
+      radial-gradient(1100px 560px at 92% -10%, var(--luz-roxa) 0%, transparent 58%),
+      radial-gradient(900px 500px at 50% 110%, var(--luz-ciano) 0%, transparent 60%);
     background-repeat: no-repeat;
     color: var(--ink);
     font-family: var(--fonte);

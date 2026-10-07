@@ -38,7 +38,8 @@
   }
 
   .menu-pai.atual {
-    background: var(--sup-2);
+    background: linear-gradient(90deg, rgb(var(--casa-rgb) / 20%), rgb(var(--casa-rgb) / 5%));
+    box-shadow: inset 3px 0 0 var(--casa);
     color: var(--ink);
   }
 

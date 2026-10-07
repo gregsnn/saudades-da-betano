@@ -4,10 +4,9 @@
 import { useDeferredValue, useMemo, useState } from "react";
 import { useResultados } from "../api/consultas";
 import type { Campeonato, JogoEncerrado, ResumoDaRodada, RodadaEncerrada } from "../api/tipos";
-import { useAosPoucos } from "../componentes/AosPoucos";
-import { Barreira } from "../componentes/Barreira";
 import { Aviso, Busca, Carregando, Escolha } from "../componentes/basicos";
 import { EsqueletoDeTabela } from "../componentes/Esqueletos";
+import { Mosaico } from "../componentes/Mosaico";
 import { propsDeAbrir } from "../navegacao";
 import abreJogoCss from "../ui/abreJogo.module.css";
 import basicosCss from "../ui/basicos.module.css";
@@ -197,8 +196,6 @@ export function TelaResultados({ campeonato }: { campeonato: string | null }) {
   }, [data, buscaDaLista, ordem, campeonato]);
 
   // Um campeonato tem duas rodadas de placares: 6 por lote.
-  const { visiveis, fimDaLista } = useAosPoucos(lista, `${campeonato}|${buscaDaLista}|${ordem}`, 6);
-
   if (!data) return <Carregando erro={error} esqueleto={<EsqueletoDeTabela blocos={2} />} />;
 
   return (
@@ -222,16 +219,14 @@ export function TelaResultados({ campeonato }: { campeonato: string | null }) {
         </div>
       </div>
       {lista.length ? (
-        <>
-          <div className={css.lista}>
-            {visiveis.map(c => (
-              <Barreira key={c.liga} tamanho="card" onde="campeonato encerrado">
-                <CampeonatoEncerrado c={c} />
-              </Barreira>
-            ))}
-          </div>
-          {fimDaLista}
-        </>
+        <Mosaico
+          itens={lista}
+          chave={c => c.liga}
+          peso={() => 500}
+          larguraMinima={640}
+          recomeco={`${campeonato}|${buscaDaLista}|${ordem}`}
+          render={c => <CampeonatoEncerrado c={c} />}
+        />
       ) : (
         <div className={basicosCss.empty}>Nenhum campeonato encontrado.</div>
       )}

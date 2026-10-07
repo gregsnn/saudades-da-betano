@@ -167,18 +167,25 @@ export function TelaBilhetes() {
     );
   const quantos = secoes.reduce((soma, s) => soma + s.lista.length, 0);
   const recomeco = `${filtro.dia}|${filtro.forma}|${filtro.nivel}|${filtro.resultado}`;
+  const paineis = [
+    { id: "banca", painel: <Banca b={data.banca} /> },
+    { id: "placar", painel: <Placar r={data.resumo} /> },
+    { id: "falhas", painel: <Falhas f={data.resumo.falhas} /> },
+    { id: "errar", painel: <ErrarOEsperado faixas={data.resumo.faixas} /> },
+    { id: "estrategias", painel: <Estrategias lista={data.estrategias} /> },
+    { id: "familias", painel: <Familias lista={data.familias} /> },
+  ];
   const mudar = (mudanca: Partial<Filtro>) => setEscolhas(atual => ({ ...atual, ...mudanca }));
 
   return (
     <section className={bilhetesCss.bl}>
-      <div className={bilhetesCss.blPaineis}>
-        <Banca b={data.banca} />
-        <Placar r={data.resumo} />
-        <Falhas f={data.resumo.falhas} />
-        <ErrarOEsperado faixas={data.resumo.faixas} />
-        <Estrategias lista={data.estrategias} />
-        <Familias lista={data.familias} />
-      </div>
+      <Mosaico
+        itens={paineis}
+        chave={p => p.id}
+        peso={() => 400}
+        larguraMinima={600}
+        render={p => p.painel}
+      />
       <Filtros filtro={filtro} dias={dias} quantos={quantos} aoMudar={mudar} />
       <ResumoDoDia
         resumo={resumo}

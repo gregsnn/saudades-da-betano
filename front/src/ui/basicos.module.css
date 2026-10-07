@@ -31,6 +31,8 @@
   .tabela-rolavel {
     overflow-x: auto;
     margin: var(--esp-3) 0;
+    scrollbar-width: thin;
+    scrollbar-color: var(--linha-forte) transparent;
   }
 
   .escudo {

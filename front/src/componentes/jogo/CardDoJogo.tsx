@@ -38,7 +38,16 @@ export function CardDoJogo({
         <div className={css.confronto}>
           <Lado j={j} lado="home" />
           <div className={css.megaBloco}>
-            <div className={css.mega}>{j.expected_total.toFixed(2)}</div>
+            <div
+              className={cx(
+                css.mega,
+                j.gols_normais != null && j.expected_total - j.gols_normais >= 0.4
+                  ? css.quente
+                  : undefined,
+              )}
+            >
+              {j.expected_total.toFixed(2)}
+            </div>
             <span className={css.megaRotulo}>gols esperados</span>
             {j.gols_normais != null && (
               <span className={css.megaNormal}>

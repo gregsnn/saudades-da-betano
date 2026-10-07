@@ -9,18 +9,6 @@
     gap: var(--esp-4);
   }
 
-  /* Os paineis do topo (banca, placar, estrategias...) lado a lado, quantos
-     couberem; os filtros e os cards de bilhete ficam na largura toda. */
-  .bl-paineis {
-    columns: 660px;
-    column-gap: var(--esp-4);
-  }
-
-  .bl-paineis > * {
-    break-inside: avoid;
-    margin-bottom: var(--esp-4);
-  }
-
   /* --- a banca --- */
   .bl-banca {
     display: flex;

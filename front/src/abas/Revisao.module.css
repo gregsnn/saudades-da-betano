@@ -27,17 +27,6 @@
     border-color: rgb(var(--ruim-rgb) / 40%);
   }
 
-  /* As ligas em colunas, quantas couberem (no ultrawide, 2 ou 3). */
-  .lista {
-    columns: 700px;
-    column-gap: var(--esp-4);
-  }
-
-  .lista > * {
-    break-inside: avoid;
-    margin-bottom: var(--esp-4);
-  }
-
   .rv-liga {
     background: var(--sup-1);
     border: 1px solid var(--linha);

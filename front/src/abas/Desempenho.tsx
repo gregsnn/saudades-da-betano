@@ -133,32 +133,36 @@ function TodosOsMercados({ acerto }: { acerto: Desempenho["mercados"] }) {
     m.veredito,
   ];
   return (
-    <div className={css.bloco}>
-      <h2>Todos os mercados, em todas as faixas</h2>
-      <p>
-        Cada mercado de cada previsão, com qualquer chance, conferido depois do jogo.{" "}
-        {acerto.conferidos} conferidos, {acerto.pendentes} esperando. "Dentro do esperado" é a
-        diferença que o sorteio explica (menos de dois desvios); com menos de 30 conferidos, nenhum
-        veredito.
-      </p>
-      <h3>Por faixa de chance</h3>
-      <GraficoDeCalibracao
-        titulo="Todos os mercados: o que o modelo disse contra o que aconteceu"
-        pontos={acerto.faixas.map(f => ({
-          rotulo: f.faixa ?? "",
-          previsto: f.previsto,
-          aconteceu: f.aconteceu,
-          jogos: f.jogos,
-          veredito: f.veredito,
-        }))}
-      />
-      <Tabela cabecalho={cabecalho} linhas={acerto.faixas.map(f => linha(f.faixa ?? "", f))} />
-      <h3>Por mercado</h3>
-      <Tabela
-        cabecalho={cabecalho}
-        linhas={acerto.mercados.map(m => linha(m.rotulo ?? m.chave ?? "", m))}
-      />
-    </div>
+    <>
+      <div className={css.bloco}>
+        <h2>Todos os mercados, em todas as faixas</h2>
+        <p>
+          Cada mercado de cada previsão, com qualquer chance, conferido depois do jogo.{" "}
+          {acerto.conferidos} conferidos, {acerto.pendentes} esperando. "Dentro do esperado" é a
+          diferença que o sorteio explica (menos de dois desvios); com menos de 30 conferidos,
+          nenhum veredito.
+        </p>
+        <h3>Por faixa de chance</h3>
+        <GraficoDeCalibracao
+          titulo="Todos os mercados: o que o modelo disse contra o que aconteceu"
+          pontos={acerto.faixas.map(f => ({
+            rotulo: f.faixa ?? "",
+            previsto: f.previsto,
+            aconteceu: f.aconteceu,
+            jogos: f.jogos,
+            veredito: f.veredito,
+          }))}
+        />
+        <Tabela cabecalho={cabecalho} linhas={acerto.faixas.map(f => linha(f.faixa ?? "", f))} />
+      </div>
+      <div className={css.bloco}>
+        <h3>Por mercado</h3>
+        <Tabela
+          cabecalho={cabecalho}
+          linhas={acerto.mercados.map(m => linha(m.rotulo ?? m.chave ?? "", m))}
+        />
+      </div>
+    </>
   );
 }
 

@@ -6,15 +6,16 @@
   /* O corpo aberto se arruma pela largura do card, e nao da tela. */
   .card {
     container: card / inline-size;
-    background: var(--sup-1);
-    border: 1px solid var(--linha);
+    background: linear-gradient(155deg, var(--card-topo) 0%, var(--sup-1) 62%);
+    border: 1px solid var(--borda-card);
     border-radius: var(--r-g);
     overflow: hidden;
     transition: border-color var(--transicao);
   }
 
   .card:hover {
-    border-color: var(--linha-forte);
+    border-color: var(--casa-fraca);
+    box-shadow: 0 10px 30px -14px rgb(var(--casa-rgb) / 40%);
   }
 
   .card[open] {
@@ -197,7 +198,7 @@
     font-weight: 800;
     line-height: 0.95;
     letter-spacing: -0.045em;
-    background: linear-gradient(180deg, var(--ink) 30%, var(--ink-2) 140%);
+    background: linear-gradient(180deg, var(--branco) 15%, var(--casa-forte) 150%);
 
     /* O prefixo ainda e preciso: sem ele, Chrome antes do 120 mostra o
        numero transparente. */
@@ -205,6 +206,15 @@
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
+  }
+
+  /* Jogo bem acima da media do campeonato: o numero esquenta. */
+  .mega.quente {
+    background: linear-gradient(180deg, var(--branco) 10%, var(--fora-forte) 150%);
+    background-clip: text;
+
+    /* stylelint-disable-next-line property-no-vendor-prefix */
+    -webkit-background-clip: text;
   }
 
   .mega-rotulo {

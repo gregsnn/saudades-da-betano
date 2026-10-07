@@ -33,7 +33,7 @@
     overflow-y: auto;
     box-sizing: border-box;
     padding: var(--esp-4) var(--esp-2) var(--esp-6);
-    background: var(--fundo-2);
+    background: linear-gradient(180deg, var(--lateral-topo), var(--fundo));
     border-right: 1px solid var(--linha);
     scrollbar-width: thin;
     scrollbar-color: transparent transparent;

@@ -16,7 +16,7 @@
     /* Em tela larga as secoes ficam lado a lado (duas ou tres colunas), em
        vez de uma fila comprida de texto; a frase de abertura e os
        detalhes ocupam a largura toda. */
-    columns: 620px;
+    columns: 620px 2;
     column-gap: var(--esp-6);
   }
 

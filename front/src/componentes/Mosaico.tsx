@@ -34,7 +34,7 @@ const VAO = 16;
 const TOLERANCIA = 2;
 
 // Quantas colunas cabem na largura da caixa.
-function useColunas(caixa: RefObject<HTMLDivElement | null>) {
+function useColunas(caixa: RefObject<HTMLDivElement | null>, larguraMinima: number) {
   const [cabem, setCabem] = useState(MAXIMO_DE_COLUNAS);
   useLayoutEffect(() => {
     const elemento = caixa.current;
@@ -45,7 +45,7 @@ function useColunas(caixa: RefObject<HTMLDivElement | null>) {
       setCabem(
         Math.max(
           1,
-          Math.min(MAXIMO_DE_COLUNAS, Math.floor((largura + VAO) / (LARGURA_MINIMA + VAO))),
+          Math.min(MAXIMO_DE_COLUNAS, Math.floor((largura + VAO) / (larguraMinima + VAO))),
         ),
       );
     };
@@ -53,7 +53,7 @@ function useColunas(caixa: RefObject<HTMLDivElement | null>) {
     const observador = new ResizeObserver(medir);
     observador.observe(elemento);
     return () => observador.disconnect();
-  }, [caixa]);
+  }, [caixa, larguraMinima]);
   return cabem;
 }
 
@@ -98,12 +98,15 @@ export function Mosaico<T>({
   peso,
   render,
   recomeco,
+  larguraMinima = LARGURA_MINIMA,
 }: {
   itens: T[];
   chave: (item: T) => string | number;
   peso: (item: T) => number;
   render: (item: T) => ReactNode;
   recomeco?: string;
+  // Listas de cards largos (tabelas) pedem colunas mais largas.
+  larguraMinima?: number;
 }) {
   const { visiveis: itens, fimDaLista } = useAosPoucos(
     todos,
@@ -111,7 +114,7 @@ export function Mosaico<T>({
     recomeco === undefined ? Number.MAX_SAFE_INTEGER : undefined,
   );
   const caixa = useRef<HTMLDivElement>(null);
-  const cabem = useColunas(caixa);
+  const cabem = useColunas(caixa, larguraMinima);
   const [arrumacao, setArrumacao] = useState("");
   const alturas = useAlturas(caixa, arrumacao);
 

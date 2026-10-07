@@ -13,6 +13,7 @@ import type {
 } from "../api/tipos";
 import { Aviso, Carregando } from "../componentes/basicos";
 import { EsqueletoDeTabela } from "../componentes/Esqueletos";
+import { Mosaico } from "../componentes/Mosaico";
 import { propsDeAbrir } from "../navegacao";
 import abreJogoCss from "../ui/abreJogo.module.css";
 import basicosCss from "../ui/basicos.module.css";
@@ -185,11 +186,14 @@ export function TelaRevisao({ campeonato }: { campeonato: string | null }) {
         jogos ou mais da liga: aí é o modelo, não o sorteio.
       </Aviso>
       {ligas.length ? (
-        <div className={css.lista}>
-          {ligas.map(l => (
-            <Liga key={l.liga} l={l} aberta={!!campeonato} />
-          ))}
-        </div>
+        <Mosaico
+          itens={ligas}
+          chave={l => l.liga}
+          peso={() => 400}
+          larguraMinima={640}
+          recomeco={campeonato ?? ""}
+          render={l => <Liga l={l} aberta={!!campeonato} />}
+        />
       ) : (
         <div className={basicosCss.empty}>
           Ainda não há jogos conferidos. A revisão aparece depois da primeira rodada com previsão

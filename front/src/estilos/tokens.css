@@ -28,40 +28,40 @@
   :root {
     /* Superficies: cinco degraus, do fundo ao card levantado. Mais de
        cinco e ninguem distingue; menos e tudo fica chapado. */
-    --fundo: #0b0d12;
-    --fundo-2: #0f1218;
-    --sup-1: #151922;
-    --sup-2: #1b2029;
-    --sup-3: #222834;
-    --linha: #262c38;
-    --linha-forte: #38414f;
+    --fundo: #070a15;
+    --fundo-2: #0a0f21;
+    --sup-1: #10172e;
+    --sup-2: #172140;
+    --sup-3: #202c52;
+    --linha: #1f2a4d;
+    --linha-forte: #33427a;
 
     /* Tinta: tres niveis. O terceiro e para o que so precisa estar la. */
-    --ink: #f2f5f9;
-    --ink-2: #9aa4b5;
-    --ink-3: #818fa5;
+    --ink: #f6f8ff;
+    --ink-2: #aab5da;
+    --ink-3: #8a97c4;
     --branco: #fff;
 
     /* O texto sobre o azul do mandante (o chip ligado). */
     --tinta-sobre-casa: #05121f;
 
     /* Identidade. Mandante e visitante, sempre os mesmos dois. */
-    --casa-rgb: 74 149 238;
-    --casa: #4a95ee;
-    --casa-forte: #7db3f4;
-    --casa-fraca: #1d4a80;
-    --fora: #d95926;
-    --fora-forte: #f08a52;
-    --fora-fraca: #5c290f;
+    --casa-rgb: 77 163 255;
+    --casa: #4da3ff;
+    --casa-forte: #9bcbff;
+    --casa-fraca: #1b4f94;
+    --fora: #ff7a33;
+    --fora-forte: #ffab75;
+    --fora-fraca: #6b3010;
     --neutro: #4e5768;
 
     /* Estado. Reservados: nunca viram serie de dado. */
-    --bom-rgb: 52 211 153;
-    --bom: #34d399;
-    --alerta-rgb: 251 191 36;
-    --alerta: #fbbf24;
-    --ruim-rgb: 251 113 133;
-    --ruim: #fb7185;
+    --bom-rgb: 46 230 166;
+    --bom: #2ee6a6;
+    --alerta-rgb: 255 200 61;
+    --alerta: #ffc83d;
+    --ruim-rgb: 255 93 122;
+    --ruim: #ff5d7a;
 
     /* O cartao amarelo do lance: o amarelo do cartao, nao o de atencao. */
     --cartao-amarelo: #f5c518;
@@ -69,11 +69,17 @@
     /* O titulo dos grupos do menu (Brasil, Europa...): lavanda clara. O
        cinza era o mesmo dos numeros ao lado; o azul ja marca o mandante e
        o item aberto, e competiria com eles. */
-    --lavanda: #a9b8ec;
+    --lavanda: #b9a8ff;
 
     /* As duas luzes frias do fundo, no topo da pagina. */
-    --luz-fria: #16233a;
-    --luz-roxa: #221a2e;
+    --luz-fria: #143a85;
+    --luz-roxa: #4a1f8f;
+    --luz-ciano: #0c3a4a;
+
+    /* O topo do degrade do card e da lateral (o resto e --sup-1 / --fundo). */
+    --card-topo: #1a2548;
+    --lateral-topo: #0b1226;
+    --borda-card: #2a3868;
 
     /* Veus e sombras. */
     --veu: rgb(0 0 0 / 55%);
