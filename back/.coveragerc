@@ -10,6 +10,7 @@ omit =
     ferramentas/medir_*.py
     ferramentas/baixar_detalhes_fotmob.py
     ferramentas/bilhete.py
+    ferramentas/auditoria_bilhetes.py
     ferramentas/icones.py
     ferramentas/revisar_bilhetes_do_dia.py
     ferramentas/teste_de_acesso.py

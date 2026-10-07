@@ -698,6 +698,15 @@ minutos sem visita e leva uns 30-60 segundos para acordar.
 
 ## Desenvolvimento
 
+### Trabalhando com o Claude Code
+
+O `CLAUDE.md` da raiz guarda os combinados de como mexer no projeto (lido por
+toda sessão do Claude Code, inclusive a rotina do relatório). Em `.claude/`:
+`settings.json` (a trava que roda as checagens do back e do front antes de
+qualquer `git push`, `conferir_antes_do_push.sh`, e as permissões dos
+comandos que só leem) e `skills/` (os comandos `/relatorio`, `/bilhete`,
+`/ensaio` e `/auditoria`, esta com `back/ferramentas/auditoria_bilhetes.py`).
+
 ### Onde fica cada coisa
 
 ```
