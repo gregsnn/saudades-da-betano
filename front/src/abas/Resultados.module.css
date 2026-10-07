@@ -1,12 +1,19 @@
 /* A aba Ja aconteceram (abas/Resultados.tsx): as rodadas encerradas. */
 
 @layer telas {
+  /* Os campeonatos em colunas, quantas couberem (no ultrawide, 2 ou 3). */
+  .lista {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 720px), 1fr));
+    gap: var(--esp-4);
+    align-items: start;
+  }
+
   .campeonato {
     background: var(--sup-1);
     border: 1px solid var(--linha);
     border-radius: var(--r-g);
     padding: clamp(14px, 2vw, 22px);
-    margin-bottom: var(--esp-3);
   }
 
   .campeonato > summary {

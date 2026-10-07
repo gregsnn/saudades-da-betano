@@ -27,11 +27,18 @@
     border-color: rgb(var(--ruim-rgb) / 40%);
   }
 
+  /* As ligas em colunas, quantas couberem (no ultrawide, 2 ou 3). */
+  .lista {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 720px), 1fr));
+    gap: var(--esp-4);
+    align-items: start;
+  }
+
   .rv-liga {
     background: var(--sup-1);
     border: 1px solid var(--linha);
     border-radius: var(--r-g);
-    margin-bottom: var(--esp-4);
     overflow: hidden;
   }
 

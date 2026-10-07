@@ -171,12 +171,14 @@ export function TelaBilhetes() {
 
   return (
     <section className={bilhetesCss.bl}>
-      <Banca b={data.banca} />
-      <Placar r={data.resumo} />
-      <Falhas f={data.resumo.falhas} />
-      <ErrarOEsperado faixas={data.resumo.faixas} />
-      <Estrategias lista={data.estrategias} />
-      <Familias lista={data.familias} />
+      <div className={bilhetesCss.blPaineis}>
+        <Banca b={data.banca} />
+        <Placar r={data.resumo} />
+        <Falhas f={data.resumo.falhas} />
+        <ErrarOEsperado faixas={data.resumo.faixas} />
+        <Estrategias lista={data.estrategias} />
+        <Familias lista={data.familias} />
+      </div>
       <Filtros filtro={filtro} dias={dias} quantos={quantos} aoMudar={mudar} />
       <ResumoDoDia
         resumo={resumo}

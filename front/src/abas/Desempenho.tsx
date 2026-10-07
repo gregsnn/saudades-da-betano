@@ -47,17 +47,17 @@ function Detalhes({ titulo, children }: { titulo: string; children: ReactNode })
 function Acerto({ metricas }: { metricas: Desempenho["metricas"] }) {
   if (!metricas?.length) {
     return (
-      <>
+      <div className={css.bloco}>
         <h2>O quanto estas contas acertam</h2>
         <p>
           Nenhum jogo previsto terminou ainda. Assim que a primeira rodada passar, esta tabela
           começa a comparar o que foi previsto com o que aconteceu.
         </p>
-      </>
+      </div>
     );
   }
   return (
-    <>
+    <div className={css.bloco}>
       <h2>O quanto estas contas acertam</h2>
       <p>
         As duas primeiras colunas medem o tamanho do erro — quanto menor, melhor — e a segunda
@@ -82,21 +82,21 @@ function Acerto({ metricas }: { metricas: Desempenho["metricas"] }) {
           ganho(m.ganho),
         ])}
       />
-    </>
+    </div>
   );
 }
 
 function Calibracao({ calibracao }: { calibracao: Desempenho["calibracao"] }) {
   if (!calibracao?.length) {
     return (
-      <>
+      <div className={css.bloco}>
         <h2>Quando o modelo diz 70%, acontece 70% das vezes?</h2>
         <p>Ainda não há jogo previsto que tenha terminado.</p>
-      </>
+      </div>
     );
   }
   return (
-    <>
+    <div className={css.bloco}>
       <h2>Quando o modelo diz 70%, acontece 70% das vezes?</h2>
       <p>
         Cada linha junta os jogos em que a previsão de <b>saírem 3 gols ou mais</b> caiu naquela
@@ -107,7 +107,7 @@ function Calibracao({ calibracao }: { calibracao: Desempenho["calibracao"] }) {
         cabecalho={["Faixa de chance", "Jogos", "Previsto", "Aconteceu"]}
         linhas={calibracao.map(c => [c.faixa, c.jogos, pct(c.previsto), pct(c.observado)])}
       />
-    </>
+    </div>
   );
 }
 
@@ -115,13 +115,13 @@ function TodosOsMercados({ acerto }: { acerto: Desempenho["mercados"] }) {
   if (!acerto) return null;
   if (!acerto.conferidos) {
     return (
-      <>
+      <div className={css.bloco}>
         <h2>Todos os mercados, em todas as faixas</h2>
         <p>
           Cada mercado de cada previsão fica guardado, com qualquer chance, e é conferido depois do
           jogo. {acerto.pendentes} esperando o apito final.
         </p>
-      </>
+      </div>
     );
   }
   const cabecalho = ["", "conferidos", "previsto", "aconteceu", ""];
@@ -133,7 +133,7 @@ function TodosOsMercados({ acerto }: { acerto: Desempenho["mercados"] }) {
     m.veredito,
   ];
   return (
-    <>
+    <div className={css.bloco}>
       <h2>Todos os mercados, em todas as faixas</h2>
       <p>
         Cada mercado de cada previsão, com qualquer chance, conferido depois do jogo.{" "}
@@ -158,14 +158,14 @@ function TodosOsMercados({ acerto }: { acerto: Desempenho["mercados"] }) {
         cabecalho={cabecalho}
         linhas={acerto.mercados.map(m => linha(m.rotulo ?? m.chave ?? "", m))}
       />
-    </>
+    </div>
   );
 }
 
 function Recalibracao({ r }: { r: Desempenho["recalibracao"] }) {
   if (!r?.medicao.length) return null;
   return (
-    <>
+    <div className={css.bloco}>
       <h2>Calibração, remedida sozinha</h2>
       <p>
         Quando o modelo diz 70%, acontece 70%? A inclinação responde: 1,00 é calibrado, abaixo disso
@@ -195,13 +195,13 @@ function Recalibracao({ r }: { r: Desempenho["recalibracao"] }) {
           m.veredito,
         ])}
       />
-    </>
+    </div>
   );
 }
 
 function DeOndeVem() {
   return (
-    <>
+    <div className={css.bloco}>
       <h2>De onde vêm esses números</h2>
       <p>
         A conta parte do que os dois times já fizeram: quantos gols o mandante costuma marcar
@@ -234,7 +234,7 @@ function DeOndeVem() {
         Tudo aqui descreve o que já aconteceu em campo. Não entra escalação, lesão, suspensão,
         importância do jogo nem troca de técnico.
       </p>
-    </>
+    </div>
   );
 }
 
@@ -243,7 +243,7 @@ function DeOndeVem() {
 function Regua({ r }: { r: Desempenho["regua"] }) {
   const pontos = (v: number) => `${v > 0 ? "+" : ""}${(v * 100).toFixed(1).replace(".", ",")}%`;
   return (
-    <>
+    <div className={css.bloco}>
       <h2>Contra o mercado de fechamento</h2>
       <p>
         A odd de fechamento, tirada a margem da casa, é o melhor palpite público sobre a chance de
@@ -273,7 +273,7 @@ function Regua({ r }: { r: Desempenho["regua"] }) {
       ) : (
         <p>Nenhuma previsão conferida casou com uma odd de fechamento ainda.</p>
       )}
-    </>
+    </div>
   );
 }
 

@@ -185,7 +185,11 @@ export function TelaRevisao({ campeonato }: { campeonato: string | null }) {
         jogos ou mais da liga: aí é o modelo, não o sorteio.
       </Aviso>
       {ligas.length ? (
-        ligas.map(l => <Liga key={l.liga} l={l} aberta={!!campeonato} />)
+        <div className={css.lista}>
+          {ligas.map(l => (
+            <Liga key={l.liga} l={l} aberta={!!campeonato} />
+          ))}
+        </div>
       ) : (
         <div className={basicosCss.empty}>
           Ainda não há jogos conferidos. A revisão aparece depois da primeira rodada com previsão

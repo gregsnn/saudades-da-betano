@@ -3,7 +3,7 @@
 // independentes - cada card entra na coluna mais curta ate ali. A leitura
 // continua da esquerda para a direita, de cima para baixo, na ordem da lista.
 //
-// Ate 3 colunas, cada uma com pelo menos LARGURA_MINIMA; com menos cards que
+// Ate 6 colunas (monitor ultrawide), cada uma com pelo menos LARGURA_MINIMA; com menos cards que
 // colunas, os que ha esticam e ocupam a largura toda. Na primeira vez a
 // altura de cada card e uma estimativa (`peso`); desenhado, cada um e medido
 // e a divisao e refeita com a altura de verdade (as colunas tem a mesma
@@ -27,8 +27,8 @@ import { useAosPoucos } from "./AosPoucos";
 import { Barreira } from "./Barreira";
 import css from "./Mosaico.module.css";
 
-const LARGURA_MINIMA = 300;
-const MAXIMO_DE_COLUNAS = 3;
+const LARGURA_MINIMA = 360;
+const MAXIMO_DE_COLUNAS = 6;
 const VAO = 16;
 // Diferenca de altura que nao muda nada na divisao (evita redesenhar por 1px).
 const TOLERANCIA = 2;

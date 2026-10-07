@@ -223,11 +223,13 @@ export function TelaResultados({ campeonato }: { campeonato: string | null }) {
       </div>
       {lista.length ? (
         <>
-          {visiveis.map(c => (
-            <Barreira key={c.liga} tamanho="card" onde="campeonato encerrado">
-              <CampeonatoEncerrado c={c} />
-            </Barreira>
-          ))}
+          <div className={css.lista}>
+            {visiveis.map(c => (
+              <Barreira key={c.liga} tamanho="card" onde="campeonato encerrado">
+                <CampeonatoEncerrado c={c} />
+              </Barreira>
+            ))}
+          </div>
           {fimDaLista}
         </>
       ) : (
