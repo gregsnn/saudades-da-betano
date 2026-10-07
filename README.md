@@ -652,7 +652,8 @@ quando os alertas mudam e fecha sozinha:
 - pipeline sem rodar há mais de 2h50; Atualizar ou Ao vivo com falha;
   erro no log; o gerador de bilhetes que falhou;
 - os bilhetes do dia sem sair até as 7h; o backup sem sair até as 10h;
-- 10+ jogos sem placar 26h depois do início; banco com defeito;
+- 10+ jogos sem placar 26h depois do início; banco com defeito; banco
+  com mais de 80 MB (o GitHub recusa arquivo de mais de 100 MB);
 - o que o gerador promete nunca fazer: um jogo em mais de 4 bilhetes, o
   mesmo mercado duas vezes, mais de 80 ao vivo, bilhete de antes do jogo
   montado depois do apito;
@@ -664,7 +665,7 @@ quando os alertas mudam e fecha sozinha:
 **Avisos** (só no relatório, no resumo de cada execução): falha antiga,
 jogo sem placar, mercado parado 3 dias, aviso de fonte, execução lenta,
 selo ou família fora do esperado, bilhete aguardando com os jogos
-acabados há 8h, banco grande.
+acabados há 8h, banco com mais de 40 MB.
 
 ### O relatório diário
 

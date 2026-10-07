@@ -57,8 +57,12 @@ SEM_PLACAR_ALERTA = 10
 MERCADO_PARADO_DEPOIS = timedelta(days=3)
 # Execucao que passa disto esta lenta (a normal leva 2 a 8 minutos).
 MINUTOS_LENTA = 20
-# O arquivo que sobe para o GitHub a cada 2 horas.
-BANCO_GRANDE_MB = 25
+# O arquivo que sobe para o GitHub a cada 2 horas, e o GitHub recusa
+# arquivo de mais de 100 MB: ai o pipeline para de gravar. Aviso aos 40 (hora
+# de medir o que engorda e compactar), alerta aos 80 (hora de tirar o banco
+# do Git). Em 07/10/2026 eram 10,7 MB, crescendo ~0,6 MB por dia.
+BANCO_GRANDE_MB = 40
+BANCO_NO_LIMITE_MB = 80
 
 ALERTA, AVISO, OK = "alerta", "aviso", "ok"
 
@@ -426,9 +430,15 @@ def saude_do_banco(conn, caminho):
                               f"Banco na migração {versao}, o código já tem {esperada}",
                               ["A próxima execução do Atualizar migra."]))
     megas = Path(caminho).stat().st_size / 1e6
-    if megas > BANCO_GRANDE_MB:
+    if megas > BANCO_NO_LIMITE_MB:
+        achados.append(Achado(ALERTA, "banco-tamanho", f"Banco com {megas:.1f} MB",
+                              ["O GitHub recusa arquivo de mais de 100 MB, e o "
+                               "pipeline para de gravar: hora de tirar o banco do "
+                               "Git (Postgres hospedado ou armazenamento)."]))
+    elif megas > BANCO_GRANDE_MB:
         achados.append(Achado(AVISO, "banco-tamanho", f"Banco com {megas:.1f} MB",
-                              ["Ele sobe para o GitHub a cada 2 horas."]))
+                              ["Ele sobe para o GitHub a cada 2 horas, e o limite é "
+                               "100 MB: medir que tabela engorda e compactar."]))
     if not achados:
         achados.append(Achado(OK, "banco", f"Banco íntegro, migração {versao}, "
                               f"{megas:.1f} MB"))

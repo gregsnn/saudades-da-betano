@@ -282,3 +282,11 @@ def test_jogo_remarcado_volta_a_contar_sem_placar(pasta):
     achado = next(a for a in vigia.conferir(pasta, AGORA) if a.regra == "sem-placar")
     assert achado.nivel == vigia.AVISO
     assert len(achado.detalhes) == 1  # so o remarcado
+
+
+def test_banco_grande_e_aviso_e_perto_do_limite_do_github_e_alerta(pasta, monkeypatch):
+    # 07/10/2026: o GitHub recusa arquivo de mais de 100 MB.
+    monkeypatch.setattr(vigia, "BANCO_GRANDE_MB", 0.00001)
+    assert _niveis(vigia.conferir(pasta, AGORA))["banco-tamanho"] == vigia.AVISO
+    monkeypatch.setattr(vigia, "BANCO_NO_LIMITE_MB", 0.00002)
+    assert _niveis(vigia.conferir(pasta, AGORA))["banco-tamanho"] == vigia.ALERTA
