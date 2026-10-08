@@ -4,7 +4,7 @@
 // bilhetes.json, o de quando o pipeline rodou; no /api/ao-vivo, o de agora
 // dos que ainda aguardam. Ate 29/09/2026 esta conta morava aqui, copiada.
 
-import type { Bilhete, EstadoDoBilhete, Passo } from "../api/tipos";
+import type { Avaliacao, Bilhete, EstadoDoBilhete, JogoAoVivo, Passo, Selecao } from "../api/tipos";
 
 // id do bilhete -> o estado de agora (AoVivo.bilhetes).
 export type EstadosAoVivo = Record<string, EstadoDoBilhete>;
@@ -20,6 +20,45 @@ export const FORMAS: Forma[] = ["simples", "múltipla", "ao vivo"];
 
 export function estadoDe(b: Bilhete, aoVivo: EstadosAoVivo): EstadoDoBilhete {
   return aoVivo[b.id] ?? b.estado;
+}
+
+// O estado de cada passo: a conferencia oficial da selecao, quando ja veio;
+// senao, a provisoria pelo ao vivo; senao, esperando.
+// (A provisoria vem pronta do servidor: jogo.conferencia.)
+export type EstadoDoPasso = Avaliacao["estado"] | "esperando" | "anulada";
+
+export function estadoDoPasso(s: Selecao, p: Passo, jogo?: JogoAoVivo): EstadoDoPasso {
+  if (s.situacao === "anulada") return "anulada";
+  if (s.situacao === "bateu") return "bateu";
+  // Cancelado ou adiado no ao vivo: antes da conferencia oficial ja nao vale.
+  if (jogo?.fase === "adiado") return "anulada";
+  const av = jogo?.conferencia[p.chave];
+  if (av) return av.estado;
+  return s.situacao === "nao_bateu" ? "caiu" : "esperando";
+}
+
+// Quanto o bilhete em jogo ja andou, para a linha da lista (07/10/2026: ela
+// dizia so "Em jogo", 29 vezes). Os passos que ja bateram de quantos valem;
+// com um passo so, a conta ao vivo que vem do servidor ("2 ate agora, falta
+// 1"); com um jogo so, o minuto e o placar.
+export function andamento(b: Bilhete, jogos: Map<number, JogoAoVivo>) {
+  const passos = b.selecoes.flatMap(s => s.passos.map(p => ({ s, p })));
+  let feitos = 0;
+  let total = 0;
+  for (const { s, p } of passos) {
+    const e = estadoDoPasso(s, p, jogos.get(s.fixture_id));
+    if (e === "anulada") continue;
+    total += 1;
+    if (e === "bateu") feitos += 1;
+  }
+  const unico = passos.length === 1 ? passos[0] : undefined;
+  const conta = unico
+    ? (jogos.get(unico.s.fixture_id)?.conferencia[unico.p.chave]?.texto ?? null)
+    : null;
+  const jogo = b.selecoes.length === 1 ? jogos.get(b.selecoes[0]!.fixture_id) : undefined;
+  const relogio =
+    jogo && jogo.fase !== "antes" ? `${jogo.minuto} · ${jogo.placar[0]}x${jogo.placar[1]}` : null;
+  return { feitos, total, conta, relogio };
 }
 
 // O passo com os nomes dos times ({casa} e {fora}, no que vem do servidor).

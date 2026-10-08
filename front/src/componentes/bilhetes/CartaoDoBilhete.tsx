@@ -11,7 +11,6 @@
 
 import { useState } from "react";
 import type {
-  Avaliacao,
   Bilhete,
   EstadoDoBilhete,
   JogoAoVivo,
@@ -24,28 +23,13 @@ import { Brasao, Relogio } from "../../ui/Brasao";
 import cartaoCss from "../../ui/cartao.module.css";
 import { cx } from "../../ui/cx";
 import { BarraDaLinha, contagemDoPasso, LinhaDoPasso, Passos } from "../../ui/Passo";
-import { comNomes, type EstadosAoVivo, estadoDe } from "../../util/bilhetes";
+import { comNomes, type EstadosAoVivo, estadoDe, estadoDoPasso } from "../../util/bilhetes";
 import type { ComoFoi } from "../../util/compartilhar";
 import { num, pct } from "../../util/numeros";
 import { FotoDoBilhete } from "./FotoDoBilhete";
 
 export type JogosPrevistos = Map<number, JogoDaLista>;
 export type JogosAoVivo = Map<number, JogoAoVivo>;
-
-// O estado de cada passo: a conferencia oficial da selecao, quando ja veio;
-// senao, a provisoria pelo ao vivo; senao, esperando.
-// (A provisoria vem pronta do servidor: jogo.conferencia.)
-type EstadoDoPasso = Avaliacao["estado"] | "esperando" | "anulada";
-
-function estadoDoPasso(s: Selecao, p: Passo, jogo?: JogoAoVivo): EstadoDoPasso {
-  if (s.situacao === "anulada") return "anulada";
-  if (s.situacao === "bateu") return "bateu";
-  // Cancelado ou adiado no ao vivo: antes da conferencia oficial ja nao vale.
-  if (jogo?.fase === "adiado") return "anulada";
-  const av = jogo?.conferencia[p.chave];
-  if (av) return av.estado;
-  return s.situacao === "nao_bateu" ? "caiu" : "esperando";
-}
 
 function PassoDoBilhete({ s, p, jogo }: { s: Selecao; p: Passo; jogo?: JogoAoVivo }) {
   const estado = estadoDoPasso(s, p, jogo);

@@ -7,7 +7,7 @@ import { cx } from "../../ui/cx";
 import linha from "../../ui/linha.module.css";
 import { hora, num, pct } from "../../util/numeros";
 import { Escudo } from "../basicos";
-import { ResumoDestaque } from "./Leitura";
+import { ResumoDestaque, temDestaque } from "./Leitura";
 import css from "./Lista.module.css";
 
 const DIAS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
@@ -62,7 +62,7 @@ export function LinhaDoJogo({
           </span>
         )}
       </span>
-      <span className={css.destaque}>
+      <span className={cx(css.destaque, temDestaque(j) ? undefined : css.semDestaque)}>
         <ResumoDestaque j={j} />
       </span>
       <span className={css.gols}>

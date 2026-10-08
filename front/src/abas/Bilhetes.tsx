@@ -193,6 +193,7 @@ export function TelaBilhetes() {
                         key={b.id}
                         b={b}
                         estados={estados}
+                        jogos={jogos}
                         ativa={b.id === ativo?.id}
                         aoEscolher={() => escolher(b.id)}
                       />

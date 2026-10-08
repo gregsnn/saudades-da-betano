@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
-import type { Bilhete, EstadoDoBilhete } from "../api/tipos";
-import { type Filtro, ordemDaSecao, passaNoFiltro, resumoDoDia } from "./bilhetes";
+import type { Avaliacao, Bilhete, EstadoDoBilhete, JogoAoVivo } from "../api/tipos";
+import { andamento, type Filtro, ordemDaSecao, passaNoFiltro, resumoDoDia } from "./bilhetes";
 
 // O selo, o resultado e a fase vem prontos do servidor (tests/test_bilhete_
 // agora.py confere a conta); aqui, o que a tela faz com eles.
@@ -88,4 +88,36 @@ test("filtros por dia, forma, nivel e resultado, e o placar do dia", () => {
     colocado: 2,
   });
   expect(doDia.voltou).toBeCloseTo(1 / 0.7);
+});
+
+// A linha da lista em jogo (07/10/2026): quanto o bilhete ja andou.
+const passo = (chave: string) => ({ chave, linha: chave, mercado: "Total de gols" });
+const aoVivo = (fixture_id: number, conferencia: Record<string, Avaliacao>) =>
+  ({ fixture_id, fase: "2t", minuto: "67'", placar: [1, 0], conferencia }) as unknown as JogoAoVivo;
+
+test("andamento: passos que ja bateram de quantos valem; anulada nao conta", () => {
+  const base = bilhete({}).selecoes[0]!;
+  const b = bilhete({
+    selecoes: [
+      { ...base, fixture_id: 1, situacao: "bateu", passos: [passo("a")] },
+      { ...base, fixture_id: 2, passos: [passo("b")] },
+      { ...base, fixture_id: 3, situacao: "anulada", passos: [passo("c")] },
+    ],
+  });
+  const jogos = new Map([[2, aoVivo(2, { b: { estado: "bateu", texto: "1 até agora, dentro" } })]]);
+  expect(andamento(b, jogos)).toMatchObject({ feitos: 2, total: 2, conta: null, relogio: null });
+});
+
+test("andamento: com um passo so, a conta ao vivo do servidor e o relogio do jogo", () => {
+  const base = bilhete({}).selecoes[0]!;
+  const b = bilhete({ selecoes: [{ ...base, fixture_id: 7, passos: [passo("over_2_5")] }] });
+  const jogos = new Map([
+    [7, aoVivo(7, { over_2_5: { estado: "faltando", texto: "1 até agora, falta 2" } })],
+  ]);
+  expect(andamento(b, jogos)).toEqual({
+    feitos: 0,
+    total: 1,
+    conta: "1 até agora, falta 2",
+    relogio: "67' · 1x0",
+  });
 });

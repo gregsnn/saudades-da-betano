@@ -336,13 +336,20 @@
     background: var(--fora);
   }
 
-  /* Lista estreita: sem a frase do destaque. */
+  /* Lista estreita: a frase do destaque vai para uma linha embaixo, na
+     largura toda (ate 07/10/2026 ela sumia - e e o principal do jogo). O
+     "nada foge do normal" fica so na tela larga. */
   @container lista (width < 820px) {
     .linha {
       grid-template-columns: 76px minmax(0, 1fr) 58px minmax(120px, 160px);
     }
 
     .destaque {
+      grid-column: 1 / -1;
+      order: 1;
+    }
+
+    .sem-destaque {
       display: none;
     }
   }

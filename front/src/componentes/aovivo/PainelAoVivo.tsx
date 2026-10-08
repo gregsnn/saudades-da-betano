@@ -24,6 +24,12 @@ type Aba = "chances" | "numeros" | "lances";
 function Chances({ jogo }: { jogo: JogoAoVivo }) {
   const rolando = RODANDO.has(jogo.fase);
   const mercados = jogo.mercados ?? [];
+  // Com o jogo rolando, o que ja bateu sai da lista dos "mais provaveis
+  // agora" (07/10/2026: "Benin marca 100%" aparecia no meio deles) e fica
+  // num bloco proprio embaixo. O estado vem pronto do servidor.
+  const jaBateu = (c: string) => rolando && jogo.conferencia[c]?.estado === "bateu";
+  const abertos = mercados.filter(c => !jaBateu(c));
+  const batidos = mercados.filter(jaBateu);
   const a = jogo.agora;
   return (
     <>
@@ -54,16 +60,29 @@ function Chances({ jogo }: { jogo: JogoAoVivo }) {
               "os mais prováveis agora · quanto andaram desde antes do jogo"}
           </i>
         </div>
-        {mercados.length ? (
+        {abertos.length ? (
           <Passos>
-            {mercados.map(c => (
+            {abertos.map(c => (
               <MercadoAoVivo key={c} jogo={jogo} chave={c} />
             ))}
           </Passos>
         ) : (
-          <p className={css.vazio}>Nenhum mercado passa de 60% agora.</p>
+          <p className={css.vazio}>Nenhum mercado em aberto passa de 60% agora.</p>
         )}
       </section>
+      {batidos.length > 0 && (
+        <section className={cartaoCss.btJogo}>
+          <div className={cartaoCss.av2Titulo}>
+            Já bateram
+            <i>decididos com o jogo ainda rolando</i>
+          </div>
+          <Passos>
+            {batidos.map(c => (
+              <MercadoAoVivo key={c} jogo={jogo} chave={c} />
+            ))}
+          </Passos>
+        </section>
+      )}
     </>
   );
 }

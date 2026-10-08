@@ -27,12 +27,18 @@ export function Leitura({ j }: { j: Jogo }) {
   );
 }
 
+// O destaque so conta quando foge 3 pontos ou mais do normal do campeonato.
+export function temDestaque(j: JogoDaLista) {
+  const d = j.highlight?.delta;
+  return d !== null && d !== undefined && Math.abs(Math.round(d * 100)) >= 3;
+}
+
 // O card fechado diz so a chance, em frase; "quantos pontos acima do normal"
 // fica para o card aberto (Leitura), onde quem abriu foi procurar isso.
 export function ResumoDestaque({ j }: { j: JogoDaLista }) {
   const h = j.highlight;
   if (!h || h.delta === null || h.delta === undefined) return null;
-  if (Math.abs(Math.round(h.delta * 100)) < 3) return <span>nada foge do normal</span>;
+  if (!temDestaque(j)) return <span>nada foge do normal</span>;
   return (
     <span>
       <b>{h.market}</b> <span className="junto">tem {pct(h.prob)} de chance</span>

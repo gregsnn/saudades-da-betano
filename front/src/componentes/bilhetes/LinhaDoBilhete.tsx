@@ -1,13 +1,13 @@
-// Um bilhete na lista: uma linha compacta - como ele esta (bateu, caiu, em
-// jogo, a comecar), o nome e o que ele pega (o jogo, ou quantos jogos), o selo
+// Um bilhete na lista: uma linha compacta - como ele esta (bateu, caiu, a
+// comecar; em jogo, quanto ja andou), o nome e o que ele pega (o jogo, ou quantos jogos), o selo
 // de forma e nivel e quanto paga. Clicar escolhe o bilhete (o painel ao lado
 // mostra o card inteiro, com cada jogo e a foto para compartilhar).
 
-import type { Bilhete } from "../../api/tipos";
+import type { Bilhete, JogoAoVivo } from "../../api/tipos";
 import cartaoCss from "../../ui/cartao.module.css";
 import { cx } from "../../ui/cx";
 import linha from "../../ui/linha.module.css";
-import { type EstadosAoVivo, estadoDe } from "../../util/bilhetes";
+import { andamento, type EstadosAoVivo, estadoDe } from "../../util/bilhetes";
 import { num, pct } from "../../util/numeros";
 import css from "./LinhaDoBilhete.module.css";
 
@@ -22,18 +22,22 @@ const ROTULO: Record<string, [string, string]> = {
 export function LinhaDoBilhete({
   b,
   estados,
+  jogos,
   ativa,
   aoEscolher,
 }: {
   b: Bilhete;
   estados: EstadosAoVivo;
+  jogos: Map<number, JogoAoVivo>;
   ativa: boolean;
   aoEscolher: () => void;
 }) {
   const estado = estadoDe(b, estados);
   const [rotulo, cor] = ROTULO[estado.resultado] ?? ROTULO.esperando!;
   const paga = b.chance ? 1 / b.chance : null;
-  const jogos = b.selecoes.length;
+  const nJogos = b.selecoes.length;
+  // Em jogo, "Em jogo" nao diz nada (o grupo ja diz): quanto ja andou.
+  const anda = estado.resultado === "rolando" ? andamento(b, jogos) : null;
   return (
     <button
       type="button"
@@ -42,12 +46,15 @@ export function LinhaDoBilhete({
       onClick={aoEscolher}
     >
       <span className={cx(css.estado, css[cor!])}>
-        {rotulo}
+        {anda
+          ? (anda.conta ?? (anda.total > 1 ? `${anda.feitos} de ${anda.total} ✓` : rotulo))
+          : rotulo}
+        {anda?.relogio && <i>{anda.relogio}</i>}
         {estado.provisorio && <i>provisório</i>}
       </span>
       <span className={css.nome}>
         <b>{b.titulo ?? b.estrategia ?? b.nome}</b>
-        <i>{jogos === 1 ? b.selecoes[0]!.jogo : `${jogos} jogos`}</i>
+        <i>{nJogos === 1 ? b.selecoes[0]!.jogo : `${nJogos} jogos`}</i>
       </span>
       {b.chance != null && (
         <span className={cx(cartaoCss.btTipo, cartaoCss[b.nivel], css.selo)}>
