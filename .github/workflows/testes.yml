@@ -41,6 +41,10 @@ jobs:
       # As camadas (.importlinter): o modelo nao importa as fontes, etc.
       - run: lint-imports
 
+      # Codigo sem uso (pyproject.toml, [tool.vulture]): funcao, constante ou
+      # arquivo que ninguem chama reprova.
+      - run: python -m vulture
+
       # Com a cobertura: abaixo do piso (.coveragerc, fail_under) reprova.
       - run: python -m pytest -q --cov --cov-report=term
 
@@ -113,6 +117,10 @@ jobs:
       # Formato, regras e fronteiras (componentes nao buscam dados, util/ sem
       # React, api/ sem tela): front/biome.jsonc.
       - run: npm run lint
+
+      # Codigo e CSS sem uso (knip.json e scripts/css-sem-uso.mjs): export,
+      # arquivo, dependencia ou classe que ninguem usa reprova.
+      - run: npm run orfaos
 
       - run: npm test
 

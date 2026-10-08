@@ -5,7 +5,7 @@ import { cx } from "../../ui/cx";
 import { pct, sinal } from "../../util/numeros";
 import css from "./Jogo.module.css";
 
-export function Delta({ delta }: { delta?: number | null }) {
+function Delta({ delta }: { delta?: number | null }) {
   if (delta === null || delta === undefined) return <div className={css.delta} />;
   const pontos = Math.round(delta * 100);
   if (Math.abs(pontos) < 3) return <div className={cx(css.delta, css.zero)}>=</div>;

@@ -14,15 +14,9 @@ from modelo.modelo_de_gols.ligas import (
     _linha_nacional,
     bases_do_jogo,
 )
-from nucleo import opcoes
 from nucleo.forca_dos_times import encolher
 from nucleo.forca_entre_ligas import ForcaEntreLigas
 from nucleo.forca_mle import ForcaPorMaximaVerossimilhanca
-
-# Quantos jogos "ficticios" de media da liga entram na conta de cada time.
-# Com 4 rodadas, a forca bruta de um time e quase ruido; isso puxa o numero
-# para 1.00 enquanto a amostra nao cresce. Com 30 jogos o efeito some.
-SHRINK_K = opcoes.ENCOLHIMENTO_DOS_GOLS
 
 
 def expected_goals(home, away, base_home, base_away):

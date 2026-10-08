@@ -36,7 +36,8 @@ quais itens se aplicam) e confira de novo antes do push.
 
 ## Antes do push
 
-- [ ] Enxugar: o que ficou sem uso saiu (código, campo, arquivo, CSS).
+- [ ] Enxugar: o que ficou sem uso saiu (código, campo, arquivo, CSS). O `vulture` e o
+      `npm run orfaos` reprovam o que sobrar (código, export, CSS).
 - [ ] Checagens do CLAUDE.md (back e front) e o `/ensaio` com dados de
       produção — o app inteiro, não só a peça nova.
 - [ ] Mudança de risco (banco, conferência, banca, gerador, migração):

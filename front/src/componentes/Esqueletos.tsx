@@ -16,7 +16,7 @@ import { Mosaico } from "./Mosaico";
 // Um osso: largura, altura e raio (numero em px, ou qualquer medida CSS),
 // que vao ao CSS como variaveis; `max` (px) prende a largura; `classe`,
 // o que mais ele precisa (afastado, empurrado para a direita).
-export function Osso({
+function Osso({
   l = "100%",
   a = 12,
   r,

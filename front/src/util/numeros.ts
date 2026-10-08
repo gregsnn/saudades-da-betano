@@ -38,7 +38,7 @@ export function normalizar(texto: string | null | undefined) {
   return (texto ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 }
 
-export function distPoisson(media: number, teto: number) {
+function distPoisson(media: number, teto: number) {
   const saida: number[] = [];
   let termo = Math.exp(-media);
   for (let k = 0; k <= teto; k++) {

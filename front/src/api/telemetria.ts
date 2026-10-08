@@ -19,7 +19,7 @@ type Evento =
 const MAXIMO_DE_ERROS = 10;
 let erros = 0;
 
-export function enviar(evento: Evento) {
+function enviar(evento: Evento) {
   try {
     const corpo = JSON.stringify(evento);
     if (

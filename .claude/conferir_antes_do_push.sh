@@ -50,7 +50,7 @@ if [ ! -x "$python" ] \
    && [ "$(echo "$entrada" | grep -o 'git push' | wc -l)" -eq 1 ] \
    && echo "$entrada" | grep -E -q 'git push( +-[-a-z]+)* +origin +((HEAD|relatorios):)?(refs/heads/)?relatorios *(["&;|]|\\n)'; then
   fora=$(git diff --name-only origin/relatorios...HEAD 2>/dev/null) || fora="?"
-  if ! echo "$fora" | grep -E -v '^(relatorios|pesquisas|triagem|diagnosticos)/.*\.md$' | grep -q .; then
+  if ! echo "$fora" | grep -E -v '^(relatorios|pesquisas|triagem|diagnosticos|faxina)/.*\.md$' | grep -q .; then
     exit 0
   fi
 fi
@@ -61,10 +61,12 @@ saida=$("$python" -m mypy 2>&1) || falhou "mypy (back)" "$saida"
 camadas="$raiz/.venv/Scripts/lint-imports.exe"
 [ -x "$camadas" ] || camadas="$raiz/.venv/bin/lint-imports"
 saida=$("$camadas" 2>&1) || falhou "camadas (lint-imports)" "$saida"
+saida=$("$python" -m vulture 2>&1) || falhou "codigo sem uso (vulture)" "$saida"
 saida=$("$python" -m pytest -q -x 2>&1) || falhou "testes do back (pytest)" "$saida"
 
 cd "$raiz/front" || exit 2
 saida=$(npx biome check src scripts e2e 2>&1) || falhou "biome (front)" "$saida"
+saida=$(npm run orfaos 2>&1) || falhou "codigo ou CSS sem uso (knip)" "$saida"
 saida=$(npx tsc -b --noEmit 2>&1) || falhou "tipos (front)" "$saida"
 git checkout -- tsconfig.tsbuildinfo 2>/dev/null
 saida=$(npx vitest run 2>&1) || falhou "testes do front (vitest)" "$saida"

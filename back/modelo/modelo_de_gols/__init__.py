@@ -68,7 +68,6 @@ from modelo.gols.tempos import (  # noqa: F401 (reexportados)
     half_time_probabilities,
 )
 from modelo.modelo_de_gols.forca import (  # noqa: F401
-    SHRINK_K,
     ajustar_forca_entre_ligas,
     ajustar_forcas_mle,
     expected_goals,

@@ -53,7 +53,7 @@ export interface Rota {
   campeonato: string | null; // o slug; quem sabe o nome e a aba
 }
 
-export function lerRota(hash = location.hash): Rota {
+function lerRota(hash = location.hash): Rota {
   const [id, campeonato] = hash.replace(/^#/, "").split("/");
   const aba = ABAS.find(a => a.id === id)?.id ?? "jogos";
   return { aba, campeonato: campeonato || null };

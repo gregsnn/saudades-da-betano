@@ -20,7 +20,7 @@ import type {
   Revisao,
 } from "./tipos";
 
-export class ErroDoServidor extends Error {}
+class ErroDoServidor extends Error {}
 
 // A resposta que nao cumpre o contrato (saida/contrato, no Python; em zod,
 // contrato.zod.ts). Em desenvolvimento e nos testes vira erro na hora - a

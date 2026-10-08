@@ -52,9 +52,9 @@ combinados de como mexer nele.
 ## Antes de subir (sessões interativas)
 
 1. **Back** (de `back/`): `python -m ruff check .`, `python -m mypy`,
-   `lint-imports`, `python -m pytest -q --cov`. O hook do push confere de novo
+   `lint-imports`, `python -m vulture` (código sem uso), `python -m pytest -q --cov`. O hook do push confere de novo
    (e barra linha com cara de chave ou token, e o `.env`).
-2. **Front** (de `front/`): `npm run lint`, `npm test`, `npm run build`; se
+2. **Front** (de `front/`): `npm run lint`, `npm run orfaos` (knip + CSS sem uso), `npm test`, `npm run build`; se
    mexeu em tela, `npm run e2e` (e `npm run lighthouse`/`orcamento` se pesou).
 3. **Ensaio com os dados de produção**: `python ferramentas/ensaio.py <pasta com
    o ramo dados>`. Não é só a peça mexida: o app inteiro com dados de verdade.

@@ -19,8 +19,6 @@ from modelo.gols.conferencia import VERIFICADORES
 # desacontece: gol feito, linha de "mais de" passada, linha de "no maximo"
 # estourada). "batendo" e "faltando" mudam com o jogo. "sem_dado": sem o
 # numero para dizer.
-ESTADOS = ("bateu", "caiu", "batendo", "faltando", "sem_dado")
-
 # Uma vez verdadeiro, nao volta (gol feito)...
 SEMPRE = frozenset({
     "over_0_5", "over_1_5", "over_2_5", "over_3_5", "over_4_5", "btts",

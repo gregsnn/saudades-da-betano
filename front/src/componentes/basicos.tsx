@@ -27,7 +27,7 @@ export function Carregando({ erro, esqueleto }: { erro?: Error | null; esqueleto
   return esqueleto ?? <div className={css.empty}>Carregando…</div>;
 }
 
-export function Aviso({ children }: { children: ReactNode }) {
+function Aviso({ children }: { children: ReactNode }) {
   return <div className={css.aviso}>{children}</div>;
 }
 
