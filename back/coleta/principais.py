@@ -202,15 +202,17 @@ def coletar_das_planilhas_publicas():
         log.info(f"  {liga}: {len(encerradas)} jogos{extra}")
 
     if jogos_por_time and not houve_jogo_marcado:
-        # Silencio aqui parece defeito, e nao e. O arquivo de proximos jogos
-        # desta fonte so enche perto da rodada; em parada de selecao ele fica
-        # com a rodada que passou, e nenhuma destas divisoes tem jogo marcado.
+        # O arquivo de proximos jogos desta fonte so enche perto da rodada e
+        # deixa ligas inteiras de fora; o calendario das ligas K de
+        # config/ligas_fotmob.txt vem do FotMob, no passo seguinte
+        # (coletar_calendarios). Nao e que nao ha jogo: e que nao veio daqui.
         log.info(
-            "  (nenhuma delas tem jogo marcado agora: o arquivo de próximos "
-            "jogos desta fonte só enche perto da rodada."
+            "  (a planilha não trouxe jogo marcado: o arquivo de próximos "
+            "jogos dela só enche perto da rodada."
         )
         log.info(
-            "   O histórico delas já está valendo para escanteios e cartões.)"
+            "   O calendário vem do FotMob, logo abaixo; o histórico daqui "
+            "segue valendo para escanteios e cartões.)"
         )
 
     return jogos_por_time, resultados, marcados
