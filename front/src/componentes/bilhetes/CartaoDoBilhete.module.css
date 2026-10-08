@@ -1,0 +1,147 @@
+/* O card do bilhete (CartaoDoBilhete.tsx): o cabecalho com o tipo e o estado,
+   cada jogo com os escudos, o mercado em destaque e a chance, e o rodape.
+   A moldura, as cores de bateu/caiu e o rodape vem de ui/cartao. */
+
+@layer componentes {
+  .topo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    padding: 14px 16px;
+  }
+
+  .titulo {
+    font-size: 17px;
+    font-weight: 800;
+  }
+
+  .direita {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-left: auto;
+  }
+
+  .estado {
+    font-size: var(--t-p);
+    font-weight: 700;
+    color: var(--alerta);
+  }
+
+  .estado.bateu {
+    color: var(--bom);
+  }
+
+  .estado.caiu {
+    color: var(--ruim);
+  }
+
+  .perna {
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1fr) auto;
+    gap: 12px;
+    align-items: start;
+    padding: 14px 16px;
+    border-top: 1px solid var(--linha);
+  }
+
+  .escudos {
+    display: flex;
+    padding-top: 2px;
+  }
+
+  .escudos > * {
+    width: 30px;
+    height: 30px;
+    border: 2px solid var(--sup-1);
+    border-radius: 50%;
+    background: var(--sup-2);
+  }
+
+  .escudos > * + * {
+    margin-left: -10px;
+  }
+
+  .centro {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .centro ol {
+    margin: 0 0 4px;
+  }
+
+  .centro li:last-child {
+    padding-bottom: 0;
+  }
+
+  .jogo {
+    all: unset;
+    cursor: pointer;
+    color: var(--ink-2);
+    font-size: var(--t-p);
+  }
+
+  .jogo:focus-visible {
+    outline: 2px solid var(--casa);
+    outline-offset: 2px;
+  }
+
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 8px;
+    font-size: var(--t-pp);
+    color: var(--ink-3);
+  }
+
+  .meta b {
+    color: var(--casa);
+  }
+
+  .lado {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .lado > b {
+    font-size: 15px;
+  }
+
+  .perna-estado {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: var(--t-pp);
+    font-weight: 700;
+    color: var(--ink-3);
+  }
+
+  .perna-estado svg {
+    width: 15px;
+    height: 15px;
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .perna-estado.bateu {
+    color: var(--bom);
+  }
+
+  .perna-estado.caiu {
+    color: var(--ruim);
+  }
+
+  .perna-estado.rolando {
+    color: var(--alerta);
+  }
+}

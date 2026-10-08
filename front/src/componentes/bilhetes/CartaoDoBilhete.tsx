@@ -26,7 +26,10 @@ import { BarraDaLinha, contagemDoPasso, LinhaDoPasso, Passos } from "../../ui/Pa
 import { comNomes, type EstadosAoVivo, estadoDe, estadoDoPasso } from "../../util/bilhetes";
 import type { ComoFoi } from "../../util/compartilhar";
 import { num, pct } from "../../util/numeros";
+import css from "./CartaoDoBilhete.module.css";
+import { EstadoDaPerna } from "./EstadoDaPerna";
 import { FotoDoBilhete } from "./FotoDoBilhete";
+import { RodapeDoBilhete } from "./RodapeDoBilhete";
 
 export type JogosPrevistos = Map<number, JogoDaLista>;
 export type JogosAoVivo = Map<number, JogoAoVivo>;
@@ -63,41 +66,46 @@ function JogoDoBilhete({
   // O placar do ao vivo; sem o jogo nele (outro dia), o final da conferencia.
   const placar = jogo && jogo.fase !== "antes" ? jogo.placar : (s.placar_final ?? null);
   return (
-    <section className={cx(cartaoCss.btJogo, cartaoCss[s.situacao])}>
-      <button
-        type="button"
-        className={cartaoCss.btConfronto}
-        onClick={() => abrirJogo(s.fixture_id)}
-        title="Ver o jogo"
-      >
-        <span className={cartaoCss.btTimes}>
-          <span>
-            <Brasao url={escudoCasa} nome={casa} paraFoto={limpo} />
-            {casa}
-          </span>
-          <span>
-            <Brasao url={escudoFora} nome={fora} paraFoto={limpo} />
-            {fora}
-          </span>
-        </span>
-        <span className={cartaoCss.btPlacar}>
+    <section className={cx(css.perna, cartaoCss[s.situacao])}>
+      <span className={css.escudos}>
+        <Brasao url={escudoCasa} nome={casa} paraFoto={limpo} />
+        <Brasao url={escudoFora} nome={fora} paraFoto={limpo} />
+      </span>
+      <div className={css.centro}>
+        {s.roteiro && <div className={cartaoCss.btRoteiro}>{s.roteiro}</div>}
+        <Passos>
+          {lista.map(p => (
+            <PassoDoBilhete key={p.chave} s={s} p={p} jogo={jogo} />
+          ))}
+        </Passos>
+        <button
+          type="button"
+          className={css.jogo}
+          onClick={() => abrirJogo(s.fixture_id)}
+          title="Ver o jogo"
+        >
+          {casa} x {fora}
+        </button>
+        <span className={css.meta}>
+          {s.liga && <span>{s.liga}</span>}
           <Relogio jogo={jogo} inicio={s.inicio} encerrado={!!s.placar_final} />
           {placar && (
-            <span className={cartaoCss.btGols}>
-              <b>{placar[0]}</b>
-              <b>{placar[1]}</b>
+            <b>
+              {placar[0]}x{placar[1]}
+            </b>
+          )}
+          {s.ao_vivo && (
+            <span>
+              montado aos {s.ao_vivo.minuto}', {s.ao_vivo.placar[0]}x{s.ao_vivo.placar[1]}
             </span>
           )}
         </span>
-      </button>
-      {s.roteiro && <div className={cartaoCss.btRoteiro}>{s.roteiro}</div>}
-      <Passos>
-        {lista.map(p => (
-          <PassoDoBilhete key={p.chave} s={s} p={p} jogo={jogo} />
-        ))}
-      </Passos>
-      <div className={cartaoCss.btRodapeJogo}>
-        <span>
+        {s.motivo && (
+          <p className={cx(cartaoCss.btMotivo, cartaoCss[s.motivo_tipo ?? ""])}>{s.motivo}</p>
+        )}
+      </div>
+      <div className={css.lado}>
+        <b>
           {pct(s.prob)}
           {s.aproximada && (
             <i
@@ -108,16 +116,9 @@ function JogoDoBilhete({
               ~
             </i>
           )}
-        </span>
-        {s.ao_vivo && (
-          <span>
-            montado aos {s.ao_vivo.minuto}', {s.ao_vivo.placar[0]}x{s.ao_vivo.placar[1]}
-          </span>
-        )}
+        </b>
+        <EstadoDaPerna s={s} passos={lista} jogo={jogo} />
       </div>
-      {s.motivo && (
-        <p className={cx(cartaoCss.btMotivo, cartaoCss[s.motivo_tipo ?? ""])}>{s.motivo}</p>
-      )}
     </section>
   );
 }
@@ -195,11 +196,8 @@ export function CartaoDoBilhete({
   const paga = b.chance ? 1 / b.chance : null;
   return (
     <article className={cx(cartaoCss.bt, cartaoCss[classe])}>
-      <header className={cartaoCss.btTopo}>
-        <span className={cartaoCss.btBola} aria-hidden="true">
-          ⚽
-        </span>
-        <b className={cartaoCss.btNome} title={b.estrategia ?? b.nome}>
+      <header className={css.topo}>
+        <b className={css.titulo} title={b.estrategia ?? b.nome}>
           {b.titulo ?? b.estrategia ?? b.nome}
         </b>
         {b.chance != null && (
@@ -209,27 +207,34 @@ export function CartaoDoBilhete({
             {b.nivel}
           </span>
         )}
-        {limpo
-          ? b.chance != null && <span className={cartaoCss.btOdd}>{pct(b.chance)}</span>
-          : paga && (
-              <span className={cartaoCss.btOdd} title="Quanto paga: 1 ÷ a chance">
-                {num(paga, 2)}
-              </span>
-            )}
-        {!limpo && (
-          <button
-            type="button"
-            className={cartaoCss.btCompartilhar}
-            onClick={() => setFotografando(true)}
-            disabled={fotografando}
-            aria-label="Compartilhar a foto do bilhete"
-            title="Compartilhar a foto do bilhete"
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" />
-            </svg>
-          </button>
-        )}
+        <span className={css.direita}>
+          {limpo ? (
+            b.chance != null && <span className={css.estado}>{pct(b.chance)}</span>
+          ) : (
+            <span
+              className={cx(
+                css.estado,
+                classe === "bateu" ? css.bateu : classe === "nao_bateu" ? css.caiu : undefined,
+              )}
+            >
+              {situacao}
+            </span>
+          )}
+          {!limpo && (
+            <button
+              type="button"
+              className={cartaoCss.btCompartilhar}
+              onClick={() => setFotografando(true)}
+              disabled={fotografando}
+              aria-label="Compartilhar a foto do bilhete"
+              title="Compartilhar a foto do bilhete"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" />
+              </svg>
+            </button>
+          )}
+        </span>
       </header>
       {aviso && (
         <div className={cartaoCss.btAvisoDaFoto} role="status">
@@ -259,20 +264,14 @@ export function CartaoDoBilhete({
           </span>
         </footer>
       ) : (
-        <footer className={cartaoCss.btRodape}>
-          <div>
-            <span>Aposta</span>
-            <b>{b.aposta != null ? num(b.aposta, 2) : "–"}</b>
-          </div>
-          <div>
-            <span>Volta se bater</span>
-            <b>{paga && b.aposta != null ? num(b.aposta * paga, 2) : "–"}</b>
-          </div>
-          <div className={cx(cartaoCss.btSituacao, cartaoCss[classe])}>
-            <span>{situacao}</span>
-            <b>{movimentoNaTela(b, provisorio, paga)}</b>
-          </div>
-        </footer>
+        <RodapeDoBilhete
+          b={b}
+          jogos={jogos}
+          classe={classe}
+          situacao={situacao}
+          movimento={movimentoNaTela(b, provisorio, paga)}
+          paga={paga}
+        />
       )}
       {fotografando && (
         <FotoDoBilhete

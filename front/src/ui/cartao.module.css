@@ -68,16 +68,6 @@
     color: var(--ruim);
   }
 
-  .bt-odd {
-    margin-left: auto;
-    font-weight: 800;
-    font-variant-numeric: tabular-nums;
-    padding: 3px 9px;
-    border-radius: 6px;
-    background: var(--sup-1);
-    color: var(--ink);
-  }
-
   .bt-jogo {
     padding: 12px 14px 10px;
     border-top: 1px solid var(--linha);
@@ -115,12 +105,6 @@
     color: var(--ink);
     font-size: var(--t-p);
   }
-  .bt-placar {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex: none;
-  }
 
   .bt-gols {
     display: flex;
@@ -141,18 +125,6 @@
     letter-spacing: 0.05em;
   }
 
-  .bt-rodape-jogo {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 12px;
-    padding-left: 28px;
-    font-size: var(--t-pp);
-    color: var(--ink-3);
-  }
-  .bt-rodape-jogo i {
-    font-style: normal;
-    color: var(--alerta);
-  }
   .bt-motivo {
     margin: 6px 0 0 28px;
     font-size: var(--t-pp);
@@ -205,6 +177,27 @@
     color: var(--ink);
     font-variant-numeric: tabular-nums;
   }
+  /* A barra pequena do rodape: a chance do modelo e as condicoes batidas. */
+  .bt-mini {
+    display: block;
+    height: 6px;
+    margin-top: 2px;
+    border-radius: 3px;
+    background: var(--linha);
+    overflow: hidden;
+  }
+  .bt-mini i {
+    display: block;
+    width: var(--largura, 0);
+    height: 100%;
+    background: var(--neutro);
+  }
+  .bt-mini.bateu i {
+    background: var(--bom);
+  }
+  .bt-mini.nao_bateu i {
+    background: var(--ruim);
+  }
   .bt-situacao {
     text-align: right;
   }
@@ -231,9 +224,6 @@
     background: var(--sup-1);
     color: var(--ink-2);
     cursor: pointer;
-  }
-  .bt-odd + .bt-compartilhar {
-    margin-left: 0;
   }
   .bt-compartilhar:hover,
   .bt-compartilhar:focus-visible {

@@ -89,7 +89,14 @@ test("escolher o bilhete abre o card dele; jogo que ja saiu do ao vivo mostra Fi
   expect(container.querySelectorAll(".bt")).toHaveLength(0);
   fireEvent.click(linhas(container)[0]!);
   await waitFor(() => expect(container.querySelectorAll(".bt")).toHaveLength(1));
-  const jogo = container.querySelector(".bt-jogo")!;
+  const jogo = container.querySelector(".perna")!;
   expect(jogo.querySelector(".bt-hora")!.textContent).toBe("Fim");
-  expect([...jogo.querySelectorAll(".bt-gols b")].map(b => b.textContent)).toEqual(["2", "1"]);
+  expect(jogo.querySelector(".meta b")!.textContent).toBe("2x1");
+});
+
+test("o topo diz o prometido contra o que aconteceu", async () => {
+  abrir();
+  const topo = await screen.findByRole("region", { name: "Prometido e aconteceu" });
+  expect(topo.textContent).toContain("Bateram");
+  expect(topo.textContent).toContain("o modelo esperava");
 });

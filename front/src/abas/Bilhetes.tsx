@@ -26,7 +26,9 @@ import { ErrarOEsperado } from "../componentes/bilhetes/ErrarOEsperado";
 import { Filtros } from "../componentes/bilhetes/Filtros";
 import { LinhaDoBilhete } from "../componentes/bilhetes/LinhaDoBilhete";
 import { Falhas, Placar } from "../componentes/bilhetes/Placar";
+import { Prometido } from "../componentes/bilhetes/Prometido";
 import { ResumoDoDia } from "../componentes/bilhetes/ResumoDoDia";
+import { RolandoAgora } from "../componentes/bilhetes/RolandoAgora";
 import { Estrategias, Familias } from "../componentes/bilhetes/Tabelas";
 import { EsqueletoDeBilhetes } from "../componentes/Esqueletos";
 import listaCss from "../componentes/jogo/Lista.module.css";
@@ -170,7 +172,11 @@ export function TelaBilhetes() {
       ) : (
         <>
           <div className={bilhetesCss.blTopo}>
+            <Prometido r={data.resumo} />
             <Banca b={data.banca} />
+          </div>
+          <RolandoAgora bilhetes={doDia} jogos={jogos} />
+          <div className={bilhetesCss.blTopo}>
             <ResumoDoDia
               resumo={resumo}
               conferindo={conferindo}
