@@ -9,6 +9,7 @@ from datetime import datetime, timedelta
 
 import banco
 from coleta.do_fotmob import (
+    coletar_calendarios,
     coletar_do_fotmob,
     coletar_selecoes_do_fotmob,
     escalar_arbitros_da_football_data,
@@ -115,6 +116,13 @@ def coletar_tudo():
     except Exception as erro:
         log.info("")
         log.warning(f"  [AVISO] ligas do FotMob fora desta execução: {erro}")
+
+    # Ligas das planilhas cujo calendario vem do FotMob (K no arquivo).
+    try:
+        marcados += coletar_calendarios(nomes_por_liga, marcados)
+    except Exception as erro:
+        log.info("")
+        log.warning(f"  [AVISO] calendário pelo FotMob fora desta execução: {erro}")
 
     # Depois do FotMob: quem ja tem liga de la (com o nome continental) fica
     # de fora, e sobra so quem joga liga das planilhas.

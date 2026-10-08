@@ -2,6 +2,7 @@
 Tudo o que vem do FotMob (fonte nao oficial; ver fontes/fonte_fotmob.py).
 
     coletar_do_fotmob()                ligas e copas de config/ligas_fotmob.txt
+    coletar_calendarios()              so os jogos marcados das ligas K do arquivo
     coletar_selecoes_do_fotmob()       jogos de selecao (S no arquivo)
     gols_esperados_das_selecoes()      os lambdas deles, pelo Elo
     escalar_arbitros_da_football_data  arbitro e desfalques dos proximos jogos
@@ -38,6 +39,7 @@ from coleta.do_fotmob.historico import (  # noqa: F401
 )
 from coleta.do_fotmob.ligas import (  # noqa: F401
     anotar_antes_do_jogo,
+    coletar_calendarios,
     coletar_do_fotmob,
     escalar_arbitros,
     escalar_arbitros_da_football_data,

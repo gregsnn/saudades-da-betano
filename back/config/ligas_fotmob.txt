@@ -126,6 +126,20 @@ C526    CAF Champions League
 C297    CONCACAF Champions Cup
 C11527  OFC Pro League
 
+# Calendario: K na frente do ID. Historico e estatisticas continuam das
+# planilhas da football-data.co.uk (por isso o nome tem que ser o da
+# planilha), mas o arquivo de proximos jogos dela nao traz a rodada a tempo -
+# em 08/10/2026 faltavam Turquia, Belgica, Grecia, Escocia e as 2as divisoes
+# da Alemanha, Franca e Italia, com jogo no dia seguinte. Daqui sai so o que
+# vai ser jogado (ver coletar_calendarios).
+K71     Campeonato Turco
+K40     Campeonato Belga
+K135    Campeonato Grego
+K64     Campeonato Escocês
+K146    Segunda Divisão Alemã
+K110    Segunda Divisão Francesa
+K86     Segunda Divisão Italiana
+
 # Seleções: S na frente do ID. Os gols esperados delas vêm do Elo
 # (eloratings.net), não da força de clube. O FotMob não diz quando o jogo é
 # em campo neutro, então todo jogo conta como na casa do mandante - por

@@ -5,10 +5,12 @@ escalacao) e o arbitro escalado.
 """
 
 import logging
+from datetime import datetime, timedelta
 
 from coleta.do_fotmob.historico import LIGAS_COM_DETALHES_DO_FOTMOB
 from coleta.principais import linha_de_resultado
 from fontes import fonte_football_data_org as api
+from fontes import fonte_football_data_uk as planilhas
 from fontes import fonte_fotmob as fotmob
 from fontes import pares_fotmob
 from modelo import modelo_de_gols as previsao
@@ -192,3 +194,95 @@ def escalar_arbitros_da_football_data(marcados, dias=3, teto=30):
                     anotar_antes_do_jogo(partida, id_la[partida["id"]])
         except fotmob.ErroDoFotmob as erro:
             log.warning(f"  [AVISO] sem árbitro de {liga} desta vez: {erro}")
+
+
+def _como_da_planilha(partida, codigo, tradutor):
+    """
+    O jogo do FotMob com a cara da planilha: o id, o nome e o id dos times
+    que a planilha da a ele. E o que faz o resultado dela, depois do jogo,
+    achar esta previsao - e o jogo nao repetir quando o arquivo de proximos
+    jogos dela encher. None se algum dos times nao tem par nosso.
+    """
+    lados = {}
+    for lado in ("homeTeam", "awayTeam"):
+        nosso = tradutor.get(partida[lado]["id"] - fotmob.BASE_ID)
+        if not nosso:
+            return None
+        lados[lado] = {"id": planilhas.id_do_time(codigo, nosso), "name": nosso}
+    dia = str(partida["utcDate"])[:10]
+    return {
+        **partida,
+        **lados,
+        "id": planilhas.id_do_jogo(
+            codigo, dia, lados["homeTeam"]["name"], lados["awayTeam"]["name"]),
+        "competition": {**partida["competition"], "code": codigo},
+    }
+
+
+def _ja_marcado(partida, marcados):
+    """O mesmo jogo (mesmos times, a um dia de distancia) ja vindo da planilha."""
+    quando = datetime.fromisoformat(str(partida["utcDate"]).replace("Z", "+00:00"))
+    for outro in marcados:
+        if (outro["homeTeam"]["name"] == partida["homeTeam"]["name"]
+                and outro["awayTeam"]["name"] == partida["awayTeam"]["name"]):
+            depois = datetime.fromisoformat(
+                str(outro["utcDate"]).replace("Z", "+00:00"))
+            if abs(depois - quando) <= timedelta(days=1):
+                return True
+    return False
+
+
+def coletar_calendarios(nomes_por_liga, marcados_das_planilhas):
+    """
+    Os jogos marcados das ligas com K em config/ligas_fotmob.txt: historico
+    das planilhas da football-data.co.uk, calendario daqui.
+
+    O arquivo de proximos jogos da planilha so enche perto da rodada e deixa
+    de fora ligas inteiras (08/10/2026: Turquia, Belgica, Grecia e Escocia
+    sem jogo nenhum, com rodada no dia seguinte). Aqui sai a temporada atual
+    de cada uma (uma requisicao), com os times traduzidos para os nomes da
+    planilha; o que a planilha ja marcou fica como esta. Jogo cujo time nao
+    tem par nosso fica de fora e vai para o log.
+    """
+    ligas = fotmob.ler_calendarios()
+    if not ligas or not nomes_por_liga:
+        return []
+    log.info("")
+    log.info("Calendário pelo FotMob (histórico das planilhas)")
+    saida: list = []
+    for liga, nome in ligas:
+        codigo = planilhas.codigo_da_liga(nome)
+        if not codigo or not nomes_por_liga.get(nome):
+            log.warning(f"  [AVISO] {nome}: sem histórico da planilha, ficou de fora")
+            continue
+        try:
+            tradutor = pares_fotmob.nossos_por_id({nome: nomes_por_liga[nome]})
+            todas = fotmob.partidas(fotmob.temporada(liga), fotmob.codigo(liga), nome)
+        except fotmob.ErroDoFotmob as erro:
+            log.warning(f"  [AVISO] {nome}: {erro}")
+            continue
+        a_jogar = [p for p in todas if p["status"] == "TIMED"
+                   and api.esta_dentro_da_janela(p, opcoes.DIAS_A_FRENTE)]
+        a_jogar += [p for p in todas if api.fora_de_jogo_recente(p)]
+        ja = [p for p in marcados_das_planilhas
+              if (p.get("competition") or {}).get("name") == nome]
+        com_par: list = []
+        sem_par: set = set()
+        for partida in a_jogar:
+            if _como_da_planilha(partida, codigo, tradutor) is None:
+                sem_par.update(
+                    partida[lado]["name"] for lado in ("homeTeam", "awayTeam")
+                    if partida[lado]["id"] - fotmob.BASE_ID not in tradutor)
+            else:
+                com_par.append(partida)
+        # Antes de trocar o id: o FotMob so acha o jogo pelo id dele.
+        escalar_arbitros([p for p in com_par if p["status"] == "TIMED"])
+        novos = [
+            traduzida for traduzida in
+            (_como_da_planilha(p, codigo, tradutor) for p in com_par)
+            if not _ja_marcado(traduzida, ja)
+        ]
+        saida.extend(novos)
+        extra = f" (sem par: {', '.join(sorted(sem_par))})" if sem_par else ""
+        log.info(f"  {nome}: {len(novos)} jogos marcados{extra}")
+    return saida

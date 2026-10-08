@@ -558,7 +558,7 @@ para ali, com aviso.
 | fonte | o que traz | ligas |
 |---|---|---|
 | **football-data.org** (API, plano gratuito) | placares, calendário, intervalo | 13: Premier League, Championship, LaLiga, Serie A, Bundesliga, Ligue 1, Eredivisie, Primeira Liga, Brasileirão, Champions, Libertadores, Copa, Eurocopa (`config/ligas_football_data.txt`) |
-| **football-data.co.uk** (planilhas) | escanteios, cartões, chutes, faltas, árbitro antes do jogo, odd de fechamento | 22 divisões europeias; 14 só daqui (Bélgica, Grécia, Turquia, Escócia, 2ªs divisões, 3ª a 5ª da Inglaterra) |
+| **football-data.co.uk** (planilhas) | escanteios, cartões, chutes, faltas, árbitro antes do jogo, odd de fechamento | 22 divisões europeias; 14 só daqui (Bélgica, Grécia, Turquia, Escócia, 2ªs divisões, 3ª a 5ª da Inglaterra); o arquivo de próximos jogos dela não traz a rodada a tempo, então 7 delas (Turquia, Bélgica, Grécia, Escócia e as 2ªs da Alemanha, França e Itália) têm o calendário pelo FotMob (`K` em `config/ligas_fotmob.txt`) |
 | **FotMob** (não oficial) | calendário, placares, números, lances, árbitro, estádio, desfalques, escalação, ao vivo | 40 ligas (Série B e C, sul-americanas, europeias das copas, MLS, Campeonato Mexicano), 4 copas e 6 de seleções (`config/ligas_fotmob.txt`) |
 | **Flashscore** (não oficial, reserva) | os números que o FotMob não tem, inclusive ao vivo | Uruguai, Série C e nove europeias só com placar no FotMob |
 | **Understat** | xG, deep completions | 6 ligas |

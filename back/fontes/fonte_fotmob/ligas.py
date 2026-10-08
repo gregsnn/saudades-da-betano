@@ -13,7 +13,7 @@ from nucleo import opcoes
 
 
 def _linhas_do_arquivo(caminho):
-    """(prefixo, id, nome) de cada linha: prefixo "" (liga), "S" ou "C"."""
+    """(prefixo, id, nome) de cada linha: prefixo "" (liga), "S", "C" ou "K"."""
     caminho = Path(caminho or opcoes.ARQUIVO_LIGAS_FOTMOB)
     if not caminho.exists():
         return []
@@ -25,7 +25,7 @@ def _linhas_do_arquivo(caminho):
         codigo, _, nome = linha.partition(" ")
         prefixo = codigo[:1].upper() if codigo[:1].isalpha() else ""
         numero = codigo[len(prefixo):]
-        if numero.isdigit() and prefixo in ("", "S", "C"):
+        if numero.isdigit() and prefixo in ("", "S", "C", "K"):
             saida.append((prefixo, int(numero), nome.strip() or f"FotMob {numero}"))
     return saida
 
@@ -55,6 +55,19 @@ def ler_ligas_escolhidas(caminho=None):
     desligada.
     """
     return _ler_arquivo(caminho, de_selecoes=False)
+
+
+def ler_calendarios(caminho=None):
+    """
+    [(id, nome)] das ligas com K na frente do id (`K71  Campeonato Turco`):
+    as que o historico vem das planilhas da football-data.co.uk, mas cujo
+    arquivo de proximos jogos nao traz a rodada a tempo (08/10/2026: Turquia,
+    Belgica, Grecia, Escocia e as 2as divisoes da Alemanha, Franca e Italia
+    ficaram sem os jogos de sexta e sabado). O FotMob so da o calendario;
+    o nome da liga tem que ser o da planilha (fontes.pares_fotmob.LIGAS).
+    """
+    return [(n, nome) for prefixo, n, nome in _linhas_do_arquivo(caminho)
+            if prefixo == "K"]
 
 
 def ler_competicoes_de_selecoes(caminho=None):

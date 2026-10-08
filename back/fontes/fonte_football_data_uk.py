@@ -364,6 +364,25 @@ def _identificador(*partes):
     return BASE_ID + int(digest[:12], 16) % 90_000_000
 
 
+def codigo_da_liga(nome):
+    """O codigo da planilha (T1, B1...) da divisao com este nome, ou None."""
+    return next((c for c, (n, _) in NOVAS_LIGAS.items() if n == nome), None)
+
+
+def id_do_jogo(codigo, dia, casa, fora):
+    """
+    O id que esta fonte da ao jogo (`dia` em ISO, os nomes como a planilha
+    os escreve). Quem marca o jogo por outro caminho (o calendario do
+    FotMob) usa este mesmo id, para o resultado que a planilha traz depois
+    achar a previsao.
+    """
+    return _identificador(codigo, dia, casa, fora)
+
+
+def id_do_time(codigo, nome):
+    return _identificador(codigo, nome)
+
+
 def _como_partida(bruta, codigo, encerrada):
     """
     Converte uma linha desta fonte no formato da football-data.org.

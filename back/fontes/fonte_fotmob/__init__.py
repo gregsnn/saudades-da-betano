@@ -52,6 +52,7 @@ from fontes.fonte_fotmob.jogos import (  # noqa: F401
 )
 from fontes.fonte_fotmob.ligas import (  # noqa: F401
     ids_de_copas,
+    ler_calendarios,
     ler_competicoes_de_selecoes,
     ler_ligas_escolhidas,
 )
