@@ -10,6 +10,6 @@ import-linter>=2.3
 pandas-stubs
 types-requests
 # O TestClient do FastAPI (tests/test_servidor.py).
-httpx2>=2.13
+httpx2>=2.13.1
 # Codigo sem uso (pyproject.toml): reprova na trava do push e na CI.
 vulture==2.16
