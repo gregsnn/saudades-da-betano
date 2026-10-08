@@ -97,6 +97,6 @@ test("escolher o bilhete abre o card dele; jogo que ja saiu do ao vivo mostra Fi
 test("o topo diz o prometido contra o que aconteceu", async () => {
   abrir();
   const topo = await screen.findByRole("region", { name: "Prometido e aconteceu" });
+  expect(topo.textContent).toContain("Esperado");
   expect(topo.textContent).toContain("Bateram");
-  expect(topo.textContent).toContain("o modelo esperava");
 });

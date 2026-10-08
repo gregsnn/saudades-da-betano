@@ -14,7 +14,154 @@
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr));
     gap: var(--esp-4);
+    align-items: stretch;
+  }
+
+  /* O prometido e o que aconteceu: duas barras, a esperada e a que bateu. */
+  .bl-banca.bl-prometido {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    gap: var(--esp-4);
+  }
+
+  .bl-prometido h2 {
+    margin: 0;
+    font-size: var(--t-pp);
+    color: var(--ink-3);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .bl-prometido > div {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 4px var(--esp-3);
+    font-size: var(--t-p);
+  }
+
+  .bl-prometido b {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .bl-prometido em {
+    font-style: normal;
+    color: var(--bom);
+  }
+
+  .bl-prometido i {
+    grid-column: 1 / -1;
+    height: 10px;
+    border-radius: 3px;
+    background: var(--neutro);
+  }
+
+  .bl-prometido .aconteceu i {
+    background: var(--bom);
+  }
+
+  /* Os jogos rolando, como o letreiro da TV: rolam sozinhos, param quando o
+     mouse esta em cima e, com "reduzir movimento", viram uma faixa que se
+     arrasta com o dedo. */
+  .bl-rolando {
+    display: flex;
     align-items: center;
+    gap: var(--esp-4);
+    padding: var(--esp-3) var(--esp-5);
+    overflow: hidden;
+    background: var(--sup-1);
+    border: 1px solid var(--linha);
+    border-radius: var(--r-m);
+    font-size: var(--t-p);
+  }
+
+  .bl-rolando > b {
+    flex: none;
+    color: var(--ruim);
+  }
+
+  .bl-rolando-janela {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    mask-image: linear-gradient(90deg, transparent, var(--ink) 3%, var(--ink) 97%, transparent);
+  }
+
+  .bl-rolando-pista {
+    display: flex;
+    width: max-content;
+    animation: bl-rolar var(--duracao, 40s) linear infinite;
+  }
+
+  .bl-rolando-janela:hover .bl-rolando-pista {
+    animation-play-state: paused;
+  }
+
+  .bl-rolando-pista ul {
+    display: flex;
+    gap: var(--esp-6);
+    margin: 0;
+    padding: 0 var(--esp-6) 0 0;
+    list-style: none;
+  }
+
+  .bl-rolando-pista li {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .bl-rolando-pista li b {
+    margin: 0 4px;
+  }
+
+  .bl-rolando-pista li i {
+    margin-left: 6px;
+    font-style: normal;
+    color: var(--ink-3);
+  }
+
+  /* O jogo em que saiu gol agora: a etiqueta pisca e o placar ganha cor. */
+  .bl-rolando-pista li em {
+    margin-left: 6px;
+    padding: 1px 6px;
+    border-radius: var(--r-mini);
+    background: var(--bom);
+    color: var(--tinta-sobre-casa);
+    font-size: var(--t-pp);
+    font-style: normal;
+    font-weight: 800;
+    animation: bl-gol 1.2s ease-in-out 5;
+  }
+
+  @keyframes bl-rolar {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+
+  @keyframes bl-gol {
+    50% {
+      opacity: 0.35;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bl-rolando-janela {
+      overflow-x: auto;
+      mask-image: none;
+    }
+
+    .bl-rolando-pista {
+      animation: none;
+    }
+
+    .bl-rolando-pista ul + ul {
+      display: none;
+    }
+
+    .bl-rolando-pista li em {
+      animation: none;
+    }
   }
 
   /* --- a banca --- */
