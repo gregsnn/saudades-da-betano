@@ -43,4 +43,5 @@ from coleta.do_fotmob.ligas import (  # noqa: F401
     coletar_do_fotmob,
     escalar_arbitros,
     escalar_arbitros_da_football_data,
+    resumir_calendarios,
 )

@@ -84,3 +84,18 @@ def test_sem_liga_k_nao_pergunta_nada(monkeypatch):
     monkeypatch.setattr(fotmob, "temporada", lambda *_a, **_k: (_ for _ in ()).throw(
         AssertionError("rede")))
     assert do_fotmob.coletar_calendarios({"x": {"y"}}, []) == []
+
+
+def test_resumo_diz_o_que_achou_e_de_onde_olhou(monkeypatch, caplog):
+    monkeypatch.setattr(fotmob, "ler_calendarios", lambda: [(71, "Campeonato Turco")])
+    marcados = [{"competition": {"name": "Campeonato Turco"}},
+                {"competition": {"name": "Campeonato Turco"}},
+                {"competition": {"name": "Premier League"}}]
+    with caplog.at_level("INFO"):
+        do_fotmob.resumir_calendarios(marcados)
+    texto = caplog.text
+    assert "Campeonato Turco 2" in texto
+    assert "Premier League" not in texto
+    # sem jogo: diz se so a planilha olhou ou se o FotMob tambem
+    assert "Campeonato Belga (só a planilha)" in texto
+    assert "Campeonato Turco (" not in texto

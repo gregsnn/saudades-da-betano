@@ -13,6 +13,7 @@ from coleta.do_fotmob import (
     coletar_do_fotmob,
     coletar_selecoes_do_fotmob,
     escalar_arbitros_da_football_data,
+    resumir_calendarios,
 )
 from coleta.principais import (
     coletar_da_api,
@@ -120,6 +121,7 @@ def coletar_tudo():
     # Ligas das planilhas cujo calendario vem do FotMob (K no arquivo).
     try:
         marcados += coletar_calendarios(nomes_por_liga, marcados)
+        resumir_calendarios(marcados)
     except Exception as erro:
         log.info("")
         log.warning(f"  [AVISO] calendário pelo FotMob fora desta execução: {erro}")

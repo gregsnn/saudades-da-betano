@@ -172,7 +172,6 @@ def coletar_das_planilhas_publicas():
     marcados: list = []
     log.info("")
     log.info("Divisões da segunda fonte")
-    houve_jogo_marcado = False
 
     for codigo, (liga, pais) in planilhas_publicas.NOVAS_LIGAS.items():
         encerradas = planilhas_publicas.temporadas_novas(codigo)
@@ -183,7 +182,6 @@ def coletar_das_planilhas_publicas():
             p for p in marcados_por_codigo.get(codigo, [])
             if api.esta_dentro_da_janela(p, opcoes.DIAS_A_FRENTE)
         ]
-        houve_jogo_marcado = houve_jogo_marcado or bool(a_jogar)
         marcados.extend(a_jogar)
 
         for linha in tabela_de_times.uma_linha_por_time(encerradas):
@@ -200,20 +198,6 @@ def coletar_das_planilhas_publicas():
 
         extra = f" (+{len(a_jogar)} ainda por jogar)" if a_jogar else ""
         log.info(f"  {liga}: {len(encerradas)} jogos{extra}")
-
-    if jogos_por_time and not houve_jogo_marcado:
-        # O arquivo de proximos jogos desta fonte so enche perto da rodada e
-        # deixa ligas inteiras de fora; o calendario das ligas K de
-        # config/ligas_fotmob.txt vem do FotMob, no passo seguinte
-        # (coletar_calendarios). Nao e que nao ha jogo: e que nao veio daqui.
-        log.info(
-            "  (a planilha não trouxe jogo marcado: o arquivo de próximos "
-            "jogos dela só enche perto da rodada."
-        )
-        log.info(
-            "   O calendário vem do FotMob, logo abaixo; o histórico daqui "
-            "segue valendo para escanteios e cartões.)"
-        )
 
     return jogos_por_time, resultados, marcados
 

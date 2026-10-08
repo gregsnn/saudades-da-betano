@@ -286,3 +286,27 @@ def coletar_calendarios(nomes_por_liga, marcados_das_planilhas):
         extra = f" (sem par: {', '.join(sorted(sem_par))})" if sem_par else ""
         log.info(f"  {nome}: {len(novos)} jogos marcados{extra}")
     return saida
+
+
+def resumir_calendarios(marcados):
+    """
+    O que sobrou marcado, divisao a divisao das planilhas, depois de juntar
+    as duas fontes - para o log dizer o que achou em vez de afirmar que nao
+    ha jogo. Divisao sem jogo diz de onde olhou: "so a planilha" ou
+    "planilha e FotMob" (as de K em config/ligas_fotmob.txt).
+    """
+    com_fotmob = {nome for _, nome in fotmob.ler_calendarios()}
+    contagem = {nome: 0 for nome, _ in planilhas.NOVAS_LIGAS.values()}
+    for p in marcados:
+        nome = (p.get("competition") or {}).get("name")
+        if nome in contagem:
+            contagem[nome] += 1
+    com = [f"{nome} {n}" for nome, n in contagem.items() if n]
+    sem = [f"{nome} ({'planilha e FotMob' if nome in com_fotmob else 'só a planilha'})"
+           for nome, n in contagem.items() if not n]
+    log.info("")
+    log.info("Jogos marcados nas divisões das planilhas: "
+             + (", ".join(com) if com else "nenhum"))
+    if sem:
+        log.info("  sem jogo marcado nos próximos "
+                 f"{opcoes.DIAS_A_FRENTE} dias, olhando: " + "; ".join(sem))
