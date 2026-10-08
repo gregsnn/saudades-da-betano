@@ -35,6 +35,13 @@ RAMO = "dados"
 CONFERIR_A_CADA = 300  # segundos
 
 _trava = threading.Lock()
+
+# O que o servidor quer fazer logo depois de apontar para dados novos, na
+# thread da conferencia (nunca no pedido de alguem): montar a lista de jogos
+# e comprimir os arquivos, para o primeiro visitante nao pagar a conta
+# (08/10/2026: com 2.150 jogos, o /api/jogos a frio leva ~0,6 s aqui e
+# bem mais no Render, e os outros pedidos esperam na fila atras dele).
+DEPOIS_DE_BAIXAR: list = []
 _estado: dict[str, Any] = {
     "commit": None, "conferido": 0.0, "pasta": None, "erro": None,
 }
@@ -149,11 +156,22 @@ def sincronizar_sem_esperar():
 
     def conferir():
         try:
+            antes = _estado["commit"]
             sincronizar()
+            if _estado["commit"] != antes:
+                _aquecer()
         finally:
             _em_andamento.clear()
 
     threading.Thread(target=conferir, name="sincronizar-dados", daemon=True).start()
+
+
+def _aquecer():
+    for tarefa in DEPOIS_DE_BAIXAR:
+        try:
+            tarefa()
+        except Exception as erro:  # aquecer e favor: falhar nao derruba nada
+            log.warning(f"  (sem aquecer os dados novos: {erro})")
 
 
 def situacao():

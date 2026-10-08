@@ -445,3 +445,21 @@ def test_escudo_pelo_servidor_so_dos_sites_de_escudo(cliente, monkeypatch):
     Resposta.headers = {"content-type": "text/html"}
     outro = "https://crests.football-data.org/1.png"
     assert c.get("/api/escudo", params={"url": outro}).status_code == 400
+
+
+def test_dados_novos_na_nuvem_sao_aquecidos_fora_do_pedido(monkeypatch):
+    """Commit novo -> a lista e as abas montadas na thread da conferencia."""
+    from servidor import nuvem
+
+    chamadas = []
+    monkeypatch.setattr(nuvem, "DEPOIS_DE_BAIXAR", [lambda: chamadas.append("ok")])
+    nuvem._aquecer()
+    assert chamadas == ["ok"]
+
+    def quebra():
+        raise RuntimeError("sem disco")
+
+    monkeypatch.setattr(
+        nuvem, "DEPOIS_DE_BAIXAR", [quebra, lambda: chamadas.append("depois")])
+    nuvem._aquecer()  # a falha de uma tarefa nao impede a outra nem sobe
+    assert chamadas == ["ok", "depois"]

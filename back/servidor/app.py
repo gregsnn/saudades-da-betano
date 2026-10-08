@@ -310,6 +310,17 @@ def _jogos_da_versao():
         return _jogos
 
 
+def _aquecer():
+    """A lista de jogos e cada aba prontas antes do primeiro pedido."""
+    _jogos_da_versao()
+    for aba in ABAS:
+        if (_pasta_dados() / f"{aba}.json").exists():
+            _comprimido(_arquivo_da_aba(aba))
+
+
+nuvem.DEPOIS_DE_BAIXAR.append(_aquecer)
+
+
 @app.get("/api/jogos")
 def lista_de_jogos(request: Request):
     """Os proximos jogos, so com o que o card fechado mostra (CAMPOS_DA_LISTA)."""
