@@ -44,11 +44,13 @@ fi
 
 # Rotinas na nuvem (08/10/2026): so gravam texto (.md) no ramo `relatorios`
 # e o ambiente delas nao tem o .venv. So pula com as DUAS condicoes: sem
-# .venv e push dito para `relatorios` (sem citar master/dados). A busca por
-# segredos, acima, vale para todo push.
-if [ ! -x "$python" ]; then
-  if echo "$entrada" | grep -E -q 'git push[^;&|]*relatorios' \
-     && ! echo "$entrada" | grep -E -q 'git push[^;&|]*(master|main|dados)'; then
+# .venv e um unico `git push` com destino exatamente `relatorios`, e o que sobe
+# so tem .md de relatorio. A busca por segredos, acima, vale para todo push.
+if [ ! -x "$python" ] \
+   && [ "$(echo "$entrada" | grep -o 'git push' | wc -l)" -eq 1 ] \
+   && echo "$entrada" | grep -E -q 'git push( +-[-a-z]+)* +origin +((HEAD|relatorios):)?(refs/heads/)?relatorios *(["&;|]|\\n)'; then
+  fora=$(git diff --name-only origin/relatorios...HEAD 2>/dev/null) || fora="?"
+  if ! echo "$fora" | grep -E -v '^(relatorios|pesquisas|triagem|diagnosticos)/.*\.md$' | grep -q .; then
     exit 0
   fi
 fi
