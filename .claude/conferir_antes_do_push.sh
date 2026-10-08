@@ -42,6 +42,17 @@ if [ -n "$suspeitas" ]; then
 $(echo "$suspeitas" | cut -c1-40 | sed 's/$/.../')"
 fi
 
+# Rotinas na nuvem (08/10/2026): so gravam texto (.md) no ramo `relatorios`
+# e o ambiente delas nao tem o .venv. So pula com as DUAS condicoes: sem
+# .venv e push dito para `relatorios` (sem citar master/dados). A busca por
+# segredos, acima, vale para todo push.
+if [ ! -x "$python" ]; then
+  if echo "$entrada" | grep -E -q 'git push[^;&|]*relatorios' \
+     && ! echo "$entrada" | grep -E -q 'git push[^;&|]*(master|main|dados)'; then
+    exit 0
+  fi
+fi
+
 cd "$raiz/back" || exit 2
 saida=$("$python" -m ruff check . 2>&1) || falhou "ruff (back)" "$saida"
 saida=$("$python" -m mypy 2>&1) || falhou "mypy (back)" "$saida"
