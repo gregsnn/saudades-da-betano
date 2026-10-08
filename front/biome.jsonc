@@ -21,7 +21,8 @@
       },
       "complexity": {
         // Nenhum !important: a ordem das camadas (@layer) decide.
-        "noImportantStyles": "error"
+        "noImportantStyles": "error",
+        "noExcessiveCognitiveComplexity": { "level": "error", "options": { "maxAllowedComplexity": 20 } }
       }
     }
   },
@@ -60,6 +61,53 @@
                     "group": ["**/abas/**", "**/casca/**"],
                     "message": "Componente nao conhece a tela que o usa."
                   }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      // A complexidade vale para o app (src/); as ferramentas de foto e os e2e
+      // rodam dentro do navegador e ficam de fora.
+      "includes": ["scripts/**", "e2e/**"],
+      "linter": { "rules": { "complexity": { "noExcessiveCognitiveComplexity": "off" } } }
+    },
+    {
+      // ui/: as pecas de base (escudo, cartao, controles); nao conhecem
+      // componentes, abas, casca nem de onde vem o dado.
+      "includes": ["src/ui/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": { "@tanstack/react-query": "ui/ nao busca dados." },
+                "patterns": [
+                  {
+                    "group": ["**/componentes/**", "**/abas/**", "**/casca/**", "**/api/consultas"],
+                    "message": "ui/ e a camada de base: nao importa quem esta acima nem busca dados."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      // abas/: cada aba usa componentes e ui; a casca (menu, modal) a envolve, nao o contrario.
+      "includes": ["src/abas/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  { "group": ["**/casca/**"], "message": "A aba nao conhece a casca que a envolve." }
                 ]
               }
             }

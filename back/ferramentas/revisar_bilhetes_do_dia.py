@@ -39,14 +39,7 @@ def _linha(rotulo, casos):
             f"aconteceu {aconteceu:4.0f}  ({z:+.1f} dp){marca}")
 
 
-def main(dia):
-    feitos = guardados.conferir(guardados.ler_do_banco(opcoes.BANCO, dia)
-                               + [b for b in guardados.ler() if b.get("dia") == dia],
-                               opcoes.BANCO)
-    fechados = [b for b in feitos if b["situacao"] in ("bateu", "nao_bateu")]
-    print(f"Bilhetes de {dia}: {len(feitos)} ({len(fechados)} conferidos, "
-          f"{len(feitos) - len(fechados)} esperando)\n")
-
+def _bilhetes_por_tipo(fechados):
     print("Bilhetes, por tipo (chance do bilhete contra o que bateu):")
     por_tipo = defaultdict(list)
     for b in fechados:
@@ -56,6 +49,8 @@ def main(dia):
         print(_linha(tipo, casos))
     print(_linha("todos", [c for casos in por_tipo.values() for c in casos]))
 
+
+def _selecoes_conferidas(feitos):
     # Cada selecao conferida, uma vez so (o mesmo mercado em dois bilhetes
     # conta uma vez): e o que diz se a probabilidade esta certa.
     selecoes = {}
@@ -83,6 +78,8 @@ def main(dia):
             if linha:
                 print(linha)
 
+
+def _reds_das_seguras(fechados):
     print("\nReds das barbadas e equilibradas (as de risco baixo):")
     motivos = defaultdict(int)
     for b in fechados:
@@ -98,6 +95,18 @@ def main(dia):
                       f"{s.get('motivo') or 'sem motivo'}")
     if motivos:
         print("\nPor que caíram: " + ", ".join(f"{k} {v}" for k, v in motivos.items()))
+
+
+def main(dia):
+    feitos = guardados.conferir(guardados.ler_do_banco(opcoes.BANCO, dia)
+                               + [b for b in guardados.ler() if b.get("dia") == dia],
+                               opcoes.BANCO)
+    fechados = [b for b in feitos if b["situacao"] in ("bateu", "nao_bateu")]
+    print(f"Bilhetes de {dia}: {len(feitos)} ({len(fechados)} conferidos, "
+          f"{len(feitos) - len(fechados)} esperando)\n")
+    _bilhetes_por_tipo(fechados)
+    _selecoes_conferidas(feitos)
+    _reds_das_seguras(fechados)
 
 
 if __name__ == "__main__":

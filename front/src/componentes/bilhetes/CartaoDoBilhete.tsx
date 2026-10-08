@@ -151,6 +151,7 @@ const DEPOIS_DA_FOTO: Record<ComoFoi | "falhou", string> = {
   falhou: "Não deu para gerar a foto",
 };
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: 31 em 08/10/2026 (limite 20); a Faxina propoe quebrar em pecas.
 export function CartaoDoBilhete({
   b,
   jogos,

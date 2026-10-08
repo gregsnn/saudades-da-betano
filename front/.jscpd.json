@@ -1,0 +1,14 @@
+{
+  "path": ["src", "../back"],
+  "format": ["typescript", "tsx", "python"],
+  "ignore": [
+    "**/node_modules/**", "**/.venv/**", "**/__pycache__/**", "**/tests/**", "**/testes/**",
+    "**/*.test.tsx", "**/*.stories.tsx", "**/contrato.ts", "**/contrato.zod.ts", "**/saida/contrato/**",
+    "**/banco/migracoes.py"
+  ],
+  "minLines": 8,
+  "minTokens": 80,
+  "threshold": 0.5,
+  "reporters": ["console"],
+  "silent": true
+}

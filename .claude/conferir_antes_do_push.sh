@@ -67,6 +67,7 @@ saida=$("$python" -m pytest -q -x 2>&1) || falhou "testes do back (pytest)" "$sa
 cd "$raiz/front" || exit 2
 saida=$(npx biome check src scripts e2e 2>&1) || falhou "biome (front)" "$saida"
 saida=$(npm run orfaos 2>&1) || falhou "codigo ou CSS sem uso (knip)" "$saida"
+saida=$(npm run limites 2>&1) || falhou "tamanho de arquivo ou duplicacao" "$saida"
 saida=$(npx tsc -b --noEmit 2>&1) || falhou "tipos (front)" "$saida"
 git checkout -- tsconfig.tsbuildinfo 2>/dev/null
 saida=$(npx vitest run 2>&1) || falhou "testes do front (vitest)" "$saida"

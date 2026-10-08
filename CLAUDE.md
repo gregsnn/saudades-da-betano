@@ -46,6 +46,12 @@ combinados de como mexer nele.
   → `npm run contrato` (TS + zod). Mudou campo, roda os dois.
 - Tela: CSS modules com `@layer`, toda cor é token, sem `!important`;
   componentes não buscam dados; `util/` sem React.
+- **Travas de tamanho** (reprovam no push e na CI): arquivo com mais de 500
+  linhas (`back/tests/test_tamanho_dos_arquivos.py`, `front/scripts/tamanho-dos-arquivos.mjs`;
+  os que já passavam ficam numa lista e não podem crescer), função com
+  complexidade acima de 15 no back (ruff C901/PLR0915) e de 20 no front
+  (Biome), duplicação acima de 0,5% (jscpd, `front/.jscpd.json`) e as
+  camadas do front (`front/biome.jsonc`: `abas > componentes > ui > util`).
 - **Enxugar sempre**: ao acrescentar, tirar o que ficou sem uso; o banco sobe
   para o GitHub a cada 2 h (o GitHub recusa arquivo de mais de 100 MB).
 
@@ -54,7 +60,7 @@ combinados de como mexer nele.
 1. **Back** (de `back/`): `python -m ruff check .`, `python -m mypy`,
    `lint-imports`, `python -m vulture` (código sem uso), `python -m pytest -q --cov`. O hook do push confere de novo
    (e barra linha com cara de chave ou token, e o `.env`).
-2. **Front** (de `front/`): `npm run lint`, `npm run orfaos` (knip + CSS sem uso), `npm test`, `npm run build`; se
+2. **Front** (de `front/`): `npm run lint`, `npm run orfaos` (knip + CSS sem uso), `npm run limites` (arquivo >500 linhas, duplicação), `npm test`, `npm run build`; se
    mexeu em tela, `npm run e2e` (e `npm run lighthouse`/`orcamento` se pesou).
 3. **Ensaio com os dados de produção**: `python ferramentas/ensaio.py <pasta com
    o ramo dados>`. Não é só a peça mexida: o app inteiro com dados de verdade.

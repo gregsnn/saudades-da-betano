@@ -122,6 +122,11 @@ jobs:
       # arquivo, dependencia ou classe que ninguem usa reprova.
       - run: npm run orfaos
 
+      # Arquivo acima de 500 linhas e duplicacao acima de 0,5% (scripts/
+      # tamanho-dos-arquivos.mjs e .jscpd.json). Complexidade e camadas ja vao
+      # no lint (biome.jsonc); no back, no ruff, no pytest e no lint-imports.
+      - run: npm run limites
+
       - run: npm test
 
       - run: npm run build
