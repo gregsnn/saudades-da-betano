@@ -21,6 +21,14 @@ const CASAS: [Resultado, string, string][] = [
   ["anulado", "anulados", "neutro"],
 ];
 
+// O icone de cada casa (o mesmo desenho do estado dos jogos do bilhete).
+const ICONE: Record<string, string> = {
+  bom: "M3 8.5l3.2 3.2L13 4.8",
+  ruim: "M4 4l8 8M12 4l-8 8",
+  vivo: "M8 4.8V8l2.2 1.4M8 2a6 6 0 1 0 0 12A6 6 0 0 0 8 2z",
+  neutro: "M5 8h6",
+};
+
 export function ResumoDoDia({
   resumo,
   conferindo = false,
@@ -45,6 +53,9 @@ export function ResumoDoDia({
               aria-pressed={escolhido === resultado}
               onClick={() => aoEscolher(escolhido === resultado ? "todos" : resultado)}
             >
+              <svg className={css.rdIcone} viewBox="0 0 16 16" aria-hidden="true">
+                <path d={ICONE[cor]} />
+              </svg>
               <b>{conferindo ? "–" : resumo[resultado]}</b>
               <span>{rotulo}</span>
             </button>

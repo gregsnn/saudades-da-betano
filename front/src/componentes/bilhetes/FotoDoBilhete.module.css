@@ -12,9 +12,7 @@
   .moldura {
     width: 460px;
     padding: 28px 28px 18px;
-    background:
-      radial-gradient(circle at 15% 0%, var(--luz-fria), transparent 60%),
-      radial-gradient(circle at 100% 100%, var(--luz-roxa), transparent 55%), var(--fundo);
+    background: var(--fundo);
     color: var(--ink);
   }
 

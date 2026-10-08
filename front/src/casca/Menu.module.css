@@ -38,8 +38,12 @@
   }
 
   .menu-pai.atual {
-    background: linear-gradient(90deg, rgb(var(--casa-rgb) / 20%), rgb(var(--casa-rgb) / 5%));
-    box-shadow: inset 3px 0 0 var(--casa);
+    background: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--acento) 14%, transparent),
+      color-mix(in srgb, var(--acento) 4%, transparent)
+    );
+    box-shadow: inset 3px 0 0 var(--acento);
     color: var(--ink);
   }
 
@@ -56,7 +60,7 @@
   }
 
   .menu-pai.atual .menu-icone {
-    color: var(--casa);
+    color: var(--acento);
     opacity: 1;
   }
 

@@ -19,19 +19,6 @@
   body {
     margin: 0;
     background: var(--fundo);
-
-    /* Duas luzes frias no topo: dao profundidade sem virar gradiente
-       colorido, que competiria com a cor dos dados. */
-
-    /* Sem attachment fixo: numa pagina longa, um fundo fixo forca o
-       navegador a recompor a cada rolagem e pode piscar ou sumir em
-       alguns motores de renderizacao. O brilho decai bem antes da
-       dobra, entao rolar com ele nao muda nada visivel mesmo assim. */
-    background-image:
-      radial-gradient(1300px 640px at 10% -14%, var(--luz-fria) 0%, transparent 62%),
-      radial-gradient(1100px 560px at 92% -10%, var(--luz-roxa) 0%, transparent 58%),
-      radial-gradient(900px 500px at 50% 110%, var(--luz-ciano) 0%, transparent 60%);
-    background-repeat: no-repeat;
     color: var(--ink);
     font-family: var(--fonte);
     font-size: var(--t-base);
@@ -48,13 +35,13 @@
   }
 
   ::selection {
-    background: var(--casa);
-    color: var(--branco);
+    background: var(--acento);
+    color: var(--tinta-sobre-acento);
   }
 
   /* Foco visivel, sempre. Navegar por teclado nao pode ser adivinhacao. */
   :focus-visible {
-    outline: 2px solid var(--casa-forte);
+    outline: 2px solid var(--acento);
     outline-offset: 2px;
     border-radius: var(--r-p);
   }
@@ -115,7 +102,7 @@
   }
 
   select:focus {
-    border-color: var(--casa);
+    border-color: var(--acento);
     background: var(--sup-3);
     outline: none;
   }

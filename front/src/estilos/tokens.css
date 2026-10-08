@@ -44,25 +44,28 @@
 
     /* Superficies: cinco degraus, do fundo ao card levantado. Mais de
        cinco e ninguem distingue; menos e tudo fica chapado. */
-    --fundo: light-dark(#f3f5fb, #070a15);
-    --fundo-2: light-dark(#fff, #0a0f21);
-    --sup-1: light-dark(#fff, #10172e);
-    --sup-2: light-dark(#eef1f9, #172140);
-    --sup-3: light-dark(#e2e7f3, #202c52);
-    --linha: light-dark(#dce2f0, #1f2a4d);
-    --linha-forte: light-dark(#c2cbe2, #33427a);
+    --fundo: light-dark(#f3f4f7, #0e1015);
+    --fundo-2: light-dark(#fff, #12151b);
+    --sup-1: light-dark(#fff, #161a21);
+    --sup-2: light-dark(#eceef2, #1e232b);
+    --sup-3: light-dark(#e0e3ea, #272d37);
+    --linha: light-dark(#dcdfe6, #2a3039);
+    --linha-forte: light-dark(#c9cdd7, #3a4250);
 
     /* Tinta: tres niveis. O terceiro e para o que so precisa estar la. */
-    --ink: light-dark(#0f1830, #f6f8ff);
-    --ink-2: light-dark(#44507a, #aab5da);
-    --ink-3: light-dark(#5f6c94, #8a97c4);
+    --ink: light-dark(#16181d, #f2f4f8);
+    --ink-2: light-dark(#4a505b, #b3bac7);
+    --ink-3: light-dark(#646b78, #8b93a3);
     --branco: #fff;
 
     /* O topo do degrade do numero grande do card (o fim e a cor do tema). */
-    --mega-topo: light-dark(#0f1830, #fff);
+    --mega-topo: light-dark(#16181d, #fff);
 
-    /* O texto sobre o azul do mandante (o chip ligado). */
-    --tinta-sobre-casa: light-dark(#fff, #05121f);
+    /* O acento da interface (09/10/2026): o que esta selecionado ou com foco -
+       menu, chip ligado, anel de foco. Neutro de proposito: o azul quer dizer
+       so "mandante", e cor so quer dizer alguma coisa. A tinta e o texto sobre ele. */
+    --acento: light-dark(#16181d, #f2f4f8);
+    --tinta-sobre-acento: light-dark(#fff, #0e1015);
 
     /* Identidade. Mandante e visitante, sempre os mesmos dois. */
     --casa-rgb: 90 169 255;
@@ -75,7 +78,7 @@
     --fora-tinta: light-dark(#bd4009, #ff8a3d);
     --fora-forte: light-dark(#b8420f, #ffab75);
     --fora-fraca: light-dark(#f4bd9f, #6b3010);
-    --neutro: light-dark(#98a2bc, #4e5768);
+    --neutro: light-dark(#a3a8b3, #4a5160);
 
     /* Estado. Reservados: nunca viram serie de dado. */
     --bom-rgb: 52 224 166;
@@ -88,15 +91,10 @@
     /* O cartao amarelo do lance: o amarelo do cartao, nao o de atencao. */
     --cartao-amarelo: #f5c518;
 
-    /* As luzes frias do fundo, no topo da pagina. */
-    --luz-fria: light-dark(#d8e5ff, #0b1a3a);
-    --luz-roxa: light-dark(#e8ddff, #1d113d);
-    --luz-ciano: light-dark(#d6f0f4, #081a27);
-
     /* O topo do degrade do card e da lateral (o resto e --sup-1 / --fundo). */
-    --card-topo: light-dark(#f6f8ff, #1a2548);
-    --lateral-topo: light-dark(#fff, #0b1226);
-    --borda-card: light-dark(#d3dbee, #2a3868);
+    --card-topo: light-dark(#f9fafc, #1d222a);
+    --lateral-topo: light-dark(#fff, #11141a);
+    --borda-card: light-dark(#d8dce5, #313845);
 
     /* Veus e sombras. */
     --veu: light-dark(rgb(15 24 48 / 35%), rgb(0 0 0 / 55%));

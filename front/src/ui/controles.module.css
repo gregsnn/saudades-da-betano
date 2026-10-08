@@ -34,9 +34,9 @@
   }
 
   .chip.on {
-    background: var(--casa);
-    border-color: var(--casa);
-    color: var(--tinta-sobre-casa);
+    background: var(--acento);
+    border-color: var(--acento);
+    color: var(--tinta-sobre-acento);
 
     /* Um halo sutil na cor do mandante: o mesmo azul que identifica tudo
        o mais na pagina, entao o filtro ativo nao parece um elemento
@@ -68,7 +68,7 @@
   }
 
   .busca:focus {
-    border-color: var(--casa);
+    border-color: var(--acento);
     background: var(--sup-3);
     outline: none;
   }

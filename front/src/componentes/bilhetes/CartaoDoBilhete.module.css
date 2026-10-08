@@ -86,7 +86,7 @@
   }
 
   .jogo:focus-visible {
-    outline: 2px solid var(--casa);
+    outline: 2px solid var(--acento);
     outline-offset: 2px;
   }
 
@@ -99,7 +99,7 @@
   }
 
   .meta b {
-    color: var(--casa);
+    color: var(--ink);
   }
 
   .lado {
@@ -114,13 +114,18 @@
     font-size: 15px;
   }
 
+  /* O estado como pilula tingida: o icone na cor do estado, a palavra em tinta
+     (texto colorido sobre fundo claro nao chega a 4,5:1 em todo estado). */
   .perna-estado {
     display: flex;
     align-items: center;
     gap: 5px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--sup-2);
     font-size: var(--t-pp);
     font-weight: 700;
-    color: var(--ink-3);
+    color: var(--ink);
   }
 
   .perna-estado svg {
@@ -134,14 +139,26 @@
   }
 
   .perna-estado.bateu {
-    color: var(--bom);
+    background: color-mix(in srgb, var(--bom) 18%, transparent);
   }
 
   .perna-estado.caiu {
-    color: var(--ruim);
+    background: color-mix(in srgb, var(--ruim) 18%, transparent);
   }
 
   .perna-estado.rolando {
+    background: color-mix(in srgb, var(--alerta) 18%, transparent);
+  }
+
+  .perna-estado.bateu svg {
+    color: var(--bom);
+  }
+
+  .perna-estado.caiu svg {
+    color: var(--ruim);
+  }
+
+  .perna-estado.rolando svg {
     color: var(--alerta);
   }
 }

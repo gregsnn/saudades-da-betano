@@ -6,8 +6,8 @@
 <title>Futebol Gols</title>
 <!-- Instalavel no celular (tela inicial, sem barra do navegador). -->
 <link rel="manifest" href="/manifest.webmanifest">
-<meta name="theme-color" content="#f3f5fb" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#070a15" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f3f4f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1015" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="/icone-192.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -16,16 +16,16 @@
 <!-- A casca de antes do JavaScript (30/09/2026): o fundo e o nome aparecem
 na hora, em vez de 3 s de tela branca no celular enquanto o codigo chega. O
 React troca tudo dentro de #app pela tela de verdade. As cores e a fonte sao
-as de src/estilos/tokens.css (--fundo, --ink, --casa, --fonte). -->
+as de src/estilos/tokens.css (--fundo, --ink, --acento, --fonte). -->
 <style>
   /* A mesma ordem de camadas de src/estilos/tokens.css, e o fundo na camada
      base: fora de camada ele venceria o var(--fundo) do app e, ao escolher o
      tema pelo botao (contra o do sistema), o fundo ficava na cor errada. */
   @layer tokens, base, ui, componentes, casca, telas;
   @layer base {
-    html, body { margin: 0; background: #070a15; color: #f6f8ff; }
+    html, body { margin: 0; background: #0e1015; color: #f2f4f8; }
     @media (prefers-color-scheme: light) {
-      html, body { background: #f3f5fb; color: #0f1830; }
+      html, body { background: #f3f4f7; color: #16181d; }
     }
   }
   .casca-inicial {
@@ -34,10 +34,11 @@ as de src/estilos/tokens.css (--fundo, --ink, --casa, --fonte). -->
     padding: 20px;
   }
   .casca-inicial b { font-weight: 800; font-size: 17px; }
-  .casca-inicial b span { color: #5aa9ff; }
-  .casca-inicial p { color: #aab5da; font-size: 14px; margin: 12px 0 0; }
+  .casca-inicial b span { color: #f2f4f8; }
+  .casca-inicial p { color: #b3bac7; font-size: 14px; margin: 12px 0 0; }
   @media (prefers-color-scheme: light) {
-    .casca-inicial p { color: #44507a; }
+    .casca-inicial b span { color: #16181d; }
+    .casca-inicial p { color: #4a505b; }
   }
 </style>
 </head>

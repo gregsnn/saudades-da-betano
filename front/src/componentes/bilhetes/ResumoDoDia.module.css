@@ -17,8 +17,8 @@
     gap: var(--esp-2);
   }
 
-  /* Cada casa e uma pilula pequena: um ponto na cor do estado, o numero e o
-     rotulo na mesma linha. */
+  /* Cada casa e uma pilula pequena: o icone na cor do estado, o numero e o
+     rotulo na mesma linha. Tingida pelo estado: a cor so quer dizer o estado. */
   .rd-casa {
     display: inline-flex;
     align-items: baseline;
@@ -35,13 +35,16 @@
     transition: var(--transicao-fundo);
   }
 
-  .rd-casa::before {
-    content: "";
+  .rd-icone {
     align-self: center;
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--linha-forte);
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    color: var(--ink-3);
   }
 
   .rd-casa b {
@@ -56,21 +59,32 @@
     background: var(--sup-2);
   }
 
-  .rd-casa.bom::before {
-    background: var(--bom);
+  .rd-casa.bom {
+    background: color-mix(in srgb, var(--bom) 14%, var(--sup-1));
   }
 
-  .rd-casa.ruim::before {
-    background: var(--ruim);
+  .rd-casa.ruim {
+    background: color-mix(in srgb, var(--ruim) 14%, var(--sup-1));
   }
 
-  .rd-casa.vivo::before {
-    background: var(--alerta);
+  .rd-casa.vivo {
+    background: color-mix(in srgb, var(--alerta) 14%, var(--sup-1));
+  }
+
+  .rd-casa.bom .rd-icone {
+    color: var(--bom);
+  }
+
+  .rd-casa.ruim .rd-icone {
+    color: var(--ruim);
+  }
+
+  .rd-casa.vivo .rd-icone {
+    color: var(--alerta);
   }
 
   .rd-casa.on {
-    background: var(--sup-2);
-    border-color: var(--linha-forte);
+    border-color: var(--acento);
   }
 
   .rd-pontos {

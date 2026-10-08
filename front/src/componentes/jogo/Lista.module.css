@@ -255,9 +255,9 @@
   }
 
   .etiqueta.poucos {
-    border-color: rgb(var(--casa-rgb) / 30%);
-    background: rgb(var(--casa-rgb) / 12%);
-    color: var(--casa);
+    border-color: var(--linha-forte);
+    background: var(--sup-2);
+    color: var(--ink-2);
   }
 
   .etiqueta.baixa {

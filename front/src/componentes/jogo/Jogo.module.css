@@ -471,7 +471,7 @@
   }
 
   .dist-col.pico .dist-barra {
-    background: var(--casa);
+    background: var(--acento);
   }
 
   .dist-eixo {
@@ -489,7 +489,7 @@
     text-wrap: pretty;
     background: linear-gradient(180deg, var(--sup-2), var(--sup-1));
     border: 1px solid var(--linha);
-    border-left: 3px solid var(--casa);
+    border-left: 3px solid var(--acento);
     border-radius: var(--r-p);
     padding: var(--esp-3);
     font-size: var(--t-p);
@@ -525,7 +525,7 @@
     width: 5px;
     height: 5px;
     border-radius: 50%;
-    background: var(--casa);
+    background: var(--acento);
   }
 
   /* Um bloco depois de outro, no mesmo painel. */

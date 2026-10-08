@@ -83,7 +83,7 @@
     width: 100%;
   }
   .bt-confronto:focus-visible {
-    outline: 2px solid var(--casa);
+    outline: 2px solid var(--acento);
     outline-offset: 2px;
   }
   .bt-times {

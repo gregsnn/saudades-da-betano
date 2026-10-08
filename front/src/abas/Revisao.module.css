@@ -136,7 +136,7 @@
   .rv-mais > summary {
     cursor: pointer;
     padding: var(--esp-2) 0;
-    color: var(--casa-forte);
+    color: var(--acento);
     font-size: var(--t-p);
     font-weight: 700;
   }

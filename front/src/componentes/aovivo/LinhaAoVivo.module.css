@@ -199,9 +199,9 @@
   }
 
   .aba.on {
-    border-color: var(--casa);
-    background: var(--casa);
-    color: var(--tinta-sobre-casa);
+    border-color: var(--acento);
+    background: var(--acento);
+    color: var(--tinta-sobre-acento);
   }
 
   .conteudo {
