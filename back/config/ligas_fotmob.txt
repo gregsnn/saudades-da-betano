@@ -72,6 +72,37 @@
 230     Campeonato Mexicano
 8971    Brasileirão Série C
 
+# Ligas dos times da AFC Champions League Elite, que comeca em 12/10/2026
+# (08/10/2026): 14 ligas da Asia, do Golfo e da Oceania. Sem elas, os 32
+# times da copa jogam sem a forca da liga nacional.
+536     Campeonato Saudita
+535     Campeonato Catariano
+538     Campeonato dos Emirados
+523     Campeonato Iraniano
+540     Campeonato Uzbeque
+524     Campeonato Iraquiano
+120     Campeonato Chinês
+223     Campeonato Japonês
+9080    Campeonato Sul-Coreano
+8984    Campeonato Tailandês
+9088    Campeonato Vietnamita
+8985    Campeonato Malaio
+113     Campeonato Australiano
+
+# Ligas dos times da CAF Champions League e da CONCACAF Champions Cup (as
+# duas fora de temporada agora; as proximas edicoes ja encontram a forca
+# das ligas e o fator entre ligas medido nas anteriores).
+519     Campeonato Egípcio
+530     Campeonato Marroquino
+516     Campeonato Argelino
+544     Campeonato Tunisiano
+537     Campeonato Sul-Africano
+9986    Campeonato Canadense
+121     Campeonato Costarriquenho
+336     Campeonato Guatemalteco
+337     Campeonato Hondurenho
+9039    Campeonato Panamenho
+
 # Copas de clube: C na frente do ID. Juntam times de ligas diferentes; os
 # nomes dos times viram os das nossas ligas, para cada um levar a força da
 # liga nacional dele, e os jogos alimentam o fator entre ligas. O nome
@@ -80,6 +111,9 @@ C73     Europa League
 C10216  Conference League
 C299    Copa Sul-Americana
 C9067   Copa do Brasil
+C525    AFC Champions League Elite
+C526    CAF Champions League
+C297    CONCACAF Champions Cup
 
 # Seleções: S na frente do ID. Os gols esperados delas vêm do Elo
 # (eloratings.net), não da força de clube. O FotMob não diz quando o jogo é

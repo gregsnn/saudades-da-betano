@@ -11,6 +11,9 @@ export const REGIOES = [
   "América do Norte",
   "Copas europeias",
   "Europa",
+  "Ásia e Golfo",
+  "África",
+  "Oceania",
   "Seleções",
   "Outros",
 ] as const;
@@ -35,6 +38,12 @@ export function nomeCurto(liga: string, curtoDaFonte?: string) {
 
 const REGRAS: [RegExp, Regiao][] = [
   [/selec|nacoes|eliminatorias|amistosos|world cup|european championship/, "Seleções"],
+  [
+    /\bafc champions|saudit|catarian|emirados|iranian|uzbeque|iraquian|chines|japones|sul-coreano|tailandes|vietnamit|malaio/,
+    "Ásia e Golfo",
+  ],
+  [/\bcaf champions|egipci|marroquin|argelin|tunisian|sul-african/, "África"],
+  [/australian/, "Oceania"],
   // "champions league", e nao "champions": a Championship inglesa e liga.
   [/champions league|europa league|conference/, "Copas europeias"],
   [/brasil/, "Brasil"],
@@ -42,7 +51,10 @@ const REGRAS: [RegExp, Regiao][] = [
     /argentin|urugua|colombi|chilen|paragua|equatorian|peruan|bolivian|venezuelan|libertadores|sul-americana/,
     "América do Sul",
   ],
-  [/\bmls\b|mexican/, "América do Norte"],
+  [
+    /\bmls\b|mexican|concacaf champions|canadens|costarriquenh|guatemalte|hondurenh|panamenh/,
+    "América do Norte",
+  ],
   [
     /premier|championship|divisao|primera|serie a|bundesliga|ligue|eredivisie|primeira|belga|escoces|grego|turco|dinamarques|tcheco|norueg|austriac|suico|polones|croata|ucranian|servio|romeno|hungaro|israel|sueco|eslovac|esloven|cipriot|bulgar|azerbaij|armeni|finland|georgian|cazaque|letao|lituan|albanes|bosnio/,
     "Europa",

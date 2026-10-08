@@ -41,6 +41,23 @@ describe("ligas no menu", () => {
     }
   });
 
+  it("as ligas da Asia, da Africa e da Oceania (08/10/2026)", () => {
+    for (const liga of [
+      "AFC Champions League Elite",
+      "Campeonato Saudita",
+      "Campeonato Sul-Coreano",
+    ]) {
+      expect(regiao(liga)).toBe("Ásia e Golfo");
+    }
+    for (const liga of ["CAF Champions League", "Campeonato Egípcio", "Campeonato Sul-Africano"]) {
+      expect(regiao(liga)).toBe("África");
+    }
+    expect(regiao("Campeonato Australiano")).toBe("Oceania");
+    expect(regiao("CONCACAF Champions Cup")).toBe("América do Norte");
+    expect(regiao("Campeonato Canadense")).toBe("América do Norte");
+    expect(regiao("UEFA Champions League")).toBe("Copas europeias");
+  });
+
   it("nome curto e endereco", () => {
     expect(nomeCurto("FIFA World Cup")).toBe("Copa do Mundo");
     expect(nomeCurto("Bundesliga", "Bundesliga")).toBe("Bundesliga");
