@@ -40,6 +40,7 @@ COMPETICOES_CONTINENTAIS = frozenset({
     "AFC Champions League Elite",
     "CAF Champions League",
     "CONCACAF Champions Cup",
+    "OFC Pro League",
     # Nao e continental, mas e o mesmo caso: Serie A contra Serie B e C.
     "Copa do Brasil",
 })

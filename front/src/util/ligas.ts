@@ -39,11 +39,14 @@ export function nomeCurto(liga: string, curtoDaFonte?: string) {
 const REGRAS: [RegExp, Regiao][] = [
   [/selec|nacoes|eliminatorias|amistosos|world cup|european championship/, "Seleções"],
   [
-    /\bafc champions|saudit|catarian|emirados|iranian|uzbeque|iraquian|chines|japones|sul-coreano|tailandes|vietnamit|malaio/,
+    /\bafc champions|saudit|catarian|emirados|iranian|uzbeque|iraquian|chines|japones|sul-coreano|tailandes|vietnamit|malaio|indonesi|indian|singapur|kuwait/,
     "Ásia e Golfo",
   ],
-  [/\bcaf champions|egipci|marroquin|argelin|tunisian|sul-african/, "África"],
-  [/australian/, "Oceania"],
+  [
+    /\bcaf champions|egipci|marroquin|argelin|tunisian|sul-african|tanzanian|nigerian|ganes/,
+    "África",
+  ],
+  [/australian|ofc pro/, "Oceania"],
   // "champions league", e nao "champions": a Championship inglesa e liga.
   [/champions league|europa league|conference/, "Copas europeias"],
   [/brasil/, "Brasil"],

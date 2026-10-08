@@ -103,6 +103,16 @@
 337     Campeonato Hondurenho
 9039    Campeonato Panamenho
 
+# Resto das ligas que mandam time para a CAF e a AFC (08/10/2026), todas com
+# a temporada 2026/27 em andamento no FotMob.
+9066    Campeonato Tanzaniano
+533     Campeonato Nigeriano
+522     Campeonato Ganês
+8983    Campeonato Indonésio
+9478    Campeonato Indiano
+461     Campeonato Singapuriano
+529     Campeonato Kuwaitiano
+
 # Copas de clube: C na frente do ID. Juntam times de ligas diferentes; os
 # nomes dos times viram os das nossas ligas, para cada um levar a força da
 # liga nacional dele, e os jogos alimentam o fator entre ligas. O nome
@@ -114,6 +124,7 @@ C9067   Copa do Brasil
 C525    AFC Champions League Elite
 C526    CAF Champions League
 C297    CONCACAF Champions Cup
+C11527  OFC Pro League
 
 # Seleções: S na frente do ID. Os gols esperados delas vêm do Elo
 # (eloratings.net), não da força de clube. O FotMob não diz quando o jogo é

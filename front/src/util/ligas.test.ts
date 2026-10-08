@@ -53,6 +53,13 @@ describe("ligas no menu", () => {
       expect(regiao(liga)).toBe("África");
     }
     expect(regiao("Campeonato Australiano")).toBe("Oceania");
+    expect(regiao("OFC Pro League")).toBe("Oceania");
+    for (const liga of ["Campeonato Indiano", "Campeonato Indonésio", "Campeonato Kuwaitiano"]) {
+      expect(regiao(liga)).toBe("Ásia e Golfo");
+    }
+    for (const liga of ["Campeonato Ganês", "Campeonato Nigeriano", "Campeonato Tanzaniano"]) {
+      expect(regiao(liga)).toBe("África");
+    }
     expect(regiao("CONCACAF Champions Cup")).toBe("América do Norte");
     expect(regiao("Campeonato Canadense")).toBe("América do Norte");
     expect(regiao("UEFA Champions League")).toBe("Copas europeias");
