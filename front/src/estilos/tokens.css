@@ -80,8 +80,8 @@
     /* Estado. Reservados: nunca viram serie de dado. */
     --bom-rgb: 52 224 166;
     --bom: light-dark(#08755a, #34e0a6);
-    --alerta-rgb: 255 225 77;
-    --alerta: light-dark(#6f4e00, #ffe14d);
+    --alerta-rgb: 255 210 63;
+    --alerta: light-dark(#6f4e00, #ffd23f);
     --ruim-rgb: 255 92 158;
     --ruim: light-dark(#c2185b, #ff5c9e);
 
