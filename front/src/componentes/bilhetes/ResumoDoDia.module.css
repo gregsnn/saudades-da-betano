@@ -32,9 +32,7 @@
     font-size: var(--t-p);
     text-align: left;
     cursor: pointer;
-    transition:
-      border-color var(--transicao),
-      background var(--transicao);
+    transition: var(--transicao-fundo);
   }
 
   .rd-casa::before {

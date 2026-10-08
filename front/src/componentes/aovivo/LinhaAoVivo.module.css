@@ -190,10 +190,7 @@
     font: inherit;
     font-size: var(--t-p);
     font-weight: 700;
-    transition:
-      border-color var(--transicao),
-      background-color var(--transicao),
-      color var(--transicao);
+    transition: var(--transicao-cor);
   }
 
   .aba:hover {

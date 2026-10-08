@@ -80,7 +80,8 @@
   }
 
   /* --- o placar geral --- */
-  .bl-placar {
+  .bl-placar,
+  .bl-calibracao {
     background: var(--sup-1);
     border: 1px solid var(--linha);
     border-radius: var(--r-m);
@@ -129,13 +130,6 @@
     font-size: var(--t-pp);
     color: var(--ink-3);
     max-width: 90ch;
-  }
-
-  .bl-calibracao {
-    background: var(--sup-1);
-    border: 1px solid var(--linha);
-    border-radius: var(--r-m);
-    padding: var(--esp-4) var(--esp-5);
   }
 
   .bl-calibracao .bl-explica {
