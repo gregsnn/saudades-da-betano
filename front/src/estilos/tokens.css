@@ -65,33 +65,33 @@
     --tinta-sobre-casa: light-dark(#fff, #05121f);
 
     /* Identidade. Mandante e visitante, sempre os mesmos dois. */
-    --casa-rgb: 77 163 255;
-    --casa: light-dark(#1f6fe0, #4da3ff);
+    --casa-rgb: 90 169 255;
+    --casa: light-dark(#1b62cf, #5aa9ff);
     --casa-forte: light-dark(#1553b8, #9bcbff);
     --casa-fraca: light-dark(#a9c8f6, #1b4f94);
-    --fora: light-dark(#e0561a, #ff7a33);
+    --fora: light-dark(#e0561a, #ff8a3d);
     /* O visitante em texto: no claro, o laranja vivo nao chega a 4,5 de
        contraste; as barras e pontos seguem com o vivo. */
-    --fora-tinta: light-dark(#b94715, #ff7a33);
+    --fora-tinta: light-dark(#bd4009, #ff8a3d);
     --fora-forte: light-dark(#b8420f, #ffab75);
     --fora-fraca: light-dark(#f4bd9f, #6b3010);
     --neutro: light-dark(#98a2bc, #4e5768);
 
     /* Estado. Reservados: nunca viram serie de dado. */
-    --bom-rgb: 46 230 166;
-    --bom: light-dark(#0a7c55, #2ee6a6);
-    --alerta-rgb: 255 200 61;
-    --alerta: light-dark(#996000, #ffc83d);
-    --ruim-rgb: 255 93 122;
-    --ruim: light-dark(#d02a49, #ff5d7a);
+    --bom-rgb: 52 224 166;
+    --bom: light-dark(#08755a, #34e0a6);
+    --alerta-rgb: 255 225 77;
+    --alerta: light-dark(#6f4e00, #ffe14d);
+    --ruim-rgb: 255 92 158;
+    --ruim: light-dark(#c2185b, #ff5c9e);
 
     /* O cartao amarelo do lance: o amarelo do cartao, nao o de atencao. */
     --cartao-amarelo: #f5c518;
 
     /* As luzes frias do fundo, no topo da pagina. */
-    --luz-fria: light-dark(#d8e5ff, #143a85);
-    --luz-roxa: light-dark(#e8ddff, #4a1f8f);
-    --luz-ciano: light-dark(#d6f0f4, #0c3a4a);
+    --luz-fria: light-dark(#d8e5ff, #0b1a3a);
+    --luz-roxa: light-dark(#e8ddff, #1d113d);
+    --luz-ciano: light-dark(#d6f0f4, #081a27);
 
     /* O topo do degrade do card e da lateral (o resto e --sup-1 / --fundo). */
     --card-topo: light-dark(#f6f8ff, #1a2548);

@@ -61,14 +61,14 @@
   }
 
   .calibracao-ponto circle:not(.calibracao-alvo) {
-    fill: var(--casa);
+    fill: var(--ink-2);
     stroke: var(--sup-1); /* o anel da cor do fundo separa pontos que se tocam */
     stroke-width: 2;
   }
 
   .calibracao-ponto circle.poucos {
     fill: var(--sup-1);
-    stroke: var(--casa);
+    stroke: var(--ink-2);
     stroke-width: 2;
   }
 

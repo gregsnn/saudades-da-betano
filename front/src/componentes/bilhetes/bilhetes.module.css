@@ -210,12 +210,12 @@
 
   .bl-banca-linha polyline {
     fill: none;
-    stroke: var(--casa);
+    stroke: var(--ink-2);
     stroke-width: 2;
   }
 
   .bl-banca-linha circle {
-    fill: var(--casa);
+    fill: var(--ink-2);
     stroke: var(--sup-1);
     stroke-width: 1.5;
   }
