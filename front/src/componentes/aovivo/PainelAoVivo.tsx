@@ -112,7 +112,7 @@ export function PainelAoVivo({ jogo, aoFechar }: { jogo: JogoAoVivo; aoFechar: (
         </div>
         <div className={css.confronto}>
           <div className={css.lado}>
-            <Brasao url={escudoCasa} nome={jogo.casa} />
+            <Brasao grande url={escudoCasa} nome={jogo.casa} />
             <b>{jogo.casa}</b>
           </div>
           <div className={css.placar}>
@@ -127,7 +127,7 @@ export function PainelAoVivo({ jogo, aoFechar }: { jogo: JogoAoVivo; aoFechar: (
             )}
           </div>
           <div className={css.lado}>
-            <Brasao url={escudoFora} nome={jogo.fora} />
+            <Brasao grande url={escudoFora} nome={jogo.fora} />
             <b>{jogo.fora}</b>
           </div>
         </div>

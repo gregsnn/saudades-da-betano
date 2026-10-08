@@ -14,26 +14,30 @@ import { cx } from "./cx";
 // `paraFoto`: o escudo pelo proprio servidor (/api/escudo) e sem esperar a
 // rolagem - a foto do bilhete (componentes/bilhetes/FotoDoBilhete.tsx) e
 // desenhada fora da tela, e o site do escudo nao deixa copiar a imagem dele.
+// `grande` (07/10/2026): o escudo sozinho em cima do nome, no cabecalho do
+// painel do ao vivo - com 18 px ele sumia ao lado do placar.
 export function Brasao({
   url,
   nome,
   paraFoto = false,
+  grande = false,
 }: {
   url?: string | null;
   nome: string;
   paraFoto?: boolean;
+  grande?: boolean;
 }) {
   const [falhou, setFalhou] = useState(false);
   if (!url || falhou) {
     return (
-      <span className={cx(css.btBrasao, css.vazio)} aria-hidden="true">
+      <span className={cx(css.btBrasao, grande && css.grande, css.vazio)} aria-hidden="true">
         {nome.slice(0, 1)}
       </span>
     );
   }
   return (
     <img
-      className={css.btBrasao}
+      className={cx(css.btBrasao, grande && css.grande)}
       src={paraFoto ? `/api/escudo?url=${encodeURIComponent(url)}` : url}
       alt=""
       loading={paraFoto ? "eager" : "lazy"}
