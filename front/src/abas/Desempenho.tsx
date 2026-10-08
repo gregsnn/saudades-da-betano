@@ -7,10 +7,10 @@ import { Carregando, ComoLer, Tabela } from "../componentes/basicos";
 import { EsqueletoDeTabela } from "../componentes/Esqueletos";
 import { GraficoDeCalibracao } from "../componentes/GraficoDeCalibracao";
 import { cx } from "../ui/cx";
-import { pct } from "../util/numeros";
+import { num, pct } from "../util/numeros";
 import css from "./Desempenho.module.css";
 
-const ganho = (v: number) => `${v > 0 ? "+" : ""}${(v * 100).toFixed(1).replace(".", ",")}%`;
+const ganho = (v: number) => `${v > 0 ? "+" : ""}${num(v * 100, 1)}%`;
 const talvez = (v: number | null | undefined, f: (x: number) => string) => (v == null ? "–" : f(v));
 
 // Os numeros-chave que abrem a aba (o resumo, antes das tabelas): quantas
@@ -101,8 +101,8 @@ function Acerto({ metricas }: { metricas: Desempenho["metricas"] }) {
         linhas={metricas.map(m => [
           m.mercado,
           m.jogos,
-          m.brier.toFixed(3),
-          m.log_loss.toFixed(3),
+          num(m.brier, 3),
+          num(m.log_loss, 3),
           ganho(m.ganho),
         ])}
       />
@@ -220,7 +220,7 @@ function Recalibracao({ r }: { r: Desempenho["recalibracao"] }) {
           m.jogos,
           talvez(m.previsto, pct),
           talvez(m.aconteceu, pct),
-          talvez(m.inclinacao, v => v.toFixed(2)),
+          talvez(m.inclinacao, v => num(v, 2)),
           m.veredito,
         ])}
       />
@@ -270,7 +270,7 @@ function DeOndeVem() {
 // O modelo contra o preco de fechamento (modelo/regua.py): a distancia para
 // o melhor palpite publico que existe, nos mesmos jogos.
 function Regua({ r }: { r: Desempenho["regua"] }) {
-  const pontos = (v: number) => `${v > 0 ? "+" : ""}${(v * 100).toFixed(1).replace(".", ",")}%`;
+  const pontos = (v: number) => `${v > 0 ? "+" : ""}${num(v * 100, 1)}%`;
   return (
     <div className={css.bloco}>
       <h2>Contra o mercado de fechamento</h2>
@@ -293,8 +293,8 @@ function Regua({ r }: { r: Desempenho["regua"] }) {
           linhas={r.linhas.map(l => [
             l.mercado,
             l.jogos,
-            l.modelo.toFixed(3),
-            l.fechamento.toFixed(3),
+            num(l.modelo, 3),
+            num(l.fechamento, 3),
             pontos(l.diferenca),
             l.lo != null && l.hi != null ? `${pontos(l.lo)} a ${pontos(l.hi)}` : "poucos jogos",
           ])}

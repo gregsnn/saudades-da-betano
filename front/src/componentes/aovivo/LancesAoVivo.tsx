@@ -5,14 +5,14 @@
 import type { CSSProperties } from "react";
 import type { EstatisticasAoVivo, EventoAoVivo, Lance } from "../../api/tipos";
 import { cx } from "../../ui/cx";
-import { pct } from "../../util/numeros";
+import { num, pct } from "../../util/numeros";
 import css from "./LancesAoVivo.module.css";
 
 // (campo, rotulo, formato). A ordem e a de um app de placar: primeiro o que
 // mais diz do jogo.
 const LINHAS: [keyof EstatisticasAoVivo, string, (v: number) => string][] = [
   ["posse", "Posse", v => `${v}%`],
-  ["xg", "Gols esperados (xG)", v => v.toFixed(2).replace(".", ",")],
+  ["xg", "Gols esperados (xG)", v => num(v, 2)],
   ["chutes", "Chutes", v => String(v)],
   ["chutes_no_gol", "No gol", v => String(v)],
   ["grandes_chances", "Grandes chances", v => String(v)],

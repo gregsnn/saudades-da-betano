@@ -77,9 +77,11 @@ def _drivers(home, away, base_home, base_away, home_nome, away_nome):
         else:
             continue
 
+        # Com virgula, como o resto da tela (1,8 e nao 1.8).
+        por_jogo = f"{valor:.1f}".replace(".", ",")
         frases.append((
             abs(razao - 1),
-            f"{nome} {verbo} {valor:.1f} por jogo {mando} - {comparacao}",
+            f"{nome} {verbo} {por_jogo} por jogo {mando} - {comparacao}",
         ))
 
     frases.sort(reverse=True)

@@ -4,7 +4,7 @@ import type { CSSProperties } from "react";
 import type { Jogo } from "../../api/tipos";
 import { cx } from "../../ui/cx";
 import painelCss from "../../ui/painel.module.css";
-import { distTotal, matrizPlacares } from "../../util/numeros";
+import { distTotal, matrizPlacares, num } from "../../util/numeros";
 import css from "./Jogo.module.css";
 
 // 36 celulas num tom so, claro para escuro; o placar mais provavel ganha
@@ -39,7 +39,7 @@ export function MatrizPlacar({ j }: { j: Jogo }) {
               <div
                 key={`${c}-${f}`}
                 className={cx(css.celula, p === maior && css.top, forca > 0.55 && css.forte)}
-                title={`${c}-${f}: ${(p * 100).toFixed(1)}%`}
+                title={`${c}-${f}: ${num(p * 100, 1)}%`}
                 style={{ "--forca": forca.toFixed(3) } as CSSProperties}
               >
                 {p >= 0.04 ? Math.round(p * 100) : ""}
@@ -78,7 +78,7 @@ export function DistribuicaoGols({ j }: { j: Jogo }) {
             <div
               className={css.distBarra}
               style={{ "--parte": p / maior } as CSSProperties}
-              title={`${rotulos[i]} gols: ${(p * 100).toFixed(1)}%`}
+              title={`${rotulos[i]} gols: ${num(p * 100, 1)}%`}
             />
           </div>
         ))}

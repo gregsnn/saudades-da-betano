@@ -287,7 +287,7 @@ def test_explicacao_so_cita_quem_destoa_da_liga():
     porques = previsao._drivers(casa, fora, 1.4, 1.1, "Casa FC", "Fora FC")
 
     assert len(porques) == 1
-    assert porques[0].startswith("Casa FC marca 2.5 por jogo em casa")
+    assert porques[0].startswith("Casa FC marca 2,5 por jogo em casa")
     assert "acima da liga" in porques[0]
 
 

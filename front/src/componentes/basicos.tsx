@@ -70,7 +70,7 @@ export function Escolha({
 export function Busca({
   valor,
   aoTrocar,
-  dica = "Buscar time...",
+  dica = "Buscar time…",
 }: {
   valor: string;
   aoTrocar: (v: string) => void;

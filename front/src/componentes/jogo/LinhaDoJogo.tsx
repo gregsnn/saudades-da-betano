@@ -5,7 +5,7 @@
 import type { JogoDaLista } from "../../api/tipos";
 import { cx } from "../../ui/cx";
 import linha from "../../ui/linha.module.css";
-import { hora, pct } from "../../util/numeros";
+import { hora, num, pct } from "../../util/numeros";
 import { Escudo } from "../basicos";
 import { ResumoDestaque } from "./Leitura";
 import css from "./Lista.module.css";
@@ -66,7 +66,7 @@ export function LinhaDoJogo({
         <ResumoDestaque j={j} />
       </span>
       <span className={css.gols}>
-        <b>{j.expected_total.toFixed(2)}</b>
+        <b>{num(j.expected_total, 2)}</b>
         <i>gols</i>
       </span>
       <span className={css.chances}>

@@ -5,7 +5,7 @@
 
 import type { JogoDaLista } from "../../api/tipos";
 import { cx } from "../../ui/cx";
-import { quando } from "../../util/numeros";
+import { num, quando } from "../../util/numeros";
 import css from "./Jogo.module.css";
 import { Lado } from "./Lado";
 import { ResumoDestaque } from "./Leitura";
@@ -28,13 +28,11 @@ export function CabecaDoJogo({ j }: { j: JogoDaLista }) {
         <Lado j={j} lado="home" />
         <div className={css.megaBloco}>
           <div className={cx(css.mega, quente ? css.quente : undefined)}>
-            {j.expected_total.toFixed(2)}
+            {num(j.expected_total, 2)}
           </div>
           <span className={css.megaRotulo}>gols esperados</span>
           {j.gols_normais != null && (
-            <span className={css.megaNormal}>
-              média do campeonato {j.gols_normais.toFixed(1).replace(".", ",")}
-            </span>
+            <span className={css.megaNormal}>média do campeonato {num(j.gols_normais, 1)}</span>
           )}
         </div>
         <Lado j={j} lado="away" />

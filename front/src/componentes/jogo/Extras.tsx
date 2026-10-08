@@ -2,7 +2,7 @@
 
 import type { Extra, Jogo } from "../../api/tipos";
 import painelCss from "../../ui/painel.module.css";
-import { pct } from "../../util/numeros";
+import { num, pct } from "../../util/numeros";
 import css from "./Jogo.module.css";
 
 function ParteExtra({ j, dados, titulo }: { j: Jogo; dados?: Extra | null; titulo: string }) {
@@ -11,9 +11,9 @@ function ParteExtra({ j, dados, titulo }: { j: Jogo; dados?: Extra | null; titul
   return (
     <div className={css.extra}>
       <div className={css.extraTopo}>
-        <b>{dados.total.toFixed(1)}</b> {titulo}{" "}
+        <b>{num(dados.total, 1)}</b> {titulo}{" "}
         <i>
-          {dados.casa.toFixed(1)} do {j.home_short} · {dados.fora.toFixed(1)} do {j.away_short}
+          {num(dados.casa, 1)} do {j.home_short} · {num(dados.fora, 1)} do {j.away_short}
         </i>
         {a && (
           <>

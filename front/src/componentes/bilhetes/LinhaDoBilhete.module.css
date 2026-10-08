@@ -47,20 +47,17 @@
     min-width: 0;
   }
 
+  /* Nada cortado com "...": nome longo quebra a linha (combinado com o dono). */
   .nome b {
-    overflow: hidden;
     font-size: var(--t-base);
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
   }
 
   .nome i {
-    overflow: hidden;
     color: var(--ink-3);
     font-size: var(--t-p);
     font-style: normal;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
   }
 
   .paga {

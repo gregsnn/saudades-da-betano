@@ -91,7 +91,7 @@
   }
 
   .lado.visita .mando {
-    color: var(--fora);
+    color: var(--fora-tinta);
   }
 
   /* --- colocacao e forma recente, embaixo do nome do time ---
@@ -250,7 +250,7 @@
   }
 
   .faixa-legenda .l-fora b {
-    color: var(--fora);
+    color: var(--fora-tinta);
   }
 
   /* --- a frase do destaque, no card fechado --- */
@@ -433,7 +433,7 @@
   }
 
   .matriz-eixos .l-fora {
-    color: var(--fora);
+    color: var(--fora-tinta);
   }
 
   /* --- distribuicao de gols --- */

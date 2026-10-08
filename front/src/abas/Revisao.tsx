@@ -22,7 +22,7 @@ import abreJogoCss from "../ui/abreJogo.module.css";
 import basicosCss from "../ui/basicos.module.css";
 import { cx } from "../ui/cx";
 import { slug } from "../util/ligas";
-import { diaMes, pct } from "../util/numeros";
+import { diaMes, num, pct } from "../util/numeros";
 import css from "./Revisao.module.css";
 
 // Os jogos de uma rodada, do mais surpreendente: os primeiros ficam a vista
@@ -43,8 +43,8 @@ function Gols({ g }: { g?: GolsRevisados | null }) {
   if (!g) return null;
   return (
     <div className={css.rvLinha}>
-      Gols por jogo: previsto <b>{g.por_jogo_esperado.toFixed(2)}</b>, saiu{" "}
-      <b>{g.por_jogo_saiu.toFixed(2)}</b> <Veredito v={g.veredito} />
+      Gols por jogo: previsto <b>{num(g.por_jogo_esperado, 2)}</b>, saiu{" "}
+      <b>{num(g.por_jogo_saiu, 2)}</b> <Veredito v={g.veredito} />
     </div>
   );
 }
@@ -117,7 +117,7 @@ function JogoConferido({ j }: { j: JogoRevisado }) {
           {j.gols_casa}–{j.gols_fora}
         </b>{" "}
         {j.fora}
-        {j.gols_esperados != null && ` · previstos ${j.gols_esperados.toFixed(1)} gols`}
+        {j.gols_esperados != null && ` · previstos ${num(j.gols_esperados, 1)} gols`}
       </span>
       <span>
         {j.chance_do_resultado != null && `o resultado tinha ${pct(j.chance_do_resultado)} `}
@@ -221,8 +221,8 @@ export function TelaRevisao({ campeonato }: { campeonato: string | null }) {
                   <LinhaDeCampeonato
                     key={l.liga}
                     nome={l.liga}
-                    apoio={`${l.acumulado.jogos} ${l.acumulado.jogos === 1 ? "jogo conferido" : "jogos conferidos"}${g ? ` · previsto ${g.por_jogo_esperado.toFixed(2)} gols por jogo` : ""}`}
-                    valor={g ? g.por_jogo_saiu.toFixed(2) : "–"}
+                    apoio={`${l.acumulado.jogos} ${l.acumulado.jogos === 1 ? "jogo conferido" : "jogos conferidos"}${g ? ` · previsto ${num(g.por_jogo_esperado, 2)} gols por jogo` : ""}`}
+                    valor={g ? num(g.por_jogo_saiu, 2) : "–"}
                     legenda="saíram por jogo"
                     // So o alerta ganha selo: "sem erro repetido" e o normal.
                     selo={alertasDaLiga(l) ? <Veredito v="erro sistemático" /> : null}

@@ -1,3 +1,4 @@
+import { num } from "../../util/numeros";
 // O card aberto: a leitura em frase, as chances, o placar e, por ultimo, o
 // que e mais fraco ou de apoio (escanteios, cartoes, elenco, como foi calculado).
 
@@ -112,9 +113,9 @@ export function Corpo({ j }: { j: Jogo }) {
       <div className={painelCss.painel}>
         <div className={painelCss.painelTitulo}>Como foi calculado</div>
         <div className={css.amostra}>
-          <b>{j.lambda_home.toFixed(2)}</b> gols do {j.home_short} e{" "}
-          <b>{j.lambda_away.toFixed(2)}</b> do {j.away_short}; {j.ht_expected.toFixed(2)} no
-          primeiro tempo e {j.sh_expected.toFixed(2)} no segundo.
+          <b>{num(j.lambda_home, 2)}</b> gols do {j.home_short} e <b>{num(j.lambda_away, 2)}</b> do{" "}
+          {j.away_short}; {num(j.ht_expected, 2)} no primeiro tempo e {num(j.sh_expected, 2)} no
+          segundo.
           <br />
           Calculado com {j.home_games} jogos do {j.home_short} em casa e {j.away_games} do{" "}
           {j.away_short} fora. Jogos antigos contam menos, então valem como {j.home_games_eff} e{" "}

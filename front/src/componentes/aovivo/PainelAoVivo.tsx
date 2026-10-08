@@ -10,7 +10,7 @@ import { Brasao, Relogio } from "../../ui/Brasao";
 import cartaoCss from "../../ui/cartao.module.css";
 import { cx } from "../../ui/cx";
 import { Passos } from "../../ui/Passo";
-import { pct } from "../../util/numeros";
+import { num, pct } from "../../util/numeros";
 import listaCss from "../jogo/Lista.module.css";
 import avCss from "./CartaoAoVivo.module.css";
 import { Estatisticas, LinhaDoTempo } from "./LancesAoVivo";
@@ -31,7 +31,7 @@ function Chances({ jogo }: { jogo: JogoAoVivo }) {
         <section className={cx(cartaoCss.btJogo, avCss.av2Resumo)}>
           <div>
             <span>Gols até o fim</span>
-            <b>{(a.gols_restantes ?? 0).toFixed(1).replace(".", ",")}</b>
+            <b>{num(a.gols_restantes ?? 0, 1)}</b>
           </div>
           <div>
             <span>Próximo gol</span>

@@ -24,7 +24,10 @@
     font-size: var(--t-p);
     font-weight: 700;
     cursor: pointer;
-    transition: all var(--transicao);
+    transition:
+      border-color var(--transicao),
+      background-color var(--transicao),
+      color var(--transicao);
   }
 
   .chip:hover {

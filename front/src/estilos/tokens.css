@@ -69,7 +69,10 @@
     --casa: light-dark(#1f6fe0, #4da3ff);
     --casa-forte: light-dark(#1553b8, #9bcbff);
     --casa-fraca: light-dark(#a9c8f6, #1b4f94);
-    --fora: light-dark(#b94715, #ff7a33);
+    --fora: light-dark(#e0561a, #ff7a33);
+    /* O visitante em texto: no claro, o laranja vivo nao chega a 4,5 de
+       contraste; as barras e pontos seguem com o vivo. */
+    --fora-tinta: light-dark(#b94715, #ff7a33);
     --fora-forte: light-dark(#b8420f, #ffab75);
     --fora-fraca: light-dark(#f4bd9f, #6b3010);
     --neutro: light-dark(#98a2bc, #4e5768);

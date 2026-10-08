@@ -15,7 +15,7 @@ import abreJogoCss from "../ui/abreJogo.module.css";
 import basicosCss from "../ui/basicos.module.css";
 import { cx } from "../ui/cx";
 import { slug } from "../util/ligas";
-import { diaMes, pct } from "../util/numeros";
+import { diaMes, num, pct } from "../util/numeros";
 import css from "./Resultados.module.css";
 
 // A diferenca para a media da temporada. Menos de 0,2 gol nao merece cor:
@@ -28,7 +28,7 @@ function ContraAMedia({ diferenca }: { diferenca?: number | null }) {
   return (
     <span className={cx(css.contra, acima ? css.acima : css.abaixo)}>
       {acima ? "+" : ""}
-      {diferenca.toFixed(2)} {acima ? "acima" : "abaixo"} da média
+      {num(diferenca, 2)} {acima ? "acima" : "abaixo"} da média
     </span>
   );
 }
@@ -57,7 +57,7 @@ function Numeros({
   return (
     <div className={css.numeros}>
       <div className={css.numero}>
-        <b>{r.gols_por_jogo.toFixed(2)}</b>
+        <b>{num(r.gols_por_jogo, 2)}</b>
         <span>gols por jogo · {r.gols} no total</span>
         <ContraAMedia diferenca={rodada.diferenca_de_gols} />
       </div>
@@ -96,7 +96,7 @@ function Placar({ j }: { j: JogoEncerrado }) {
         {j.gols_casa}–{j.gols_fora}
       </span>
       {j.previmos && (
-        <span className={css.placarPrevimos}>previmos {j.previmos.gols_esperados.toFixed(1)}</span>
+        <span className={css.placarPrevimos}>previmos {num(j.previmos.gols_esperados, 1)}</span>
       )}
     </div>
   );
@@ -157,7 +157,7 @@ function PainelDoCampeonato({ c, aoFechar }: { c: Campeonato; aoFechar: () => vo
         <div className={css.campeonatoNome}>{c.liga}</div>
         {t && (
           <div className={css.campeonatoMedia}>
-            na temporada: <b>{t.gols_por_jogo.toFixed(2)}</b> gols por jogo · 3 gols ou mais em{" "}
+            na temporada: <b>{num(t.gols_por_jogo, 2)}</b> gols por jogo · 3 gols ou mais em{" "}
             <b>{pct(t.over_2_5)}</b> · os dois marcam em <b>{pct(t.btts)}</b> · {t.jogos} jogos
           </div>
         )}
@@ -214,7 +214,7 @@ export function TelaResultados({ campeonato }: { campeonato: string | null }) {
                           ? `${nomeDaRodada(r, 0)} · ${r.resumo.jogos} ${r.resumo.jogos === 1 ? "jogo" : "jogos"}`
                           : ""
                       }
-                      valor={r ? r.resumo.gols_por_jogo.toFixed(2) : "–"}
+                      valor={r ? num(r.resumo.gols_por_jogo, 2) : "–"}
                       legenda="gols por jogo"
                       selo={r && <ContraAMedia diferenca={r.diferenca_de_gols} />}
                       ativa={c.liga === ativo?.liga}

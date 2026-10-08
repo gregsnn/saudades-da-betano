@@ -40,7 +40,7 @@ test("a busca deixa so o jogo do time digitado", async () => {
   servidorComOsJogos();
   const { container } = desenhar(<TelaJogos campeonato={null} />);
   await waitFor(() => expect(linhas(container)).toHaveLength(3));
-  fireEvent.change(screen.getByPlaceholderText("Buscar time..."), {
+  fireEvent.change(screen.getByPlaceholderText("Buscar time…"), {
     target: { value: segundo!.home },
   });
   await waitFor(() => expect(linhas(container)).toHaveLength(1));
