@@ -12,10 +12,9 @@ import { useMeta } from "../api/consultas";
 import type { AoVivo } from "../api/tipos";
 import { ABAS, endereco, type IdDaAba, type Rota } from "../navegacao";
 import { cx } from "../ui/cx";
+import { RODANDO } from "../util/aovivo";
 import { type ItemDoMenu, nomeCurto } from "../util/ligas";
 import css from "./Menu.module.css";
-
-const RODANDO = new Set(["1t", "intervalo", "2t"]);
 
 function contar(ligas: string[], curtos: Map<string, string>, rolando?: Set<string>): ItemDoMenu[] {
   const n = new Map<string, number>();

@@ -10,13 +10,12 @@ import type { Avaliacao, Bilhete, EstadoDoBilhete, JogoAoVivo, Passo, Selecao } 
 export type EstadosAoVivo = Record<string, EstadoDoBilhete>;
 
 export type Nivel = Bilhete["nivel"];
-export type Forma = Bilhete["forma"];
+type Forma = Bilhete["forma"];
 export type FaseDoBilhete = EstadoDoBilhete["fase"];
 export type Resultado = EstadoDoBilhete["resultado"];
 
 // As opcoes dos filtros, na ordem da escada.
 export const NIVEIS: Nivel[] = ["barbada", "equilibrada", "zebra", "bingo"];
-export const FORMAS: Forma[] = ["simples", "múltipla", "ao vivo"];
 
 export function estadoDe(b: Bilhete, aoVivo: EstadosAoVivo): EstadoDoBilhete {
   return aoVivo[b.id] ?? b.estado;

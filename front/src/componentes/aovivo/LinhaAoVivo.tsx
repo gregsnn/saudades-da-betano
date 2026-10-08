@@ -6,11 +6,10 @@ import type { JogoAoVivo } from "../../api/tipos";
 import { Brasao, Relogio } from "../../ui/Brasao";
 import { cx } from "../../ui/cx";
 import linha from "../../ui/linha.module.css";
+import { RODANDO } from "../../util/aovivo";
 import { pct } from "../../util/numeros";
 import css from "./LinhaAoVivo.module.css";
 import { Andou } from "./PartesAoVivo";
-
-export const RODANDO = new Set(["1t", "intervalo", "2t"]);
 
 function MercadoEmDestaque({ jogo }: { jogo: JogoAoVivo }) {
   const chave = jogo.mercados?.[0];

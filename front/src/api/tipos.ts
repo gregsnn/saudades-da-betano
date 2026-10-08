@@ -5,7 +5,6 @@
 
 export type {
   AoVivo,
-  Arbitro,
   Avaliacao,
   Bilhete,
   Bilhetes,
@@ -13,7 +12,6 @@ export type {
   Desempenho,
   Desfalque,
   Desfalques,
-  Destaque,
   Escalacao,
   EstadoDoBilhete,
   EstatisticasAoVivo,
@@ -21,7 +19,6 @@ export type {
   Extra,
   FamiliaDeMercado,
   GolsRevisados,
-  Intervalo,
   Jogo,
   JogoAoVivo,
   JogoDaForma,
@@ -35,23 +32,16 @@ export type {
   MercadoDoJogo,
   MercadoRevisado,
   Meta,
-  Metrica,
   Passo,
   PlacarDaEstrategia,
   Resultados,
   ResumoDaRodada,
-  ResumoDosBilhetes,
   ResumoRevisado,
   Revisao,
   RodadaEncerrada,
   Selecao,
   Sequencia,
   SurpresaRevisada,
-  TimeEscalado,
 } from "./contrato";
 
-import type { Jogo, JogoAoVivo } from "./contrato";
-
-export type Confianca = Jogo["confidence"];
-export type Fase = JogoAoVivo["fase"];
 export type Veredito = string;

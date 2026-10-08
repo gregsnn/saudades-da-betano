@@ -5,6 +5,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod/mini";
+import { RODANDO } from "../util/aovivo";
 import * as contrato from "./contrato.zod";
 import { avisarErro } from "./telemetria";
 import type {
@@ -26,7 +27,7 @@ export class ErroDoServidor extends Error {}
 // tela mostra onde; publicada, a tela segue com o que chegou (quase sempre
 // um campo novo ou a mais nao impede o desenho) e o servidor fica sabendo
 // pela telemetria, com o caminho do campo.
-export class ForaDoContrato extends Error {}
+class ForaDoContrato extends Error {}
 
 function conferir<T>(caminho: string, esquema: z.ZodMiniType, dados: unknown): T {
   const lido = esquema.safeParse(dados);
@@ -136,7 +137,6 @@ export function useJogo(id: number | null) {
 // servidor lendo a cada 30 s, o placar chega em ~20 s, contra ate ~2 min
 // antes). A resposta sai da memoria do servidor: perguntar e barato; ele so
 // le o placar de verdade quando ja passou a hora da proxima leitura.
-const RODANDO = new Set(["1t", "intervalo", "2t"]);
 
 export function useAoVivo(rapido = false) {
   return useQuery({

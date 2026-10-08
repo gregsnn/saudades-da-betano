@@ -15,11 +15,10 @@ import listaCss from "../componentes/jogo/Lista.module.css";
 import { useEscolhido } from "../componentes/useEscolhido";
 import basicosCss from "../ui/basicos.module.css";
 import { cx } from "../ui/cx";
+import { RODANDO } from "../util/aovivo";
 import { slug } from "../util/ligas";
 import { hora } from "../util/numeros";
 import css from "./AoVivo.module.css";
-
-const RODANDO = new Set(["1t", "intervalo", "2t"]);
 
 // O relogio da tela, para o "atualizado ha X s" andar entre uma resposta e
 // outra.

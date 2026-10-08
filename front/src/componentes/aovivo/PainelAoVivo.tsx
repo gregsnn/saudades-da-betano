@@ -10,14 +10,13 @@ import { Brasao, Relogio } from "../../ui/Brasao";
 import cartaoCss from "../../ui/cartao.module.css";
 import { cx } from "../../ui/cx";
 import { Passos } from "../../ui/Passo";
+import { RODANDO } from "../../util/aovivo";
 import { num, pct } from "../../util/numeros";
 import listaCss from "../jogo/Lista.module.css";
 import avCss from "./CartaoAoVivo.module.css";
 import { Estatisticas, LinhaDoTempo } from "./LancesAoVivo";
 import css from "./LinhaAoVivo.module.css";
 import { Eventos, MercadoAoVivo } from "./PartesAoVivo";
-
-const RODANDO = new Set(["1t", "intervalo", "2t"]);
 
 type Aba = "chances" | "numeros" | "lances";
 
