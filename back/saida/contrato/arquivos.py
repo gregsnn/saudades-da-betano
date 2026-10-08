@@ -3,6 +3,8 @@ Cada arquivo de dados/ com o seu modelo (o pipeline confere antes de
 gravar) e os tipos que viram TypeScript (ferramentas/contrato.py).
 """
 
+from typing import Any
+
 from saida.contrato.ao_vivo import AoVivo, JogoDetalhado
 from saida.contrato.bilhetes import Bilhetes
 from saida.contrato.desempenho import Desempenho
@@ -12,7 +14,9 @@ from saida.contrato.resultados import Resultados
 from saida.contrato.revisao import Revisao
 
 # O que cada arquivo de dados/ tem: e o que o pipeline confere antes de gravar.
-ARQUIVOS = {
+# `Any`: os valores misturam classes e `list[Jogo]`, e o mypy 2.x (que a CI
+# instala sem teto) nao aceita a juncao deles como tipo do TypeAdapter.
+ARQUIVOS: dict[str, Any] = {
     "meta": Meta,
     "jogos": list[Jogo],
     "resultados": Resultados,
