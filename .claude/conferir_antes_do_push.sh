@@ -56,4 +56,11 @@ saida=$(npx tsc -b --noEmit 2>&1) || falhou "tipos (front)" "$saida"
 git checkout -- tsconfig.tsbuildinfo 2>/dev/null
 saida=$(npx vitest run 2>&1) || falhou "testes do front (vitest)" "$saida"
 
+# Mexeu na tela: o Lighthouse tambem (07/10/2026 - o tema claro subiu com
+# contraste abaixo de 4,5 e so a CI pegou). Uns 2 minutos a mais.
+if git diff --name-only "$base"...HEAD 2>/dev/null | grep -E -q '^front/(src/|index\.html)'; then
+  saida=$(npm run build 2>&1) || falhou "build do front" "$saida"
+  saida=$(npm run lighthouse 2>&1) || falhou "Lighthouse (front)" "$saida"
+fi
+
 exit 0

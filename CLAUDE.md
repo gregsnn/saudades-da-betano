@@ -86,6 +86,11 @@ combinados de como mexer nele.
   quando sobe) e o pacote de investigação da vez (ex.: **Pacote 09/10**, uma
   sessão por tema). Assunto novo no meio de outro vai para a memória ou para
   outra sessão.
+- Duas sessões ao mesmo tempo: só uma trabalha na pasta principal; a outra
+  usa uma worktree própria (o app cria) — em 07/10 uma sessão deixou o build
+  quebrado no meio do trabalho e travou o push da outra.
+- "Pronto" só com a saída da checagem na mão (teste, build, Lighthouse,
+  ensaio), nunca de memória.
 - Segredos (chaves, tokens, senhas) **nunca** passam pela conversa nem pelo
   código: ficam nos secrets do GitHub, no Render ou no cron-job.org. O `.env`
   não se lê nem se versiona.
@@ -100,8 +105,9 @@ combinados de como mexer nele.
   trecho com barra invertida ou de várias linhas, usar o editor de arquivos.
 - Migração que converte dado: comparar com o que o gerador/tipo pode produzir,
   não só com o que o banco tem hoje (o `roteiro` de 01/10 barrou os bilhetes).
-- Windows: `git checkout --` pode deixar CRLF e o Biome reclamar (converter
-  para LF); caminho longo no `node_modules` pede `rmdir \\?\<caminho>`;
+- Windows: o `core.autocrlf` tirava arquivos com CRLF e o Biome reprovava;
+  desde 07/10 o `.gitattributes` força LF em tudo (se ainda aparecer, `sed -i
+  's/\r$//'` no arquivo); caminho longo no `node_modules` pede `rmdir \\?\<caminho>`;
   `node_modules` ligado por junção numa worktree **nunca** se apaga com
   remoção recursiva — desfazer a junção antes.
 - Dado de produção engana teste feito à mão: o ensaio existe por isso.
@@ -114,3 +120,11 @@ combinados de como mexer nele.
 - `/ensaio` — roda o ensaio sobre uma cópia nova do ramo `dados`.
 - `/auditoria` — refaz do zero as contas dos bilhetes (chance, conferência,
   banca, selos) com os dados de produção.
+- `/layout` — fotos da tela com dados de produção, nos dois temas, antes de
+  subir mudança visual.
+- `/revisar-tela` — olhar crítico do front: regras de interface (cópia fixa
+  das da Vercel) sobre o código e a leitura de cada aba nas fotos.
+- `/coisa-nova` — o que toda aba, rota, tabela, campo ou mercado novo pede
+  (migração, contrato, ensaio, vigia, testes); no plano e antes do push.
+- `/medir-modelo` — hipótese, backtest fora da amostra, versão nova; antes de
+  mexer em chance.

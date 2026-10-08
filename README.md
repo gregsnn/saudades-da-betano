@@ -713,9 +713,12 @@ O `CLAUDE.md` da raiz guarda os combinados de como mexer no projeto (lido por
 toda sessão do Claude Code, inclusive a rotina do relatório). Em `.claude/`:
 `settings.json` (a trava que roda as checagens do back e do front, e procura
 chave ou token nas linhas novas, antes de qualquer `git push`,
-`conferir_antes_do_push.sh`; e as permissões dos
-comandos que só leem) e `skills/` (os comandos `/relatorio`, `/bilhete`,
-`/ensaio` e `/auditoria`, esta com `back/ferramentas/auditoria_bilhetes.py`).
+`conferir_antes_do_push.sh` — com o Lighthouse quando o push mexe na tela;
+e as permissões dos comandos que só leem) e `skills/` (os comandos
+`/relatorio`, `/bilhete`, `/ensaio`, `/auditoria`, `/layout`,
+`/revisar-tela`, `/coisa-nova` e `/medir-modelo`). O `/revisar-tela` usa uma
+cópia fixa das regras de interface da Vercel (`regras-vercel.md`, commit
+434b7f9), que só muda quando alguém a atualiza de propósito.
 
 ### Onde fica cada coisa
 
