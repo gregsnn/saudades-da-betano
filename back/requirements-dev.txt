@@ -1,5 +1,5 @@
 -r requirements-servidor.txt
-pytest>=8.0
+pytest>=9.1.1
 # A cobertura dos testes (.coveragerc): o piso reprova o envio que a derruba.
 pytest-cov>=6
 ruff>=0.6
