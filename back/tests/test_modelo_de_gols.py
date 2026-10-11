@@ -1294,6 +1294,23 @@ def test_time_da_champions_ganha_o_nome_da_liga_dele_nas_planilhas():
     assert marcados[0]["awayTeam"]["name"] == "Club Brugge"
 
 
+def test_dois_times_da_copa_no_mesmo_nome_de_liga_ficam_sem_traducao():
+    """Na duvida, nenhum dos dois; sem o que traduzir, as listas nao mudam."""
+    from coleta.principais import traduzir_times_da_champions
+
+    ucl = "UEFA Champions League"
+    jogos = [
+        {"team": "Sporting CP", "league": ucl},
+        {"team": "Sporting Club", "league": ucl},
+        {"team": "Sporting", "league": "Primeira Liga"},
+    ]
+    resultados = [{"league": ucl, "home": "Sporting CP", "away": "Sporting Club"}]
+    marcados: list = []
+    antes = ([dict(j) for j in jogos], [dict(r) for r in resultados])
+    assert traduzir_times_da_champions(jogos, resultados, marcados) == {}
+    assert (jogos, resultados) == antes
+
+
 def test_jogo_remarcado_leva_a_data_nova_e_a_conferida_nao(tmp_path):
     # 02/10/2026: a data ficava a primeira, e o jogo adiado parecia sem placar.
     db = tmp_path / "historico.db"
