@@ -5,6 +5,8 @@ import pytest
 
 import banco
 from ferramentas import vigia
+from ferramentas.vigia_regras import banco as regras_banco
+from ferramentas.vigia_regras import bilhetes as regras
 from modelo.bilhetes_automaticos import ao_vivo, comum
 
 # 30/09/2026 12h de Brasilia.
@@ -44,9 +46,9 @@ def _niveis(achados):
 
 
 def test_os_limites_sao_os_do_gerador():
-    assert vigia.MAXIMO_POR_JOGO == comum.MAXIMO_POR_JOGO
-    assert vigia.MAXIMO_AO_VIVO == ao_vivo.MAXIMO_AO_VIVO
-    assert vigia.HORA_DE_MONTAR == comum.HORA_DE_MONTAR
+    assert regras.MAXIMO_POR_JOGO == comum.MAXIMO_POR_JOGO
+    assert regras.MAXIMO_AO_VIVO == ao_vivo.MAXIMO_AO_VIVO
+    assert regras.HORA_DE_MONTAR == comum.HORA_DE_MONTAR
 
 
 def test_tudo_em_ordem(pasta):
@@ -141,7 +143,7 @@ def test_limites_dos_bilhetes(pasta):
         vigia.ALERTA
 
     banco.gravar_bilhetes(db, "2026-09-30", [{"tipo": "ao_vivo", "selecoes": []}]
-                          * (vigia.MAXIMO_AO_VIVO + 1), acrescentar=True)
+                          * (regras.MAXIMO_AO_VIVO + 1), acrescentar=True)
     assert _niveis(vigia.conferir(pasta, AGORA))["limite-ao-vivo"] == vigia.ALERTA
 
 
@@ -286,7 +288,7 @@ def test_jogo_remarcado_volta_a_contar_sem_placar(pasta):
 
 def test_banco_grande_e_aviso_e_perto_do_limite_do_github_e_alerta(pasta, monkeypatch):
     # 07/10/2026: o GitHub recusa arquivo de mais de 100 MB.
-    monkeypatch.setattr(vigia, "BANCO_GRANDE_MB", 0.00001)
+    monkeypatch.setattr(regras_banco, "BANCO_GRANDE_MB", 0.00001)
     assert _niveis(vigia.conferir(pasta, AGORA))["banco-tamanho"] == vigia.AVISO
-    monkeypatch.setattr(vigia, "BANCO_NO_LIMITE_MB", 0.00002)
+    monkeypatch.setattr(regras_banco, "BANCO_NO_LIMITE_MB", 0.00002)
     assert _niveis(vigia.conferir(pasta, AGORA))["banco-tamanho"] == vigia.ALERTA

@@ -16,438 +16,49 @@ So biblioteca padrao, de proposito: roda sem instalar nada, em segundos, e
 continua de pe quando o que quebrou foi justamente a instalacao.
 
     python back/ferramentas/vigia.py <pasta do ramo dados> [--github]
+
+As regras moram em ferramentas/vigia_regras/ (pipeline, jogos, bilhetes, banco);
+aqui ficam o conjunto, o relatorio e o GitHub.
 """
 
 import hashlib
-import importlib.util
 import json
 import os
-import re
 import sqlite3
 import sys
 import urllib.request
-from collections import Counter
-from dataclasses import dataclass, field
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from pathlib import Path
 
-# Brasilia e UTC-3 o ano todo (sem horario de verao desde 2019).
-BRASILIA = timedelta(hours=-3)
+# Rodado como script (python back/ferramentas/vigia.py), so ferramentas/ esta
+# no caminho: acrescenta back/ para achar o pacote das regras.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-# Os limites que o gerador de bilhetes promete (modelo/bilhetes_automaticos;
-# um teste confere que sao os mesmos).
-MAXIMO_POR_JOGO = 4
-MAXIMO_AO_VIVO = 80
-HORA_DE_MONTAR = 6
-
-# O pipeline roda de 2 em 2 horas (cron-job.org): 2h50 sem rodar ja e uma
-# execucao perdida, com folga para uma lenta.
-PIPELINE_ATRASADO = timedelta(hours=2, minutes=50)
-# Os bilhetes do dia saem as 6h; ate as 7h, e a primeira execucao chegando.
-BILHETES_ATE = 7
-# O backup sai na primeira execucao do dia; ate as 10h da tempo de uma falha
-# e uma nova tentativa.
-BACKUP_ATE = 10
-# Jogo sem placar 26 horas depois do inicio: a fonte nao mandou (ou foi
-# adiado). Uns poucos sao normais; muitos, a fonte parou.
-SEM_PLACAR_DEPOIS = timedelta(hours=26)
-SEM_PLACAR_ALERTA = 10
-# Mercado sem conferir 3 dias depois de um jogo com placar: o FotMob nao
-# mandou os numeros (cartao, escanteio...).
-MERCADO_PARADO_DEPOIS = timedelta(days=3)
-# Execucao que passa disto esta lenta (a normal leva 2 a 8 minutos).
-MINUTOS_LENTA = 20
-# O arquivo que sobe para o GitHub a cada 2 horas, e o GitHub recusa
-# arquivo de mais de 100 MB: ai o pipeline para de gravar. Aviso aos 40 (hora
-# de medir o que engorda e compactar), alerta aos 80 (hora de tirar o banco
-# do Git). Em 07/10/2026 eram 10,7 MB, crescendo ~0,6 MB por dia.
-BANCO_GRANDE_MB = 40
-BANCO_NO_LIMITE_MB = 80
-
-ALERTA, AVISO, OK = "alerta", "aviso", "ok"
-
-
-@dataclass
-class Achado:
-    nivel: str
-    regra: str
-    titulo: str
-    detalhes: list = field(default_factory=list)
-
-
-def _agora_em_brasilia(agora):
-    return agora.astimezone(UTC).replace(tzinfo=None) + BRASILIA
-
-
-def _data(texto):
-    """ISO com Z, com fuso ou sem (UTC), -> datetime com fuso."""
-    quando = datetime.fromisoformat(str(texto).replace("Z", "+00:00"))
-    return quando if quando.tzinfo else quando.replace(tzinfo=UTC)
-
-
-def _horas(delta):
-    horas = delta.total_seconds() / 3600
-    return f"{horas:.1f}h" if horas < 48 else f"{horas / 24:.1f} dias"
-
-
-# --------------------------------------------------------------------------
-# As regras. Cada uma recebe o que precisa e devolve uma lista de Achados.
-# --------------------------------------------------------------------------
-
-
-def pipeline_em_dia(meta, agora):
-    if not meta or not meta.get("atualizado_em"):
-        return [Achado(ALERTA, "pipeline", "Sem dados/meta.json no ramo dados")]
-    idade = agora - _data(meta["atualizado_em"])
-    if idade > PIPELINE_ATRASADO:
-        return [Achado(ALERTA, "pipeline",
-                       f"O pipeline não roda há {_horas(idade)}",
-                       [f"Última execução: {meta['atualizado_em']}. Ele roda de 2 em "
-                        "2 horas pelo cron-job.org: veja se o cron-job.org está de pé "
-                        "e a aba Actions -> Atualizar."])]
-    return [Achado(OK, "pipeline", f"Pipeline rodou há {_horas(idade)}")]
-
-
-def execucoes(runs, nome, agora):
-    """runs: as execucoes do workflow (a API do GitHub), mais novas primeiro."""
-    if runs is None:
-        return []
-    feitas = [r for r in runs if r.get("status") == "completed"
-              and agora - _data(r["created_at"]) <= timedelta(hours=24)]
-    falhas = [r for r in feitas if r.get("conclusion") == "failure"]
-    if feitas and feitas[0].get("conclusion") == "failure":
-        return [Achado(ALERTA, f"falha-{nome}", f"A última execução do {nome} falhou",
-                       [f"{feitas[0]['created_at']}: {feitas[0].get('html_url', '')}"])]
-    if falhas:
-        return [Achado(AVISO, f"falha-{nome}",
-                       f"{len(falhas)} de {len(feitas)} execuções do {nome} falharam "
-                       "nas últimas 24h (a última deu certo)",
-                       [f"{r['created_at']}: {r.get('html_url', '')}"
-                        for r in falhas[:5]])]
-    return [Achado(OK, f"falha-{nome}",
-                   f"{nome}: {len(feitas)} execuções nas últimas 24h, nenhuma falhou")]
-
-
-def bilhetes_do_dia(conn, agora):
-    local = _agora_em_brasilia(agora)
-    if local.hour < BILHETES_ATE:
-        return []
-    dia = local.date().isoformat()
-    inicio = (datetime.fromisoformat(dia) - BRASILIA).isoformat()
-    fim = (datetime.fromisoformat(dia) + timedelta(days=1) - BRASILIA).isoformat()
-    jogos = conn.execute(
-        "SELECT COUNT(*) FROM previsoes WHERE substr(data_jogo, 1, 19) >= ? "
-        "AND substr(data_jogo, 1, 19) < ?", (inicio[:19], fim[:19])).fetchone()[0]
-    feitos = conn.execute("SELECT COUNT(*) FROM bilhetes WHERE dia = ? AND tipo != "
-                          "'ao_vivo'", (dia,)).fetchone()[0]
-    if feitos:
-        return [Achado(OK, "bilhetes-do-dia",
-                       f"{feitos} bilhetes de antes do jogo hoje")]
-    if jogos < 3:
-        return [Achado(OK, "bilhetes-do-dia",
-                       f"Sem bilhetes hoje, e só {jogos} jogo(s) previsto(s): normal")]
-    return [Achado(ALERTA, "bilhetes-do-dia",
-                   f"Passou das {BILHETES_ATE}h e os bilhetes do dia não saíram",
-                   [f"{jogos} jogos previstos para hoje ({dia}). Eles saem na primeira "
-                    f"execução depois das {HORA_DE_MONTAR}h."])]
-
-
-def jogos_sem_placar(conn, agora):
-    limite = (agora - SEM_PLACAR_DEPOIS).astimezone(UTC).isoformat()[:19]
-    # Cancelado, adiado ou suspenso nao tem placar mesmo (migracao 6). O
-    # remarcado para depois (a data guardada passou da de quando saiu de
-    # jogo) volta a contar: ele ainda vai ser jogado (03/10/2026).
-    tem_fora = conn.execute("SELECT 1 FROM sqlite_master WHERE name = "
-                            "'jogos_fora_de_jogo'").fetchone()
-    sem_os_fora = (" AND NOT EXISTS (SELECT 1 FROM jogos_fora_de_jogo f "
-                   "WHERE f.fixture_id = previsoes.fixture_id AND (f.inicio IS NULL "
-                   "OR substr(f.inicio, 1, 16) >= substr(previsoes.data_jogo, 1, 16)))"
-                   if tem_fora else "")
-    linhas = conn.execute(
-        "SELECT liga, casa, fora, data_jogo FROM previsoes WHERE gols_casa IS NULL "
-        f"AND substr(data_jogo, 1, 19) < ?{sem_os_fora} ORDER BY data_jogo DESC",
-        (limite,),
-    ).fetchall()
-    if not linhas:
-        return [Achado(OK, "sem-placar", "Todo jogo que já acabou tem placar")]
-    nivel = ALERTA if len(linhas) >= SEM_PLACAR_ALERTA else AVISO
-    return [Achado(nivel, "sem-placar",
-                   f"{len(linhas)} jogo(s) sem placar mais de 26h depois do início",
-                   [f"{liga}: {casa} x {fora} ({data[:16]})"
-                    for liga, casa, fora, data in linhas[:8]]
-                   + ([f"... e mais {len(linhas) - 8}"] if len(linhas) > 8 else []))]
-
-
-def mercados_parados(conn, agora):
-    limite = (agora - MERCADO_PARADO_DEPOIS).astimezone(UTC).isoformat()[:19]
-    linhas = conn.execute(
-        """
-        SELECT CASE WHEN instr(m.chave, '_')
-                    THEN substr(m.chave, 1, instr(m.chave, '_') - 1)
-                    ELSE m.chave END AS familia,
-               COUNT(*), COUNT(DISTINCT m.fixture_id)
-        FROM mercados m JOIN previsoes p ON p.fixture_id = m.fixture_id
-        WHERE m.bateu IS NULL AND p.gols_casa IS NOT NULL
-          AND substr(p.data_jogo, 1, 19) < ?
-        GROUP BY 1 ORDER BY 2 DESC
-        """, (limite,)).fetchall()
-    if not linhas:
-        return [Achado(OK, "mercados-parados", "Nenhum mercado parado sem conferir")]
-    total = sum(n for _, n, _ in linhas)
-    return [Achado(AVISO, "mercados-parados",
-                   f"{total} mercado(s) sem conferir 3 dias depois do jogo",
-                   [f"{familia}: {n} mercados em {jogos} jogos"
-                    for familia, n, jogos in linhas[:8]]
-                   + ["Normalmente é o FotMob sem os números daquele jogo."])]
-
-
-def limites_dos_bilhetes(conn, agora):
-    """O que o gerador promete nunca fazer, nos ultimos 3 dias."""
-    desde = (_agora_em_brasilia(agora).date() - timedelta(days=2)).isoformat()
-    achados = []
-    demais = conn.execute(
-        """
-        SELECT b.dia, s.jogo, COUNT(DISTINCT b.ordem) AS n
-        FROM bilhetes b JOIN bilhete_selecoes s ON s.dia = b.dia AND s.bilhete = b.ordem
-        WHERE b.tipo != 'ao_vivo' AND b.dia >= ?
-        GROUP BY b.dia, s.fixture_id HAVING n > ?
-        """, (desde, MAXIMO_POR_JOGO)).fetchall()
-    if demais:
-        achados.append(Achado(ALERTA, "limite-por-jogo",
-                              f"Jogo em mais de {MAXIMO_POR_JOGO} bilhetes do dia",
-                              [f"{dia}: {jogo} em {n}" for dia, jogo, n in demais[:8]]))
-    repetidos = conn.execute(
-        """
-        SELECT b.dia, s.jogo, s.chave, COUNT(*) AS n
-        FROM bilhetes b JOIN bilhete_selecoes s ON s.dia = b.dia AND s.bilhete = b.ordem
-        WHERE b.tipo != 'ao_vivo' AND b.dia >= ?
-        GROUP BY b.dia, s.fixture_id, s.chave HAVING n > 1
-        """, (desde,)).fetchall()
-    if repetidos:
-        achados.append(Achado(ALERTA, "mercado-repetido",
-                              "O mesmo mercado do mesmo jogo em dois bilhetes do dia",
-                              [f"{dia}: {jogo}, {chave} ({n}x)"
-                               for dia, jogo, chave, n in repetidos[:8]]))
-    ao_vivo = conn.execute(
-        "SELECT dia, COUNT(*) FROM bilhetes WHERE tipo = 'ao_vivo' AND dia >= ? "
-        "GROUP BY dia HAVING COUNT(*) > ?", (desde, MAXIMO_AO_VIVO)).fetchall()
-    if ao_vivo:
-        achados.append(Achado(ALERTA, "limite-ao-vivo",
-                              f"Mais de {MAXIMO_AO_VIVO} bilhetes ao vivo num dia",
-                              [f"{dia}: {n}" for dia, n in ao_vivo]))
-    atrasados = conn.execute(
-        """
-        SELECT b.dia, b.nome, s.jogo, s.inicio, b.criado_em
-        FROM bilhetes b JOIN bilhete_selecoes s ON s.dia = b.dia AND s.bilhete = b.ordem
-        WHERE b.tipo != 'ao_vivo' AND b.dia >= ?
-          AND substr(s.inicio, 1, 19) < substr(b.criado_em, 1, 19)
-        """, (desde,)).fetchall()
-    if atrasados:
-        achados.append(Achado(ALERTA, "bilhete-depois-do-inicio",
-                              "Bilhete de antes do jogo montado com o jogo já começado",
-                              [f"{dia} {nome}: {jogo} começou {inicio[:16]}, "
-                               f"bilhete de {criado[:16]}"
-                               for dia, nome, jogo, inicio, criado in atrasados[:8]]))
-    if not achados:
-        achados.append(Achado(OK, "limites-dos-bilhetes",
-                              "Bilhetes dentro dos limites (por jogo, repetição, "
-                              "ao vivo, horário) nos últimos 3 dias"))
-    return achados
-
-
-def vereditos(bilhetes_json):
-    """Selo ou familia com acerto fora do esperado (mais de 2 desvios)."""
-    if not bilhetes_json:
-        return []
-    fora = [(e["estrategia"], e) for e in bilhetes_json.get("estrategias", [])
-            if e.get("veredito") in ("acima", "abaixo")]
-    fora += [(f["familia"], f) for f in bilhetes_json.get("familias", [])
-             if f.get("veredito") in ("acima", "abaixo")]
-    if not fora:
-        return [Achado(OK, "vereditos",
-                       "Selos e famílias de mercado dentro do esperado "
-                       "(ou aprendendo)")]
-    detalhes = []
-    for nome, e in fora:
-        if "bateram" in e:
-            detalhes.append(f"{nome}: {e['veredito']} do esperado - bateram "
-                            f"{e['bateram']} de {e.get('conferidos')}, esperado "
-                            f"{e.get('bateram_esperado', 0):.1f}")
-        else:
-            detalhes.append(f"{nome}: {e['veredito']} do esperado - previsto "
-                            f"{e.get('previsto', 0):.0%}, aconteceu "
-                            f"{e.get('aconteceu', 0):.0%} "
-                            f"({e.get('mercados')} mercados)")
-    return [Achado(AVISO, "vereditos",
-                   f"{len(fora)} selo(s)/família(s) fora do esperado", detalhes)]
-
-
-# --------------------------------------------------------------------------
-# Os bilhetes de ponta a ponta (01/10/2026): o que a tela conta tem que bater
-# com o banco, e o que ja se decidiu nao volta atras.
-# --------------------------------------------------------------------------
-
-DECIDIDO = {"bateu": "bateu", "nao_bateu": "caiu", "anulado": "anulado"}
-# Bilhete aguardando com o ultimo jogo comecado ha mais que isto: a
-# conferencia nao fechou (falta placar ou numero do mercado).
-HORAS_PRESO = 8
-
-
-def _dias_recentes(agora):
-    hoje = _agora_em_brasilia(agora).date()
-    return {hoje.isoformat(), (hoje - timedelta(days=1)).isoformat()}
-
-
-def bilhetes_coerentes(bilhetes_json, conn, agora):
-    """O estado de cada bilhete bate com a situacao, e o arquivo com o banco."""
-    if not bilhetes_json:
-        return []
-    achados = []
-    lista = bilhetes_json.get("bilhetes") or []
-    tortos = [f"{b['dia']} {b['nome']}: {b['situacao']} mas mostra "
-              f"{b['estado']['resultado']}" for b in lista
-              if b.get("situacao") in DECIDIDO and b.get("estado")
-              and b["estado"]["resultado"] != DECIDIDO[b["situacao"]]]
-    if tortos:
-        achados.append(Achado(ALERTA, "estado-dos-bilhetes",
-                              f"{len(tortos)} bilhete(s) com a cor errada na tela",
-                              tortos[:10]))
-    dias = _dias_recentes(agora)
-    no_arquivo = Counter(b["dia"] for b in lista
-                         if b.get("origem") == "automatico" and b["dia"] in dias)
-    marcas = ",".join("?" * len(dias))
-    no_banco = Counter(dict(conn.execute(
-        f"SELECT dia, COUNT(*) FROM bilhetes WHERE dia IN ({marcas}) GROUP BY dia",
-        sorted(dias)).fetchall()))
-    if no_arquivo != no_banco:
-        achados.append(Achado(ALERTA, "arquivo-x-banco",
-                              "O bilhetes.json não tem os bilhetes que o banco tem",
-                              [f"{d}: {no_banco[d]} no banco, "
-                               f"{no_arquivo[d]} no arquivo" for d in sorted(dias)
-                               if no_banco[d] != no_arquivo[d]]))
-    limite = agora - timedelta(hours=HORAS_PRESO)
-    presos = [f"{b['dia']} {b['nome']}" for b in lista
-              if b.get("situacao") == "aguardando" and b.get("selecoes")
-              and max(_data(s["inicio"]) for s in b["selecoes"]) < limite]
-    if presos:
-        achados.append(Achado(AVISO, "bilhetes-presos",
-                              f"{len(presos)} bilhete(s) aguardando com os jogos "
-                              f"encerrados há mais de {HORAS_PRESO}h", presos[:10]))
-    if not achados:
-        achados.append(Achado(OK, "bilhetes-coerentes",
-                              "Bilhetes: tela, banco e conferência batem"))
-    return achados
-
-
-def decididos_que_mudaram(antes, depois):
-    """
-    Bilhete decidido na execucao anterior que mudou ou sumiu nesta: o que a
-    tela mostrou como bateu/caiu nao volta atras. `antes` e o bilhetes.json
-    do comeco da execucao (o ramo dados de antes).
-    """
-    if not antes or not depois:
-        return []
-    agora_por_id = {b.get("id"): b for b in depois.get("bilhetes") or []}
-    mudaram = []
-    for b in antes.get("bilhetes") or []:
-        if b.get("situacao") not in DECIDIDO:
-            continue
-        novo = agora_por_id.get(b.get("id"))
-        if novo is None:
-            mudaram.append(f"{b['dia']} {b['nome']}: era {b['situacao']}, sumiu")
-        elif novo.get("situacao") != b["situacao"]:
-            mudaram.append(f"{b['dia']} {b['nome']}: era {b['situacao']}, "
-                           f"agora {novo.get('situacao')}")
-    if mudaram:
-        return [Achado(ALERTA, "decididos-mudaram",
-                       f"{len(mudaram)} bilhete(s) decidido(s) mudaram desde a "
-                       "execução anterior", mudaram[:10])]
-    return [Achado(OK, "decididos-mudaram",
-                   "Nenhum bilhete decidido mudou desde a execução anterior")]
-
-
-def log_da_execucao(texto):
-    if texto is None:
-        return [Achado(AVISO, "log", "Sem log_atualizar.txt no ramo dados")]
-    achados = []
-    if "Traceback" in texto:
-        trecho = texto[texto.rindex("Traceback"):].strip().splitlines()
-        achados.append(Achado(ALERTA, "log-erro", "Erro (Traceback) no log da execução",
-                              trecho[-3:]))
-    # O gerador de bilhetes que falhou (pipeline/prever.py): em 01/10/2026
-    # falhou a manha toda, e so o "bilhetes do dia" das 7h dava pista.
-    falhas = sorted({linha.strip()[:200] for linha in texto.splitlines()
-                     if re.search(r"sem (os )?bilhetes .*desta vez", linha)})
-    if falhas:
-        achados.append(Achado(ALERTA, "bilhetes-falharam",
-                              "O gerador de bilhetes falhou na execução", falhas[:5]))
-    avisos = sorted({re.sub(r"\s+", " ", linha.strip())[:160]
-                     for linha in texto.splitlines() if "[AVISO]" in linha})
-    if avisos:
-        achados.append(Achado(AVISO, "log-avisos",
-                              f"{len(avisos)} aviso(s) de fonte no log", avisos[:10]))
-    tempo = re.findall(r"Tempo desta execução: ([\d.]+) min", texto)
-    if tempo and float(tempo[-1]) > MINUTOS_LENTA:
-        achados.append(Achado(AVISO, "lenta", f"Execução lenta: {tempo[-1]} min",
-                              [f"A normal leva menos de {MINUTOS_LENTA} min."]))
-    if not achados:
-        minutos = f" em {tempo[-1]} min" if tempo else ""
-        achados.append(Achado(OK, "log", f"Log da última execução limpo{minutos}"))
-    return achados
-
-
-def backup_do_dia(tem_backup, agora):
-    local = _agora_em_brasilia(agora)
-    if tem_backup is None or local.hour < BACKUP_ATE:
-        return []
-    if tem_backup:
-        return [Achado(OK, "backup", "Backup de hoje feito")]
-    return [Achado(ALERTA, "backup", f"Passou das {BACKUP_ATE}h e o backup de hoje "
-                   "não foi feito", ["Artefato banco-" + local.date().isoformat()
-                                     + " não existe (aba Actions)."])]
-
-
-def _versao_esperada():
-    arquivo = Path(__file__).resolve().parents[1] / "banco" / "migracoes.py"
-    spec = importlib.util.spec_from_file_location("_migracoes_do_vigia", arquivo)
-    assert spec and spec.loader
-    modulo = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(modulo)
-    return modulo.MIGRACOES[-1][0]
-
-
-def saude_do_banco(conn, caminho):
-    achados = []
-    integridade = conn.execute("PRAGMA integrity_check").fetchone()[0]
-    if integridade != "ok":
-        achados.append(Achado(ALERTA, "banco", "Banco com defeito (integrity_check)",
-                              [integridade[:300], "Para voltar a um dia: Actions -> "
-                               "Restaurar backup."]))
-    versao = conn.execute("PRAGMA user_version").fetchone()[0]
-    esperada = _versao_esperada()
-    if versao < esperada:
-        achados.append(Achado(AVISO, "banco-versao",
-                              f"Banco na migração {versao}, o código já tem {esperada}",
-                              ["A próxima execução do Atualizar migra."]))
-    megas = Path(caminho).stat().st_size / 1e6
-    if megas > BANCO_NO_LIMITE_MB:
-        achados.append(Achado(ALERTA, "banco-tamanho", f"Banco com {megas:.1f} MB",
-                              ["O GitHub recusa arquivo de mais de 100 MB, e o "
-                               "pipeline para de gravar: hora de tirar o banco do "
-                               "Git (Postgres hospedado ou armazenamento)."]))
-    elif megas > BANCO_GRANDE_MB:
-        achados.append(Achado(AVISO, "banco-tamanho", f"Banco com {megas:.1f} MB",
-                              ["Ele sobe para o GitHub a cada 2 horas, e o limite é "
-                               "100 MB: medir que tabela engorda e compactar."]))
-    if not achados:
-        achados.append(Achado(OK, "banco", f"Banco íntegro, migração {versao}, "
-                              f"{megas:.1f} MB"))
-    return achados
-
-
-# --------------------------------------------------------------------------
-# Tudo junto, e o relatorio
-# --------------------------------------------------------------------------
+from ferramentas.vigia_regras import (  # noqa: E402
+    ALERTA,
+    AVISO,
+    OK,
+    Achado,
+    agora_em_brasilia,
+)
+from ferramentas.vigia_regras.banco import saude_do_banco  # noqa: E402
+from ferramentas.vigia_regras.bilhetes import (  # noqa: E402
+    bilhetes_coerentes,
+    bilhetes_do_dia,
+    decididos_que_mudaram,
+    limites_dos_bilhetes,
+    vereditos,
+)
+from ferramentas.vigia_regras.jogos import (  # noqa: E402
+    jogos_sem_placar,
+    mercados_parados,
+)
+from ferramentas.vigia_regras.pipeline import (  # noqa: E402
+    backup_do_dia,
+    execucoes,
+    log_da_execucao,
+    pipeline_em_dia,
+)
 
 
 def _ler_json(caminho):
@@ -507,7 +118,7 @@ ICONE = {ALERTA: "🔴", AVISO: "🟡", OK: "🟢"}
 
 
 def relatorio(achados, agora):
-    local = _agora_em_brasilia(agora).strftime("%d/%m/%Y %H:%M")
+    local = agora_em_brasilia(agora).strftime("%d/%m/%Y %H:%M")
     alertas = [a for a in achados if a.nivel == ALERTA]
     avisos = [a for a in achados if a.nivel == AVISO]
     oks = [a for a in achados if a.nivel == OK]
@@ -613,7 +224,7 @@ def main(argv):
             except OSError as erro:
                 print(f"[AVISO] execuções do {nome} fora: {erro}")
         try:
-            dia = _agora_em_brasilia(agora).date().isoformat()
+            dia = agora_em_brasilia(agora).date().isoformat()
             tem_backup = github.tem_artefato(f"banco-{dia}")
         except OSError as erro:
             print(f"[AVISO] artefatos fora: {erro}")
