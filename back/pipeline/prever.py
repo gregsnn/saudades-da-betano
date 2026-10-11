@@ -182,7 +182,7 @@ def _recalibrar(ajuste_de_calibracao):
 
 
 def prever_os_jogos(times, quadro, resultados, marcados, arbitros,
-                    partidas_da_understat, resultados_de_selecoes=()):
+                    partidas_da_understat, resultados_so_para_conferir=()):
     """
     De estatistica para probabilidade, e da probabilidade para a tela.
 
@@ -207,7 +207,7 @@ def prever_os_jogos(times, quadro, resultados, marcados, arbitros,
     )
     _completar_e_guardar(previsoes, historico_das_planilhas)
     conferidos, mercados_conferidos = _conferir_o_que_terminou(
-        list(resultados) + list(resultados_de_selecoes), historico_das_planilhas)
+        list(resultados) + list(resultados_so_para_conferir), historico_das_planilhas)
     _compactar_o_banco()
     _montar_os_bilhetes(previsoes)
     conferidas, medicao, novo_ajuste = _recalibrar(ajuste_de_calibracao)

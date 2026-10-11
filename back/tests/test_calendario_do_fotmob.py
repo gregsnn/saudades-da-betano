@@ -49,8 +49,10 @@ def test_jogo_marcado_leva_o_id_e_os_nomes_da_planilha(monkeypatch):
     monkeypatch.setattr(pares_fotmob, "nossos_por_id", lambda _n: {
         10: "Galatasaray", 11: "Kasimpasa"})
 
-    jogos = do_fotmob.coletar_calendarios(
+    jogos, encerrados = do_fotmob.coletar_calendarios(
         {"Campeonato Turco": {"Galatasaray", "Kasimpasa"}}, [])
+
+    assert encerrados == []
 
     assert len(jogos) == 1
     jogo = jogos[0]
@@ -76,14 +78,42 @@ def test_o_que_a_planilha_ja_marcou_nao_repete(monkeypatch):
         "homeTeam": {"name": "Galatasaray"}, "awayTeam": {"name": "Kasimpasa"},
     }
     assert do_fotmob.coletar_calendarios(
-        {"Campeonato Turco": {"Galatasaray", "Kasimpasa"}}, [da_planilha]) == []
+        {"Campeonato Turco": {"Galatasaray", "Kasimpasa"}},
+        [da_planilha]) == ([], [])
+
+
+def test_jogo_encerrado_leva_o_placar_para_achar_a_previsao(monkeypatch):
+    """A planilha atrasa o placar dias (11/10/2026); o FotMob ja o tem."""
+    ontem = datetime.now(UTC) - timedelta(days=1)
+    velho = datetime.now(UTC) - timedelta(days=30)
+    final = _bruta(1, "Galatasaray", "Kasımpaşa", ontem, 10, 11)
+    final["status"].update(started=True, finished=True)
+    final["home"]["score"], final["away"]["score"] = 2, 1
+    antigo = _bruta(2, "Kasımpaşa", "Galatasaray", velho, 11, 10)
+    antigo["status"].update(started=True, finished=True)
+    antigo["home"]["score"], antigo["away"]["score"] = 0, 0
+    dados = {"details": {"country": "TUR"},
+             "fixtures": {"allMatches": [final, antigo]}}
+    monkeypatch.setattr(fotmob, "ler_calendarios", lambda: [(71, "Campeonato Turco")])
+    monkeypatch.setattr(fotmob, "temporada", lambda *_a, **_k: dados)
+    monkeypatch.setattr(pares_fotmob, "nossos_por_id", lambda _n: {
+        10: "Galatasaray", 11: "Kasimpasa"})
+
+    marcados, encerrados = do_fotmob.coletar_calendarios(
+        {"Campeonato Turco": {"Galatasaray", "Kasimpasa"}}, [])
+
+    assert marcados == []
+    assert len(encerrados) == 1  # o de 30 dias fica de fora
+    assert (encerrados[0]["home_goals"], encerrados[0]["away_goals"]) == (2, 1)
+    assert encerrados[0]["fixture_id"] == planilhas.id_do_jogo(
+        "T1", ontem.date().isoformat(), "Galatasaray", "Kasimpasa")
 
 
 def test_sem_liga_k_nao_pergunta_nada(monkeypatch):
     monkeypatch.setattr(fotmob, "ler_calendarios", lambda: [])
     monkeypatch.setattr(fotmob, "temporada", lambda *_a, **_k: (_ for _ in ()).throw(
         AssertionError("rede")))
-    assert do_fotmob.coletar_calendarios({"x": {"y"}}, []) == []
+    assert do_fotmob.coletar_calendarios({"x": {"y"}}, []) == ([], [])
 
 
 def test_resumo_diz_o_que_achou_e_de_onde_olhou(monkeypatch, caplog):
@@ -99,3 +129,26 @@ def test_resumo_diz_o_que_achou_e_de_onde_olhou(monkeypatch, caplog):
     # sem jogo: diz se so a planilha olhou ou se o FotMob tambem
     assert "Campeonato Belga (só a planilha)" in texto
     assert "Campeonato Turco (" not in texto
+
+
+def test_encerrado_que_a_planilha_ja_trouxe_nao_repete(monkeypatch):
+    from pipeline import coleta
+
+    monkeypatch.setattr(coleta, "coletar_calendarios", lambda *_a: (
+        [{"id": 9}], [{"fixture_id": "a"}, {"fixture_id": "b"}]))
+    monkeypatch.setattr(coleta, "resumir_calendarios", lambda _m: None)
+
+    novos, encerrados = coleta._calendarios_das_ligas_k({}, [], [{"fixture_id": "a"}])
+
+    assert novos == [{"id": 9}]
+    assert encerrados == [{"fixture_id": "b"}]
+
+
+def test_calendario_fora_do_ar_devolve_vazio(monkeypatch):
+    from pipeline import coleta
+
+    def cai(*_a):
+        raise RuntimeError("fora")
+
+    monkeypatch.setattr(coleta, "coletar_calendarios", cai)
+    assert coleta._calendarios_das_ligas_k({}, [], []) == ([], [])

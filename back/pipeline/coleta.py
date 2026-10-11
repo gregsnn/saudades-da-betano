@@ -87,6 +87,24 @@ def separar_fora_de_jogo(marcados):
     return [p for p in marcados if p.get("status") not in api.FORA_DE_JOGO]
 
 
+def _calendarios_das_ligas_k(nomes_por_liga, marcados, resultados):
+    """
+    Ligas das planilhas cujo calendario vem do FotMob (K no arquivo): os
+    marcados novos e o placar dos encerrados, enquanto a planilha nao o
+    publica (os que `resultados` ja tem, da planilha, ficam de fora). Fora do
+    ar, devolve vazio e o log diz.
+    """
+    try:
+        novos, encerrados = coletar_calendarios(nomes_por_liga, marcados)
+        resumir_calendarios(marcados + novos)
+    except Exception as erro:
+        log.info("")
+        log.warning(f"  [AVISO] calendário pelo FotMob fora desta execução: {erro}")
+        return [], []
+    ja = {r["fixture_id"] for r in resultados}
+    return novos, [e for e in encerrados if e["fixture_id"] not in ja]
+
+
 def coletar_tudo():
     """As tres fontes juntas, prontas para virar tabela."""
     jogos, resultados, marcados = coletar_da_api()
@@ -118,13 +136,9 @@ def coletar_tudo():
         log.info("")
         log.warning(f"  [AVISO] ligas do FotMob fora desta execução: {erro}")
 
-    # Ligas das planilhas cujo calendario vem do FotMob (K no arquivo).
-    try:
-        marcados += coletar_calendarios(nomes_por_liga, marcados)
-        resumir_calendarios(marcados)
-    except Exception as erro:
-        log.info("")
-        log.warning(f"  [AVISO] calendário pelo FotMob fora desta execução: {erro}")
+    novos, resultados_so_para_conferir = _calendarios_das_ligas_k(
+        nomes_por_liga, marcados, resultados)
+    marcados += novos
 
     # Depois do FotMob: quem ja tem liga de la (com o nome continental) fica
     # de fora, e sobra so quem joga liga das planilhas.
@@ -145,9 +159,9 @@ def coletar_tudo():
 
     # Selecoes: marcados entram na previsao; encerrados, so na conferencia -
     # fora das medias de liga, que calibram os clubes.
-    resultados_de_selecoes = []
     try:
         marcados_de_selecoes, resultados_de_selecoes = coletar_selecoes_do_fotmob()
+        resultados_so_para_conferir += resultados_de_selecoes
         marcados += marcados_de_selecoes
     except Exception as erro:
         log.info("")
@@ -160,4 +174,4 @@ def coletar_tudo():
             "Nenhum dado coletado. Verifique os códigos das competições e a "
             "temporada em config/ligas_football_data.txt."
         )
-    return jogos, resultados, marcados, resultados_de_selecoes
+    return jogos, resultados, marcados, resultados_so_para_conferir

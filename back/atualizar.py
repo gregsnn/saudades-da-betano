@@ -47,7 +47,7 @@ def main():
     avisar_se_o_principal_e_o_github()
     api.exigir_chave()
 
-    jogos_por_time, resultados, marcados, resultados_de_selecoes = coletar_tudo()
+    jogos_por_time, resultados, marcados, resultados_so_para_conferir = coletar_tudo()
     times, quadro, partidas_da_understat = montar_os_times(
         jogos_por_time, resultados
     )
@@ -57,7 +57,7 @@ def main():
 
     resultado = prever_os_jogos(
         times, quadro, resultados, marcados, arbitros, partidas_da_understat,
-        resultados_de_selecoes,
+        resultados_so_para_conferir,
     )
 
     dados_json.escrever(

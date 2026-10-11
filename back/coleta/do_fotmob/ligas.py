@@ -5,7 +5,7 @@ escalacao) e o arbitro escalado.
 """
 
 import logging
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
 from coleta.do_fotmob.historico import LIGAS_COM_DETALHES_DO_FOTMOB
 from coleta.principais import linha_de_resultado
@@ -18,6 +18,8 @@ from modelo import tabela_de_times
 from nucleo import opcoes
 
 log = logging.getLogger(__name__)
+
+DIAS_DE_ENCERRADOS = 7
 
 
 def anotar_antes_do_jogo(partida, id_fotmob):
@@ -219,14 +221,17 @@ def _como_da_planilha(partida, codigo, tradutor):
     }
 
 
+def _quando(partida):
+    return datetime.fromisoformat(str(partida["utcDate"]).replace("Z", "+00:00"))
+
+
 def _ja_marcado(partida, marcados):
     """O mesmo jogo (mesmos times, a um dia de distancia) ja vindo da planilha."""
-    quando = datetime.fromisoformat(str(partida["utcDate"]).replace("Z", "+00:00"))
+    quando = _quando(partida)
     for outro in marcados:
         if (outro["homeTeam"]["name"] == partida["homeTeam"]["name"]
                 and outro["awayTeam"]["name"] == partida["awayTeam"]["name"]):
-            depois = datetime.fromisoformat(
-                str(outro["utcDate"]).replace("Z", "+00:00"))
+            depois = _quando(outro)
             if abs(depois - quando) <= timedelta(days=1):
                 return True
     return False
@@ -237,6 +242,12 @@ def coletar_calendarios(nomes_por_liga, marcados_das_planilhas):
     Os jogos marcados das ligas com K em config/ligas_fotmob.txt: historico
     das planilhas da football-data.co.uk, calendario daqui.
 
+    Devolve (marcados novos, encerrados da ultima semana). Os encerrados so
+    servem para conferir a previsao: a planilha publica o placar com dias de
+    atraso (11/10/2026: 229 jogos de 09 a 11/10 sem placar), e o FotMob ja o
+    tem. Se a planilha chegar antes, nada muda: conferir so preenche placar
+    vazio.
+
     O arquivo de proximos jogos da planilha so enche perto da rodada e deixa
     de fora ligas inteiras (08/10/2026: Turquia, Belgica, Grecia e Escocia
     sem jogo nenhum, com rodada no dia seguinte). Aqui sai a temporada atual
@@ -246,10 +257,12 @@ def coletar_calendarios(nomes_por_liga, marcados_das_planilhas):
     """
     ligas = fotmob.ler_calendarios()
     if not ligas or not nomes_por_liga:
-        return []
+        return [], []
     log.info("")
     log.info("Calendário pelo FotMob (histórico das planilhas)")
     saida: list = []
+    encerrados: list = []
+    desde = datetime.now(UTC) - timedelta(days=DIAS_DE_ENCERRADOS)
     for liga, nome in ligas:
         codigo = planilhas.codigo_da_liga(nome)
         if not codigo or not nomes_por_liga.get(nome):
@@ -283,9 +296,21 @@ def coletar_calendarios(nomes_por_liga, marcados_das_planilhas):
             if not _ja_marcado(traduzida, ja)
         ]
         saida.extend(novos)
+        recentes = [
+            traduzida for traduzida in (
+                _como_da_planilha(p, codigo, tradutor) for p in todas
+                if p["status"] == "FINISHED"
+                and _quando(p) >= desde)
+            if traduzida
+        ]
+        encerrados.extend(
+            linha_de_resultado(
+                p, nome, (p.get("area") or {}).get("name", ""), opcoes.TEMPORADA_ATUAL)
+            for p in recentes)
         extra = f" (sem par: {', '.join(sorted(sem_par))})" if sem_par else ""
-        log.info(f"  {nome}: {len(novos)} jogos marcados{extra}")
-    return saida
+        log.info(f"  {nome}: {len(novos)} jogos marcados, "
+                 f"{len(recentes)} encerrados{extra}")
+    return saida, encerrados
 
 
 def resumir_calendarios(marcados):
