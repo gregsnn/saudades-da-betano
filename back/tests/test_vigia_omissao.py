@@ -136,6 +136,28 @@ def test_time_de_copa_sem_a_liga_nacional_e_aviso(tmp_path):
     assert all("Sem Liga" not in d for d in achados[0].detalhes)
 
 
+def test_jogo_da_copa_do_brasil_nao_conta_como_liga_nacional(tmp_path):
+    conn = _banco(tmp_path)
+    _jogo(conn, 1, "Copa Libertadores", "Flamengo", "Y", AGORA + timedelta(days=3))
+    _jogo(conn, 2, "Copa do Brasil", "Flamengo", "Z", AGORA + timedelta(days=5))
+
+    achados = omissao.copas_sem_liga(conn, AGORA, LIGAS)
+
+    assert achados[0].detalhes[0] == "Flamengo (Copa Libertadores)"
+
+
+def test_fotmob_que_falha_vira_texto_para_o_aviso():
+    def cai(_dia):
+        raise OSError("403")
+
+    def quebra(_dia):
+        jogo = {"status": {"utcTime": "2026-10-12T10:00Z"}}
+        return {"leagues": [{"matches": [jogo]}]}    # sem primaryId
+
+    assert vigia._jogos_de_amanha_no_fotmob(AGORA, cai) == "OSError: 403"
+    assert vigia._jogos_de_amanha_no_fotmob(AGORA, quebra).startswith("KeyError")
+
+
 def test_copa_com_todos_os_times_em_liga_esta_ok(tmp_path):
     conn = _banco(tmp_path)
     _jogo(conn, 1, "Europa League", "Celtic", "Galatasaray", AGORA + timedelta(days=4))

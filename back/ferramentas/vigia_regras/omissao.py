@@ -143,6 +143,10 @@ def copas_sem_liga(conn, agora, ligas=None):
         ({nome for nome, prefixo in ligas.values() if prefixo == "C"}
          | COPAS_DA_FOOTBALL_DATA) - {COPA_DO_BRASIL})
     marcas = ",".join("?" * len(copas))
+    # Quem tem liga nacional: linha de qualquer competicao que nao seja copa,
+    # e a Copa do Brasil e copa (so nao entra na regra).
+    todas = [*copas, COPA_DO_BRASIL]
+    marcas_todas = ",".join("?" * len(todas))
     hoje = agora.strftime(FORMATO)
     sem_liga = conn.execute(
         f"""
@@ -156,13 +160,13 @@ def copas_sem_liga(conn, agora, ligas=None):
               AND substr(data_jogo, 1, 19) > ?
         ),
         com_liga AS (
-            SELECT casa AS time FROM previsoes WHERE liga NOT IN ({marcas})
+            SELECT casa AS time FROM previsoes WHERE liga NOT IN ({marcas_todas})
             UNION
-            SELECT fora FROM previsoes WHERE liga NOT IN ({marcas})
+            SELECT fora FROM previsoes WHERE liga NOT IN ({marcas_todas})
         )
         SELECT liga, time FROM da_copa
         WHERE time NOT IN (SELECT time FROM com_liga) ORDER BY liga, time
-        """, (*copas, hoje, *copas, hoje, *copas, *copas)).fetchall()
+        """, (*copas, hoje, *copas, hoje, *todas, *todas)).fetchall()
     if not sem_liga:
         return [Achado(OK, "copas-sem-liga",
                        "Todo time de copa tem a liga nacional dele no painel")]

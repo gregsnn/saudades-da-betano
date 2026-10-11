@@ -221,10 +221,10 @@ class GitHub:
         return "sem issue"
 
 
-def _jogos_de_amanha_no_fotmob(agora):
+def _jogos_de_amanha_no_fotmob(agora, buscar=None):
     """Os jogos de amanha e depois no FotMob, ou o texto do que falhou."""
     try:
-        return jogos_do_fotmob(agora)
+        return jogos_do_fotmob(agora, buscar)
     except (OSError, ValueError, KeyError) as erro:
         return f"{type(erro).__name__}: {erro}"
 
