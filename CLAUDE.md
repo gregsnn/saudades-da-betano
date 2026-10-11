@@ -40,7 +40,7 @@ combinados de como mexer nele.
 - Nomes em português (campos de dados como `home_win` ficam: são o contrato).
   Sem `print` nas camadas (logging). Arquivo com mais de ~500 linhas vira
   pacote; função que não cabe numa tela vira etapas.
-- Banco: estrutura muda **só por migração numerada** (`banco/migracoes.py`);
+- Banco: estrutura muda **só por migração numerada** (`banco/migracoes/`, um módulo por tema e a lista `MIGRACOES` no `__init__`);
   passo que já rodou nunca muda. Campo novo no bilhete pede coluna nova.
 - Contrato back × tela: `saida/contrato/` (pydantic) → `ferramentas/contrato.py`
   → `npm run contrato` (TS + zod). Mudou campo, roda os dois.

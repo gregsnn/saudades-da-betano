@@ -1,6 +1,7 @@
 """As regras do banco: integro, na migracao esperada e longe do limite do GitHub."""
 
 import importlib.util
+import sys
 from pathlib import Path
 
 from ferramentas.vigia_regras import (
@@ -20,10 +21,15 @@ BANCO_NO_LIMITE_MB = 80
 
 
 def _versao_esperada():
-    arquivo = Path(__file__).resolve().parents[2] / "banco" / "migracoes.py"
-    spec = importlib.util.spec_from_file_location("_migracoes_do_vigia", arquivo)
+    # Pelo caminho e como pacote (os passos se importam entre si), sem passar
+    # pelo banco/__init__: o vigia roda sem instalar nada.
+    pasta = Path(__file__).resolve().parents[2] / "banco" / "migracoes"
+    spec = importlib.util.spec_from_file_location(
+        "_migracoes_do_vigia", pasta / "__init__.py",
+        submodule_search_locations=[str(pasta)])
     assert spec and spec.loader
     modulo = importlib.util.module_from_spec(spec)
+    sys.modules["_migracoes_do_vigia"] = modulo
     spec.loader.exec_module(modulo)
     return modulo.MIGRACOES[-1][0]
 

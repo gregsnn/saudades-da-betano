@@ -24,7 +24,7 @@ quais itens se aplicam) e confira de novo antes do push.
 
 | coisa nova | pede |
 |---|---|
-| tabela ou coluna | migração numerada nova em `banco/migracoes.py` (passo antigo nunca muda); teste em `test_migracoes.py`; se converte dado, comparar com tudo que o gerador/tipo pode produzir |
+| tabela ou coluna | migração numerada nova em `banco/migracoes/` (passo novo no fim de `MIGRACOES`, no `__init__`; passo antigo nunca muda); teste em `test_migracoes.py`; se converte dado, comparar com tudo que o gerador/tipo pode produzir |
 | campo no bilhete | coluna nova + `CAMPOS_DA_SELECAO`/leitura/gravação em `banco/bilhetes_do_dia.py` + teste ponta a ponta |
 | campo que vai para a tela | `saida/contrato/` (pydantic) → `python ferramentas/contrato.py` → `npm run contrato` (TS + zod) |
 | arquivo novo em `dados/` | etapa em `ferramentas/ensaio.py` (abas_no_contrato) e regra no vigia |

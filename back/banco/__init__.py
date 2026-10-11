@@ -19,7 +19,7 @@ comparacao entre versoes continue possivel depois de uma mudanca.
 
 Cada tabela no seu arquivo: previsoes.py, mercados.py, jogos.py (o antes e
 o depois de cada jogo), bilhetes_do_dia.py; o abrir em conexao.py e a
-estrutura, em passos numerados, em migracoes.py. E a unica porta do
+estrutura, em passos numerados, em migracoes/. E a unica porta do
 SQLite no projeto (desde 28/09/2026 - antes os bilhetes, os resultados
 recentes e o modal da tela abriam o banco por conta propria). A excecao
 de proposito: ferramentas/ja_tem_ao_vivo.py, que roda no GitHub antes de

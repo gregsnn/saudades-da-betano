@@ -13,9 +13,6 @@ FORA = {".venv", "tests", "__pycache__"}
 # Ja eram grandes em 08/10/2026: o teto e o tamanho daquele dia.
 GRANDES_DE_HOJE = {
 }
-# So cresce, de proposito: cada passo novo vai no fim e o que ja rodou nunca
-# muda (CLAUDE.md). Quebrar em pacote arriscaria a ordem dos passos.
-SO_CRESCE = {"banco/migracoes.py"}
 
 
 def _linhas_dos_arquivos():
@@ -30,7 +27,7 @@ def test_nenhum_arquivo_passa_do_limite():
     acima = {
         nome: n
         for nome, n in _linhas_dos_arquivos()
-        if nome not in SO_CRESCE and n > GRANDES_DE_HOJE.get(nome, LIMITE)
+        if n > GRANDES_DE_HOJE.get(nome, LIMITE)
     }
     assert not acima, (
         f"arquivo com mais de {LIMITE} linhas (vire pacote): {acima}. "
@@ -40,5 +37,5 @@ def test_nenhum_arquivo_passa_do_limite():
 
 def test_a_lista_dos_grandes_nao_tem_nome_velho():
     existentes = {nome for nome, _ in _linhas_dos_arquivos()}
-    sobras = (set(GRANDES_DE_HOJE) | SO_CRESCE) - existentes
+    sobras = set(GRANDES_DE_HOJE) - existentes
     assert not sobras, f"saiu da lista: {sorted(sobras)}"

@@ -824,7 +824,7 @@ SQLite (`historico.db`), uma tabela por assunto: `previsoes`, `mercados`
 `jogos_fora_de_jogo`.
 
 **A estrutura muda só por migração:** um passo novo no fim de
-`banco/migracoes.py`, numerado. O número do último feito fica no arquivo
+`banco/migracoes/` (pacote), numerado. O número do último feito fica no arquivo
 (`PRAGMA user_version`); ao abrir, o banco faz os que faltam, cada um numa
 transação. Passo que já rodou nunca muda. Campo novo no bilhete pede
 coluna nova, e `test_todo_campo_do_bilhete_guardado_tem_coluna` reprova se

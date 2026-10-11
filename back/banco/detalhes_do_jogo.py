@@ -3,7 +3,7 @@ O detalhe de cada jogo em tabelas, ida e volta: desfalques, escalacoes,
 lances, estatisticas e as medias dos extras da previsao. Recebe e devolve os
 mesmos dicionarios de quando eram JSON numa coluna (ate 30/09/2026), na
 mesma ordem de chaves; campo sem coluna e recusado (ValueError) - campo
-novo = migracao nova (migracoes.py).
+novo = migracao nova (migracoes/).
 
 Tudo aqui trabalha numa conexao ja aberta: quem abre, fecha e decide a
 transacao e jogos.py / previsoes.py.

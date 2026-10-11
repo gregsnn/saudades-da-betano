@@ -1,6 +1,6 @@
 """
 Abrir o banco: `_abrir` para quem grava (poe a estrutura em dia antes,
-migracoes.py); `_so_leitura` e `_uma` para quem so le (a tela, os
+migracoes/); `_so_leitura` e `_uma` para quem so le (a tela, os
 bilhetes).
 """
 
@@ -22,7 +22,7 @@ Dado = dict[str, Any]
 
 
 def _abrir(db_path: Caminho) -> sqlite3.Connection:
-    """O banco aberto para ler e gravar, com a estrutura em dia (migracoes.py)."""
+    """O banco aberto para ler e gravar, com a estrutura em dia (migracoes/)."""
     conn = sqlite3.connect(db_path)
     migracoes.migrar(conn)
     return conn
