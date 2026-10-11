@@ -4,7 +4,6 @@
 
 import type { JogoAoVivo, Passo, Selecao } from "../../api/tipos";
 import { cx } from "../../ui/cx";
-import { RODANDO } from "../../util/aovivo";
 import { estadoDoPasso } from "../../util/bilhetes";
 import css from "./CartaoDoBilhete.module.css";
 
@@ -25,7 +24,7 @@ function estadoDaPerna(s: Selecao, passos: Passo[], jogo?: JogoAoVivo): Perna {
   const estados = passos.map(p => estadoDoPasso(s, p, jogo));
   if (estados.includes("caiu")) return "caiu";
   if (estados.length && estados.every(e => e === "bateu")) return "bateu";
-  return jogo && RODANDO.has(jogo.fase) ? "rolando" : "espera";
+  return jogo?.rolando ? "rolando" : "espera";
 }
 
 const ICONE: Record<Perna, string> = {

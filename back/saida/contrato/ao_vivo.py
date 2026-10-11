@@ -90,6 +90,8 @@ class JogoAoVivo(Modelo):
     fora: str
     inicio: str
     fase: Fase
+    # Pronto no servidor (modelo.acompanhamento.FASES_ROLANDO): a tela so desenha.
+    rolando: bool
     minuto: str
     placar: tuple[int, int]
     placar_1t: tuple[int, int] | None = None

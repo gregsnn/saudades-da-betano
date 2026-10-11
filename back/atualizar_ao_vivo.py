@@ -63,7 +63,10 @@ def main():
               f"{len(do_dia)}")
         print(bilhetes_automaticos.resumo_para_o_log(do_dia))
     partidas = partidas_ao_vivo(agora, opcoes.BANCO)
-    rolando = [p for p in partidas if p.get("status") in bilhetes_automaticos.RODANDO]
+    rolando = [
+        p for p in partidas
+        if p.get("status") in bilhetes_automaticos.STATUS_RODANDO
+    ]
     novos = casos_automaticos.montar_ao_vivo_se_der(
         partidas, opcoes.BANCO, agora, detalhar=detalhe_ao_vivo,
     )

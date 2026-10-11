@@ -58,7 +58,7 @@ MOMENTOS = (
 # O empate e o mercado mais fragil (qualquer gol derruba): so na reta final.
 EMPATE_SO_DEPOIS_DE = 60
 MAXIMO_AO_VIVO = 80
-RODANDO = ("IN_PLAY", "PAUSED")
+STATUS_RODANDO = ("IN_PLAY", "PAUSED")
 
 
 def momento_do_minuto(minuto):
@@ -176,7 +176,7 @@ def montar_ao_vivo(partida, previsto, medias, agora, detalhe=None, numero=1,
     """
     minuto = partida.get("minute")
     momento = momento_do_minuto(minuto)
-    if (partida.get("status") not in RODANDO or momento is None
+    if (partida.get("status") not in STATUS_RODANDO or momento is None
             or not previsto or not previsto.get("lambda_casa")):
         return None
     chances, contagens = _chances_ao_vivo(partida, previsto, medias, detalhe,
@@ -381,7 +381,7 @@ def na_janela(partidas):
     """Os jogos rolando num minuto de montar ao vivo, um por jogo."""
     return list({
         p["id"]: p for p in partidas
-        if p.get("status") in RODANDO and momento_do_minuto(p.get("minute"))
+        if p.get("status") in STATUS_RODANDO and momento_do_minuto(p.get("minute"))
     }.values())
 
 

@@ -13,7 +13,6 @@ FORA = {".venv", "tests", "__pycache__"}
 # Ja eram grandes em 08/10/2026: o teto e o tamanho daquele dia.
 GRANDES_DE_HOJE = {
     "ferramentas/vigia.py": 636,
-    "modelo/acompanhamento.py": 502,
 }
 # So cresce, de proposito: cada passo novo vai no fim e o que ja rodou nunca
 # muda (CLAUDE.md). Quebrar em pacote arriscaria a ordem dos passos.

@@ -52,7 +52,7 @@ Ate 28/09/2026 era um arquivo so, de 1.150 linhas.
 import math
 
 from modelo.bilhetes_automaticos.ao_vivo import (
-    RODANDO,
+    STATUS_RODANDO,
     montar_ao_vivo_do_dia,
     na_janela,
 )
@@ -68,8 +68,8 @@ from modelo.bilhetes_automaticos.multiplas import montar_multiplas
 from modelo.bilhetes_automaticos.simples import montar_simples
 
 # O que o pipeline usa daqui (atualizar.py, atualizar_ao_vivo.py).
-__all__ = ["BRASILIA", "HORA_DE_MONTAR", "RODANDO", "montar", "montar_ao_vivo_do_dia",
-           "na_janela", "resumo_para_o_log"]
+__all__ = ["BRASILIA", "HORA_DE_MONTAR", "STATUS_RODANDO", "montar",
+           "montar_ao_vivo_do_dia", "na_janela", "resumo_para_o_log"]
 
 
 def montar(previsoes, agora, vereditos=None, ja_no_dia=(), contagem=None):

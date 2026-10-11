@@ -1769,6 +1769,9 @@
             }
           ],
           "default": null
+        },
+        "rolando": {
+          "type": "boolean"
         }
       },
       "required": [
@@ -1778,6 +1781,7 @@
         "fora",
         "inicio",
         "fase",
+        "rolando",
         "minuto",
         "placar",
         "antes",

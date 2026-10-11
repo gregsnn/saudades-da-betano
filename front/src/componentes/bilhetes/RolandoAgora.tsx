@@ -9,7 +9,6 @@
 
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
 import type { Bilhete, JogoAoVivo } from "../../api/tipos";
-import { RODANDO } from "../../util/aovivo";
 import css from "./bilhetes.module.css";
 import type { JogosAoVivo } from "./CartaoDoBilhete";
 
@@ -93,7 +92,7 @@ export function RolandoAgora({ bilhetes, jogos }: { bilhetes: Bilhete[]; jogos: 
     const ids = new Set(bilhetes.flatMap(b => b.selecoes.map(s => s.fixture_id)));
     return [...ids].flatMap(id => {
       const j = jogos.get(id);
-      return j && RODANDO.has(j.fase) ? [j] : [];
+      return j?.rolando ? [j] : [];
     });
   }, [bilhetes, jogos]);
   const novos = useGolsNovos(rolando);

@@ -12,7 +12,6 @@ import { useMeta } from "../api/consultas";
 import type { AoVivo } from "../api/tipos";
 import { ABAS, endereco, type IdDaAba, type Rota } from "../navegacao";
 import { cx } from "../ui/cx";
-import { RODANDO } from "../util/aovivo";
 import { type ItemDoMenu, nomeCurto } from "../util/ligas";
 import css from "./Menu.module.css";
 
@@ -35,9 +34,7 @@ export function useCampeonatos(aoVivo?: AoVivo) {
     const prontos = meta?.campeonatos;
     const curtos = new Map<string, string>();
     for (const c of prontos?.jogos ?? []) if (c.curto) curtos.set(c.liga, c.curto);
-    const rolando = new Set(
-      (aoVivo?.jogos ?? []).filter(j => RODANDO.has(j.fase)).map(j => j.liga),
-    );
+    const rolando = new Set((aoVivo?.jogos ?? []).filter(j => j.rolando).map(j => j.liga));
     const itens = (lista?: { liga: string; n: number }[]): ItemDoMenu[] =>
       (lista ?? []).map(c => ({
         liga: c.liga,

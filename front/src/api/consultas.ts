@@ -5,7 +5,6 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod/mini";
-import { RODANDO } from "../util/aovivo";
 import * as contrato from "./contrato.zod";
 import { avisarErro } from "./telemetria";
 import type {
@@ -143,7 +142,7 @@ export function useAoVivo(rapido = false) {
     queryKey: ["ao-vivo"],
     queryFn: ({ signal }) => buscar<AoVivo>("/api/ao-vivo", contrato.AoVivo, signal),
     refetchInterval: consulta =>
-      rapido && consulta.state.data?.jogos.some(j => RODANDO.has(j.fase)) ? 10_000 : 30_000,
+      rapido && consulta.state.data?.jogos.some(j => j.rolando) ? 10_000 : 30_000,
     refetchIntervalInBackground: false,
   });
 }

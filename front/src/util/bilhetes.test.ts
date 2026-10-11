@@ -93,7 +93,14 @@ test("filtros por dia, forma, nivel e resultado, e o placar do dia", () => {
 // A linha da lista em jogo (07/10/2026): quanto o bilhete ja andou.
 const passo = (chave: string) => ({ chave, linha: chave, mercado: "Total de gols" });
 const aoVivo = (fixture_id: number, conferencia: Record<string, Avaliacao>) =>
-  ({ fixture_id, fase: "2t", minuto: "67'", placar: [1, 0], conferencia }) as unknown as JogoAoVivo;
+  ({
+    fixture_id,
+    fase: "2t",
+    rolando: true,
+    minuto: "67'",
+    placar: [1, 0],
+    conferencia,
+  }) as unknown as JogoAoVivo;
 
 test("andamento: passos que ja bateram de quantos valem; anulada nao conta", () => {
   const base = bilhete({}).selecoes[0]!;

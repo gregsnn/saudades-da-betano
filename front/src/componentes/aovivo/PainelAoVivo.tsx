@@ -10,7 +10,6 @@ import { Brasao, Relogio } from "../../ui/Brasao";
 import cartaoCss from "../../ui/cartao.module.css";
 import { cx } from "../../ui/cx";
 import { Passos } from "../../ui/Passo";
-import { RODANDO } from "../../util/aovivo";
 import { num, pct } from "../../util/numeros";
 import listaCss from "../jogo/Lista.module.css";
 import avCss from "./CartaoAoVivo.module.css";
@@ -21,7 +20,7 @@ import { Eventos, MercadoAoVivo } from "./PartesAoVivo";
 type Aba = "chances" | "numeros" | "lances";
 
 function Chances({ jogo }: { jogo: JogoAoVivo }) {
-  const rolando = RODANDO.has(jogo.fase);
+  const rolando = jogo.rolando;
   const mercados = jogo.mercados ?? [];
   // Com o jogo rolando, o que ja bateu sai da lista dos "mais provaveis
   // agora" (07/10/2026: "Benin marca 100%" aparecia no meio deles) e fica

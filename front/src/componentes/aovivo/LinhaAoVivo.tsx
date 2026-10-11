@@ -6,7 +6,6 @@ import type { JogoAoVivo } from "../../api/tipos";
 import { Brasao, Relogio } from "../../ui/Brasao";
 import { cx } from "../../ui/cx";
 import linha from "../../ui/linha.module.css";
-import { RODANDO } from "../../util/aovivo";
 import { pct } from "../../util/numeros";
 import css from "./LinhaAoVivo.module.css";
 import { Andou } from "./PartesAoVivo";
@@ -43,7 +42,7 @@ export function LinhaAoVivo({
   ativa: boolean;
   aoEscolher: () => void;
 }) {
-  const rolando = RODANDO.has(jogo.fase);
+  const rolando = jogo.rolando;
   const comPlacar = jogo.fase !== "antes";
   const [escudoCasa, escudoFora] = jogo.escudos ?? [null, null];
   return (

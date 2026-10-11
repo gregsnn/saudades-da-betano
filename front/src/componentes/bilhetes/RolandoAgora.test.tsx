@@ -13,6 +13,7 @@ function jogo(id: number, placar: [number, number], minuto: string, golsNoMinuto
     casa: `Casa${id}`,
     fora: `Fora${id}`,
     fase: "2t",
+    rolando: true,
     minuto,
     placar,
     eventos: golsNoMinuto.map(m => ({ tipo: "gol", minuto: m })),
@@ -32,7 +33,11 @@ test("lista os jogos rolando com minuto e placar, duas vezes (o letreiro emenda)
 });
 
 test("nao aparece sem jogo rolando", () => {
-  const acabou = { ...jogo(1, [1, 0], "90'"), fase: "fim" } as unknown as JogoAoVivo;
+  const acabou = {
+    ...jogo(1, [1, 0], "90'"),
+    fase: "fim",
+    rolando: false,
+  } as unknown as JogoAoVivo;
   const { container } = render(<RolandoAgora bilhetes={[bilhete]} jogos={mapa(acabou)} />);
   expect(container.textContent).toBe("");
 });

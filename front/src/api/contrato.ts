@@ -71,6 +71,7 @@ export interface JogoAoVivo {
    */
   placar: [number, number];
   placar_1t?: [number, number] | null;
+  rolando: boolean;
 }
 /**
  * Um mercado com o jogo como esta (modelo/conferencia_ao_vivo.py): bateu e

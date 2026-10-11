@@ -15,7 +15,6 @@ import listaCss from "../componentes/jogo/Lista.module.css";
 import { useEscolhido } from "../componentes/useEscolhido";
 import basicosCss from "../ui/basicos.module.css";
 import { cx } from "../ui/cx";
-import { RODANDO } from "../util/aovivo";
 import { slug } from "../util/ligas";
 import { hora } from "../util/numeros";
 import css from "./AoVivo.module.css";
@@ -74,7 +73,7 @@ function Situacao({ dados, erro }: { dados?: AoVivo; erro?: Error | null }) {
 }
 
 const GRUPOS: [string, (j: JogoAoVivo) => boolean][] = [
-  ["Rolando agora", j => RODANDO.has(j.fase)],
+  ["Rolando agora", j => j.rolando],
   ["Ainda vão começar", j => j.fase === "antes"],
   ["Encerrados", j => j.fase === "fim"],
   ["Adiados", j => j.fase === "adiado"],

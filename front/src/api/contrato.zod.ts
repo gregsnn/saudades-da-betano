@@ -84,6 +84,7 @@ export const JogoAoVivo = z.object({
   "passos": z.record(z.string(), Passo),
   "placar": z.tuple([z.int(), z.int()]),
   "placar_1t": z.optional(z.nullable(z.tuple([z.int(), z.int()]))),
+  "rolando": z.boolean(),
 });
 
 export const AoVivo = z.object({

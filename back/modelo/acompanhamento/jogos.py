@@ -28,10 +28,15 @@ devolve e as previsoes como o banco as guarda. Quem busca e grava e o
 servidor (servidor/leitura_ao_vivo.py).
 """
 
-from datetime import datetime, timedelta
-
 from modelo import ao_vivo
 from modelo import modelo_de_gols as previsao
+from modelo.acompanhamento.mercados import RESUMO
+from modelo.acompanhamento.relogio import (
+    MINUTOS_DE_INTERVALO,
+    instante,
+    minuto,
+    minutos_jogados,
+)
 
 ANTES = frozenset({"SCHEDULED", "TIMED"})
 ROLANDO = frozenset({"IN_PLAY", "LIVE"})
@@ -39,43 +44,12 @@ INTERVALO = frozenset({"PAUSED"})
 ENCERRADO = frozenset({"FINISHED", "AWARDED"})
 FORA_DE_JOGO = frozenset({"POSTPONED", "SUSPENDED", "CANCELLED"})
 
-# Intervalo entre os dois tempos, para estimar o comeco do segundo quando o
-# monitor nao viu a troca acontecer.
-MINUTOS_DE_INTERVALO = 15
-
-# Quando o minuto sai do relogio (a fonte nao manda minuto nem avisa do
-# intervalo), o relogio nao sabe que o jogo parou. Passou disto de
-# acrescimo no primeiro tempo, o mais provavel e que ja seja intervalo: a
-# tela mostra "Intervalo" ate a hora estimada do segundo tempo, em vez de
-# "45+12'". No segundo tempo, o relogio para em 90+10.
-ACRESCIMO_MAXIMO_1T = 6
-ACRESCIMO_MAXIMO_2T = 10
+# As fases em que o jogo esta rolando: quem decide e este modulo, e a tela
+# recebe pronto (`rolando` no retrato).
+FASES_ROLANDO = frozenset({"1t", "intervalo", "2t"})
 
 # As chances que cada evento da linha do tempo guarda.
 CHANCES_DO_EVENTO = ("over_2_5", "btts")
-
-# Os mercados de cada card mudam com o jogo: os mais provaveis de agora, de
-# gols, resultado, quem marca e - com os numeros do FotMob - cartoes,
-# escanteios, chutes, faltas e defesas. De cada grupo (a mesma familia, o
-# mesmo time e o mesmo sentido), a linha mais dificil que ainda passa do
-# LIMIAR: "Mais de 1.5" a 70% diz mais que "Mais de 0.5" a 95%, e "Vitoria
-# do mandante" a 80% mais que "mandante ou empate" a 93%.
-LIMIAR = 0.60
-DECIDIDO = 0.995        # ja bateu: so completa o card
-PISO = 0.50             # abaixo disso, nem para completar
-MERCADOS_POR_CARD = 7
-POR_FAMILIA = {"resultado": 1}   # as outras familias: ate 2
-GRUPOS_DE_GOLS = {
-    "btts": ("marca", "ambas"), "home_scores": ("marca", "casa"),
-    "away_scores": ("marca", "fora"),
-    "home_win": ("resultado", "1x2"), "draw": ("resultado", "1x2"),
-    "away_win": ("resultado", "1x2"),
-    "home_or_draw": ("resultado", "1x2"),
-    "draw_or_away": ("resultado", "1x2"),
-    "no_draw": ("resultado", "1x2"),
-}
-# O resumo do card, que vai junto do "agora".
-RESUMO = ("gols_restantes", "proximo_gol_casa", "proximo_gol_fora", "sem_mais_gols")
 
 TEXTOS = {
     "inicio": "Começou",
@@ -89,10 +63,6 @@ TEXTOS = {
 }
 
 
-def _instante(texto):
-    return datetime.fromisoformat(str(texto).replace("Z", "+00:00"))
-
-
 def _escudos(partida):
     """[casa, fora] do escudo de cada time, quando a fonte manda."""
     return [(partida.get("homeTeam") or {}).get("crest") or None,
@@ -103,49 +73,6 @@ def _placar(partida):
     """O placar de agora. Na v4 da API, `fullTime` e atualizado ao vivo."""
     placar = (partida.get("score") or {}).get("fullTime") or {}
     return placar.get("home") or 0, placar.get("away") or 0
-
-
-def minuto(fase, inicio, inicio_2t, agora, minuto_da_api=None, acrescimo=None):
-    """
-    O minuto em dois formatos: o da tela ("34'", "45+2'", "Intervalo") e o
-    que modelo.ao_vivo entende ("34", "45+2", "90+3").
-    """
-    if fase == "antes":
-        return "", "0"
-    if fase == "intervalo":
-        return "Intervalo", "45+2"
-    if fase == "fim":
-        return "Encerrado", "90+10"
-    if fase == "adiado":
-        return "Adiado", "0"
-
-    if minuto_da_api is not None:
-        jogados = int(minuto_da_api)
-        extra = int(acrescimo or 0)
-        limite = 45 if fase == "1t" else 90
-        texto = f"{limite}+{extra}" if extra else str(jogados)
-        return texto + "'", texto
-
-    if fase == "1t":
-        jogados = (agora - inicio).total_seconds() / 60
-        limite, base = 45, 0
-    else:
-        comeco = inicio_2t or inicio + timedelta(
-            minutes=ao_vivo.DURACAO_DO_PRIMEIRO_TEMPO + MINUTOS_DE_INTERVALO
-        )
-        jogados = 45 + (agora - comeco).total_seconds() / 60
-        limite, base = 90, 45
-
-    jogados = max(jogados, base)
-    if fase == "1t" and jogados > limite + ACRESCIMO_MAXIMO_1T:
-        return "Intervalo", "45+2"
-    if fase == "2t":
-        jogados = min(jogados, limite + ACRESCIMO_MAXIMO_2T)
-    if jogados > limite:
-        texto = f"{limite}+{int(jogados - limite)}"
-    else:
-        texto = str(int(jogados))
-    return texto + "'", texto
 
 
 class Acompanhamento:
@@ -258,27 +185,34 @@ class Acompanhamento:
         minuto_da_api = partida.get("minute")
         if minuto_da_api is not None:
             return int(minuto_da_api) > 45
-        passou = (agora - _instante(estado["inicio"])).total_seconds() / 60
+        passou = (agora - instante(estado["inicio"])).total_seconds() / 60
         return passou > ao_vivo.DURACAO_DO_PRIMEIRO_TEMPO + MINUTOS_DE_INTERVALO
 
     def _comparar(self, estado, partida, agora):
         status = partida.get("status")
         gols_casa, gols_fora = _placar(partida)
-        fase_antes = estado["fase"]
         eventos = []
 
         if status in FORA_DE_JOGO:
-            if fase_antes != "adiado":
+            if estado["fase"] != "adiado":
                 estado["fase"] = "adiado"
                 eventos.append(self._evento(estado, "adiado", agora, partida))
             return eventos
 
-        if fase_antes == "antes" and status not in ANTES:
+        if estado["fase"] == "antes" and status not in ANTES:
             estado["fase"] = "1t"
             eventos.append(self._evento(estado, "inicio", agora, partida))
 
         # Gols antes da troca de fase: um gol e o apito do intervalo na mesma
         # leitura aconteceram nessa ordem.
+        eventos += self._gols(estado, partida, agora)
+        eventos += self._fase(estado, partida, agora)
+        return eventos
+
+    def _gols(self, estado, partida, agora):
+        """Os gols novos, e o gol que o VAR anulou saindo da linha do tempo."""
+        gols_casa, gols_fora = _placar(partida)
+        eventos = []
         casa_antes, fora_antes = estado["placar"]
         for _ in range(max(gols_casa - casa_antes, 0)):
             estado["placar"][0] += 1
@@ -298,7 +232,13 @@ class Acompanhamento:
                 if ultimo:
                     estado["eventos"].remove(ultimo)
         estado["placar"] = [gols_casa, gols_fora]
+        return eventos
 
+    def _fase(self, estado, partida, agora):
+        """Intervalo, segundo tempo e fim: a troca de fase desta leitura."""
+        status = partida.get("status")
+        gols_casa, gols_fora = _placar(partida)
+        eventos = []
         if status in INTERVALO and estado["fase"] != "intervalo":
             estado["fase"] = "intervalo"
             estado["placar_1t"] = [gols_casa, gols_fora]
@@ -316,15 +256,14 @@ class Acompanhamento:
         if status in ENCERRADO and estado["fase"] != "fim":
             estado["fase"] = "fim"
             eventos.append(self._evento(estado, "fim", agora, partida))
-
         return eventos
 
     def _minuto(self, estado, partida, agora):
         inicio_2t = estado.get("inicio_2t")
         return minuto(
             estado["fase"],
-            _instante(estado["inicio"]),
-            _instante(inicio_2t) if inicio_2t else None,
+            instante(estado["inicio"]),
+            instante(inicio_2t) if inicio_2t else None,
             agora,
             partida.get("minute"),
             partida.get("injuryTime"),
@@ -379,7 +318,7 @@ class Acompanhamento:
     # ----------------------------------------------------------------------
 
     def em_andamento(self):
-        return any(e["fase"] in ("1t", "intervalo", "2t") for e in self.jogos.values())
+        return any(e["fase"] in FASES_ROLANDO for e in self.jogos.values())
 
     def retrato(self, agora, proxima_leitura=None, encerrado=False):
         """Tudo que a aba precisa, pronto para virar JSON."""
@@ -396,6 +335,7 @@ class Acompanhamento:
                 {
                     "id": e["id"], "liga": e["liga"], "casa": e["casa"],
                     "fora": e["fora"], "inicio": e["inicio"], "fase": e["fase"],
+                    "rolando": e["fase"] in FASES_ROLANDO,
                     "minuto": e.get("minuto", ""), "placar": e["placar"],
                     "placar_1t": e["placar_1t"], "antes": e["antes"],
                     "agora": e["agora"], "eventos": e["eventos"],
@@ -407,96 +347,3 @@ class Acompanhamento:
                 for e in jogos
             ],
         }
-
-
-def minutos_jogados(minuto_do_modelo):
-    """ "67" -> 67, "45+2" -> 47, "90+10" -> 100: o minuto corrido do jogo."""
-    tempo, jogados = ao_vivo.ler_minuto(minuto_do_modelo)
-    return jogados if tempo == 1 else 45 + jogados
-
-
-# --------------------------------------------------------------------------
-# Os mercados de cada card
-# --------------------------------------------------------------------------
-
-def _grupo(chave):
-    """(familia, grupo) de um mercado: linhas do mesmo grupo se excluem no card."""
-    from modelo.escanteios_e_cartoes import MERCADOS_DOS_EXTRAS
-
-    if chave in MERCADOS_DOS_EXTRAS:
-        familia, quem, _, mais = MERCADOS_DOS_EXTRAS[chave]
-        return familia, (familia, quem, mais)
-    if chave in GRUPOS_DE_GOLS:
-        familia, grupo = GRUPOS_DE_GOLS[chave]
-        return familia, (familia, grupo)
-    return "gols", ("gols", chave.startswith("over"))
-
-
-def escolher_mercados(chances):
-    """
-    Os mercados do card. De cada grupo, a linha menos provavel que ainda
-    passa do LIMIAR; sem nenhuma, a mais alta que ja bateu; sem essa, a mais
-    provavel acima de PISO. Primeiro os do LIMIAR, depois os que ja bateram,
-    depois os do PISO - cada faixa do mais provavel para o menos -, ate 2 por
-    familia (1 de resultado) e MERCADOS_POR_CARD no total.
-    """
-    from modelo.escanteios_e_cartoes import MERCADOS_DOS_EXTRAS, MERCADOS_OFERECIDOS
-
-    por_grupo: dict = {}
-    for chave, chance in chances.items():
-        if chave in RESUMO or chance < PISO:
-            continue
-        # Linha que as casas nao vendem (o total de defesas dos dois goleiros).
-        if chave in MERCADOS_DOS_EXTRAS and chave not in MERCADOS_OFERECIDOS:
-            continue
-        faixa = 0 if LIMIAR <= chance < DECIDIDO else 1 if chance >= DECIDIDO else 2
-        # Na faixa 0, a menos provavel; na 1, a ultima (a linha mais alta);
-        # na 2, a mais provavel.
-        ordem = (faixa, chance if faixa == 0 else 0 if faixa == 1 else -chance)
-        familia, grupo = _grupo(chave)
-        if grupo not in por_grupo or ordem <= por_grupo[grupo][0]:
-            por_grupo[grupo] = (ordem, familia, chave, chance)
-    escolhidos: list = []
-    usados: dict = {}
-    for _, familia, chave, _chance in sorted(
-        por_grupo.values(), key=lambda x: (x[0][0], -x[3])
-    ):
-        if usados.get(familia, 0) >= POR_FAMILIA.get(familia, 2):
-            continue
-        usados[familia] = usados.get(familia, 0) + 1
-        escolhidos.append(chave)
-        if len(escolhidos) == MERCADOS_POR_CARD:
-            break
-    return escolhidos
-
-
-def mercados_do_card(jogo, contagens=None, fixados=None):
-    """
-    O jogo do retrato pronto para a tela: as chances de cartoes, escanteios,
-    chutes, faltas e defesas somadas as de placar (antes do jogo, pelas
-    medias; rolando, com o que o FotMob ja contou em `contagens`), a lista
-    dos mercados do card e, em antes/agora, so as chances deles.
-
-    `fixados`: a lista de quando o jogo ainda rolava. Encerrado, o card
-    confere os mercados que mostrava - e nao escolhe de novo entre 0 e 1.
-    """
-    medias = jogo.pop("medias_extras", None) or {}
-    minuto_jogado = jogo.pop("minuto_jogado", 0)
-    fase = jogo.get("fase")
-    antes, agora = dict(jogo.get("antes") or {}), dict(jogo.get("agora") or {})
-    if medias:
-        zerado = dict.fromkeys(medias, (0, 0))
-        antes.update(ao_vivo.chances_dos_extras(medias, 0, zerado))
-        if fase == "antes":
-            agora.update(ao_vivo.chances_dos_extras(medias, 0, zerado))
-        elif contagens:
-            minuto = ao_vivo.MINUTOS_DO_JOGO if fase == "fim" else minuto_jogado
-            agora.update(ao_vivo.chances_dos_extras(medias, minuto, contagens))
-    if fase == "fim":
-        mercados = fixados or escolher_mercados(antes)
-    else:
-        mercados = escolher_mercados(agora)
-    jogo["mercados"] = mercados
-    jogo["antes"] = {c: antes[c] for c in mercados if c in antes}
-    jogo["agora"] = {c: agora[c] for c in [*mercados, *RESUMO] if c in agora}
-    return jogo

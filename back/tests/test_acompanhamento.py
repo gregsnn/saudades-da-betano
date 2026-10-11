@@ -262,3 +262,16 @@ def test_log_de_evento_sem_alguma_chance_nao_derruba_a_leitura(caplog):
     acompanhar.contar(estado, {"placar": (1, 0), "minuto": None, "texto": "Fim"})
     saida = caplog.text
     assert "mais de 2.5 0%" in saida and "1X2 -/-/-" in saida
+
+
+def test_retrato_diz_pronto_se_o_jogo_esta_rolando():
+    """A tela nao repete o conjunto de fases: le `rolando` do servidor."""
+    a = Acompanhamento()
+    _ler(a, _partida("TIMED"), -30)
+    assert a.retrato(INICIO)["jogos"][0]["rolando"] is False
+    _ler(a, _partida("IN_PLAY"), 1)
+    assert a.retrato(INICIO)["jogos"][0]["rolando"] is True
+    _ler(a, _partida("PAUSED"), 48)
+    assert a.retrato(INICIO)["jogos"][0]["rolando"] is True
+    _ler(a, _partida("FINISHED", 1, 0), 110)
+    assert a.retrato(INICIO)["jogos"][0]["rolando"] is False
