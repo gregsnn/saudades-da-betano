@@ -7,15 +7,20 @@ avisou - so apareceu porque o dono sabia que a liga ia rodar.
   * jogos_ausentes: o FotMob mostra mais jogos de uma liga nossa, amanha e
     depois, do que temos previstos (a unica que olha para fora do banco);
   * liga_muda: jogou nos ultimos 14 dias e nao tem nenhum jogo nos proximos 7;
-  * copas_sem_liga: time de copa que nao tem a liga nacional dele no banco.
+  * copas_sem_liga: time de copa que nao tem a liga nacional dele no banco;
+  * planilha_parada: a football-data.co.uk, de onde vem chute, escanteio e
+    cartao das ligas europeias, parou de atualizar (20/09/2026: tres semanas
+    sem uma linha, 62 bilhetes abertos, e nenhum aviso).
 
 So biblioteca padrao, como o resto do vigia.
 """
 
+import csv
+import io
 import json
 import urllib.request
 from collections import Counter
-from datetime import timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from ferramentas.vigia_regras import AVISO, OK, Achado, data
@@ -35,6 +40,11 @@ DIAS_A_FRENTE_SEM_JOGO = 7
 COPAS_DA_FOOTBALL_DATA = {"UEFA Champions League", "Copa Libertadores"}
 COPA_DO_BRASIL = "Copa do Brasil"
 FORMATO = "%Y-%m-%dT%H:%M:%S"
+# A planilha da Premier League e o termometro da fonte inteira. Mais de 7 dias
+# sem linha nova, com a liga jogando, e fonte parada.
+PLANILHA = "https://www.football-data.co.uk/mmz4281/{temporada}/E0.csv"
+LIGA_TERMOMETRO = "Premier League"
+DIAS_DA_PLANILHA_PARADA = 7
 
 
 def ligas_do_fotmob(caminho=None):
@@ -177,3 +187,62 @@ def copas_sem_liga(conn, agora, ligas=None):
                       if len(sem_liga) > 10 else [])
                    + ["Sem a liga, o time joga a copa só com a campanha dela "
                       "(config/ligas_fotmob.txt, linha K ou tradução de nomes)."])]
+
+
+def temporada_da_planilha(agora):
+    """'2627' para 11/10/2026: a temporada comeca em julho."""
+    ano = agora.year if agora.month >= 7 else agora.year - 1
+    return f"{ano % 100:02d}{(ano + 1) % 100:02d}"
+
+
+def ultima_data_da_planilha(agora, buscar=None):
+    """A data da ultima linha da planilha da Premier League (OSError: rede)."""
+    buscar = buscar or _baixar_planilha
+    texto = buscar(PLANILHA.format(temporada=temporada_da_planilha(agora)))
+    datas = []
+    for linha in csv.DictReader(io.StringIO(texto)):
+        bruta = (linha.get("Date") or "").strip()
+        for formato in ("%d/%m/%Y", "%d/%m/%y"):
+            try:
+                datas.append(datetime.strptime(bruta, formato).date())
+                break
+            except ValueError:
+                continue
+    if not datas:
+        raise ValueError("a planilha veio sem nenhuma data")
+    return max(datas)
+
+
+def _baixar_planilha(url):
+    pedido = urllib.request.Request(
+        url, headers={"User-Agent": "Mozilla/5.0 futebol-gols-vigia/1.0"})
+    with urllib.request.urlopen(pedido, timeout=30) as resposta:
+        return resposta.read().decode("latin-1")
+
+
+def planilha_parada(conn, agora, ultima):
+    """
+    `ultima`: a data da ultima linha (ultima_data_da_planilha), o texto do
+    erro, ou None para nao conferir. So avisa com a liga jogando: no verao a
+    planilha fica parada de verdade.
+    """
+    if isinstance(ultima, str):
+        return [Achado(AVISO, "planilha-fora",
+                       "Não deu para olhar a planilha da football-data.co.uk",
+                       [ultima])]
+    jogando = conn.execute(
+        "SELECT COUNT(*) FROM previsoes WHERE liga = ? AND gols_casa IS NOT NULL "
+        "AND substr(data_jogo, 1, 10) >= ?",
+        (LIGA_TERMOMETRO,
+         (agora - timedelta(days=DIAS_DA_PLANILHA_PARADA)).strftime("%Y-%m-%d"))
+    ).fetchone()[0]
+    atraso = (agora.date() - ultima).days
+    if jogando and atraso > DIAS_DA_PLANILHA_PARADA:
+        return [Achado(AVISO, "planilha-parada",
+                       f"A planilha da football-data.co.uk parou há {atraso} dias",
+                       [f"Última linha: {ultima.isoformat()}, com a {LIGA_TERMOMETRO} "
+                        "jogando. Chute, escanteio e cartão das ligas europeias "
+                        "vêm de lá; o FotMob confere os mercados no lugar.",
+                        "O aviso some quando a planilha voltar a trazer jogos novos."])]
+    return [Achado(OK, "planilha-parada", f"A planilha está em dia (última linha: "
+                   f"{ultima.isoformat()})")]

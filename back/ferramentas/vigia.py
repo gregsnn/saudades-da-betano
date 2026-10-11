@@ -60,6 +60,8 @@ from ferramentas.vigia_regras.omissao import (  # noqa: E402
     jogos_ausentes,
     jogos_do_fotmob,
     liga_muda,
+    planilha_parada,
+    ultima_data_da_planilha,
 )
 from ferramentas.vigia_regras.pipeline import (  # noqa: E402
     backup_do_dia,
@@ -77,13 +79,15 @@ def _ler_json(caminho):
 
 
 def conferir(pasta, agora=None, runs=None, tem_backup=None, antes=None,
-             fotmob=None):
+             fotmob=None, planilha=None):
     """
     Todas as regras sobre a pasta do ramo dados. runs: {"Atualizar": [...],
     "Ao vivo": [...]} da API do GitHub (None fora do GitHub). antes: o
     bilhetes.json do comeco da execucao, para ver se algum decidido mudou.
     fotmob: os jogos de amanha do FotMob (omissao.jogos_do_fotmob), o texto do
     erro se nao deu para buscar, ou None para nao comparar (testes, ensaio).
+    planilha: a data da ultima linha da planilha da football-data.co.uk, o texto
+    do erro, ou None.
     """
     agora = agora or datetime.now(UTC)
     pasta = Path(pasta)
@@ -116,6 +120,8 @@ def conferir(pasta, agora=None, runs=None, tem_backup=None, antes=None,
                                       [str(erro)]))
         if fotmob is not None:
             achados += jogos_ausentes(conn, fotmob)
+        if planilha is not None:
+            achados += planilha_parada(conn, agora, planilha)
         try:
             achados += bilhetes_coerentes(bilhetes_json, conn, agora)
         except sqlite3.OperationalError as erro:
@@ -229,6 +235,14 @@ def _jogos_de_amanha_no_fotmob(agora, buscar=None):
         return f"{type(erro).__name__}: {erro}"
 
 
+def _ultima_linha_da_planilha(agora, buscar=None):
+    """A data da ultima linha da planilha, ou o texto do que falhou."""
+    try:
+        return ultima_data_da_planilha(agora, buscar)
+    except (OSError, ValueError) as erro:
+        return f"{type(erro).__name__}: {erro}"
+
+
 def main(argv):
     pasta = argv[1] if len(argv) > 1 else "."
     agora = datetime.now(UTC)
@@ -250,10 +264,11 @@ def main(argv):
         except OSError as erro:
             print(f"[AVISO] artefatos fora: {erro}")
     fotmob = _jogos_de_amanha_no_fotmob(agora) if github else None
+    planilha = _ultima_linha_da_planilha(agora) if github else None
     antes = None
     if "--antes" in argv:
         antes = _ler_json(argv[argv.index("--antes") + 1])
-    achados = conferir(pasta, agora, runs, tem_backup, antes, fotmob)
+    achados = conferir(pasta, agora, runs, tem_backup, antes, fotmob, planilha)
     texto = relatorio(achados, agora)
     print(texto)
     resumo = os.environ.get("GITHUB_STEP_SUMMARY")

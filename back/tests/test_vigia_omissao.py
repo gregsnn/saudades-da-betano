@@ -195,3 +195,63 @@ def test_a_previsao_refeita_leva_o_nome_traduzido_do_time(tmp_path):
     consulta = "SELECT casa FROM previsoes WHERE fixture_id = 91"
     casa = conn.execute(consulta).fetchone()[0]
     assert casa == "Time A (renomeado)"
+
+
+def _csv(*datas):
+    return "Div,Date,HomeTeam\n" + "".join(f"E0,{d},X\n" for d in datas)
+
+
+def test_a_temporada_da_planilha_comeca_em_julho():
+    assert omissao.temporada_da_planilha(AGORA) == "2627"
+    assert omissao.temporada_da_planilha(datetime(2027, 3, 1, tzinfo=UTC)) == "2627"
+    assert omissao.temporada_da_planilha(datetime(2027, 7, 1, tzinfo=UTC)) == "2728"
+
+
+def test_a_ultima_data_da_planilha_le_dia_mes_ano_com_dois_ou_quatro_digitos():
+    pedidos = []
+
+    def buscar(url):
+        pedidos.append(url)
+        return _csv("15/08/2026", "20/09/26", "")
+
+    ultima = omissao.ultima_data_da_planilha(AGORA, buscar)
+
+    assert ultima.isoformat() == "2026-09-20"
+    assert pedidos[0].endswith("/2627/E0.csv")
+
+
+def test_planilha_sem_nenhuma_data_e_erro():
+    import pytest
+
+    with pytest.raises(ValueError):
+        omissao.ultima_data_da_planilha(AGORA, lambda _url: "Div,Date\n")
+
+
+def test_planilha_parada_com_a_liga_jogando_e_aviso(tmp_path):
+    conn = _banco(tmp_path)
+    _jogo(conn, 1, "Premier League", "A", "B", AGORA - timedelta(days=1), (1, 0))
+
+    achados = omissao.planilha_parada(conn, AGORA, datetime(2026, 9, 20).date())
+
+    assert _niveis(achados) == {"planilha-parada": AVISO}
+    assert "parou há 21 dias" in achados[0].titulo
+
+
+def test_planilha_parada_no_verao_nao_e_aviso(tmp_path):
+    conn = _banco(tmp_path)       # a Premier nao joga
+
+    achados = omissao.planilha_parada(conn, AGORA, datetime(2026, 5, 24).date())
+
+    assert _niveis(achados) == {"planilha-parada": OK}
+
+
+def test_planilha_em_dia_e_ok_e_erro_vira_aviso(tmp_path):
+    conn = _banco(tmp_path)
+    _jogo(conn, 1, "Premier League", "A", "B", AGORA - timedelta(days=1), (1, 0))
+
+    assert _niveis(omissao.planilha_parada(
+        conn, AGORA, datetime(2026, 10, 10).date())) == {"planilha-parada": OK}
+    assert _niveis(omissao.planilha_parada(conn, AGORA, "OSError: 403")) == {
+        "planilha-fora": AVISO}
+    assert vigia._ultima_linha_da_planilha(AGORA, lambda _u: "Div,Date\n").startswith(
+        "ValueError")

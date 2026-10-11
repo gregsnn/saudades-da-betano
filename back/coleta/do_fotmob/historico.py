@@ -48,6 +48,18 @@ def completar_com_detalhes_do_fotmob(resultados):
 # Brasileirao nao tem em lugar nenhum de graca.
 LIGAS_COM_DETALHES_DO_FOTMOB = ("Campeonato Brasileiro Série A",)
 
+# As ligas cujos numeros do jogo (chutes, escanteios, cartoes, defesas,
+# faltas) vem das planilhas da football-data.co.uk. Elas pararam de atualizar
+# a temporada 2026/27 em 20/09/2026 e 62 bilhetes de 9 e 10/10 ficaram abertos
+# esperando numero. Daqui o FotMob so confere os mercados (depois_do_jogo ->
+# contagens_do_fotmob): NAO entram em linhas_de_mercado_do_fotmob, senao a
+# media de cartoes e escanteios contaria o jogo duas vezes quando a planilha
+# voltar.
+LIGAS_DAS_PLANILHAS_COM_DETALHES = tuple(
+    liga for liga in pares_fotmob.LIGAS
+    if liga not in LIGAS_COM_DETALHES_DO_FOTMOB
+)
+
 
 # Jogos por execucao completados pelo Flashscore (a reserva dos numeros,
 # fontes/fonte_flashscore.py): o Uruguaio tem ~900 em tres temporadas, e
@@ -248,7 +260,7 @@ def detalhes_dos_encerrados(resultados, fixture_ids, buscar_ate=40):
     """
     pedidos = set(fixture_ids)
     id_la = {}
-    for liga in LIGAS_COM_DETALHES_DO_FOTMOB:
+    for liga in LIGAS_COM_DETALHES_DO_FOTMOB + LIGAS_DAS_PLANILHAS_COM_DETALHES:
         daqui = [r for r in resultados
                  if r["league"] == liga and r["fixture_id"] in pedidos]
         if not daqui:
