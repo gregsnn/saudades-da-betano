@@ -250,7 +250,7 @@ def linhas_de_mercado_do_fotmob(resultados, buscar_ate=60, dias_recentes=30,
     return linhas
 
 
-def detalhes_dos_encerrados(resultados, fixture_ids, buscar_ate=40):
+def detalhes_dos_encerrados(resultados, fixture_ids, buscar_ate=150):
     """
     fixture_id -> {lances, estatisticas, escalacao} dos jogos encerrados
     pedidos, para rever o jogo depois (banco.guardar_depois_do_jogo e o
