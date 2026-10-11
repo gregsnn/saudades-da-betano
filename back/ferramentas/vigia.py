@@ -32,7 +32,9 @@ from pathlib import Path
 
 # Rodado como script (python back/ferramentas/vigia.py), so ferramentas/ esta
 # no caminho: acrescenta back/ para achar o pacote das regras.
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+_BACK = str(Path(__file__).resolve().parents[1])
+if _BACK not in sys.path:
+    sys.path.insert(0, _BACK)
 
 from ferramentas.vigia_regras import (  # noqa: E402
     ALERTA,

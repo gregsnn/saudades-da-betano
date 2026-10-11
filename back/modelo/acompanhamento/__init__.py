@@ -9,7 +9,7 @@ from modelo.acompanhamento.jogos import (  # noqa: F401
     FASES_ROLANDO,
     FORA_DE_JOGO,
     INTERVALO,
-    ROLANDO,
+    STATUS_ROLANDO,
     Acompanhamento,
 )
 from modelo.acompanhamento.mercados import (  # noqa: F401

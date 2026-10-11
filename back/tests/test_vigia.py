@@ -292,3 +292,23 @@ def test_banco_grande_e_aviso_e_perto_do_limite_do_github_e_alerta(pasta, monkey
     assert _niveis(vigia.conferir(pasta, AGORA))["banco-tamanho"] == vigia.AVISO
     monkeypatch.setattr(regras_banco, "BANCO_NO_LIMITE_MB", 0.00002)
     assert _niveis(vigia.conferir(pasta, AGORA))["banco-tamanho"] == vigia.ALERTA
+
+
+def test_o_vigia_roda_como_script_sem_o_back_no_caminho(tmp_path):
+    """Os workflows chamam `python back/ferramentas/vigia.py`: so ferramentas/
+    esta no caminho, e o pacote das regras tem que ser achado mesmo assim."""
+    import os
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    script = Path(vigia.__file__)
+    resultado = subprocess.run(
+        [sys.executable, str(script), str(tmp_path)],
+        capture_output=True, text=True, encoding="utf-8", cwd=tmp_path,
+        env={"PYTHONIOENCODING": "utf-8",
+             "SYSTEMROOT": os.environ.get("SYSTEMROOT", "")},
+        check=False,
+    )
+    assert "ModuleNotFoundError" not in resultado.stderr, resultado.stderr
+    assert "# Vigia" in resultado.stdout

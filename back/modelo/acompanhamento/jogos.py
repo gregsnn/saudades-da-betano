@@ -39,7 +39,7 @@ from modelo.acompanhamento.relogio import (
 )
 
 ANTES = frozenset({"SCHEDULED", "TIMED"})
-ROLANDO = frozenset({"IN_PLAY", "LIVE"})
+STATUS_ROLANDO = frozenset({"IN_PLAY", "LIVE"})
 INTERVALO = frozenset({"PAUSED"})
 ENCERRADO = frozenset({"FINISHED", "AWARDED"})
 FORA_DE_JOGO = frozenset({"POSTPONED", "SUSPENDED", "CANCELLED"})
@@ -190,7 +190,6 @@ class Acompanhamento:
 
     def _comparar(self, estado, partida, agora):
         status = partida.get("status")
-        gols_casa, gols_fora = _placar(partida)
         eventos = []
 
         if status in FORA_DE_JOGO:
@@ -243,11 +242,11 @@ class Acompanhamento:
             estado["fase"] = "intervalo"
             estado["placar_1t"] = [gols_casa, gols_fora]
             eventos.append(self._evento(estado, "intervalo", agora, partida))
-        elif status in ROLANDO and estado["fase"] == "intervalo":
+        elif status in STATUS_ROLANDO and estado["fase"] == "intervalo":
             estado["fase"] = "2t"
             estado["inicio_2t"] = agora.isoformat()
             eventos.append(self._evento(estado, "segundo_tempo", agora, partida))
-        elif status in ROLANDO and estado["fase"] == "1t":
+        elif status in STATUS_ROLANDO and estado["fase"] == "1t":
             # O intervalo pode ter passado entre duas leituras (monitor
             # parado por um tempo): sem ter visto a troca, decide pelo relogio.
             if self._ja_no_segundo_tempo(estado, partida, agora):

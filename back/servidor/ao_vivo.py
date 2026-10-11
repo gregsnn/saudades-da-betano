@@ -17,7 +17,7 @@ from datetime import UTC, datetime, timedelta
 
 from fontes import fonte_football_data_org as api
 from modelo import ao_vivo
-from modelo.acompanhamento import FASES_ROLANDO, mercados_do_card
+from modelo.acompanhamento import mercados_do_card
 from nucleo import opcoes
 from servidor import leitura_ao_vivo
 from servidor.cota_do_fotmob import COTA
@@ -181,7 +181,7 @@ class DetalhesDoFotmob:
                 self._ids.setdefault(linha["fixture_id"], None)
 
     def _precisa(self, jogo, agora):
-        if jogo.get("fase") in FASES_ROLANDO:
+        if jogo.get("rolando"):
             guardado = self._guardados.get(jogo["id"])
             return not guardado or agora - guardado[0] >= DETALHE_A_CADA
         # Acabou: uma leitura depois do apito, para os ultimos lances.
@@ -240,7 +240,7 @@ class DetalhesDoFotmob:
                 {**jogo, **detalhe}, ao_vivo.contagens(detalhe),
                 self._mercados.get(jogo["id"]),
             )
-            if jogo.get("fase") in FASES_ROLANDO:
+            if jogo.get("rolando"):
                 self._mercados[jogo["id"]] = jogo["mercados"]
             jogos.append(jogo)
         return {**retrato, "jogos": jogos}
