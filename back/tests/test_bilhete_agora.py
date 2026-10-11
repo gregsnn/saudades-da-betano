@@ -51,7 +51,8 @@ def test_o_ao_vivo_decide_antes_da_conferencia_oficial():
     jogo = {"id": 1, "fase": "2t", "placar": [2, 1]}
     agora = agora_do_bilhete(_bilhete(), {1: jogo}, AGORA)
     assert agora == {"resultado": "bateu", "fase": "decidido", "provisorio": "bateu",
-                     "decidido_em": "2099-01-01T12:00:00Z"}
+                     "decidido_em": "2099-01-01T12:00:00Z",
+                     "colocado": 0.0, "voltou": 0.0}
     menos = _bilhete(selecoes=[{**_bilhete()["selecoes"][0], "chave": "under_2_5"}])
     assert _resultado(menos, {1: jogo}) == "caiu"
     rolando = {1: {"id": 1, "fase": "2t", "placar": [1, 0]}}
@@ -88,3 +89,18 @@ def test_o_ao_vivo_manda_o_estado_dos_conferidos_de_ontem_e_hoje():
     estados = para_a_tela({"jogos": []}, [bateu, aberto, velho], AGORA)["bilhetes"]
     assert set(estados) == {"b", "a"}
     assert estados["b"]["resultado"] == "bateu"
+
+
+def test_a_banca_do_bilhete_vem_pronta_para_a_tela_somar():
+    """So bateu e caiu contam; o que voltou e a aposta dividida pela chance."""
+    def banca(**mudar):
+        estado = agora_do_bilhete(_bilhete(aposta=2.0, **mudar), {}, AGORA)
+        return estado["colocado"], estado["voltou"]
+
+    assert banca(situacao="bateu", chance=0.5) == (2.0, 4.0)
+    assert banca(situacao="nao_bateu") == (2.0, 0.0)
+    assert banca(situacao="anulado") == (0.0, 0.0)      # a aposta volta, fora da banca
+    assert banca(situacao="aguardando") == (0.0, 0.0)
+    assert banca(situacao="bateu", chance=None) == (2.0, 0.0)
+    estado = agora_do_bilhete(_bilhete(), {}, AGORA)    # sem aposta: zero, nao erro
+    assert (estado["colocado"], estado["voltou"]) == (0.0, 0.0)

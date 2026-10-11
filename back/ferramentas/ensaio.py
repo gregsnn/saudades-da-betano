@@ -111,9 +111,13 @@ def leituras(_pasta):
 
 def abas_no_contrato(pasta):
     from saida.contrato import ARQUIVOS
+    from servidor.app import bilhetes_de_antes_completos
     for aba, modelo in ARQUIVOS.items():
-        _validar(modelo, json.loads((pasta / "dados" / f"{aba}.json")
-                                    .read_text(encoding="utf-8")))
+        bruto = (pasta / "dados" / f"{aba}.json").read_bytes()
+        if aba == "bilhetes":
+            # Como o servidor entrega: o gravado antes do campo novo e completado.
+            bruto = bilhetes_de_antes_completos(bruto)
+        _validar(modelo, json.loads(bruto))
     return f"{len(ARQUIVOS)} arquivos"
 
 

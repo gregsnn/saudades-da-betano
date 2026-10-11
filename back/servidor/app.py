@@ -180,20 +180,22 @@ def _bilhetes_guardados():
     versao = _versao(arquivo)
     if versao not in _bilhetes_lidos:
         _bilhetes_lidos.clear()
-        bruto = _bilhetes_de_antes_completos(arquivo.read_bytes())
+        bruto = bilhetes_de_antes_completos(arquivo.read_bytes())
         _bilhetes_lidos[versao] = json.loads(bruto).get("bilhetes", [])
     return _bilhetes_lidos[versao]
 
 
-def _bilhetes_de_antes_completos(bruto):
+def bilhetes_de_antes_completos(bruto):
     """
     O bilhetes.json gravado antes de 29/09/2026 nao tem o que a tela passou a
-    receber pronto (id, selo, estado, passos): completa na hora, ate o
-    pipeline gravar o novo. Do novo em diante, os bytes passam intactos.
+    receber pronto (id, selo, estado, passos) e o gravado antes de 11/10/2026
+    nao tem a banca de cada bilhete (estado.colocado e voltou): completa na
+    hora, ate o pipeline gravar o novo. Do novo em diante, os bytes passam
+    intactos.
     """
     arquivo = json.loads(bruto)
     bilhetes = arquivo.get("bilhetes") or []
-    if all("id" in b for b in bilhetes):
+    if all("colocado" in (b.get("estado") or {}) for b in bilhetes):
         return bruto
     agora = datetime.now(UTC)
     for b in bilhetes:
@@ -252,7 +254,7 @@ def _comprimido(arquivo):
         if versao not in _comprimidos:
             bruto = arquivo.read_bytes()
             if arquivo.name == "bilhetes.json":
-                bruto = _bilhetes_de_antes_completos(bruto)
+                bruto = bilhetes_de_antes_completos(bruto)
             for velha in [v for v in _comprimidos if v[0] == versao[0]]:
                 del _comprimidos[velha]
             _comprimidos[versao] = (gzip.compress(bruto, mtime=0), _etiqueta(bruto))

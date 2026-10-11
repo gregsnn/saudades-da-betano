@@ -78,7 +78,14 @@ export const CaiuPeloAoVivo: Historia = {
   args: {
     b: emJogo,
     estados: {
-      [emJogo.id]: { resultado: "caiu", fase: "decidido", provisorio: "caiu", decidido_em: null },
+      [emJogo.id]: {
+        resultado: "caiu",
+        fase: "decidido",
+        provisorio: "caiu",
+        decidido_em: null,
+        colocado: 1,
+        voltou: 0,
+      },
     },
   },
 };

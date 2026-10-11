@@ -463,3 +463,23 @@ def test_dados_novos_na_nuvem_sao_aquecidos_fora_do_pedido(monkeypatch):
         nuvem, "DEPOIS_DE_BAIXAR", [quebra, lambda: chamadas.append("depois")])
     nuvem._aquecer()  # a falha de uma tarefa nao impede a outra nem sobe
     assert chamadas == ["ok", "depois"]
+
+
+def test_bilhetes_gravados_sem_a_banca_sao_completados_na_hora():
+    """O arquivo de antes de 11/10/2026 nao tem estado.colocado e voltou."""
+    antigo = {"bilhetes": [{
+        "nome": "B", "dia": "2026-09-28", "criado_em": "2026-09-28T09:00:00Z",
+        "valor": 10, "aposta": 2.0, "chance": 0.5, "situacao": "bateu",
+        "tipo": "simples", "origem": "automatico",
+        "selecoes": [{"fixture_id": 1, "chave": "over_2_5", "prob": 0.5,
+                      "situacao": "bateu", "inicio": "2026-09-28T12:00:00Z"}],
+    }]}
+    bruto = json.dumps(antigo).encode()
+
+    pronto = json.loads(modulo_app.bilhetes_de_antes_completos(bruto))
+
+    estado = pronto["bilhetes"][0]["estado"]
+    assert (estado["colocado"], estado["voltou"]) == (2.0, 4.0)
+    # Completo, os bytes passam intactos.
+    completo = json.dumps(pronto).encode()
+    assert modulo_app.bilhetes_de_antes_completos(completo) is completo

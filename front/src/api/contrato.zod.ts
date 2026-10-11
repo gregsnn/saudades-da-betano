@@ -11,10 +11,12 @@ export const AjusteNovo = z.object({
 });
 
 export const EstadoDoBilhete = z.object({
+  "colocado": z.number(),
   "decidido_em": z.optional(z.nullable(z.string())),
   "fase": z.enum(["decidido", "rolando", "esperando"]),
   "provisorio": z.optional(z.nullable(z.enum(["bateu", "caiu", "anulado"]))),
   "resultado": z.enum(["bateu", "caiu", "anulado", "rolando", "esperando"]),
+  "voltou": z.number(),
 });
 
 export const Avaliacao = z.object({

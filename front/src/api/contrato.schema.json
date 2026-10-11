@@ -735,6 +735,9 @@
     "EstadoDoBilhete": {
       "description": "Em que pe o bilhete esta (modelo/bilhetes/agora.py).",
       "properties": {
+        "colocado": {
+          "type": "number"
+        },
         "decidido_em": {
           "anyOf": [
             {
@@ -779,11 +782,16 @@
             "esperando"
           ],
           "type": "string"
+        },
+        "voltou": {
+          "type": "number"
         }
       },
       "required": [
         "resultado",
-        "fase"
+        "fase",
+        "colocado",
+        "voltou"
       ],
       "title": "EstadoDoBilhete",
       "type": "object"

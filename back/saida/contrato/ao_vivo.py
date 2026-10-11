@@ -46,6 +46,9 @@ class EstadoDoBilhete(Modelo):
     # Decidido pelo ao vivo, antes da conferencia oficial.
     provisorio: Literal["bateu", "caiu", "anulado"] | None = None
     decidido_em: str | None = None
+    # A banca deste bilhete, pronta (so conta o que bateu ou caiu): a tela soma.
+    colocado: float
+    voltou: float
 
 
 class EventoAoVivo(Modelo):

@@ -33,6 +33,9 @@ function bilhete(parcial: Partial<Bilhete>): Bilhete {
       resultado: RESULTADO_DA_SITUACAO[situacao],
       fase: situacao === "aguardando" ? "esperando" : "decidido",
       decidido_em: situacao === "aguardando" ? null : inicio,
+      // A banca vem pronta do servidor: aposta 1 no que bateu ou caiu, e o que voltou.
+      colocado: situacao === "bateu" || situacao === "nao_bateu" ? 1 : 0,
+      voltou: situacao === "bateu" ? 1 / (parcial.chance ?? 0.5) : 0,
     },
     selecoes: [
       { fixture_id: 1, chave: "over_2_5", prob: 0.5, situacao: "aguardando", inicio, passos: [] },
@@ -58,7 +61,9 @@ test("nos encerrados, os que bateram vem antes dos que cairam", () => {
 
 test("o estado de agora do ao vivo vale por cima do de quando o pipeline rodou", () => {
   const b = bilhete({});
-  const agora = { B: { resultado: "caiu", fase: "decidido", provisorio: "caiu" } as const };
+  const agora = {
+    B: { resultado: "caiu", fase: "decidido", provisorio: "caiu", colocado: 1, voltou: 0 } as const,
+  };
   expect(resumoDoDia([b], agora)).toMatchObject({ caiu: 1, esperando: 0, colocado: 1 });
 });
 

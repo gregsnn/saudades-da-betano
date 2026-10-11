@@ -28,10 +28,12 @@ export interface AoVivo {
  * Em que pe o bilhete esta (modelo/bilhetes/agora.py).
  */
 export interface EstadoDoBilhete {
+  colocado: number;
   decidido_em?: string | null;
   fase: "decidido" | "rolando" | "esperando";
   provisorio?: ("bateu" | "caiu" | "anulado") | null;
   resultado: "bateu" | "caiu" | "anulado" | "rolando" | "esperando";
+  voltou: number;
 }
 export interface JogoAoVivo {
   agora: {

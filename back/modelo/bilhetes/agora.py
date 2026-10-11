@@ -85,8 +85,11 @@ def _quando_se_decidiu(bilhete, jogos):
 
 def agora_do_bilhete(bilhete, jogos, agora):
     """
-    {resultado, fase, provisorio, decidido_em} do bilhete com os jogos do ao
-    vivo (`jogos`: fixture_id -> jogo do retrato) no instante `agora` (UTC).
+    {resultado, fase, provisorio, decidido_em, colocado, voltou} do bilhete
+    com os jogos do ao vivo (`jogos`: fixture_id -> jogo do retrato) no
+    instante `agora` (UTC). A banca (colocado e voltou) sai daqui para a tela
+    so somar: so conta o que bateu ou caiu, e o que voltou e a aposta
+    dividida pela chance (ate 30/09/2026 eram pontos, 10 por bilhete).
     Anulado e anulado: nem bateu nem caiu (a aposta volta, fora da banca e
     dos selos). Ate 30/09/2026 contava como bateu, e o card ficava verde.
     """
@@ -106,10 +109,15 @@ def agora_do_bilhete(bilhete, jogos, agora):
         resultado = "caiu"
     else:
         resultado = ja or ("rolando" if fase == "rolando" else "esperando")
+    aposta = bilhete.get("aposta") or 0.0
+    contou = resultado in ("bateu", "caiu")
+    chance = bilhete.get("chance")
     return {
         "resultado": resultado,
         "fase": fase,
         "provisorio": ja,
         "decidido_em": (_quando_se_decidiu(bilhete, jogos) if fase == "decidido"
                         else None),
+        "colocado": aposta if contou else 0.0,
+        "voltou": aposta / chance if resultado == "bateu" and chance else 0.0,
     }

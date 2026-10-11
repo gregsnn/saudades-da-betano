@@ -115,8 +115,8 @@ export function passaNoFiltro(b: Bilhete, f: Filtro, aoVivo: EstadosAoVivo) {
 
 // O placar do dia: quantos bateram, cairam, estao em jogo e a comecar, e o
 // dinheiro da banca dos que ja se decidiram (apostado e voltou, oficial ou
-// provisorio). Ate 30/09/2026 eram os pontos (10 por bilhete), e a conta nao
-// batia com a aposta de verdade do card.
+// provisorio). A conta de cada bilhete vem pronta do servidor
+// (estado.colocado e estado.voltou, modelo/bilhetes/agora.py); aqui so soma.
 export function resumoDoDia(lista: Bilhete[], aoVivo: EstadosAoVivo) {
   const contagem: Record<Resultado, number> = {
     bateu: 0,
@@ -128,13 +128,10 @@ export function resumoDoDia(lista: Bilhete[], aoVivo: EstadosAoVivo) {
   let colocado = 0,
     voltou = 0;
   for (const b of lista) {
-    const r = estadoDe(b, aoVivo).resultado;
-    contagem[r] += 1;
-    if (r === "bateu" || r === "caiu") {
-      const aposta = b.aposta ?? 0;
-      colocado += aposta;
-      voltou += r === "bateu" && b.chance ? aposta / b.chance : 0;
-    }
+    const e = estadoDe(b, aoVivo);
+    contagem[e.resultado] += 1;
+    colocado += e.colocado;
+    voltou += e.voltou;
   }
   return { ...contagem, total: lista.length, colocado, voltou };
 }
