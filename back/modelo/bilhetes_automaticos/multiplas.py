@@ -21,6 +21,7 @@ from modelo.bilhetes_automaticos.comum import (
     cota_do_selo,
     selo_do_nome,
 )
+from modelo.bilhetes_automaticos.simples import _exagerada
 from modelo.escanteios_e_cartoes import MERCADOS_DOS_EXTRAS
 
 # Quantos candidatos entram na busca: ate C(16, 6) = 8.008 combinacoes.
@@ -305,7 +306,10 @@ def _um_bilhete(jogos, usos, estrategia, faixa, tipo, nome, agora):
         (jogo, chave, chance)
         for jogo in jogos if usos.disponivel(jogo["fixture_id"])
         for chave, chance in escolher(jogo)
+        # A linha que promete mais do que entrega (simples._exagerada) tambem
+        # fica fora das pernas: a multipla multiplica o exagero.
         if usos.cabe(jogo["fixture_id"], chave)
+        and not _exagerada(jogo, chave, chance)
     ]
     combo = _melhor_combinacao(_alternados(candidatos, escolher.preferida), faixa)
     if not combo:

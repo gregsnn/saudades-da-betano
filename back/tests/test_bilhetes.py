@@ -331,6 +331,17 @@ def test_busca_prefere_mercados_diferentes():
     assert len(set(chaves)) == len(chaves)
 
 
+def test_multipla_deixa_a_linha_exagerada_fora_das_pernas():
+    # 62% com a liga em 50%: a linha que o modelo exagera nao entra na perna.
+    jogos = [_jogo(i, over_2_5=0.62, base_completa={"over_2_5": 0.50})
+             for i in range(8)]
+    agora = datetime(2026, 9, 27, 6, 10, tzinfo=BRASILIA)
+    estrategia = ("T", "d", multiplas._entre(0.5, 0.7, "over_2_5", preferida=0.6))
+    elegiveis = comum._jogos_do_dia(jogos, agora.date(), agora)
+    assert multiplas._um_bilhete(elegiveis, comum.Usos(), estrategia,
+                                 multiplas.ARRISCADA, "arriscada", "M", agora) is None
+
+
 def test_fator_medido_corrige_a_multiplicacao(monkeypatch):
     # Vitoria por 2 ou mais com muitos amarelos: jogo decidido esfria.
     monkeypatch.setattr(bilhetes.selecoes, "FATORES",
@@ -867,6 +878,21 @@ def test_placar_da_tela_por_selo_forma_e_nivel():
                     "múltipla · bingo", "ao vivo · barbada"]
 
 
+def test_veredito_do_selo_vai_pela_contagem_e_nao_pelos_pontos():
+    def b(bateu):
+        chance = 0.2
+        return {"tipo": "arriscada", "chance": chance, "valor": 10.0,
+                "situacao": "bateu" if bateu else "nao_bateu",
+                "pontos": 10.0 / chance if bateu else 0.0,
+                "selecoes": [{}] * 4, "dia": "2026-09-28", "criado_em": "x",
+                "estrategia": "qualquer"}
+    # 40 bilhetes de 20%: esperados 8, desvio 2,5; bateram 2 (2,4 desvios abaixo).
+    linha = bilhetes.por_tag([b(i < 2) for i in range(40)])[0]
+    assert linha["veredito"] == "abaixo"
+    # 7 de 40 e sorte.
+    assert bilhetes.por_tag([b(i < 7) for i in range(40)])[0]["veredito"] == (
+        "dentro do esperado")
+
 def test_nomes_de_ontem_firme_e_ousada_viram_barbada_e_zebra(tmp_path):
     db = tmp_path / "h.db"
     guardados.gravar_no_banco(db, "2026-09-28", [
@@ -1006,3 +1032,23 @@ def test_remarcado_duas_vezes_fica_a_ultima_mudanca(tmp_path):
     # O cancelado comum guarda a primeira vez, como antes.
     banco.guardar_fora_de_jogo(db, [(5, "CANCELLED", None)])
     assert banco.fora_de_jogo(db, [5])[5][0] == "POSTPONED"
+
+
+def test_xg_julga_margem_e_gols_de_cada_time():
+    from modelo.bilhetes.conferencia import por_que_falhou
+
+    def tipo(chave, placar, xg):
+        return por_que_falhou({"chave": chave, "prob": 0.4}, placar, xg)[0]
+    # xG 2,6 x 0,6: goleada de xG; "vence por 2 ou mais" que nao bateu foi azar.
+    assert tipo("home_win_by_2", (1, 0), (2.6, 0.6)) == "azar"
+    assert tipo("away_over_1_5", (3, 0), (2.6, 0.6)) == "leitura"
+    assert tipo("total_2_or_3", (0, 0), (1.0, 0.9)) == "indefinido"
+
+
+def test_mercado_que_o_xg_nao_mede_diz_isso_com_ou_sem_xg():
+    from modelo.bilhetes import conferencia
+
+    for xg in (None, (1.4, 1.1)):
+        tipo, texto = conferencia.por_que_falhou(
+            {"chave": "cartoes_over_4_5", "prob": 0.5}, (1, 1), xg)
+        assert tipo == "sem_xg" and "O xG não mede este mercado" in texto

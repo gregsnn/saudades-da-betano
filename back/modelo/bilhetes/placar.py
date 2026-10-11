@@ -102,6 +102,19 @@ def _veredito(conferidos, diferenca, desvio):
     return "dentro do esperado"
 
 
+def _veredito_pela_contagem(placar, fechados):
+    """
+    O veredito do selo pela contagem de bilhetes que bateram, nao pelos
+    pontos: o retorno de um bilhete de 5% tem cauda tao pesada que o desvio
+    dos pontos engole o desvio da contagem (multipla zebra: 5 de 49 contra
+    10,2 esperados e "dentro do esperado" pelos pontos).
+    """
+    variancia = sum(b["chance"] * (1 - b["chance"]) for b in fechados)
+    return _veredito(placar["conferidos"],
+                     placar["bateram"] - placar["bateram_esperado"],
+                     math.sqrt(variancia))
+
+
 def por_tag(conferidos):
     """
     O placar da tela, por selo (forma e nivel) em vez de nome: cada linha e
@@ -118,10 +131,8 @@ def por_tag(conferidos):
     saida = []
     for tag in sorted(grupos, key=lambda t: ordem.get(t, (9, 9))):
         placar = _placar(grupos[tag])
-        placar["veredito"] = _veredito(
-            placar["conferidos"], placar["pontos"] - placar["pontos_esperados"],
-            placar["desvio"],
-        )
+        placar["veredito"] = _veredito_pela_contagem(
+            placar, [b for b in grupos[tag] if b["pontos"] is not None])
         saida.append({"estrategia": tag, **placar})
     return saida
 

@@ -65,20 +65,20 @@ def _situacao(selecao: Selecao, criado_em: str, bateu: bool | None,
     return "bateu" if bateu else "nao_bateu"
 
 
-def _xg_concordava(chave, xc, xf):
+def _regras_do_xg(xc, xf):
     """
-    O xG do jogo concordava com a selecao? True, False, ou None quando ficou
-    no meio. As margens sao largas de proposito: so conta o que o xG mostra
-    com folga.
+    mercado -> (o xG concorda, o xG contradiz), com margens largas de
+    proposito: so conta o que o xG mostra com folga. Cartao, escanteio,
+    chute e falta nao estao aqui: o xG nao mede esses mercados.
     """
-    total, diferenca, menor = xc + xf, xc - xf, min(xc, xf)
-    regras = {
-        "home_win": (diferenca >= 0.4, diferenca <= 0),
-        "away_win": (-diferenca >= 0.4, -diferenca <= 0),
-        "home_or_draw": (diferenca >= -0.2, diferenca <= -0.6),
-        "draw_or_away": (diferenca <= 0.2, diferenca >= 0.6),
-        "no_draw": (abs(diferenca) >= 0.6, abs(diferenca) <= 0.2),
-        "draw": (abs(diferenca) <= 0.3, abs(diferenca) >= 0.8),
+    total, d, menor = xc + xf, xc - xf, min(xc, xf)
+    return {
+        "home_win": (d >= 0.4, d <= 0),
+        "away_win": (-d >= 0.4, -d <= 0),
+        "home_or_draw": (d >= -0.2, d <= -0.6),
+        "draw_or_away": (d <= 0.2, d >= 0.6),
+        "no_draw": (abs(d) >= 0.6, abs(d) <= 0.2),
+        "draw": (abs(d) <= 0.3, abs(d) >= 0.8),
         "over_1_5": (total >= 1.8, total <= 1.3),
         "over_2_5": (total >= 2.7, total <= 2.2),
         "over_3_5": (total >= 3.7, total <= 3.0),
@@ -91,16 +91,44 @@ def _xg_concordava(chave, xc, xf):
         "away_scores": (xf >= 1.0, xf <= 0.5),
         "home_clean_sheet": (xf <= 0.5, xf >= 1.0),
         "away_clean_sheet": (xc <= 0.5, xc >= 1.0),
+        # Margem e handicap: pela diferenca de xG.
+        "home_win_by_2": (d >= 1.0, d <= 0.4),
+        "away_win_by_2": (-d >= 1.0, -d <= 0.4),
+        "home_win_by_1": (0.3 <= d <= 0.9, d <= 0 or d >= 1.5),
+        "away_win_by_1": (0.3 <= -d <= 0.9, -d <= 0 or -d >= 1.5),
+        "home_not_lose_by_2": (d >= -0.6, d <= -1.2),
+        "away_not_lose_by_2": (-d >= -0.6, -d <= -1.2),
+        "total_2_or_3": (2.2 <= total <= 3.2, total <= 1.6 or total >= 3.8),
+        "draw_with_goals": (abs(d) <= 0.3 and total >= 1.8,
+                            abs(d) >= 0.8 or total <= 1.2),
+        # Gols de cada time: pelo xG do time.
+        "home_over_1_5": (xc >= 1.8, xc <= 1.0),
+        "away_over_1_5": (xf >= 1.8, xf <= 1.0),
+        "home_over_2_5": (xc >= 2.6, xc <= 1.8),
+        "away_over_2_5": (xf >= 2.6, xf <= 1.8),
+        "home_under_1_5": (xc <= 1.2, xc >= 1.9),
+        "away_under_1_5": (xf <= 1.2, xf >= 1.9),
     }
-    if chave not in regras:
+
+
+def _xg_concordava(chave, xc, xf):
+    """O xG do jogo concordava com a selecao? True, False, ou None no meio."""
+    regra = _regras_do_xg(xc, xf).get(chave)
+    if regra is None:
         return None
-    sim, nao = regras[chave]
+    sim, nao = regra
     return True if sim else False if nao else None
 
 
 def por_que_falhou(selecao: Selecao, placar, xg) -> tuple[TipoDoMotivo, str]:
     """(tipo, texto) de uma selecao que nao bateu: azar, leitura, indefinido, sem_xg."""
     gols = f" ({placar[0]}x{placar[1]})" if placar and placar[0] is not None else ""
+    chance = f"{selecao['prob']:.0%}"
+    if selecao["chave"] not in _regras_do_xg(1.0, 1.0):
+        # Cartao, escanteio, chute, falta: ter xG no jogo nao ajuda.
+        quanto = ("Surpresa" if selecao["prob"] >= 0.65 else "Dentro do esperado")
+        return "sem_xg", (f"{quanto}: tinha {chance} de chance{gols}. "
+                          "O xG não mede este mercado.")
     if xg:
         xc, xf = xg
         numeros = f"xG {xc:.1f} × {xf:.1f}".replace(".", ",")
@@ -112,7 +140,6 @@ def por_que_falhou(selecao: Selecao, placar, xg) -> tuple[TipoDoMotivo, str]:
             return "leitura", f"Leitura errada: pelo {numeros}, o jogo foi outro{gols}."
         return "indefinido", (f"Jogo equilibrado no {numeros}{gols}: "
                               "nem azar claro, nem erro claro.")
-    chance = f"{selecao['prob']:.0%}"
     if selecao["prob"] >= 0.65:
         return "sem_xg", f"Surpresa: tinha {chance} de chance{gols}. Sem xG deste jogo."
     return "sem_xg", f"Dentro do esperado: tinha {chance}{gols}. Sem xG deste jogo."
