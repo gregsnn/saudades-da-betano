@@ -18,7 +18,9 @@ import { gzipSync } from "node:zlib";
 const LIMITES_KB = {
   entrada: { ".js": 115, ".css": 10 },
   // CSS 18 KB desde 09/10/2026: o card do bilhete novo (CartaoDoBilhete.module.css).
-  total: { ".js": 140, ".css": 18 },
+  // CSS 19 KB desde 11/10/2026: Jogo.module.css (608 linhas) virou dois arquivos
+  // (Jogo + CardAberto), e cada um comprime por si: 17,8 -> 18,4 KB medidos.
+  total: { ".js": 140, ".css": 19 },
 };
 const PASTA = new URL("../dist/assets/", import.meta.url);
 

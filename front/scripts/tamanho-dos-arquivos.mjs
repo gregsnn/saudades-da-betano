@@ -7,7 +7,7 @@ const LIMITE = 500;
 const GERADOS = new Set(["contrato.ts", "contrato.zod.ts"]);
 
 // Ja era grande em 08/10/2026: pode encolher, nao crescer.
-const GRANDES_DE_HOJE = { "src/componentes/jogo/Jogo.module.css": 609 };
+const GRANDES_DE_HOJE = {};
 
 function arquivos(pasta) {
   return readdirSync(pasta, { withFileTypes: true }).flatMap(e => {

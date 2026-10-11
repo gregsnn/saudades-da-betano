@@ -8,7 +8,7 @@ import cartaoCss from "../ui/cartao.module.css";
 import { cx } from "../ui/cx";
 import painelCss from "../ui/painel.module.css";
 import css from "./Esqueletos.module.css";
-import jogoCss from "./jogo/Jogo.module.css";
+import jogoCss from "./jogo/CardAberto.module.css";
 import listaCss from "./jogo/Lista.module.css";
 import { Mosaico } from "./Mosaico";
 

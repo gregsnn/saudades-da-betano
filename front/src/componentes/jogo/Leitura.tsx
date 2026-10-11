@@ -2,7 +2,7 @@
 
 import type { Jogo, JogoDaLista } from "../../api/tipos";
 import { pct } from "../../util/numeros";
-import css from "./Jogo.module.css";
+import css from "./CardAberto.module.css";
 
 export function Leitura({ j }: { j: Jogo }) {
   const h = j.highlight;

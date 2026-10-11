@@ -3,7 +3,7 @@
 import type { Extra, Jogo } from "../../api/tipos";
 import painelCss from "../../ui/painel.module.css";
 import { num, pct } from "../../util/numeros";
-import css from "./Jogo.module.css";
+import css from "./CardAberto.module.css";
 
 function ParteExtra({ j, dados, titulo }: { j: Jogo; dados?: Extra | null; titulo: string }) {
   if (!dados) return null;

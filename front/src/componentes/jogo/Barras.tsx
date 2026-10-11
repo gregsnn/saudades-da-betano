@@ -3,7 +3,7 @@
 import type { CSSProperties } from "react";
 import { cx } from "../../ui/cx";
 import { pct, sinal } from "../../util/numeros";
-import css from "./Jogo.module.css";
+import css from "./CardAberto.module.css";
 
 function Delta({ delta }: { delta?: number | null }) {
   if (delta === null || delta === undefined) return <div className={css.delta} />;

@@ -5,7 +5,7 @@ import type { Jogo } from "../../api/tipos";
 import { cx } from "../../ui/cx";
 import painelCss from "../../ui/painel.module.css";
 import { distTotal, matrizPlacares, num } from "../../util/numeros";
-import css from "./Jogo.module.css";
+import css from "./CardAberto.module.css";
 
 // 36 celulas num tom so, claro para escuro; o placar mais provavel ganha
 // contorno.

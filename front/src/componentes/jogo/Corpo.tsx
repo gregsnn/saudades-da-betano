@@ -6,8 +6,8 @@ import type { Jogo } from "../../api/tipos";
 import painelCss from "../../ui/painel.module.css";
 import { Elenco } from "../Elenco";
 import { Barra } from "./Barras";
+import css from "./CardAberto.module.css";
 import { Extras } from "./Extras";
-import css from "./Jogo.module.css";
 import { Leitura } from "./Leitura";
 import { DistribuicaoGols, MatrizPlacar } from "./Placar";
 
