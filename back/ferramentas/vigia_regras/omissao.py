@@ -8,6 +8,8 @@ avisou - so apareceu porque o dono sabia que a liga ia rodar.
     depois, do que temos previstos (a unica que olha para fora do banco);
   * liga_muda: jogou nos ultimos 14 dias e nao tem nenhum jogo nos proximos 7;
   * copas_sem_liga: time de copa que nao tem a liga nacional dele no banco;
+  * jogos_duplicados: o mesmo jogo duas vezes no banco, cada um com o id de uma
+    fonte (27/09/2026: a Serie A listada por football-data.org e FotMob);
   * planilha_parada: a football-data.co.uk, de onde vem chute, escanteio e
     cartao das ligas europeias, parou de atualizar (20/09/2026: tres semanas
     sem uma linha, 62 bilhetes abertos, e nenhum aviso).
@@ -18,6 +20,7 @@ So biblioteca padrao, como o resto do vigia.
 import csv
 import io
 import json
+import re
 import urllib.request
 from collections import Counter
 from datetime import datetime, timedelta
@@ -40,6 +43,13 @@ DIAS_A_FRENTE_SEM_JOGO = 7
 COPAS_DA_FOOTBALL_DATA = {"UEFA Champions League", "Copa Libertadores"}
 COPA_DO_BRASIL = "Copa do Brasil"
 FORMATO = "%Y-%m-%dT%H:%M:%S"
+TAMANHO_DA_PALAVRA = 4
+# Palavras que times diferentes da mesma liga repetem (Swansea City e Bristol
+# City, West Ham United e Sheffield United): nao provam que e o mesmo time.
+PALAVRAS_COMUNS = frozenset({
+    "city", "united", "town", "wanderers", "rovers", "albion", "county",
+    "athletic", "sporting", "calcio", "club", "real", "sport", "dynamo",
+})
 # A planilha da Premier League e o termometro da fonte inteira. Mais de 7 dias
 # sem linha nova, com a liga jogando, e fonte parada.
 PLANILHA = "https://www.football-data.co.uk/mmz4281/{temporada}/E0.csv"
@@ -246,3 +256,50 @@ def planilha_parada(conn, agora, ultima):
                         "O aviso some quando a planilha voltar a trazer jogos novos."])]
     return [Achado(OK, "planilha-parada", f"A planilha está em dia (última linha: "
                    f"{ultima.isoformat()})")]
+
+
+def _palavras(nome):
+    return re.findall(r"[a-z0-9]+", str(nome).lower())
+
+
+def _palavras_do_time(nome):
+    return [p for p in _palavras(nome)
+            if len(p) >= TAMANHO_DA_PALAVRA and p not in PALAVRAS_COMUNS]
+
+
+def _parecidos(a, b):
+    """
+    Os dois nomes tem uma palavra em comum (de 4 letras ou mais, para "FC" e
+    "AC" nao casarem tudo), ou uma que comeca a outra: "Genoa" e "Genoa CFC",
+    "Inter" e "Internazionale", "Roma" e "AS Roma".
+    """
+    return any(
+        x == y or x.startswith(y) or y.startswith(x)
+        for x in _palavras_do_time(a)
+        for y in _palavras_do_time(b))
+
+
+def jogos_duplicados(conn, agora):
+    """O mesmo jogo duas vezes: mesma liga e hora, e os dois times parecidos."""
+    de = (agora - timedelta(days=DIAS_PARA_TRAS)).strftime(FORMATO)
+    pares = conn.execute(
+        """
+        SELECT a.fixture_id, b.fixture_id, a.liga, a.data_jogo,
+               a.casa, a.fora, b.casa, b.fora
+        FROM previsoes a JOIN previsoes b
+          ON a.liga = b.liga AND a.data_jogo = b.data_jogo
+         AND a.fixture_id < b.fixture_id
+        WHERE substr(a.data_jogo, 1, 19) >= ?
+        ORDER BY a.data_jogo
+        """, (de,)).fetchall()
+    dobrados = [p for p in pares if _parecidos(p[4], p[6]) and _parecidos(p[5], p[7])]
+    if not dobrados:
+        return [Achado(OK, "jogos-duplicados", "Nenhum jogo aparece duas vezes")]
+    return [Achado(AVISO, "jogos-duplicados",
+                   f"{len(dobrados)} jogo(s) aparecem duas vezes no banco",
+                   [f"{liga}: {c1} x {f1} (ids {a} e {b}, {str(quando)[:10]})"
+                    for a, b, liga, quando, c1, f1, _c2, _f2 in dobrados[:10]]
+                   + (["... e mais " + str(len(dobrados) - 10)]
+                      if len(dobrados) > 10 else [])
+                   + ["Duas fontes listando a mesma liga; a que parou deixa o jogo "
+                      "sem placar (a limpeza de órfãs tira o que não tem bilhete)."])]

@@ -59,6 +59,7 @@ from ferramentas.vigia_regras.omissao import (  # noqa: E402
     copas_sem_liga,
     jogos_ausentes,
     jogos_do_fotmob,
+    jogos_duplicados,
     liga_muda,
     planilha_parada,
     ultima_data_da_planilha,
@@ -110,7 +111,8 @@ def conferir(pasta, agora=None, runs=None, tem_backup=None, antes=None,
     try:
         achados += saude_do_banco(conn, banco)
         for regra in (bilhetes_do_dia, jogos_sem_placar, mercados_parados,
-                      limites_dos_bilhetes, liga_muda, copas_sem_liga):
+                      limites_dos_bilhetes, liga_muda, copas_sem_liga,
+                      jogos_duplicados):
             try:
                 achados += regra(conn, agora)
             except sqlite3.OperationalError as erro:

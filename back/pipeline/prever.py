@@ -119,6 +119,20 @@ def _conferir_o_que_terminou(todos_os_resultados, historico_das_planilhas):
     return conferidos, mercados_conferidos
 
 
+def _remover_previsoes_orfas():
+    """
+    O jogo que a fonte deixou de listar (banco.orfas) sai do banco: ficava
+    para sempre como "sem placar". Falhar aqui nao derruba nada.
+    """
+    try:
+        for orfa in banco.remover_previsoes_orfas(opcoes.BANCO):
+            log.info(f"  previsão órfã removida: {orfa['league']}, {orfa['home']} x "
+                     f"{orfa['away']} ({str(orfa['utc_date'])[:10]}, "
+                     f"id {orfa['fixture_id']})")
+    except Exception as erro:
+        log.warning(f"  (sem remover previsões órfãs desta vez: {erro})")
+
+
 def _compactar_o_banco():
     """
     Mercados conferidos ha mais de 60 dias viram somas (o banco para de
@@ -214,6 +228,7 @@ def prever_os_jogos(times, quadro, resultados, marcados, arbitros,
     _completar_e_guardar(previsoes, historico_das_planilhas)
     conferidos, mercados_conferidos = _conferir_o_que_terminou(
         list(resultados) + list(resultados_so_para_conferir), historico_das_planilhas)
+    _remover_previsoes_orfas()
     _compactar_o_banco()
     _montar_os_bilhetes(previsoes)
     conferidas, medicao, novo_ajuste = _recalibrar(ajuste_de_calibracao)

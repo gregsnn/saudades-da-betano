@@ -61,6 +61,7 @@ from banco.mercados import (  # noqa: F401
     fixtures_com_mercados_pendentes,
     guardar_mercados,
 )
+from banco.orfas import remover_previsoes_orfas  # noqa: F401
 from banco.previsoes import (  # noqa: F401
     EPS,
     JOGOS_MINIMOS_PARA_MEDIA,

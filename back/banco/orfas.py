@@ -1,0 +1,75 @@
+"""
+As previsoes orfas: o jogo que a fonte deixou de listar e que ficou parado no
+banco para sempre. Em 27/09/2026 duas fontes listaram a Serie A ao mesmo tempo
+(football-data.org e FotMob, cada uma com o id dela); uma parou, e as 18
+previsoes dela nunca mais foram atualizadas nem ganharam placar. O vigia as
+via como "jogo sem placar".
+
+Orfa = sem placar, sem atualizacao ha 2 dias ou mais, e a ultima atualizacao
+mais de 1 dia antes do jogo. A segunda condicao e o que separa a orfa do jogo
+de verdade que so espera o resultado: o jogo vivo e refeito a cada execucao
+ate a hora do apito, entao a ultima atualizacao dele fica a horas do inicio.
+Ficam de fora o jogo com bilhete e o jogo cancelado ou adiado.
+"""
+
+import logging
+from datetime import UTC, datetime, timedelta
+
+from banco.conexao import Caminho, Dado, _abrir
+
+log = logging.getLogger(__name__)
+
+# Tudo que a tabela previsoes tem por fixture_id.
+TABELAS_DO_JOGO = (
+    "mercados", "previsao_extras", "antes_do_jogo", "depois_do_jogo",
+    "desfalques", "escalacoes", "escalacao_titulares", "lances", "estatisticas",
+)
+DIAS_SEM_ATUALIZAR = 2
+DIAS_ANTES_DO_JOGO = 1
+# Mais que isto de uma vez nao e limpeza, e uma fonte inteira fora do ar: nao
+# apaga nada e deixa o log dizer.
+MAXIMO_POR_EXECUCAO = 60
+
+
+def _instante(texto: str) -> datetime:
+    quando = datetime.fromisoformat(texto.replace("Z", "+00:00"))
+    return quando if quando.tzinfo else quando.replace(tzinfo=UTC)
+
+
+def remover_previsoes_orfas(db_path: Caminho,
+                            agora: datetime | None = None) -> list[Dado]:
+    """Remove as orfas e devolve quais eram (fixture_id, liga, casa, fora, data)."""
+    agora = agora or datetime.now(UTC)
+    conn = _abrir(db_path)
+    try:
+        candidatas = conn.execute(
+            """
+            SELECT fixture_id, liga, casa, fora, data_jogo, atualizado_em
+            FROM previsoes p
+            WHERE gols_casa IS NULL
+              AND NOT EXISTS (SELECT 1 FROM bilhete_selecoes b
+                              WHERE b.fixture_id = p.fixture_id)
+              AND NOT EXISTS (SELECT 1 FROM jogos_fora_de_jogo f
+                              WHERE f.fixture_id = p.fixture_id)
+            """
+        ).fetchall()
+        orfas = [
+            {"fixture_id": f, "league": liga, "home": casa, "away": fora,
+             "utc_date": data}
+            for f, liga, casa, fora, data, atualizado in candidatas
+            if agora - _instante(atualizado) >= timedelta(days=DIAS_SEM_ATUALIZAR)
+            and _instante(data) - _instante(atualizado)
+            > timedelta(days=DIAS_ANTES_DO_JOGO)
+        ]
+        if len(orfas) > MAXIMO_POR_EXECUCAO:
+            log.warning(f"  [AVISO] {len(orfas)} previsões órfãs de uma vez (o limite "
+                        f"é {MAXIMO_POR_EXECUCAO}): nada apagado, olhar a fonte")
+            return []
+        with conn:
+            for orfa in orfas:
+                for tabela in (*TABELAS_DO_JOGO, "previsoes"):
+                    conn.execute(f"DELETE FROM {tabela} WHERE fixture_id = ?",
+                                 (orfa["fixture_id"],))
+    finally:
+        conn.close()
+    return orfas

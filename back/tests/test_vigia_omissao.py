@@ -255,3 +255,39 @@ def test_planilha_em_dia_e_ok_e_erro_vira_aviso(tmp_path):
         "planilha-fora": AVISO}
     assert vigia._ultima_linha_da_planilha(AGORA, lambda _u: "Div,Date\n").startswith(
         "ValueError")
+
+
+def test_o_mesmo_jogo_com_ids_de_duas_fontes_e_aviso(tmp_path):
+    conn = banco._abrir(tmp_path / "historico.db")
+    quando = AGORA + timedelta(days=1)
+    _jogo(conn, 558588, "Serie A", "Genoa CFC", "ACF Fiorentina", quando)
+    _jogo(conn, 3005749693, "Serie A", "Genoa", "Fiorentina", quando)
+    _jogo(conn, 558582, "Serie A", "FC Internazionale Milano", "Parma Calcio 1913",
+          quando + timedelta(hours=3))
+    _jogo(conn, 3005749694, "Serie A", "Inter", "Parma", quando + timedelta(hours=3))
+
+    achados = omissao.jogos_duplicados(conn, AGORA)
+
+    assert _niveis(achados) == {"jogos-duplicados": AVISO}
+    assert achados[0].titulo.startswith("2 jogo(s)")
+    primeiro = achados[0].detalhes[0]
+    assert "Genoa CFC x ACF Fiorentina (ids 558588 e 3005749693" in primeiro
+
+
+def test_dois_jogos_diferentes_na_mesma_hora_nao_sao_duplicata(tmp_path):
+    conn = banco._abrir(tmp_path / "historico.db")
+    quando = AGORA + timedelta(days=1)
+    _jogo(conn, 1, "Bundesliga", "Borussia Dortmund", "SV Werder Bremen", quando)
+    _jogo(conn, 2, "Bundesliga", "Borussia Monchengladbach", "FC Augsburg", quando)
+
+    assert _niveis(omissao.jogos_duplicados(conn, AGORA)) == {"jogos-duplicados": OK}
+
+
+def test_palavra_comum_de_time_nao_faz_duplicata(tmp_path):
+    """City, United, Town: Bristol City x Sheffield United nao e Swansea x West Ham."""
+    conn = banco._abrir(tmp_path / "historico.db")
+    quando = AGORA + timedelta(days=1)
+    _jogo(conn, 1, "Championship", "Bristol City FC", "Sheffield United FC", quando)
+    _jogo(conn, 2, "Championship", "Swansea City AFC", "West Ham United FC", quando)
+
+    assert _niveis(omissao.jogos_duplicados(conn, AGORA)) == {"jogos-duplicados": OK}
