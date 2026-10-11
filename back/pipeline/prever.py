@@ -100,10 +100,16 @@ def _conferir_o_que_terminou(todos_os_resultados, historico_das_planilhas):
     completar_com_detalhes_do_fotmob(todos_os_resultados)
     conferidos = banco.conferir_previsoes(opcoes.BANCO, todos_os_resultados)
     mercados_conferidos = banco.conferir_mercados(opcoes.BANCO, todos_os_resultados)
-    banco.guardar_depois_do_jogo(opcoes.BANCO, detalhes_dos_encerrados(
-        todos_os_resultados,
-        banco.encerrados_sem_detalhe(opcoes.BANCO, fotmob.VERSAO_DO_RESUMO),
-    ))
+    # Desde 11/10/2026 inclui as ligas das planilhas (chutes, defesas e cartoes
+    # dos jogos que a planilha parada nao trouxe): falhar aqui nao derruba a
+    # conferencia do resto.
+    try:
+        banco.guardar_depois_do_jogo(opcoes.BANCO, detalhes_dos_encerrados(
+            todos_os_resultados,
+            banco.encerrados_sem_detalhe(opcoes.BANCO, fotmob.VERSAO_DO_RESUMO),
+        ))
+    except Exception as erro:
+        log.warning(f"  (sem o depois do jogo desta vez: {erro})")
     try:
         banco.conferir_extras(
             opcoes.BANCO, contagens_dos_jogos(historico_das_planilhas)
