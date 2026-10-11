@@ -1,0 +1,175 @@
+"""
+As regras de omissao: o que deveria estar no painel e nao esta. As outras
+regras conferem o que existe e esta errado; em 08/10/2026 a Super Lig e mais
+seis divisoes tinham rodada no dia seguinte e nenhum jogo no painel, e nada
+avisou - so apareceu porque o dono sabia que a liga ia rodar.
+
+  * jogos_ausentes: o FotMob mostra mais jogos de uma liga nossa, amanha e
+    depois, do que temos previstos (a unica que olha para fora do banco);
+  * liga_muda: jogou nos ultimos 14 dias e nao tem nenhum jogo nos proximos 7;
+  * copas_sem_liga: time de copa que nao tem a liga nacional dele no banco.
+
+So biblioteca padrao, como o resto do vigia.
+"""
+
+import json
+import urllib.request
+from collections import Counter
+from datetime import timedelta
+from pathlib import Path
+
+from ferramentas.vigia_regras import AVISO, OK, Achado, data
+
+CONFIG = Path(__file__).resolve().parents[2] / "config" / "ligas_fotmob.txt"
+ENDERECO = "https://www.fotmob.com/api/data/matches"
+# Os dias a frente que o vigia confere no FotMob (hoje fica de fora: o jogo
+# de hoje ja entrou em alguma rodada). Um teste confere que cabem na janela de
+# previsao (nucleo.opcoes.DIAS_A_FRENTE).
+DIAS_A_CONFERIR = (1, 2)
+# "Liga muda": jogou nos ultimos 14 dias e nao tem nada nos proximos 7.
+DIAS_PARA_TRAS = 14
+DIAS_A_FRENTE_SEM_JOGO = 7
+# As copas que juntam times de ligas diferentes: as com C no arquivo de
+# ligas do FotMob e as duas da football-data.org. A Copa do Brasil fica de
+# fora de proposito: tem time de divisao que nao acompanhamos.
+COPAS_DA_FOOTBALL_DATA = {"UEFA Champions League", "Copa Libertadores"}
+COPA_DO_BRASIL = "Copa do Brasil"
+FORMATO = "%Y-%m-%dT%H:%M:%S"
+
+
+def ligas_do_fotmob(caminho=None):
+    """{id: (nome, prefixo)} do config/ligas_fotmob.txt (prefixo: "", S, C ou K)."""
+    caminho = Path(caminho or CONFIG)
+    if not caminho.exists():
+        return {}
+    saida = {}
+    for linha in caminho.read_text(encoding="utf-8").splitlines():
+        codigo, _, nome = linha.split("#", 1)[0].strip().partition(" ")
+        prefixo = codigo[:1].upper() if codigo[:1].isalpha() else ""
+        numero = codigo[len(prefixo):]
+        if numero.isdigit() and prefixo in ("", "S", "C", "K"):
+            saida[int(numero)] = (nome.strip(), prefixo)
+    return saida
+
+
+def jogos_do_fotmob(agora, buscar=None):
+    """
+    {(dia UTC, id da liga): jogos} dos proximos DIAS_A_CONFERIR no FotMob,
+    sem os cancelados. Dois pedidos por execucao. `buscar` troca a rede nos
+    testes. Levanta OSError (rede, 403/429) ou ValueError (resposta estranha).
+    """
+    buscar = buscar or _buscar
+    contagem: Counter = Counter()
+    for dias in DIAS_A_CONFERIR:
+        dia = (agora + timedelta(days=dias)).strftime("%Y%m%d")
+        for bloco in buscar(dia).get("leagues") or []:
+            for jogo in bloco.get("matches") or []:
+                status = jogo.get("status") or {}
+                quando = status.get("utcTime")
+                if quando and not status.get("cancelled"):
+                    contagem[(str(quando)[:10], bloco["primaryId"])] += 1
+    return dict(contagem)
+
+
+def _buscar(dia):
+    pedido = urllib.request.Request(
+        f"{ENDERECO}?date={dia}",
+        headers={"User-Agent": "Mozilla/5.0 futebol-gols-vigia/1.0"})
+    with urllib.request.urlopen(pedido, timeout=30) as resposta:
+        return json.loads(resposta.read())
+
+
+def jogos_ausentes(conn, fotmob, ligas=None):
+    """
+    `fotmob`: o que jogos_do_fotmob devolveu, ou o texto do erro (o vigia
+    nunca diz "tudo ok" sem ter comparado).
+    """
+    if isinstance(fotmob, str):
+        return [Achado(AVISO, "omissao-fotmob",
+                       "Não deu para comparar os jogos de amanhã com o FotMob",
+                       [fotmob])]
+    ligas = ligas if ligas is not None else ligas_do_fotmob()
+    faltas = []
+    for (dia, id_da_liga), n_fotmob in sorted(fotmob.items()):
+        if id_da_liga not in ligas:
+            continue          # liga que nao acompanhamos: nao e omissao
+        nome = ligas[id_da_liga][0]
+        n_nosso = conn.execute(
+            "SELECT COUNT(*) FROM previsoes WHERE liga = ? "
+            "AND substr(data_jogo, 1, 10) = ?", (nome, dia)).fetchone()[0]
+        if n_fotmob > n_nosso:
+            faltas.append(f"{nome} ({dia}): o FotMob mostra {n_fotmob} jogo(s), "
+                          f"temos {n_nosso} previsto(s)")
+    if not faltas:
+        return [Achado(OK, "omissao-jogos", "Os jogos de amanhã e depois do FotMob "
+                       "estão todos no painel")]
+    return [Achado(AVISO, "omissao-jogos",
+                   f"{len(faltas)} liga(s) com jogo no FotMob que o painel não tem",
+                   faltas[:10] + ([f"... e mais {len(faltas) - 10}"]
+                                  if len(faltas) > 10 else []))]
+
+
+def liga_muda(conn, agora, ligas=None):
+    ligas = ligas if ligas is not None else ligas_do_fotmob()
+    # Selecao para nos intervalos da data FIFA: nao e liga muda.
+    selecoes = {nome for nome, prefixo in ligas.values() if prefixo == "S"}
+    hoje = agora.strftime(FORMATO)
+    de = (agora - timedelta(days=DIAS_PARA_TRAS)).strftime(FORMATO)
+    ate = (agora + timedelta(days=DIAS_A_FRENTE_SEM_JOGO)).strftime(FORMATO)
+    linhas = conn.execute(
+        """
+        SELECT liga, MAX(CASE WHEN substr(data_jogo, 1, 19) <= ? THEN data_jogo END)
+        FROM previsoes GROUP BY liga
+        HAVING SUM(substr(data_jogo, 1, 19) BETWEEN ? AND ?) > 0
+           AND SUM(substr(data_jogo, 1, 19) > ? AND substr(data_jogo, 1, 19) <= ?) = 0
+        ORDER BY 2 DESC
+        """, (hoje, de, hoje, hoje, ate)).fetchall()
+    mudas = [(liga, ultimo) for liga, ultimo in linhas if liga not in selecoes]
+    if not mudas:
+        return [Achado(OK, "liga-muda", "Toda liga que jogou nas últimas 2 semanas "
+                       "tem jogo previsto na próxima semana")]
+    return [Achado(AVISO, "liga-muda",
+                   f"{len(mudas)} liga(s) jogaram e não têm jogo previsto à frente",
+                   [f"{liga}: último jogo em {str(ultimo)[:10]} "
+                    f"({(agora - data(ultimo)).days} dia(s))"
+                    for liga, ultimo in mudas[:10]]
+                   + ["Pausa ou fim de temporada é normal; se o FotMob mostra "
+                      "jogo, o aviso de jogos ausentes também aparece."])]
+
+
+def copas_sem_liga(conn, agora, ligas=None):
+    ligas = ligas if ligas is not None else ligas_do_fotmob()
+    copas = sorted(
+        ({nome for nome, prefixo in ligas.values() if prefixo == "C"}
+         | COPAS_DA_FOOTBALL_DATA) - {COPA_DO_BRASIL})
+    marcas = ",".join("?" * len(copas))
+    hoje = agora.strftime(FORMATO)
+    sem_liga = conn.execute(
+        f"""
+        WITH da_copa AS (
+            SELECT liga, casa AS time FROM previsoes
+            WHERE liga IN ({marcas}) AND gols_casa IS NULL
+              AND substr(data_jogo, 1, 19) > ?
+            UNION
+            SELECT liga, fora FROM previsoes
+            WHERE liga IN ({marcas}) AND gols_casa IS NULL
+              AND substr(data_jogo, 1, 19) > ?
+        ),
+        com_liga AS (
+            SELECT casa AS time FROM previsoes WHERE liga NOT IN ({marcas})
+            UNION
+            SELECT fora FROM previsoes WHERE liga NOT IN ({marcas})
+        )
+        SELECT liga, time FROM da_copa
+        WHERE time NOT IN (SELECT time FROM com_liga) ORDER BY liga, time
+        """, (*copas, hoje, *copas, hoje, *copas, *copas)).fetchall()
+    if not sem_liga:
+        return [Achado(OK, "copas-sem-liga",
+                       "Todo time de copa tem a liga nacional dele no painel")]
+    return [Achado(AVISO, "copas-sem-liga",
+                   f"{len(sem_liga)} time(s) de copa sem a liga nacional no painel",
+                   [f"{time} ({liga})" for liga, time in sem_liga[:10]]
+                   + (["... e mais " + str(len(sem_liga) - 10)]
+                      if len(sem_liga) > 10 else [])
+                   + ["Sem a liga, o time joga a copa só com a campanha dela "
+                      "(config/ligas_fotmob.txt, linha K ou tradução de nomes)."])]

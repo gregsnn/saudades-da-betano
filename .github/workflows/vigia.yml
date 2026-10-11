@@ -31,6 +31,7 @@ jobs:
           sparse-checkout: |
             back/ferramentas
             back/banco
+            back/config
 
       - uses: actions/setup-python@v7
         with:

@@ -52,6 +52,8 @@ def guardar_previsoes(db_path: Caminho, previsoes: Iterable[Dado]) -> None:
                 ON CONFLICT(fixture_id) DO UPDATE SET
                     atualizado_em = excluded.atualizado_em,
                     data_jogo     = excluded.data_jogo,
+                    casa          = excluded.casa,
+                    fora          = excluded.fora,
                     lambda_casa   = excluded.lambda_casa,
                     lambda_fora   = excluded.lambda_fora,
                     jogos_casa    = excluded.jogos_casa,

@@ -55,6 +55,12 @@ from ferramentas.vigia_regras.jogos import (  # noqa: E402
     jogos_sem_placar,
     mercados_parados,
 )
+from ferramentas.vigia_regras.omissao import (  # noqa: E402
+    copas_sem_liga,
+    jogos_ausentes,
+    jogos_do_fotmob,
+    liga_muda,
+)
 from ferramentas.vigia_regras.pipeline import (  # noqa: E402
     backup_do_dia,
     execucoes,
@@ -70,11 +76,14 @@ def _ler_json(caminho):
         return None
 
 
-def conferir(pasta, agora=None, runs=None, tem_backup=None, antes=None):
+def conferir(pasta, agora=None, runs=None, tem_backup=None, antes=None,
+             fotmob=None):
     """
     Todas as regras sobre a pasta do ramo dados. runs: {"Atualizar": [...],
     "Ao vivo": [...]} da API do GitHub (None fora do GitHub). antes: o
     bilhetes.json do comeco da execucao, para ver se algum decidido mudou.
+    fotmob: os jogos de amanha do FotMob (omissao.jogos_do_fotmob), o texto do
+    erro se nao deu para buscar, ou None para nao comparar (testes, ensaio).
     """
     agora = agora or datetime.now(UTC)
     pasta = Path(pasta)
@@ -97,7 +106,7 @@ def conferir(pasta, agora=None, runs=None, tem_backup=None, antes=None):
     try:
         achados += saude_do_banco(conn, banco)
         for regra in (bilhetes_do_dia, jogos_sem_placar, mercados_parados,
-                      limites_dos_bilhetes):
+                      limites_dos_bilhetes, liga_muda, copas_sem_liga):
             try:
                 achados += regra(conn, agora)
             except sqlite3.OperationalError as erro:
@@ -105,6 +114,8 @@ def conferir(pasta, agora=None, runs=None, tem_backup=None, antes=None):
                 achados.append(Achado(AVISO, regra.__name__,
                                       f"Não deu para conferir {regra.__name__}",
                                       [str(erro)]))
+        if fotmob is not None:
+            achados += jogos_ausentes(conn, fotmob)
         try:
             achados += bilhetes_coerentes(bilhetes_json, conn, agora)
         except sqlite3.OperationalError as erro:
@@ -210,6 +221,14 @@ class GitHub:
         return "sem issue"
 
 
+def _jogos_de_amanha_no_fotmob(agora):
+    """Os jogos de amanha e depois no FotMob, ou o texto do que falhou."""
+    try:
+        return jogos_do_fotmob(agora)
+    except (OSError, ValueError, KeyError) as erro:
+        return f"{type(erro).__name__}: {erro}"
+
+
 def main(argv):
     pasta = argv[1] if len(argv) > 1 else "."
     agora = datetime.now(UTC)
@@ -230,10 +249,11 @@ def main(argv):
             tem_backup = github.tem_artefato(f"banco-{dia}")
         except OSError as erro:
             print(f"[AVISO] artefatos fora: {erro}")
+    fotmob = _jogos_de_amanha_no_fotmob(agora) if github else None
     antes = None
     if "--antes" in argv:
         antes = _ler_json(argv[argv.index("--antes") + 1])
-    achados = conferir(pasta, agora, runs, tem_backup, antes)
+    achados = conferir(pasta, agora, runs, tem_backup, antes, fotmob)
     texto = relatorio(achados, agora)
     print(texto)
     resumo = os.environ.get("GITHUB_STEP_SUMMARY")
