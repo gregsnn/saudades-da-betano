@@ -20,6 +20,8 @@ const LIMITES_KB = {
   // CSS 18 KB desde 09/10/2026: o card do bilhete novo (CartaoDoBilhete.module.css).
   // CSS 19 KB desde 11/10/2026: Jogo.module.css (608 linhas) virou dois arquivos
   // (Jogo + CardAberto), e cada um comprime por si: 17,8 -> 18,4 KB medidos.
+  // Juntar regras repetidas nao adianta (medido em 11/10/2026): mesmo que todo corpo
+  // repetido sumisse, o gzip total cairia 28 bytes, porque ele ja comprime a repeticao.
   total: { ".js": 140, ".css": 19 },
 };
 const PASTA = new URL("../dist/assets/", import.meta.url);
