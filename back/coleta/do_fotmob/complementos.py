@@ -23,28 +23,36 @@ def completar_escudos(previsoes):
         for lado in ("home", "away"):
             if not p.get(f"{lado}_crest"):
                 faltando.setdefault(p["league"], set()).add(p[lado])
-    completados = 0
-    for liga, sem_escudo in faltando.items():
-        id_da_liga = pares_fotmob.LIGAS.get(liga)
-        if not id_da_liga:
-            continue
-        try:
-            pares, _ = pares_fotmob.casar_times(
-                sem_escudo, pares_fotmob.times_da_liga(id_da_liga)
-            )
-        except fotmob.ErroDoFotmob as erro:
-            log.warning(f"  [AVISO] escudos de {liga} fora desta vez: {erro}")
-            continue
-        for p in previsoes:
-            if p["league"] != liga:
-                continue
-            for lado in ("home", "away"):
-                par = pares.get(p[lado])
-                if par and not p.get(f"{lado}_crest"):
-                    p[f"{lado}_crest"] = fotmob.escudo(par[1])
-                    completados += 1
+    completados = sum(
+        _escudos_da_liga(previsoes, liga, sem_escudo)
+        for liga, sem_escudo in faltando.items()
+    )
     if completados:
         log.info(f"  escudos completados pelo FotMob: {completados}")
+
+
+def _escudos_da_liga(previsoes, liga, sem_escudo):
+    """Completa os escudos de uma liga; devolve quantos (0 se o FotMob falhou)."""
+    id_da_liga = pares_fotmob.LIGAS.get(liga)
+    if not id_da_liga:
+        return 0
+    try:
+        pares, _ = pares_fotmob.casar_times(
+            sem_escudo, pares_fotmob.times_da_liga(id_da_liga)
+        )
+    except fotmob.ErroDoFotmob as erro:
+        log.warning(f"  [AVISO] escudos de {liga} fora desta vez: {erro}")
+        return 0
+    completados = 0
+    for p in previsoes:
+        if p["league"] != liga:
+            continue
+        for lado in ("home", "away"):
+            par = pares.get(p[lado])
+            if par and not p.get(f"{lado}_crest"):
+                p[f"{lado}_crest"] = fotmob.escudo(par[1])
+                completados += 1
+    return completados
 
 
 # Ligas em que o xG do FotMob entra na forca do time (tabela_de_times.

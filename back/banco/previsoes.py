@@ -148,25 +148,27 @@ def calibracao_medida(db_path: Caminho, coluna: str = "p_over_2_5",
 
     if not linhas:
         return []
-
-    def aconteceu(gc: int, gf: int) -> bool:
-        if coluna == "p_over_2_5":
-            return gc + gf >= 3
-        if coluna == "p_over_1_5":
-            return gc + gf >= 2
-        if coluna == "p_over_3_5":
-            return gc + gf >= 4
-        if coluna == "p_btts":
-            return gc >= 1 and gf >= 1
-        if coluna == "p_casa":
-            return gc > gf
-        return False
+    aconteceu = _EVENTOS_DA_CALIBRACAO.get(coluna, lambda _gc, _gf: False)
 
     baldes: list[list] = [[] for _ in range(faixas)]
     for p, gc, gf in linhas:
         idx = min(int(p * faixas), faixas - 1)
         baldes[idx].append((p, aconteceu(gc, gf)))
+    return _resumir_as_faixas(baldes, faixas)
 
+
+# O que precisa acontecer para a coluna valer 1 (coluna desconhecida: nunca).
+_EVENTOS_DA_CALIBRACAO = {
+    "p_over_2_5": lambda gc, gf: gc + gf >= 3,
+    "p_over_1_5": lambda gc, gf: gc + gf >= 2,
+    "p_over_3_5": lambda gc, gf: gc + gf >= 4,
+    "p_btts": lambda gc, gf: gc >= 1 and gf >= 1,
+    "p_casa": lambda gc, gf: gc > gf,
+}
+
+
+def _resumir_as_faixas(baldes: list[list], faixas: int) -> list[Dado]:
+    """O previsto e o observado de cada faixa que tem jogo."""
     saida = []
     for i, balde in enumerate(baldes):
         if not balde:

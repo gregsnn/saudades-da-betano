@@ -214,6 +214,14 @@ def traduzir_times_da_champions(jogos, resultados, marcados):
     ligas do FotMob nao precisam: elas ja vem com o nome continental
     (coleta.do_fotmob). Devolve o mapa, para o log.
     """
+    mapa = _nomes_da_liga_dos_times_da_copa(jogos)
+    if mapa:
+        _renomear_nas_copas(mapa, jogos, resultados, marcados)
+    return mapa
+
+
+def _nomes_da_liga_dos_times_da_copa(jogos):
+    """{nome na copa: nome na liga nacional} dos times da Champions sem liga."""
     copa = "UEFA Champions League"
     nacionais: dict = {}
     for linha in jogos:
@@ -246,13 +254,15 @@ def traduzir_times_da_champions(jogos, resultados, marcados):
             mapa[time] = achados[0]
     # Dois da copa no mesmo nome de liga: nenhum dos dois, na duvida.
     destinos = list(mapa.values())
-    mapa = {k: v for k, v in mapa.items() if destinos.count(v) == 1}
-    if not mapa:
-        return mapa
+    return {k: v for k, v in mapa.items() if destinos.count(v) == 1}
 
-    # Em todas as copas: o FotMob pode ter traduzido o time da Europa League
-    # para o nome que ele tinha na Champions ("Celtic FC"), e ele precisa
-    # seguir o nome novo, senao fica sem liga la.
+
+def _renomear_nas_copas(mapa, jogos, resultados, marcados):
+    """
+    Em todas as copas: o FotMob pode ter traduzido o time da Europa League
+    para o nome que ele tinha na Champions ("Celtic FC"), e ele precisa
+    seguir o nome novo, senao fica sem liga la.
+    """
     copas = previsao.COMPETICOES_CONTINENTAIS
     for linha in jogos:
         if linha["league"] in copas and linha["team"] in mapa:
@@ -267,4 +277,3 @@ def traduzir_times_da_champions(jogos, resultados, marcados):
                 nome = partida[lado]["name"]
                 if nome in mapa:
                     partida[lado] = {**partida[lado], "name": mapa[nome]}
-    return mapa
