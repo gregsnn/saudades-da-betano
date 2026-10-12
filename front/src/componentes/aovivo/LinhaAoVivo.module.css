@@ -39,11 +39,9 @@
   .nome {
     flex: 1;
     min-width: 0;
-    overflow: hidden;
+    overflow-wrap: anywhere;
     font-size: var(--t-base);
     font-weight: 700;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   .gol {
@@ -66,11 +64,10 @@
     min-width: 0;
   }
 
+  /* O nome do mercado quebra em vez de ser cortado ("Omonia Aradip..."). */
   .mercado-nome b {
-    overflow: hidden;
+    overflow-wrap: anywhere;
     font-size: var(--t-p);
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   .mercado-nome i,

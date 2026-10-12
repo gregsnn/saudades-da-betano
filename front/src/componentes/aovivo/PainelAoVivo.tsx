@@ -91,7 +91,10 @@ export function PainelAoVivo({ jogo, aoFechar }: { jogo: JogoAoVivo; aoFechar: (
   const [escudoCasa, escudoFora] = jogo.escudos ?? [null, null];
   const temLances = !!jogo.lances?.length || !!jogo.eventos.length;
   const abas: [Aba, string][] = [["chances", "Chances"]];
-  if (jogo.estatisticas) abas.push(["numeros", "Números"]);
+  // Estatisticas vazias ({}): a fonte nao traz numeros deste jogo; a aba em
+  // branco so confundia (12/10/2026: 6 jogos).
+  const temNumeros = Object.keys(jogo.estatisticas ?? {}).some(k => k !== "por_tempo");
+  if (temNumeros) abas.push(["numeros", "Números"]);
   if (temLances) abas.push(["lances", "Lances"]);
   // O jogo trocado (ou a aba que sumiu): volta as chances.
   const ativa = abas.some(([id]) => id === aba) ? aba : "chances";
@@ -155,7 +158,7 @@ export function PainelAoVivo({ jogo, aoFechar }: { jogo: JogoAoVivo; aoFechar: (
 
       <div className={css.conteudo}>
         {ativa === "chances" && <Chances jogo={jogo} />}
-        {ativa === "numeros" && jogo.estatisticas && (
+        {ativa === "numeros" && temNumeros && jogo.estatisticas && (
           <section className={cartaoCss.btJogo}>
             <Estatisticas e={jogo.estatisticas} />
           </section>

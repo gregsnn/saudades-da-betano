@@ -216,12 +216,11 @@
     min-width: 0;
   }
 
+  /* O nome do time quebra em vez de ser cortado ("Jeonbuk Hyundai Motors..."). */
   .nome {
-    overflow: hidden;
+    overflow-wrap: anywhere;
     font-size: var(--t-base);
     font-weight: 700;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   .liga {
