@@ -21,6 +21,7 @@ from banco.conexao import (
     _uma,
 )
 from modelo.escanteios_e_cartoes import MERCADOS_DOS_EXTRAS, extra_bateu
+from nucleo import opcoes
 
 
 def guardar_antes_do_jogo(db_path: Caminho, previsoes: Iterable[Dado]) -> None:
@@ -61,10 +62,14 @@ def encerrados_sem_detalhe(db_path: Caminho, versao_do_resumo: int, dias: int = 
     Jogos previstos, ja com placar, dos ultimos `dias`, ainda sem detalhe -
     e os dos ultimos `dias_para_nome` com lance sem nome de jogador: o
     FotMob manda "<TBD>" e as vezes preenche horas depois - e os guardados
-    com uma versao de resumo diferente de `versao_do_resumo` (campo novo).
+    com uma versao de resumo diferente de `versao_do_resumo` (campo novo) - e
+    os dos ultimos dias com menos estatisticas do que a pagina completa traz
+    (o FotMob publica os numeros horas depois do apito).
     """
     desde = (datetime.now(UTC) - timedelta(days=dias)).isoformat()[:19]
     desde_nome = (datetime.now(UTC) - timedelta(days=dias_para_nome)).isoformat()[:19]
+    desde_numeros = (datetime.now(UTC) - timedelta(
+        days=opcoes.DIAS_PARA_NOVA_TENTATIVA)).isoformat()[:19]
     conn = _abrir(db_path)
     ids = [
         linha[0] for linha in conn.execute(
@@ -79,9 +84,15 @@ def encerrados_sem_detalhe(db_path: Caminho, versao_do_resumo: int, dias: int = 
                        AND substr(p.data_jogo, 1, 19) >= ?)
                    OR (d.fixture_id IS NOT NULL
                        AND d.versao_estatisticas IS NOT ?
-                       AND substr(p.data_jogo, 1, 19) >= ?))
+                       AND substr(p.data_jogo, 1, 19) >= ?)
+                   OR (d.fixture_id IS NOT NULL
+                       AND substr(p.data_jogo, 1, 19) >= ?
+                       AND (SELECT COUNT(*) FROM estatisticas e
+                            WHERE e.fixture_id = p.fixture_id
+                              AND e.tempo = 'jogo') < ?))
             """,
-            (desde, desde_nome, versao_do_resumo, desde),
+            (desde, desde_nome, versao_do_resumo, desde, desde_numeros,
+             opcoes.ESTATISTICAS_COMPLETAS),
         )
     ]
     conn.close()

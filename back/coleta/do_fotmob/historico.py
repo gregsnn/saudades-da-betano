@@ -250,13 +250,20 @@ def linhas_de_mercado_do_fotmob(resultados, buscar_ate=60, dias_recentes=30,
     return linhas
 
 
+def _estatisticas_curtas(resumo):
+    """A pagina guardada cedo, sem os numeros que o FotMob publica depois."""
+    numeros = resumo.get("estatisticas") or {}
+    return len([n for n in numeros if n != "por_tempo"]) < opcoes.ESTATISTICAS_COMPLETAS
+
+
 def detalhes_dos_encerrados(resultados, fixture_ids, buscar_ate=150):
     """
     fixture_id -> {lances, estatisticas, escalacao} dos jogos encerrados
     pedidos, para rever o jogo depois (banco.guardar_depois_do_jogo e o
     modal da tela). So os que tem pagina no FotMob: as ligas e selecoes de
     la e a Serie A, pelo par. Resumo antigo, sem lances, e buscado de novo,
-    ate `buscar_ate` por execucao.
+    ate `buscar_ate` por execucao. Pagina com poucas estatisticas (baixada
+    cedo) tambem: quem pede so manda os jogos dos ultimos dias.
     """
     pedidos = set(fixture_ids)
     id_la = {}
@@ -283,7 +290,8 @@ def detalhes_dos_encerrados(resultados, fixture_ids, buscar_ate=150):
         # FotMob as vezes preenche depois): busca de novo.
         incompleto = (resumo is None or "lances" not in resumo
                       or resumo.get("versao", 1) < fotmob.VERSAO_DO_RESUMO
-                      or any(not lance["jogador"] for lance in resumo["lances"]))
+                      or any(not lance["jogador"] for lance in resumo["lances"])
+                      or _estatisticas_curtas(resumo))
         if incompleto and buscados < buscar_ate:
             try:
                 resumo = fotmob.detalhes(id_fotmob, refazer=True)

@@ -1220,7 +1220,8 @@ def test_jogo_com_lance_sem_nome_volta_para_a_fila(tmp_path):
     banco.guardar_depois_do_jogo(db, {
         1: {"lances": [{**lance, "jogador": ""}]},
         2: {"lances": [{**lance, "jogador": "Tony Kaltack"}],
-            "estatisticas": {"versao": fotmob.VERSAO_DO_RESUMO}},
+            "estatisticas": {**_estatisticas_completas(),
+                             "versao": fotmob.VERSAO_DO_RESUMO}},
     })
     assert banco.encerrados_sem_detalhe(db, fotmob.VERSAO_DO_RESUMO) == [1]
 
@@ -1241,9 +1242,39 @@ def test_resumo_de_versao_velha_volta_para_a_fila(tmp_path):
     conexao.close()
     banco.guardar_depois_do_jogo(db, {
         1: {"lances": [], "estatisticas": {"versao": 1}},
-        2: {"lances": [], "estatisticas": {"versao": fotmob.VERSAO_DO_RESUMO}},
+        2: {"lances": [], "estatisticas": {**_estatisticas_completas(),
+                                           "versao": fotmob.VERSAO_DO_RESUMO}},
     })
     assert banco.encerrados_sem_detalhe(db, fotmob.VERSAO_DO_RESUMO) == [1]
+
+
+def test_pagina_baixada_cedo_sem_os_numeros_volta_para_a_fila(tmp_path):
+    from datetime import UTC, datetime, timedelta
+
+    from fontes import fonte_fotmob as fotmob
+
+    db = tmp_path / "h.db"
+    ontem = (datetime.now(UTC) - timedelta(days=1)).isoformat()[:19] + "Z"
+    velho = (datetime.now(UTC) - timedelta(days=5)).isoformat()[:19] + "Z"
+    conexao = banco._abrir(db)
+    for fid, data in ((1, ontem), (2, ontem), (3, velho)):
+        conexao.execute(
+            "INSERT INTO previsoes (fixture_id, criado_em, atualizado_em, data_jogo,"
+            " gols_casa, gols_fora) VALUES (?, 'x', 'x', ?, 0, 0)", (fid, data))
+    conexao.commit()
+    conexao.close()
+    versao = {"versao": fotmob.VERSAO_DO_RESUMO}
+    banco.guardar_depois_do_jogo(db, {
+        1: {"lances": [], "estatisticas": {"chutes": [3, 4], **versao}},
+        2: {"lances": [], "estatisticas": {**_estatisticas_completas(), **versao}},
+        3: {"lances": [], "estatisticas": versao},
+    })
+    # 1: pela metade e de ontem; 2: completo; 3: vazio, mas de 5 dias atras.
+    assert banco.encerrados_sem_detalhe(db, fotmob.VERSAO_DO_RESUMO) == [1]
+
+
+def _estatisticas_completas():
+    return {f"numero_{i}": [i, i + 1] for i in range(10)}
 
 
 def test_mesmo_nome_em_dois_continentes_pega_a_liga_do_continente_da_copa():

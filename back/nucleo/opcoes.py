@@ -121,6 +121,14 @@ PESO_DO_XG = _numero("PESO_XG", 0.5)
 # Chance minima para uma opcao virar entrada destacada no painel.
 CHANCE_MINIMA_DA_ENTRADA = _numero("ENTRY_MIN_PROB", 0.70)
 
+# Estatisticas do jogo que o FotMob manda quando a pagina esta completa (a
+# conta da coleta; uma pagina baixada cedo demais traz 0 a 8). Jogo encerrado
+# ha menos de DIAS_PARA_NOVA_TENTATIVA com menos do que isso e baixado de novo:
+# em 12/10/2026 eram 157 jogos sem nenhum numero e ~110 pela metade (faltas,
+# defesas, cartoes), e os bilhetes deles nunca conferiam.
+ESTATISTICAS_COMPLETAS = 10
+DIAS_PARA_NOVA_TENTATIVA = 3
+
 # Jogos minimos para um time entrar no relatorio, e para as estatisticas de
 # mando serem calculadas separadamente. 1 = sem filtro: o encolhimento para
 # a media da liga ja cuida de quem tem poucos jogos. E o valor que o .env

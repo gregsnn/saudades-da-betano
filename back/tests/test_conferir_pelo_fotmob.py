@@ -16,7 +16,9 @@ def _resultado(fixture_id, liga, casa="A", fora="B"):
 
 def _resumo():
     return {"versao": fotmob.VERSAO_DO_RESUMO, "lances": [],
-            "estatisticas": {"chutes": [10, 8]}, "escalacao": None}
+            "estatisticas": {"chutes": [10, 8],
+                             **{f"n{i}": [i, i] for i in range(10)}},
+            "escalacao": None}
 
 
 def test_as_ligas_das_planilhas_pedem_detalhe_so_para_conferir():
@@ -57,3 +59,25 @@ def test_a_liga_da_planilha_nao_entra_no_historico_de_cartoes_e_escanteios(
     ids = historico._ids_no_fotmob([_resultado(558588, "Premier League")])
 
     assert ids == {}
+
+
+def test_pagina_guardada_cedo_com_poucos_numeros_e_baixada_de_novo(monkeypatch):
+    """O FotMob publica faltas, defesas e cartoes horas depois do apito."""
+    monkeypatch.setattr(
+        pares_fotmob, "ids_dos_jogos",
+        lambda jogos, _liga: {j["fixture_id"]: 777 for j in jogos})
+    cedo = {**_resumo(), "estatisticas": {"chutes": [10, 8]}}
+    monkeypatch.setattr(fotmob, "detalhes_em_cache", lambda _id: cedo)
+    refeitos = []
+
+    def detalhes(id_fotmob, refazer=False):
+        refeitos.append((id_fotmob, refazer))
+        return _resumo()
+
+    monkeypatch.setattr(fotmob, "detalhes", detalhes)
+
+    saida = historico.detalhes_dos_encerrados(
+        [_resultado(558588, "Premier League")], [558588])
+
+    assert refeitos == [(777, True)]
+    assert len(saida[558588]["estatisticas"]) > 10
