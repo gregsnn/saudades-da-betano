@@ -37,6 +37,14 @@ from banco.conexao import (  # noqa: F401
     _abrir,
     enxugar_arquivo,
 )
+from banco.identidade import (  # noqa: F401
+    guardar_observacoes,
+    ids_do_mesmo_jogo,
+    observacoes_desde,
+    podar_observacoes,
+    previsoes_vistas,
+    religar_observacoes,
+)
 from banco.jogos import (  # noqa: F401
     conferir_extras,
     contagens_do_fotmob,

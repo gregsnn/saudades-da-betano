@@ -229,12 +229,13 @@ def _parecido(a, b):
         return 0.0
     if a == b:
         return 1.0
-    if a in b or b in a:
-        # Um nome dentro do outro serve ("Central Esp." x "Central Espanol"),
-        # mas perde para o nome igual: "Dundee" tambem esta em "Dundee
-        # United" e "FC Barcelona" em "RCD Espanyol de Barcelona" (12/10/2026:
-        # 69 pares de times diferentes da mesma liga davam 1,0 e o primeiro da
-        # lista ganhava o empate).
+    if set(a.split()) <= set(b.split()) or set(b.split()) <= set(a.split()):
+        # Um nome dentro do outro, por palavra inteira, serve ("Central Esp."
+        # x "Central Espanol"), mas perde para o nome igual: "Dundee" tambem
+        # esta em "Dundee United" e "FC Barcelona" em "RCD Espanyol de
+        # Barcelona" (12/10/2026: 69 pares de times diferentes da mesma liga
+        # davam 1,0 e o primeiro da lista ganhava o empate). Por palavra e nao
+        # por pedaco de texto: "Niger" nao esta em "Nigeria".
         return 0.6 + 0.4 * min(len(a), len(b)) / max(len(a), len(b))
     return SequenceMatcher(None, a, b).ratio()
 

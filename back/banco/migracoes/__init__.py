@@ -19,6 +19,7 @@ from .base import rodar
 from .bilhetes import bilhetes_em_tabelas
 from .estrutura_inicial import estrutura_de_30_09_2026
 from .fora_de_jogo_e_roteiro import FORA_DE_JOGO, ROTEIRO
+from .identidade import JOGOS_EM_VARIAS_FONTES
 from .jogos import jogos_em_tabelas
 from .previsoes import INDICES, PREVISOES_NUMA_FORMA_SO
 
@@ -31,6 +32,8 @@ MIGRACOES: list[tuple[int, str, str | Callable[[sqlite3.Connection], None]]] = [
     (5, "o antes e o depois dos jogos e os extras em tabelas", jogos_em_tabelas),
     (6, "jogos cancelados, adiados ou suspensos", FORA_DE_JOGO),
     (7, "o roteiro da selecao", ROTEIRO),
+    (8, "o mesmo jogo em varias fontes e de onde veio o placar",
+     JOGOS_EM_VARIAS_FONTES),
 ]
 
 
