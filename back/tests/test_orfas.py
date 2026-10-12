@@ -29,6 +29,11 @@ def _jogo(conn, fixture_id, inicio, atualizado, placar=None, liga="Serie A"):
     conn.commit()
 
 
+def _liga_viva(conn, liga="Serie A"):
+    """Outro jogo da liga, refeito hoje: a liga segue sendo listada."""
+    _jogo(conn, 900, timedelta(days=3), timedelta(hours=-1), liga=liga)
+
+
 def _ids(db):
     conn = banco._abrir(db)
     try:
@@ -40,6 +45,7 @@ def _ids(db):
 def test_orfa_futura_e_passada_saem_com_os_mercados(tmp_path):
     db = tmp_path / "h.db"
     conn = banco._abrir(db)
+    _liga_viva(conn)
     # Listada no dia 27 e nunca mais: o jogo e daqui a 5 dias.
     _jogo(conn, 1, timedelta(days=5), timedelta(days=-14))
     # O mesmo, ja passado e sem placar.
@@ -48,9 +54,9 @@ def test_orfa_futura_e_passada_saem_com_os_mercados(tmp_path):
     removidas = orfas.remover_previsoes_orfas(db, AGORA)
 
     assert {o["fixture_id"] for o in removidas} == {1, 2}
-    assert _ids(db) == set()
+    assert _ids(db) == {900}
     conn = banco._abrir(db)
-    assert conn.execute("SELECT COUNT(*) FROM mercados").fetchone()[0] == 0
+    assert conn.execute("SELECT COUNT(*) FROM mercados").fetchone()[0] == 1  # o da 900
 
 
 def test_jogo_de_verdade_que_espera_o_resultado_fica(tmp_path):
@@ -67,6 +73,7 @@ def test_jogo_de_verdade_que_espera_o_resultado_fica(tmp_path):
 def test_jogo_com_placar_refeito_hoje_e_com_bilhete_ou_adiado_ficam(tmp_path):
     db = tmp_path / "h.db"
     conn = banco._abrir(db)
+    _liga_viva(conn)
     _jogo(conn, 1, timedelta(days=-10), timedelta(days=-20), placar=(1, 0))
     _jogo(conn, 2, timedelta(days=5), timedelta(hours=-2))          # refeito hoje
     _jogo(conn, 3, timedelta(days=5), timedelta(days=-14))          # tem bilhete
@@ -82,14 +89,26 @@ def test_jogo_com_placar_refeito_hoje_e_com_bilhete_ou_adiado_ficam(tmp_path):
     removidas = orfas.remover_previsoes_orfas(db, AGORA)
 
     assert [o["fixture_id"] for o in removidas] == [5]
-    assert _ids(db) == {1, 2, 3, 4}
+    assert _ids(db) == {1, 2, 3, 4, 900}
 
 
 def test_muita_orfa_de_uma_vez_e_fonte_fora_do_ar_e_nao_apaga_nada(tmp_path):
     db = tmp_path / "h.db"
     conn = banco._abrir(db)
+    _liga_viva(conn)
     for i in range(orfas.MAXIMO_POR_EXECUCAO + 1):
         _jogo(conn, 100 + i, timedelta(days=5), timedelta(days=-14))
 
     assert orfas.remover_previsoes_orfas(db, AGORA) == []
-    assert len(_ids(db)) == orfas.MAXIMO_POR_EXECUCAO + 1
+    assert len(_ids(db)) == orfas.MAXIMO_POR_EXECUCAO + 2
+
+
+def test_liga_inteira_parada_nao_vira_orfa(tmp_path):
+    """Pipeline ou fonte fora do ar: nenhum jogo da liga foi refeito, nenhum e orfa."""
+    db = tmp_path / "h.db"
+    conn = banco._abrir(db)
+    _jogo(conn, 1, timedelta(days=5), timedelta(days=-3))
+    _jogo(conn, 2, timedelta(days=-1), timedelta(days=-3))
+
+    assert orfas.remover_previsoes_orfas(db, AGORA) == []
+    assert _ids(db) == {1, 2}

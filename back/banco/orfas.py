@@ -9,7 +9,9 @@ Orfa = sem placar, sem atualizacao ha 2 dias ou mais, e a ultima atualizacao
 mais de 1 dia antes do jogo. A segunda condicao e o que separa a orfa do jogo
 de verdade que so espera o resultado: o jogo vivo e refeito a cada execucao
 ate a hora do apito, entao a ultima atualizacao dele fica a horas do inicio.
-Ficam de fora o jogo com bilhete e o jogo cancelado ou adiado.
+Ficam de fora o jogo com bilhete e o jogo cancelado ou adiado, e o jogo de
+liga que nao foi atualizada em nenhum jogo nos ultimos 2 dias: ai nao e a
+fonte de um id que parou, e a liga inteira (ou o pipeline) fora do ar.
 """
 
 import logging
@@ -53,11 +55,17 @@ def remover_previsoes_orfas(db_path: Caminho,
                               WHERE f.fixture_id = p.fixture_id)
             """
         ).fetchall()
+        ligas_vivas = {liga for (liga,) in conn.execute(
+            "SELECT DISTINCT liga FROM previsoes "
+            "WHERE substr(atualizado_em, 1, 19) >= ?",
+            ((agora - timedelta(days=DIAS_SEM_ATUALIZAR)).strftime(
+                "%Y-%m-%dT%H:%M:%S"),))}
         orfas = [
             {"fixture_id": f, "league": liga, "home": casa, "away": fora,
              "utc_date": data}
             for f, liga, casa, fora, data, atualizado in candidatas
-            if agora - _instante(atualizado) >= timedelta(days=DIAS_SEM_ATUALIZAR)
+            if liga in ligas_vivas
+            and agora - _instante(atualizado) >= timedelta(days=DIAS_SEM_ATUALIZAR)
             and _instante(data) - _instante(atualizado)
             > timedelta(days=DIAS_ANTES_DO_JOGO)
         ]

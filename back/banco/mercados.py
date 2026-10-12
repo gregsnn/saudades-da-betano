@@ -106,14 +106,19 @@ def conferir_mercados(db_path: Caminho, fixture_rows: Iterable[Dado]) -> int:
         pendentes = conn.execute(
             "SELECT fixture_id, chave FROM mercados WHERE bateu IS NULL"
         ).fetchall()
+        intervalos: dict[int, tuple[int, int] | None] = {}
         for fixture_id, chave in pendentes:
             placar = placares.get(fixture_id)
             if not placar or chave not in VERIFICADORES:
                 continue
             bateu = conferir_no_fim(chave, *placar)
             if bateu is None and placar[2] is None:
-                # Sem o intervalo da fonte: os minutos dos gols decidem.
-                intervalo = _intervalo_pelos_lances(conn, fixture_id, placar[:2])
+                # Sem o intervalo da fonte: os minutos dos gols decidem (uma
+                # leitura por jogo, nao por mercado).
+                if fixture_id not in intervalos:
+                    intervalos[fixture_id] = _intervalo_pelos_lances(
+                        conn, fixture_id, placar[:2])
+                intervalo = intervalos[fixture_id]
                 if intervalo:
                     bateu = conferir_no_fim(chave, *placar[:2], *intervalo)
             if bateu is None:
