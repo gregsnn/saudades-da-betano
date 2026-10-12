@@ -11,6 +11,7 @@ from pathlib import Path
 
 from banco import detalhes_do_jogo
 from banco.conexao import Caminho, Dado, _abrir
+from fontes.identidade_do_jogo import fonte_do_placar
 from modelo.modelo_de_gols import MODEL_VERSION
 
 
@@ -110,12 +111,12 @@ def conferir_previsoes(db_path: Caminho, fixture_rows: Iterable[Dado]) -> int:
             cur = conn.execute(
                 """
                 UPDATE previsoes
-                SET gols_casa = ?, gols_fora = ?, arbitro = ?
+                SET gols_casa = ?, gols_fora = ?, arbitro = ?, fonte_do_placar = ?
                 WHERE fixture_id = ? AND gols_casa IS NULL
                 """,
                 (
                     f["home_goals"], f["away_goals"], f.get("referee"),
-                    f["fixture_id"],
+                    fonte_do_placar(f), f["fixture_id"],
                 ),
             )
             atualizados += cur.rowcount

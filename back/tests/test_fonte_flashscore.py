@@ -52,6 +52,18 @@ def test_nome_igual_vence_o_nome_que_so_contem_o_outro():
     assert 0.5 < flashscore._parecido("Dundee", "Dundee United") < 1.0
 
 
+def test_um_nome_dentro_do_outro_e_por_palavra_e_nao_por_pedaco_de_texto():
+    """Niger nao esta em Nigeria; FC Barcelona nao e o Espanyol de Barcelona."""
+    assert flashscore._parecido("Niger", "Niger") == 1.0
+    # So parecem no texto, sem contencao de palavra:
+    assert flashscore._parecido("Niger", "Nigeria") < 0.9
+    assert flashscore._parecido("Paris FC", "Paris Saint-Germain") < 1.0
+    assert flashscore._parecido("Barcelona", "Barcelona") > flashscore._parecido(
+        "Barcelona", "Espanyol de Barcelona")
+    # Continua valendo o que ja valia: o curto dentro do longo, por palavra.
+    assert flashscore._parecido("Central Esp.", "Central Espanol") > 0.5
+
+
 def test_par_so_dentro_de_tres_horas_e_com_nomes_parecidos():
     """Os limites do par: a janela de 3 h e o minimo de semelhanca dos nomes."""
     def jogo(inicio, casa, fora):

@@ -8,6 +8,7 @@ import logging
 
 import banco
 from fontes import fonte_football_data_uk as planilhas_publicas
+from fontes import identidade_do_jogo as identidade
 from modelo import (
     ajustes_de_estilo,
     classificacao,
@@ -65,9 +66,11 @@ COLUNAS_DAS_CONTAGENS = escanteios_e_cartoes.COLUNAS
 def contagens_dos_jogos(historico_das_planilhas):
     """
     fixture_id -> {"cartoes": (casa, fora), "escanteios": (casa, fora)} dos
-    jogos com mercado de cartao ou escanteio esperando conferencia. O FotMob
-    primeiro; o que faltar, das planilhas (as europeias), casado por liga,
-    data e nomes.
+    jogos com mercado de cartao ou escanteio esperando conferencia. Quem vale
+    em cada numero e a precedencia das estatisticas (fontes.
+    identidade_do_jogo): o FotMob (que ja traz o que o Flashscore completou),
+    e o que faltar, das planilhas (as europeias), casado por liga, data e
+    nomes.
     """
     pendentes = banco.jogos_com_extra_pendente(opcoes.BANCO)
     contagens = banco.contagens_do_fotmob(
@@ -78,10 +81,15 @@ def contagens_dos_jogos(historico_das_planilhas):
         linha = escanteios_e_cartoes.defesas_derivadas(linha)
         contagem = contagens.setdefault(fixture_id, {})
         for familia, (casa, fora) in COLUNAS_DAS_CONTAGENS.items():
-            if familia in contagem:
-                continue
-            if linha.get(casa) is not None and linha.get(fora) is not None:
-                contagem[familia] = (linha[casa], linha[fora])
+            da_planilha = ((linha[casa], linha[fora])
+                           if linha.get(casa) is not None
+                           and linha.get(fora) is not None else None)
+            escolhida = identidade.por_precedencia({
+                identidade.FOTMOB: contagem.get(familia),
+                identidade.PLANILHA: da_planilha,
+            })
+            if escolhida:
+                contagem[familia] = escolhida[1]
     return contagens
 
 

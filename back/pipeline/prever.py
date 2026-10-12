@@ -9,8 +9,10 @@ from datetime import UTC, datetime
 import banco
 from casos import bilhetes as bilhetes_guardados
 from casos import bilhetes_automaticos as casos_automaticos
+from casos import identidade as identidade_do_jogo
 from casos import recalibracao as ajuste_guardado
 from casos import resultados_recentes
+from coleta.do_flashscore import observacoes_de_reserva as placares_do_flashscore
 from coleta.do_fotmob import (
     completar_com_detalhes_do_fotmob,
     completar_escudos,
@@ -89,6 +91,21 @@ def _completar_e_guardar(previsoes, historico_das_planilhas):
     banco.guardar_antes_do_jogo(opcoes.BANCO, previsoes)
 
 
+def _por_jogo(resultados):
+    """
+    Os resultados olhando o jogo e nao o id da fonte (casos/identidade.py): a
+    previsao aberta ganha o placar de quem tem precedencia, venha de onde
+    vier, e o Flashscore entra por ultimo, so onde ninguem mais tem. Falhar
+    aqui nao derruba a conferencia: segue como antes, pelo id.
+    """
+    try:
+        return identidade_do_jogo.unificar(
+            opcoes.BANCO, resultados, reserva=placares_do_flashscore)[0]
+    except Exception as erro:
+        log.warning(f"  (sem juntar o mesmo jogo das fontes desta vez: {erro})")
+        return resultados
+
+
 def _conferir_o_que_terminou(todos_os_resultados, historico_das_planilhas):
     """
     Os jogos que ja terminaram e tinham previsao: e o que permite medir se o
@@ -97,6 +114,7 @@ def _conferir_o_que_terminou(todos_os_resultados, historico_das_planilhas):
     de cartao e escanteio (FotMob e, nas europeias, as planilhas). Devolve
     (previsoes conferidas, mercados conferidos).
     """
+    todos_os_resultados = _por_jogo(todos_os_resultados)
     completar_com_detalhes_do_fotmob(todos_os_resultados)
     conferidos = banco.conferir_previsoes(opcoes.BANCO, todos_os_resultados)
     mercados_conferidos = banco.conferir_mercados(opcoes.BANCO, todos_os_resultados)

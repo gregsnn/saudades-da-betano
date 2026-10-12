@@ -228,11 +228,46 @@ def vigia(pasta):
     return ", ".join(f"{n} {nivel}" for nivel, n in sorted(contagem.items()))
 
 
+def identidade_do_jogo(_pasta):
+    """
+    O mesmo jogo em varias fontes (casos/identidade.py) sobre as previsoes de
+    verdade: junta, grava e junta de novo sem mudar nada (idempotente), sem
+    internet e sem resultados novos.
+    """
+    import banco
+    from casos import identidade
+    from nucleo import opcoes
+
+    def tabela():
+        conn = banco._abrir(opcoes.BANCO)
+        try:
+            return conn.execute(
+                "SELECT fonte, id_na_fonte, jogo_id, gols_casa, gols_fora "
+                "FROM jogos_fontes ORDER BY fonte, id_na_fonte").fetchall()
+        finally:
+            conn.close()
+
+    _, resumo = identidade.unificar(opcoes.BANCO, [])
+    primeira = tabela()
+    _, resumo = identidade.unificar(opcoes.BANCO, [])
+    assert tabela() == primeira, "juntar duas vezes mudou a tabela"
+    jogos = {}
+    for fonte, _id, jogo, _gc, _gf in primeira:
+        jogos.setdefault(jogo, set()).add(fonte)
+    ligados = sum(len(f) > 1 for f in jogos.values())
+    por_fonte: dict = {}
+    for fonte, *_ in primeira:
+        por_fonte[fonte] = por_fonte.get(fonte, 0) + 1
+    return (f"{len(primeira)} observacoes ({por_fonte}), {len(jogos)} jogos, "
+            f"{ligados} em mais de uma fonte, {len(resumo['de_outra_fonte'])} "
+            f"previsoes abertas com placar de outra fonte")
+
+
 # O vigia primeiro: ele julga a producao como esta, e bilhetes_do_dia apaga
 # e remonta os de hoje na copia (de noite, sem jogo a montar, ele via "os
 # bilhetes do dia nao sairam").
-ETAPAS = [banco_em_dia, vigia, leituras, abas_no_contrato, bilhetes_do_dia,
-          arquivo_dos_bilhetes, servidor]
+ETAPAS = [banco_em_dia, identidade_do_jogo, vigia, leituras, abas_no_contrato,
+          bilhetes_do_dia, arquivo_dos_bilhetes, servidor]
 
 
 def main(argv):

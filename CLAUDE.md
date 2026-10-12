@@ -42,6 +42,11 @@ combinados de como mexer nele.
   pacote; função que não cabe numa tela vira etapas.
 - Banco: estrutura muda **só por migração numerada** (`banco/migracoes/`, um módulo por tema e a lista `MIGRACOES` no `__init__`);
   passo que já rodou nunca muda. Campo novo no bilhete pede coluna nova.
+- **Conferência por jogo, não por id** (`fontes/identidade_do_jogo.py`,
+  `casos/identidade.py`, tabela `jogos_fontes`): placar = football-data.org,
+  FotMob, planilha, Flashscore (nessa ordem); estatísticas = FotMob,
+  Flashscore, planilha. Fonte nova entra na lista de precedência e no
+  `fonte_do_id`; fontes que discordam no placar viram aviso do vigia.
 - Contrato back × tela: `saida/contrato/` (pydantic) → `ferramentas/contrato.py`
   → `npm run contrato` (TS + zod). Mudou campo, roda os dois.
 - Tela: CSS modules com `@layer`, toda cor é token, sem `!important`;

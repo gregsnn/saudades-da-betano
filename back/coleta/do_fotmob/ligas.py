@@ -13,6 +13,7 @@ from fontes import fonte_football_data_org as api
 from fontes import fonte_football_data_uk as planilhas
 from fontes import fonte_fotmob as fotmob
 from fontes import pares_fotmob
+from fontes.identidade_do_jogo import FOTMOB
 from modelo import modelo_de_gols as previsao
 from modelo import tabela_de_times
 from nucleo import opcoes
@@ -303,9 +304,12 @@ def coletar_calendarios(nomes_por_liga, marcados_das_planilhas):
                 and _quando(p) >= desde)
             if traduzida
         ]
+        # O id e o da planilha, o placar e do FotMob: a marca diz isso a
+        # precedencia e ao banco (previsoes.fonte_do_placar).
         encerrados.extend(
-            linha_de_resultado(
-                p, nome, (p.get("area") or {}).get("name", ""), opcoes.TEMPORADA_ATUAL)
+            {**linha_de_resultado(
+                p, nome, (p.get("area") or {}).get("name", ""), opcoes.TEMPORADA_ATUAL),
+             "fonte_do_placar": FOTMOB}
             for p in recentes)
         extra = f" (sem par: {', '.join(sorted(sem_par))})" if sem_par else ""
         log.info(f"  {nome}: {len(novos)} jogos marcados, "

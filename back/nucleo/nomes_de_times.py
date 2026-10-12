@@ -21,6 +21,7 @@ chance de confundir dois times parecidos.
 import difflib
 import re
 import unicodedata
+from functools import cache
 
 # Ruido que aparece em um lado e nao no outro.
 SUFIXOS = re.compile(
@@ -63,6 +64,7 @@ MANUAL = {
 }
 
 
+@cache
 def limpar(nome):
     """Tira acento, caixa, pontuacao e os sufixos que so um lado usa."""
     texto = unicodedata.normalize("NFD", nome or "")
@@ -118,3 +120,67 @@ def mapear(nomes_origem, nomes_destino):
         else:
             orfaos.append(nome)
     return mapa, orfaos
+
+
+# --------------------------------------------------------------------------
+# O quanto dois nomes sao o mesmo time (0 a 1), para juntar o mesmo jogo
+# vindo de fontes diferentes (fontes/identidade_do_jogo.py)
+# --------------------------------------------------------------------------
+
+# Abaixo disto o ratio do difflib e acaso ou time parecido: "Niger" e
+# "Nigeria" dao 0,83.
+PARECIDO_NO_TEXTO = 0.85
+# O comeco de uma palavra so vale como abreviatura com esta quantidade de letras.
+PREFIXO_MINIMO = 3
+
+
+def _igual_pelo_manual(a, b):
+    """Um e a chave de MANUAL e o outro e o nome que ela aponta."""
+    for chave, valor in MANUAL.items():
+        if (a == chave and limpar(valor) == limpar(b)) or (
+                b == chave and limpar(valor) == limpar(a)):
+            return True
+    return False
+
+
+def _abreviado(curto, longo):
+    """
+    Cada palavra do curto e a do longo, a inicial dela ("u catolica" em
+    "universidad catolica") ou o comeco dela com 3 letras ou mais ("central
+    esp" em "central espanol"), na ordem, e ao menos uma e a palavra inteira
+    (so um comeco de palavra, "Niger" em "Nigeria", nao basta).
+    """
+    posicao, inteiras = 0, 0
+    for palavra in curto:
+        while posicao < len(longo):
+            candidata = longo[posicao]
+            posicao += 1
+            if palavra == candidata:
+                inteiras += 1
+                break
+            pode_abreviar = len(palavra) >= PREFIXO_MINIMO or len(palavra) == 1
+            if pode_abreviar and candidata.startswith(palavra):
+                break
+        else:
+            return False
+    return inteiras > 0
+
+
+def semelhanca(a, b):
+    """
+    O quanto `a` e `b` sao o mesmo time, de 0 a 1. Nome IGUAL (depois de
+    limpo) vale 1 e vence sempre o nome que so contem o outro: o Dundee e o
+    Dundee United, o FC Barcelona e o Espanyol de Barcelona. "Contem" e por
+    palavra inteira, nao por pedaco de texto ("Niger" nao esta em
+    "Nigeria"), e vale menos quanto mais sobra no nome maior.
+    """
+    limpo_a, limpo_b = limpar(a), limpar(b)
+    if not limpo_a or not limpo_b:
+        return 0.0
+    if limpo_a == limpo_b or _igual_pelo_manual(a, b):
+        return 1.0
+    curto, longo = sorted((limpo_a.split(), limpo_b.split()), key=len)
+    if set(curto) <= set(longo) or _abreviado(curto, longo):
+        return 0.6 + 0.4 * len(" ".join(curto)) / len(" ".join(longo))
+    ratio = difflib.SequenceMatcher(None, limpo_a, limpo_b).ratio()
+    return round(ratio - 0.35, 3) if ratio >= PARECIDO_NO_TEXTO else 0.0

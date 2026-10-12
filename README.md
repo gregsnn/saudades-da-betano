@@ -765,8 +765,9 @@ banco/         conexao, migracoes, previsoes, mercados, jogos (o antes e o
                depois de cada jogo, os cancelados), detalhes_do_jogo,
                bilhetes_do_dia
 casos/         bilhetes, bilhetes_automaticos, ao_vivo, resultados_recentes,
-               recalibracao
-coleta/        principais (football-data.org e planilhas), do_fotmob/
+               recalibracao, identidade (o mesmo jogo em várias fontes)
+coleta/        principais (football-data.org e planilhas), do_fotmob/,
+               do_flashscore (placar de reserva)
 saida/         dados_json (um JSON por aba), contrato/ (o formato de cada um)
 pipeline/      coleta, times, extras, prever, relatorio
 servidor/      app (rotas, compressão), ao_vivo e leitura_ao_vivo, jogo,
@@ -821,7 +822,18 @@ SQLite (`historico.db`), uma tabela por assunto: `previsoes`, `mercados`
 `depois_do_jogo` com `lances`, `estatisticas`, `escalacoes`,
 `escalacao_titulares`, `desfalques` e `previsao_extras`, os bilhetes
 (`bilhetes`, `bilhete_selecoes`, `bilhete_partes`) e
-`jogos_fora_de_jogo`.
+`jogos_fora_de_jogo`, mais `jogos_fontes`: o mesmo jogo visto por cada fonte
+(football-data.org, FotMob, planilha, Flashscore), com o placar de cada uma.
+
+**Um jogo, várias fontes, um placar** (`fontes/identidade_do_jogo.py`,
+`casos/identidade.py`): a previsão nasce com o id da fonte que listou o jogo,
+mas é conferida pelo *jogo* — liga, dia em Brasília (±1) e nomes (nome igual
+vence nome que só contém o outro). O placar vale pela precedência
+football-data.org, FotMob, planilha, Flashscore (o Flashscore só entra onde
+nenhuma outra tem, `coleta/do_flashscore.py`); as estatísticas, FotMob,
+Flashscore, planilha. Cada placar guarda a fonte (`previsoes.fonte_do_placar`),
+e fontes que discordam não escolhem calado: log e aviso do vigia
+(`vigia_regras/fontes.py`).
 
 **A estrutura muda só por migração:** um passo novo no fim de
 `banco/migracoes/` (pacote), numerado. O número do último feito fica no arquivo

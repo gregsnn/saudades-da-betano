@@ -10,6 +10,7 @@ from datetime import date, datetime
 import banco
 from fontes import fonte_flashscore as flashscore
 from fontes import fonte_fotmob as fotmob
+from fontes import identidade_do_jogo as identidade
 from fontes import pares_fotmob
 from nucleo import opcoes
 
@@ -23,14 +24,17 @@ def completar_com_detalhes_do_fotmob(resultados):
     final; sem o intervalo, os mercados de 1o e 2o tempo nao se conferem.
     Uma requisicao por jogo, e so para os que precisam.
     """
-    pendentes = banco.fixtures_com_mercados_pendentes(opcoes.BANCO, fotmob.BASE_ID)
+    pendentes = banco.fixtures_com_mercados_pendentes(opcoes.BANCO)
     completados = 0
     for linha in resultados:
-        if (linha["fixture_id"] not in pendentes
+        # O jogo no FotMob: o proprio id, ou o da fonte que deu o placar a uma
+        # previsao de outra (casos/identidade.py).
+        origem = int(linha.get("id_de_origem") or linha["fixture_id"])
+        if (origem < fotmob.BASE_ID or linha["fixture_id"] not in pendentes
                 or linha.get("home_goals_ht") is not None):
             continue
         try:
-            resumo = fotmob.detalhes(linha["fixture_id"] - fotmob.BASE_ID)
+            resumo = fotmob.detalhes(origem - fotmob.BASE_ID)
         except fotmob.ErroDoFotmob as erro:
             log.warning(f"  [AVISO] detalhes do FotMob fora desta vez: {erro}")
             break
@@ -276,6 +280,12 @@ def detalhes_dos_encerrados(resultados, fixture_ids, buscar_ate=150):
             id_la.update(pares_fotmob.ids_dos_jogos(daqui, liga))
         except fotmob.ErroDoFotmob as erro:
             log.warning(f"  [AVISO] sem par no FotMob para {liga} desta vez: {erro}")
+    # O que o par por time nao achou: o irmao do jogo no FotMob, pela
+    # identidade do jogo (banco/identidade.py), onde as fontes ja o ligaram.
+    sem_par = [f for f in pedidos if f < fotmob.BASE_ID and f not in id_la]
+    for fixture_id, irmao in banco.ids_do_mesmo_jogo(
+            opcoes.BANCO, sem_par, identidade.FOTMOB).items():
+        id_la[fixture_id] = int(irmao) - fotmob.BASE_ID
 
     saida, buscados = {}, 0
     for fixture_id in pedidos:

@@ -51,6 +51,7 @@ from ferramentas.vigia_regras.bilhetes import (  # noqa: E402
     limites_dos_bilhetes,
     vereditos,
 )
+from ferramentas.vigia_regras.fontes import REGRAS_DAS_FONTES  # noqa: E402
 from ferramentas.vigia_regras.jogos import (  # noqa: E402
     jogos_sem_placar,
     mercados_parados,
@@ -112,7 +113,7 @@ def conferir(pasta, agora=None, runs=None, tem_backup=None, antes=None,
         achados += saude_do_banco(conn, banco)
         for regra in (bilhetes_do_dia, jogos_sem_placar, mercados_parados,
                       limites_dos_bilhetes, liga_muda, copas_sem_liga,
-                      jogos_duplicados):
+                      jogos_duplicados, *REGRAS_DAS_FONTES):
             try:
                 achados += regra(conn, agora)
             except sqlite3.OperationalError as erro:
