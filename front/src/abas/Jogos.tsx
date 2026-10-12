@@ -96,14 +96,14 @@ export function TelaJogos({ campeonato }: { campeonato: string | null }) {
 
   return (
     <section className={css.tela}>
-      <aside className={css.filtros} aria-label="Filtros">
+      <section className={css.filtros} aria-label="Filtros">
         <ChipsDia opcoes={dias} atual={diaAtivo} aoTrocar={setDia} classe={css.chipsDia} />
         <Busca valor={busca} aoTrocar={setBusca} />
         <Escolha valor={ordem} opcoes={OPCOES_DE_ORDEM} aoTrocar={setOrdem} rotulo="Ordem" />
         <p className={css.total}>
           {lista.length} {lista.length === 1 ? "jogo" : "jogos"}
         </p>
-      </aside>
+      </section>
       {lista.length ? (
         <>
           <ListaDeJogos
@@ -113,7 +113,12 @@ export function TelaJogos({ campeonato }: { campeonato: string | null }) {
             aoEscolher={escolher}
             rodape={fimDaLista}
           />
-          <aside className={cx(css.painelCol, emTelaCheia ? css.aberto : undefined)}>
+          <section
+            aria-label="Detalhes do jogo"
+            // biome-ignore lint/a11y/noNoninteractiveTabindex: regiao rolavel, o teclado precisa chegar nela
+            tabIndex={0}
+            className={cx(css.painelCol, emTelaCheia ? css.aberto : undefined)}
+          >
             {ativo && (
               <PainelDoJogo
                 key={ativo.fixture_id}
@@ -123,7 +128,7 @@ export function TelaJogos({ campeonato }: { campeonato: string | null }) {
                 aoFechar={fechar}
               />
             )}
-          </aside>
+          </section>
         </>
       ) : (
         <div className={basicosCss.empty} style={{ gridArea: "lista" }}>

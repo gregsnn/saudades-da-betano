@@ -74,7 +74,7 @@ function Mercados({ mercados }: { mercados: MercadoRevisado[] }) {
             <th>mercado</th>
             <th>previsto</th>
             <th>aconteceu</th>
-            <th />
+            <th>veredito</th>
           </tr>
         </thead>
         <tbody>
@@ -233,9 +233,14 @@ export function TelaRevisao({ campeonato }: { campeonato: string | null }) {
               })}
             </div>
           </div>
-          <aside className={cx(listaCss.painelCol, emTelaCheia ? listaCss.aberto : undefined)}>
+          <section
+            aria-label="Detalhes do jogo"
+            // biome-ignore lint/a11y/noNoninteractiveTabindex: regiao rolavel, o teclado precisa chegar nela
+            tabIndex={0}
+            className={cx(listaCss.painelCol, emTelaCheia ? listaCss.aberto : undefined)}
+          >
             {ativo && <PainelDaLiga key={ativo.liga} l={ativo} aoFechar={fechar} />}
-          </aside>
+          </section>
         </div>
       ) : (
         <div className={basicosCss.empty}>

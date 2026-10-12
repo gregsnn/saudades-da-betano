@@ -132,9 +132,14 @@ export function TelaAoVivo({
                 </details>
               ))}
             </div>
-            <aside className={cx(listaCss.painelCol, emTelaCheia ? listaCss.aberto : undefined)}>
+            <section
+              aria-label="Detalhes do jogo"
+              // biome-ignore lint/a11y/noNoninteractiveTabindex: regiao rolavel, o teclado precisa chegar nela
+              tabIndex={0}
+              className={cx(listaCss.painelCol, emTelaCheia ? listaCss.aberto : undefined)}
+            >
               {ativo && <PainelAoVivo key={ativo.id} jogo={ativo} aoFechar={fechar} />}
-            </aside>
+            </section>
           </div>
         ) : (
           <div className={basicosCss.empty}>

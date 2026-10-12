@@ -91,7 +91,11 @@ export function Busca({
 // Uma tabela simples: cabecalho e linhas de texto.
 export function Tabela({ cabecalho, linhas }: { cabecalho: string[]; linhas: ReactNode[][] }) {
   return (
-    <div className={css.tabelaRolavel}>
+    <div
+      className={css.tabelaRolavel}
+      // biome-ignore lint/a11y/noNoninteractiveTabindex: regiao rolavel, o teclado precisa chegar nela
+      tabIndex={0}
+    >
       <table>
         <thead>
           <tr>

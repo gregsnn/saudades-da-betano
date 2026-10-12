@@ -207,7 +207,10 @@ export function TelaBilhetes() {
                   </details>
                 ))}
               </div>
-              <aside
+              <section
+                aria-label="Detalhes do bilhete"
+                // biome-ignore lint/a11y/noNoninteractiveTabindex: regiao rolavel, o teclado precisa chegar nela
+                tabIndex={0}
                 className={cx(
                   listaCss.painelCol,
                   listaCss.soCard,
@@ -228,7 +231,7 @@ export function TelaBilhetes() {
                     />
                   </div>
                 )}
-              </aside>
+              </section>
             </div>
           ) : (
             <div className={basicosCss.empty}>Nenhum bilhete com esses filtros neste dia.</div>

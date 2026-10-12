@@ -55,8 +55,9 @@
     /* Tinta: tres niveis. O terceiro e para o que so precisa estar la. */
     --ink: light-dark(#16181d, #f2f4f8);
     --ink-2: light-dark(#4a505b, #b3bac7);
-    --ink-3: light-dark(#646b78, #8b93a3);
+    --ink-3: light-dark(#5c6370, #949bab);
     --branco: #fff;
+    --tinta-sobre-azul: #0e1015;
 
     /* O topo do degrade do numero grande do card (o fim e a cor do tema). */
     --mega-topo: light-dark(#16181d, #fff);
@@ -75,7 +76,7 @@
     --fora: light-dark(#e0561a, #ff8a3d);
     /* O visitante em texto: no claro, o laranja vivo nao chega a 4,5 de
        contraste; as barras e pontos seguem com o vivo. */
-    --fora-tinta: light-dark(#bd4009, #ff8a3d);
+    --fora-tinta: light-dark(#b23a05, #ff8a3d);
     --fora-forte: light-dark(#b8420f, #ffab75);
     --fora-fraca: light-dark(#f4bd9f, #6b3010);
     --neutro: light-dark(#a3a8b3, #4a5160);

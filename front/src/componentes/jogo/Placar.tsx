@@ -38,7 +38,12 @@ export function MatrizPlacar({ j }: { j: Jogo }) {
             return (
               <div
                 key={`${c}-${f}`}
-                className={cx(css.celula, p === maior && css.top, forca > 0.55 && css.forte)}
+                className={cx(
+                  css.celula,
+                  p === maior && css.top,
+                  forca > 0.55 && css.forte,
+                  forca > 0.8 && css.fortissima,
+                )}
                 title={`${c}-${f}: ${num(p * 100, 1)}%`}
                 style={{ "--forca": forca.toFixed(3) } as CSSProperties}
               >

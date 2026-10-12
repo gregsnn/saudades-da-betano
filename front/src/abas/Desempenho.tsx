@@ -148,7 +148,7 @@ function TodosOsMercados({ acerto }: { acerto: Desempenho["mercados"] }) {
       </div>
     );
   }
-  const cabecalho = ["", "conferidos", "previsto", "aconteceu", ""];
+  const cabecalho = ["faixa", "conferidos", "previsto", "aconteceu", "veredito"];
   const linha = (rotulo: string, m: MercadoConferido) => [
     rotulo,
     m.jogos,
@@ -214,7 +214,7 @@ function Recalibracao({ r }: { r: Desempenho["recalibracao"] }) {
         )}
       </p>
       <Tabela
-        cabecalho={["mercado", "jogos", "previsto", "aconteceu", "inclinação", ""]}
+        cabecalho={["mercado", "jogos", "previsto", "aconteceu", "inclinação", "veredito"]}
         linhas={r.medicao.map(m => [
           m.mercado,
           m.jogos,

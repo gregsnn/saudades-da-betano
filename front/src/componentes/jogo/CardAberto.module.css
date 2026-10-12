@@ -131,8 +131,14 @@
     transition: transform var(--transicao);
   }
 
+  /* O numero sobre o azul: claro no escuro, escuro no claro; e escuro nos dois
+     quando o azul fica forte (branco sobre ele dava contraste 2,8). */
   .matriz .celula.forte {
-    color: var(--branco);
+    color: light-dark(var(--ink), var(--branco));
+  }
+
+  .matriz .celula.fortissima {
+    color: var(--tinta-sobre-azul);
   }
 
   .matriz .celula:hover {
