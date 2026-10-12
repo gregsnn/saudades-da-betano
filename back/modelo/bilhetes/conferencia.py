@@ -5,6 +5,7 @@ em casos/bilhetes.py; aqui chega a resposta.
 """
 
 import math
+from datetime import UTC, datetime, timedelta
 
 from modelo.bilhetes.selecoes import partes
 from modelo.bilhetes.tipos import (
@@ -46,6 +47,23 @@ POR_QUE_ANULADA = {
     "POSTPONED": "Jogo adiado: seleção anulada, fora da conta do bilhete.",
     "SUSPENDED": "Jogo suspenso: seleção anulada, fora da conta do bilhete.",
 }
+
+
+# Jogo com placar e mercado ainda sem numero depois disto: a fonte nao tem os
+# numeros daquele jogo (liga sem estatisticas, por exemplo) e a selecao sai
+# da conta, como a casa anula o mercado sem resultado.
+SEM_NUMERO_DEPOIS = timedelta(days=3)
+POR_QUE_SEM_NUMERO = ("Sem os números do jogo 3 dias depois: seleção anulada, "
+                      "fora da conta do bilhete.")
+
+
+def _sem_numero_ha_muito(selecao: Selecao, placar, agora: datetime | None) -> bool:
+    if agora is None or not placar or placar[0] is None or placar[1] is None:
+        return False
+    inicio = datetime.fromisoformat(selecao["inicio"].replace("Z", "+00:00"))
+    if inicio.tzinfo is None:
+        inicio = inicio.replace(tzinfo=UTC)
+    return agora - inicio >= SEM_NUMERO_DEPOIS
 
 
 def _situacao(selecao: Selecao, criado_em: str, bateu: bool | None,
@@ -146,13 +164,15 @@ def por_que_falhou(selecao: Selecao, placar, xg) -> tuple[TipoDoMotivo, str]:
 
 
 def conferir(bilhetes: list[Bilhete], resultados: Resultados,
-             jogos: Jogos, fora: dict | None = None) -> list[BilheteConferido]:
+             jogos: Jogos, fora: dict | None = None,
+             agora: datetime | None = None) -> list[BilheteConferido]:
     """
     Cada bilhete com a situacao de cada selecao, a chance, os pontos e o
     porque. `resultados`: (fixture_id, chave) -> bateu; `jogos`:
     fixture_id -> (placar, xg); `fora`: fixture_id -> (status, visto_em) dos
     jogos cancelados, adiados ou suspensos - o que `a_perguntar` pediu ao
-    banco.
+    banco; `agora`: quando dar por anulada a selecao de jogo com placar e
+    sem numero ha 3 dias (sem ele, nunca).
     """
     fora = fora or {}
     conferidos: list[BilheteConferido] = []
@@ -169,6 +189,9 @@ def conferir(bilhetes: list[Bilhete], resultados: Resultados,
                 selecao["motivo"] = POR_QUE_ANULADA.get(saiu[0], POR_QUE_ANULADA[
                     "CANCELLED"])
             placar, xg = jogos.get(s["fixture_id"], (None, None))
+            if da_selecao == "aguardando" and _sem_numero_ha_muito(s, placar, agora):
+                selecao["situacao"] = da_selecao = "anulada"
+                selecao["motivo"] = POR_QUE_SEM_NUMERO
             # O placar do jogo encerrado vai junto: o card mostra mesmo
             # depois que o jogo sai do ao vivo (o do dia seguinte).
             if placar and placar[0] is not None and placar[1] is not None:

@@ -60,7 +60,8 @@ def jogos_em_bilhetes(db_path: Caminho, pasta: Caminho = PASTA) -> set[int]:
             for s in b["selecoes"]}
 
 
-def conferir(bilhetes: list[Dado], db_path: Caminho) -> list[Any]:
+def conferir(bilhetes: list[Dado], db_path: Caminho,
+             agora: datetime | None = None) -> list[Any]:
     """Cada bilhete conferido com o que o banco ja sabe (modelo.bilhetes.conferir)."""
     # Do JSON e do banco eles chegam como dicionarios, no formato de Bilhete
     # (modelo/bilhetes/tipos.py): e o que a conferencia espera.
@@ -70,7 +71,7 @@ def conferir(bilhetes: list[Dado], db_path: Caminho) -> list[Any]:
         return conferir_com(como_bilhetes, {}, {})
     return conferir_com(como_bilhetes, banco.bateu_de_cada(db_path, simples),
                         banco.placar_e_xg(db_path, jogos),
-                        banco.fora_de_jogo(db_path, jogos))
+                        banco.fora_de_jogo(db_path, jogos), agora)
 
 
 def calibracao(db_path: Caminho) -> list[Dado]:
@@ -83,7 +84,7 @@ def montar_arquivo(db_path: Caminho | None = None, pasta: Caminho = PASTA,
     """O conteudo de dados/bilhetes.json: o resumo e os bilhetes, do mais novo."""
     db_path = db_path or opcoes.BANCO
     agora = agora or datetime.now(UTC)
-    conferidos = conferir(ler(pasta) + ler_do_banco(db_path), db_path)
+    conferidos = conferir(ler(pasta) + ler_do_banco(db_path), db_path, agora)
     faltando = sem_escudo(conferidos)
     escudos = banco.escudos_dos_jogos(db_path, faltando) if faltando else {}
     completar_escudos(conferidos, escudos)

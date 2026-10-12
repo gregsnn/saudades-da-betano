@@ -33,7 +33,7 @@ def montar_se_for_a_hora(previsoes: list[Dado], db_path: Caminho, agora: datetim
     ja_no_dia = [s for b in feitos_a_mao + do_dia for s in b["selecoes"]]
     # O que os bilhetes ja ensinaram ordena o rodizio das arriscadas.
     feitos = bilhetes.conferir(bilhetes.ler(pasta) + bilhetes.ler_do_banco(db_path),
-                               db_path)
+                               db_path, agora)
     vereditos = {e["estrategia"]: e["veredito"] for e in por_estrategia(feitos)}
     # Quantos cada selo ja tem (os conferidos e os que aguardam): a cota do
     # dia (bilhetes_automaticos.comum.cota_do_selo).

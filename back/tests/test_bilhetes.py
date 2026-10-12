@@ -1052,3 +1052,26 @@ def test_mercado_que_o_xg_nao_mede_diz_isso_com_ou_sem_xg():
         tipo, texto = conferencia.por_que_falhou(
             {"chave": "cartoes_over_4_5", "prob": 0.5}, (1, 1), xg)
         assert tipo == "sem_xg" and "O xG não mede este mercado" in texto
+
+
+def test_selecao_sem_numero_tres_dias_depois_do_jogo_e_anulada():
+    from modelo.bilhetes.conferencia import conferir
+
+    def bilhete(chave):
+        sel = {"fixture_id": 9, "chave": chave, "jogo": "A x B", "liga": "L",
+               "inicio": "2026-10-10T16:30:00Z", "mercado": chave, "prob": 0.5}
+        return {"nome": "M", "dia": "2026-10-10", "criado_em": "2026-10-10T10:00:00Z",
+                "selecoes": [sel]}
+    jogos = {9: ((2, 1), None)}
+    antes = datetime(2026, 10, 12, 12, 0, tzinfo=UTC)
+    depois = datetime(2026, 10, 13, 17, 0, tzinfo=UTC)
+    [b] = conferir([bilhete("escanteios_over_9_5")], {}, jogos, None, antes)
+    assert b["situacao"] == "aguardando"
+    [b] = conferir([bilhete("escanteios_over_9_5")], {}, jogos, None, depois)
+    assert b["situacao"] == "anulado"
+    assert "Sem os números" in b["selecoes"][0]["motivo"]
+    # Sem placar (o jogo nem terminou) ou sem relogio: segue esperando.
+    [b] = conferir([bilhete("escanteios_over_9_5")], {}, {}, None, depois)
+    assert b["situacao"] == "aguardando"
+    [b] = conferir([bilhete("escanteios_over_9_5")], {}, jogos)
+    assert b["situacao"] == "aguardando"
