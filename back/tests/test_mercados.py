@@ -172,3 +172,20 @@ def test_compactar_guarda_as_somas_e_poupa_os_bilhetes(tmp_path):
     conn.close()
     assert banco.acerto_dos_mercados(db) == antes
     assert bilhetes.calibracao(db) == familias
+
+
+def test_intervalo_pelos_minutos_dos_gols_quando_a_fonte_nao_traz(tmp_path):
+    db = tmp_path / "h.db"
+    banco.guardar_mercados(db, [_previsao(7, ht_over_1_5=0.3)])
+    conn = sqlite3.connect(db)
+    with conn:
+        for ordem, (minuto, casa, fora) in enumerate(
+                [("25'", 0, 1), ("54'", 1, 1), ("90+2'", 2, 1)]):
+            conn.execute("INSERT INTO lances (fixture_id, ordem, tipo, lado, minuto,"
+                         " jogador, placar_casa, placar_fora) "
+                         "VALUES (7, ?, 'gol', 'casa', ?, 'x', ?, ?)",
+                         (ordem, minuto, casa, fora))
+    conn.close()
+    # 2x1 no fim e 1 gol antes do intervalo: nao teve 2 gols no 1o tempo.
+    banco.conferir_mercados(db, [_resultado(7, 2, 1)])
+    assert _linhas(db)["ht_over_1_5"] == 0

@@ -4,6 +4,7 @@ e o acerto por mercado e por faixa de chance. Os mercados antigos viram
 somas por faixa (compactar_mercados), para o banco nao crescer sem fim.
 """
 
+import itertools
 import math
 import sqlite3
 from collections.abc import Collection, Iterable
@@ -61,6 +62,30 @@ def guardar_mercados(db_path: Caminho, previsoes: Iterable[Dado]) -> None:
     conn.close()
 
 
+def _intervalo_pelos_lances(conn: sqlite3.Connection, fixture_id: int,
+                            final: tuple[int, int]) -> tuple[int, int] | None:
+    """
+    O placar do intervalo pelos gols com minuto (lances), para o jogo sem
+    ele na fonte. So vale se os lances chegam ao placar final: com gol
+    faltando, o intervalo sairia errado.
+    """
+    gols = conn.execute(
+        "SELECT minuto, placar_casa, placar_fora FROM lances "
+        "WHERE fixture_id = ? AND tipo IN ('gol', 'gol_contra') ORDER BY ordem",
+        (fixture_id,),
+    ).fetchall()
+    if not gols or (gols[-1][1], gols[-1][2]) != final:
+        return None
+    intervalo = (0, 0)
+    for minuto, casa, fora in gols:
+        digitos = "".join(itertools.takewhile(str.isdigit, str(minuto)))
+        if not digitos:
+            return None
+        if int(digitos) <= 45:
+            intervalo = (casa, fora)
+    return intervalo
+
+
 def conferir_mercados(db_path: Caminho, fixture_rows: Iterable[Dado]) -> int:
     """
     Confere cada mercado guardado contra o placar. Os de primeiro e segundo
@@ -86,6 +111,11 @@ def conferir_mercados(db_path: Caminho, fixture_rows: Iterable[Dado]) -> int:
             if not placar or chave not in VERIFICADORES:
                 continue
             bateu = conferir_no_fim(chave, *placar)
+            if bateu is None and placar[2] is None:
+                # Sem o intervalo da fonte: os minutos dos gols decidem.
+                intervalo = _intervalo_pelos_lances(conn, fixture_id, placar[:2])
+                if intervalo:
+                    bateu = conferir_no_fim(chave, *placar[:2], *intervalo)
             if bateu is None:
                 continue
             conn.execute(
