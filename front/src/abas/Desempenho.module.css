@@ -130,6 +130,13 @@
     white-space: nowrap;
   }
 
+  /* No celular o veredito quebra em duas linhas em vez de sumir da tela. */
+  @media (width <= 520px) {
+    .tela td:last-child {
+      white-space: normal;
+    }
+  }
+
   /* Ao lado do grafico a tabela e estreita: sem a largura minima das outras.
      Em tela estreita (a tabela embaixo do grafico) vale o normal: largura
      minima e rolagem lateral. */

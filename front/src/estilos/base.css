@@ -139,6 +139,23 @@
     font-weight: 600;
   }
 
+  /* No celular a tabela cabe na tela em vez de rolar de lado (em 12/10/2026 a
+     ultima coluna, "dentro do esperado", ficava escondida em Desempenho). */
+  @media (width <= 520px) {
+    table {
+      min-width: 0;
+    }
+
+    th,
+    td {
+      padding-inline: 4px;
+    }
+
+    th {
+      letter-spacing: 0.02em;
+    }
+  }
+
   /* A gaveta do menu aberta (App.tsx): a pagina embaixo nao rola. */
   @media (width <= 999px) {
     body.gaveta-aberta {

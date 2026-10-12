@@ -104,3 +104,21 @@ def test_a_banca_do_bilhete_vem_pronta_para_a_tela_somar():
     assert banca(situacao="bateu", chance=None) == (2.0, 0.0)
     estado = agora_do_bilhete(_bilhete(), {}, AGORA)    # sem aposta: zero, nao erro
     assert (estado["colocado"], estado["voltou"]) == (0.0, 0.0)
+
+
+def test_o_arquivo_da_tela_sai_com_a_banca_de_cada_bilhete():
+    """12/10/2026: o estado era calculado antes da aposta e saia tudo zerado."""
+    from modelo.bilhetes.arquivo import arquivo_da_tela
+
+    bateu = _bilhete(situacao="bateu", chance=0.5, pontos=20.0, falharam=0,
+                     criado_em="2026-09-28T09:00:00Z")
+    caiu = _bilhete(situacao="nao_bateu", pontos=0.0, falharam=1,
+                    criado_em="2026-09-28T09:01:00Z")
+    arquivo = arquivo_da_tela([bateu, caiu], [], AGORA)
+
+    por_resultado = {b["estado"]["resultado"]: b["estado"]
+                     for b in arquivo["bilhetes"]}
+    assert por_resultado["bateu"]["colocado"] > 0
+    assert por_resultado["bateu"]["voltou"] == por_resultado["bateu"]["colocado"] / 0.5
+    assert por_resultado["caiu"]["colocado"] > 0
+    assert por_resultado["caiu"]["voltou"] == 0.0

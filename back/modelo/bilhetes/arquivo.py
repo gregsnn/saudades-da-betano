@@ -44,10 +44,13 @@ def arquivo_da_tela(conferidos, familias, agora):
     """
     from modelo import historias
 
+    # A banca primeiro: a aposta de cada bilhete (b["aposta"]) entra no estado
+    # dele (colocado e voltou). Do outro jeito, 12/10/2026, os 2.243 bilhetes
+    # saiam com colocado e voltou zerados e a tela dizia "0,0 de 0,00 apostados".
+    banca = aplicar_banca(conferidos)
     for b in conferidos:
         b["titulo"] = historias.titulo(b)
         pronto_para_a_tela(b, agora)
-    banca = aplicar_banca(conferidos)
     return {
         "banca": banca,
         "familias": familias,
