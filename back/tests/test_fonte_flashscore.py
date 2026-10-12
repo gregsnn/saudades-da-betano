@@ -37,6 +37,39 @@ def test_par_pelo_placar_horario_e_nome_abreviado():
                                   "Liverpool FC", [1, 2]) is None
 
 
+def test_nome_igual_vence_o_nome_que_so_contem_o_outro():
+    """Dundee x Hearts e Dundee United x Hearts: o primeiro da lista nao ganha."""
+    jogos = [
+        {"id": "decoy", "inicio": "2026-10-10T14:00:00+00:00",
+         "casa": "Dundee United", "fora": "Hearts of Midlothian", "gols": [1, 0]},
+        {"id": "certo", "inicio": "2026-10-10T14:00:00+00:00",
+         "casa": "Dundee", "fora": "Hearts", "gols": [1, 0]},
+    ]
+    par = flashscore.par_do_jogo(jogos, "2026-10-10T14:00:00Z", "Dundee",
+                                 "Hearts", [1, 0])
+    assert par["id"] == "certo"
+    assert flashscore._parecido("Dundee", "Dundee") == 1.0
+    assert 0.5 < flashscore._parecido("Dundee", "Dundee United") < 1.0
+
+
+def test_par_so_dentro_de_tres_horas_e_com_nomes_parecidos():
+    """Os limites do par: a janela de 3 h e o minimo de semelhanca dos nomes."""
+    def jogo(inicio, casa, fora):
+        return [{"id": "a", "inicio": inicio, "casa": casa, "fora": fora,
+                 "gols": [2, 1]}]
+
+    chamar = lambda jogos, casa, fora: flashscore.par_do_jogo(  # noqa: E731
+        jogos, "2026-10-10T14:00:00Z", casa, fora, [2, 1])
+    # 2 h depois: serve; 4 h depois: outro jogo.
+    assert chamar(jogo("2026-10-10T16:00:00+00:00", "Dundee", "Hearts"),
+                  "Dundee", "Hearts")
+    assert chamar(jogo("2026-10-10T18:00:00+00:00", "Dundee", "Hearts"),
+                  "Dundee", "Hearts") is None
+    # Mesmo horario e placar, mas times que nada tem a ver: nao serve.
+    assert chamar(jogo("2026-10-10T14:00:00+00:00", "Brann", "Rosenborg"),
+                  "Dundee", "Hearts") is None
+
+
 def _reserva_falsa(monkeypatch, par, numeros):
     from coleta.do_fotmob import historico
     from fontes import fonte_flashscore, fonte_fotmob

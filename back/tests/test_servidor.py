@@ -495,3 +495,13 @@ def test_telemetria_com_infinito_no_corpo_e_recusada_nao_derruba(cliente):
     resposta = http.post("/api/telemetria", content=corpo,
                          headers={"Content-Type": "application/json"})
     assert resposta.status_code == 422
+
+
+def test_ao_vivo_com_bilhetes_json_cortado_nao_da_500(cliente):
+    """Falha injetada (12/10/2026): o arquivo cortado derrubava o ao vivo."""
+    http, tmp_path = cliente
+    arquivo = tmp_path / "dados" / "bilhetes.json"
+    arquivo.write_text('{"bilhetes": [{"id": "a"', encoding="utf-8")
+    assert http.get("/api/ao-vivo").status_code == 200
+    arquivo.write_text("", encoding="utf-8")
+    assert http.get("/api/ao-vivo").status_code == 200

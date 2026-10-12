@@ -227,8 +227,15 @@ def _parecido(a, b):
     a, b = _normal(a), _normal(b)
     if not a or not b:
         return 0.0
-    if a in b or b in a:
+    if a == b:
         return 1.0
+    if a in b or b in a:
+        # Um nome dentro do outro serve ("Central Esp." x "Central Espanol"),
+        # mas perde para o nome igual: "Dundee" tambem esta em "Dundee
+        # United" e "FC Barcelona" em "RCD Espanyol de Barcelona" (12/10/2026:
+        # 69 pares de times diferentes da mesma liga davam 1,0 e o primeiro da
+        # lista ganhava o empate).
+        return 0.6 + 0.4 * min(len(a), len(b)) / max(len(a), len(b))
     return SequenceMatcher(None, a, b).ratio()
 
 

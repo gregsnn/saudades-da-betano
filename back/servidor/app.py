@@ -30,6 +30,7 @@ import gzip
 import hashlib
 import hmac
 import json
+import logging
 import mimetypes
 import os
 import threading
@@ -73,6 +74,8 @@ SEM_GUARDAR = {"Cache-Control": "no-cache"}
 
 # O log das camadas (ao vivo, nuvem, telemetria) no log do Render.
 registro.configurar()
+
+log = logging.getLogger(__name__)
 
 app = FastAPI(title="Futebol Gols", docs_url="/api/docs", redoc_url=None)
 # Os rastros de cada pedido, quando o servico tem para onde manda-los.
@@ -181,9 +184,16 @@ def _bilhetes_guardados():
         return []
     versao = _versao(arquivo)
     if versao not in _bilhetes_lidos:
+        try:
+            bruto = bilhetes_de_antes_completos(arquivo.read_bytes())
+            lidos = json.loads(bruto).get("bilhetes", [])
+        except (ValueError, KeyError, AttributeError, TypeError, OSError) as erro:
+            # Arquivo ilegivel (cortado, vazio): o ao vivo segue sem os estados
+            # dos bilhetes, em vez de dar 500 em quem so quer o placar.
+            log.warning(f"  (ao vivo: bilhetes.json ilegivel, sigo sem ele: {erro})")
+            lidos = []        # guardado por versao: nao relê o quebrado a cada 10 s
         _bilhetes_lidos.clear()
-        bruto = bilhetes_de_antes_completos(arquivo.read_bytes())
-        _bilhetes_lidos[versao] = json.loads(bruto).get("bilhetes", [])
+        _bilhetes_lidos[versao] = lidos
     return _bilhetes_lidos[versao]
 
 

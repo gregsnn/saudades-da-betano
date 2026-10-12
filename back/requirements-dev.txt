@@ -18,3 +18,6 @@ types-requests==2.33.0.20260906
 httpx2==2.13.1
 # Codigo sem uso (pyproject.toml): reprova na trava do push e na CI.
 vulture==2.16
+# Testes de propriedade (tests/test_propriedades.py): o mesmo teste com centenas
+# de entradas geradas, em vez de casos escolhidos a mao. Versao fixa.
+hypothesis==6.169.0
