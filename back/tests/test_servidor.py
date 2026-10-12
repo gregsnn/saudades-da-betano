@@ -335,6 +335,9 @@ def test_jogo_encerrado_junta_previsao_mercados_e_lances(
     assert resposta["mercados"][0]["rotulo"] == "Ambas equipes marcam"
     assert resposta["destaques"] == ["btts"] and resposta["escudos"] == [None, None]
     assert http.get("/api/jogo/8").status_code == 404
+    # Um id maior que o inteiro do SQLite dava erro 500 (12/10/2026): agora 422.
+    assert http.get("/api/jogo/99999999999999999999999").status_code == 422
+    assert http.get("/api/jogos/99999999999999999999999").status_code == 422
 
 
 def test_jogo_de_banco_velho_sem_tabelas_novas(cliente, tmp_path, monkeypatch):
@@ -483,3 +486,12 @@ def test_bilhetes_gravados_sem_a_banca_sao_completados_na_hora():
     # Completo, os bytes passam intactos.
     completo = json.dumps(pronto).encode()
     assert modulo_app.bilhetes_de_antes_completos(completo) is completo
+
+
+def test_telemetria_com_infinito_no_corpo_e_recusada_nao_derruba(cliente):
+    """12/10/2026: 1e999 no corpo dava erro 500 na resposta do 422."""
+    http = cliente[0] if isinstance(cliente, tuple) else cliente
+    corpo = '{"tipo":"medida","nome":"LCP","valor":1e999}'
+    resposta = http.post("/api/telemetria", content=corpo,
+                         headers={"Content-Type": "application/json"})
+    assert resposta.status_code == 422

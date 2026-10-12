@@ -6,7 +6,7 @@ exclude = [".venv", "tests", "__pycache__", "saida/contrato", "fontes/contratos.
 min_confidence = 60
 # As rotas do servidor so sao chamadas pelo FastAPI. Os campos dos contratos
 # (pydantic) ficam de fora em `exclude`: sao lidos pelo schema.
-ignore_decorators = ["@app.get", "@app.post", "@app.middleware"]
+ignore_decorators = ["@app.get", "@app.post", "@app.middleware", "@app.exception_handler"]
 # `esperar_leitura` e `_intervals_em_python_puro` so os testes chamam (ajudante
 # e versao de referencia); `encoding` e atributo do requests.
 ignore_names = ["esperar_leitura", "_intervals_em_python_puro", "encoding"]

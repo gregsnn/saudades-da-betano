@@ -38,6 +38,8 @@ from pathlib import Path
 from typing import Annotated, Any
 
 from fastapi import Body, FastAPI, HTTPException, Request
+from fastapi import Path as CaminhoDaRota
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
@@ -221,8 +223,12 @@ def escudo(url: str):
     return Response(conteudo, media_type=tipo, headers=cabecalhos)
 
 
+# O maior inteiro do SQLite: um id maior estourava la dentro (erro 500 em vez de 404).
+IdDoJogo = Annotated[int, CaminhoDaRota(ge=0, le=2**63 - 1)]
+
+
 @app.get("/api/jogo/{fixture_id}")
-def jogo(fixture_id: int):
+def jogo(fixture_id: IdDoJogo):
     """Um jogo inteiro, do banco: previsao, mercados conferidos, antes e depois."""
     dados = jogo_encerrado.jogo(opcoes.BANCO, fixture_id)
     if dados is None:
@@ -330,12 +336,25 @@ def lista_de_jogos(request: Request):
 
 
 @app.get("/api/jogos/{fixture_id}")
-def jogo_inteiro(fixture_id: int):
+def jogo_inteiro(fixture_id: IdDoJogo):
     """Um jogo de jogos.json com tudo: o card aberto (intervalos, forma, extras...)."""
     jogo = _jogos_da_versao()["por_id"].get(fixture_id)
     if jogo is None:
         raise HTTPException(404, f"o jogo {fixture_id} não está nos próximos jogos")
     return Response(jogo, media_type="application/json", headers=SEM_GUARDAR)
+
+
+@app.exception_handler(RequestValidationError)
+async def _pedido_recusado(_request: Request, erro: RequestValidationError):
+    """
+    O 422 sem o valor recebido: com `1e999` no corpo (infinito) o FastAPI
+    devolvia o valor dentro do erro e nao conseguia escreve-lo em JSON (500).
+    """
+    return JSONResponse(
+        {"detail": [{"loc": e["loc"], "msg": e["msg"], "type": e["type"]}
+                    for e in erro.errors()]},
+        status_code=422,
+    )
 
 
 @app.post("/api/telemetria", status_code=204)
