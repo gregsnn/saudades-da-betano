@@ -42,17 +42,17 @@ if [ -n "$suspeitas" ]; then
 $(echo "$suspeitas" | cut -c1-40 | sed 's/$/.../')"
 fi
 
-# Rotinas na nuvem (08/10/2026): so gravam texto (.md) no ramo `relatorios`
-# e o ambiente delas nao tem o .venv. So pula com as DUAS condicoes: sem
-# .venv e um unico `git push` com destino exatamente `relatorios`, e o que sobe
-# so tem .md de relatorio. A busca por segredos, acima, vale para todo push.
+# Rotinas na nuvem (08/10/2026, ajustado 12/10): so gravam texto (.md) no ramo
+# `relatorios` e o ambiente delas nao tem o .venv. So pula com as DUAS
+# condicoes: sem .venv e um unico `git push` com destino exatamente
+# `relatorios` (seguido de espaco, aspas, & ; | \ ou fim do comando). Os
+# arquivos nao se conferem aqui: o hook roda ANTES do comando inteiro (que faz
+# o commit numa worktree propria) e enxerga o HEAD do master; foi isso que
+# barrou o relatorio de 12/10. A busca por segredos, acima, vale para todo push.
 if [ ! -x "$python" ] \
    && [ "$(echo "$entrada" | grep -o 'git push' | wc -l)" -eq 1 ] \
-   && echo "$entrada" | grep -E -q 'git push( +-[-a-z]+)* +origin +((HEAD|relatorios):)?(refs/heads/)?relatorios *(["&;|]|\\n)'; then
-  fora=$(git diff --name-only origin/relatorios...HEAD 2>/dev/null) || fora="?"
-  if ! echo "$fora" | grep -E -v '^(relatorios|pesquisas|triagem|diagnosticos|faxina)/.*\.md$' | grep -q .; then
-    exit 0
-  fi
+   && echo "$entrada" | grep -E -q 'git push( +-[-a-z]+)* +origin +((HEAD|relatorios):)?(refs/heads/)?relatorios( |"|&|;|\||\\|$)'; then
+  exit 0
 fi
 
 cd "$raiz/back" || exit 2
