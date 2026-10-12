@@ -21,7 +21,9 @@ Uma observacao e um dict:
     gols_ht      (casa, fora) no intervalo, ou None
     placar_de    quem de fato deu o placar, se nao for a fonte do id (o
                  calendario K traz placar do FotMob com id de planilha)
-    grupo        o jogo a que ja foi ligada, ou None
+
+Os grupos saem sempre dos dados de agora (nada de "ja estava ligado"): um
+casamento errado se desfaz sozinho quando os dados mudam.
 """
 
 from datetime import UTC, date, datetime, timedelta
@@ -42,7 +44,9 @@ FLASHSCORE = "flashscore"
 PRECEDENCIA_DO_PLACAR = (FOOTBALL_DATA_ORG, FOTMOB, PLANILHA, FLASHSCORE)
 # Chutes, escanteios, cartoes, faltas e defesas: o FotMob tem a pagina do
 # jogo; o Flashscore completa onde o FotMob so tem o placar; a planilha e a
-# ultima (so as ligas europeias, e chega atrasada).
+# ultima (so as ligas europeias, e chega atrasada). O Flashscore chega dentro
+# do resumo do FotMob (coleta/do_fotmob/historico.completar_com_flashscore, que
+# so completa o que o FotMob nao tem): na hora de conferir ele ja e "o FotMob".
 PRECEDENCIA_DAS_ESTATISTICAS = (FOTMOB, FLASHSCORE, PLANILHA)
 
 # Duas observacoes sao o mesmo jogo se cada time de uma tem esta semelhanca
@@ -87,7 +91,7 @@ def observacao(fonte, id_, liga, casa, fora, data, gols=None, gols_ht=None,
     """Uma observacao no formato do cabecalho deste modulo."""
     return {"fonte": fonte, "id": str(id_), "liga": liga, "casa": casa, "fora": fora,
             "data": str(data), "gols": gols, "gols_ht": gols_ht,
-            "placar_de": placar_de, "grupo": None}
+            "placar_de": placar_de}
 
 
 def instante(texto):
@@ -158,16 +162,9 @@ def _nota_do_time(x, y):
 class _Grupos:
     """Uniao de grupos, com a regra de uma observacao por fonte em cada um."""
 
-    def __init__(self, observacoes):
-        self.pai = list(range(len(observacoes)))
-        self.fontes = [{o["fonte"]} for o in observacoes]
-        ligadas: dict = {}
-        for i, o in enumerate(observacoes):
-            if o.get("grupo") is not None:
-                if o["grupo"] in ligadas:
-                    self._unir(ligadas[o["grupo"]], i)
-                else:
-                    ligadas[o["grupo"]] = i
+    def __init__(self, tamanho, fontes):
+        self.pai = list(range(tamanho))
+        self.fontes = [{fonte} for fonte in fontes]
 
     def raiz(self, i):
         while self.pai[i] != i:
@@ -175,28 +172,25 @@ class _Grupos:
             i = self.pai[i]
         return i
 
-    def _unir(self, i, j):
-        a, b = self.raiz(i), self.raiz(j)
-        self.pai[b] = a
-        self.fontes[a] |= self.fontes[b]
-
     def pode_unir(self, i, j):
         a, b = self.raiz(i), self.raiz(j)
         return a != b and not (self.fontes[a] & self.fontes[b])
 
     def unir(self, i, j):
-        self._unir(i, j)
+        a, b = self.raiz(i), self.raiz(j)
+        self.pai[b] = a
+        self.fontes[a] |= self.fontes[b]
 
 
 def agrupar(observacoes):
     """
     Os grupos de observacoes que sao o mesmo jogo: lista de listas de
-    posicoes, na ordem da primeira de cada uma. Parte dos grupos que ja
-    existiam (`grupo`) e so junta, nunca separa; junta primeiro os pares de
+    posicoes, na ordem da primeira de cada uma. Junta primeiro os pares de
     nota mais alta, e um grupo tem no maximo uma observacao por fonte - e por
-    isso o nome igual vence o que so contem o outro.
+    isso o nome igual vence o que so contem o outro. Sai sempre dos dados que
+    recebe: nada fica ligado de uma vez para outra.
     """
-    grupos = _Grupos(observacoes)
+    grupos = _Grupos(len(observacoes), (o["fonte"] for o in observacoes))
     por_liga: dict = {}
     for i, o in enumerate(observacoes):
         por_liga.setdefault(o["liga"], []).append(i)

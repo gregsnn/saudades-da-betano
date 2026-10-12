@@ -65,9 +65,7 @@ def placar_em_outra_fonte(conn, agora):
         SELECT DISTINCT p.fixture_id, p.liga, p.casa, p.fora, p.data_jogo, b.fonte
         FROM previsoes p
         JOIN jogos_fontes a ON a.id_na_fonte = CAST(p.fixture_id AS TEXT)
-         AND a.fonte = CASE WHEN p.fixture_id >= 3000000000 THEN 'fotmob'
-                            WHEN p.fixture_id >= 900000000 THEN 'planilha'
-                            ELSE 'football-data.org' END
+         AND a.fonte != 'flashscore'
         JOIN jogos_fontes b ON b.jogo_id = a.jogo_id AND b.gols_casa IS NOT NULL
         WHERE p.gols_casa IS NULL
           AND substr(p.data_jogo, 1, 19) BETWEEN ? AND ?

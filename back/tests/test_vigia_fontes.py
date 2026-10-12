@@ -60,8 +60,9 @@ def test_previsao_aberta_com_placar_em_outra_fonte_e_aviso(tmp_path):
                        QUANDO.isoformat()),
         idj.observacao(idj.FOTMOB, "3000000001", "L", "Eyupspor", "Goztep",
                        QUANDO.isoformat(), (0, 4))])
-    banco.religar_observacoes(db, [[(idj.PLANILHA, "900000001"),
-                                    (idj.FOTMOB, "3000000001")]])
+    # Ligados, mas ainda nao conferidos (o que o vigia pega: a conferencia nao rodou).
+    grupos = identidade._juntar(db, (AGORA - timedelta(days=3)).isoformat())
+    assert len(grupos) == 1
     achado = regras.placar_em_outra_fonte(conn, AGORA)[0]
     assert achado.nivel == AVISO and "id 900000001" in achado.detalhes[0]
     # Conferida pela conferencia por jogo, o aviso some.

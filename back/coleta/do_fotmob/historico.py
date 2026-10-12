@@ -29,12 +29,14 @@ def completar_com_detalhes_do_fotmob(resultados):
     for linha in resultados:
         # O jogo no FotMob: o proprio id, ou o da fonte que deu o placar a uma
         # previsao de outra (casos/identidade.py).
-        origem = int(linha.get("id_de_origem") or linha["fixture_id"])
-        if (origem < fotmob.BASE_ID or linha["fixture_id"] not in pendentes
+        # O id do Flashscore e texto: nao e jogo do FotMob.
+        origem = str(linha.get("id_de_origem") or linha["fixture_id"])
+        if (not origem.isdigit() or int(origem) < fotmob.BASE_ID
+                or linha["fixture_id"] not in pendentes
                 or linha.get("home_goals_ht") is not None):
             continue
         try:
-            resumo = fotmob.detalhes(origem - fotmob.BASE_ID)
+            resumo = fotmob.detalhes(int(origem) - fotmob.BASE_ID)
         except fotmob.ErroDoFotmob as erro:
             log.warning(f"  [AVISO] detalhes do FotMob fora desta vez: {erro}")
             break

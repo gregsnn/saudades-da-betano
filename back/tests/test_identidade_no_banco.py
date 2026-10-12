@@ -286,6 +286,101 @@ def test_ids_do_mesmo_jogo_acha_o_irmao_do_fotmob(tmp_path):
         PLANILHA: str(FOTMOB)}
 
 
+def test_linha_igual_nao_e_reescrita(tmp_path):
+    db = tmp_path / "h.db"
+    quando = AGORA - timedelta(hours=20)
+    o = idj.observacao(idj.FOTMOB, "3000000001", "L", "A", "B", quando.isoformat(),
+                       (1, 0))
+    assert len(banco.guardar_observacoes(db, [o])) == 1
+    conn = sqlite3.connect(db)
+    conn.execute("UPDATE jogos_fontes SET mudou_em = 'antes'")
+    conn.commit()
+    # A mesma observacao, e outra sem placar nenhum: nada muda, e o placar fica.
+    assert banco.guardar_observacoes(db, [o]) == []
+    banco.guardar_observacoes(db, [idj.observacao(
+        idj.FOTMOB, "3000000001", "L", "A", "B", quando.isoformat())])
+    linha = conn.execute("SELECT gols_casa, gols_fora, mudou_em FROM jogos_fontes"
+                         ).fetchone()
+    conn.close()
+    assert linha == (1, 0, "antes")
+
+
+def test_quem_deixa_de_ser_o_mesmo_jogo_ganha_jogo_id_proprio(tmp_path):
+    db = tmp_path / "h.db"
+    quando = AGORA - timedelta(hours=20)
+    desde = (AGORA - timedelta(days=15)).isoformat()
+    banco.guardar_observacoes(db, [
+        idj.observacao(idj.FOOTBALL_DATA_ORG, "1", "L", "Torino", "Genoa",
+                       quando.isoformat()),
+        idj.observacao(idj.FOTMOB, "3000000001", "L", "Torino", "Genoa",
+                       quando.isoformat())])
+
+    def jogos():
+        identidade._juntar(db, desde)
+        return {o["fonte"]: o["jogo_id"] for o in banco.observacoes_desde(db, desde)}
+
+    ligados = jogos()
+    assert ligados[idj.FOOTBALL_DATA_ORG] == ligados[idj.FOTMOB]
+    assert jogos() == ligados                      # de novo: nada muda
+    # O FotMob corrige o dia do jogo: deixam de ser o mesmo.
+    banco.guardar_observacoes(db, [idj.observacao(
+        idj.FOTMOB, "3000000001", "L", "Torino", "Genoa",
+        (quando + timedelta(days=4)).isoformat())])
+    separados = jogos()
+    assert separados[idj.FOOTBALL_DATA_ORG] != separados[idj.FOTMOB]
+
+
+def test_id_de_texto_do_flashscore_nao_confunde_o_irmao_de_ninguem(tmp_path):
+    db = tmp_path / "h.db"
+    quando = AGORA - timedelta(hours=20)
+    banco.guardar_observacoes(db, [
+        idj.observacao(idj.FOTMOB, "3000000001", "L", "A", "B", quando.isoformat(),
+                       (1, 0)),
+        idj.observacao(idj.FLASHSCORE, "123456ab", "L", "A", "B", quando.isoformat(),
+                       (1, 0))])
+    identidade._juntar(db, (AGORA - timedelta(days=15)).isoformat())
+    assert banco.ids_do_mesmo_jogo(db, [123456], idj.FOTMOB) == {}
+
+
+def test_placar_so_do_flashscore_nao_derruba_a_busca_do_intervalo(
+        tmp_path, monkeypatch):
+    from coleta.do_fotmob import historico
+    from fontes import fonte_fotmob
+    from nucleo import opcoes
+    db = tmp_path / "h.db"
+    quando = AGORA - timedelta(hours=20)
+    _previsao(db, FOTMOB + 5, "Campeonato Uruguaio", "Nacional", "Penarol", quando)
+    conn = sqlite3.connect(db)
+    conn.execute("INSERT INTO mercados VALUES (?, 'ht_over_0_5', 0.5, NULL)",
+                 (FOTMOB + 5,))
+    conn.commit()
+    conn.close()
+
+    def reserva(_pendentes):
+        return [idj.observacao(idj.FLASHSCORE, "8tZ2dcNb", "Campeonato Uruguaio",
+                               "Nacional", "Penarol", quando.isoformat(), (2, 2))]
+
+    prontos = identidade.unificar(db, [], reserva=reserva, agora=AGORA)[0]
+    assert prontos[0]["id_de_origem"] == "8tZ2dcNb"
+    monkeypatch.setattr(opcoes, "BANCO", str(db))
+    monkeypatch.setattr(fonte_fotmob, "detalhes", lambda _id: pytest.fail("pediu"))
+    historico.completar_com_detalhes_do_fotmob(prontos)      # nao levanta
+
+
+def test_rodizio_das_ligas_do_flashscore_cobre_todas_com_o_tempo(monkeypatch):
+    ligas = ["Campeonato Uruguaio", "Campeonato Esloveno", "Campeonato Cazaque",
+             "Campeonato Lituano", "Campeonato Georgiano", "Campeonato Albanês"]
+    lidas = set()
+    monkeypatch.setattr(do_flashscore.flashscore, "jogos_da_temporada",
+                        lambda liga, _ano: lidas.add(liga) or [])
+    pendentes = [{"fixture_id": n, "league": liga, "date": AGORA.isoformat()}
+                 for n, liga in enumerate(ligas)]
+    for rodada in range(len(ligas)):
+        do_flashscore.observacoes_de_reserva(pendentes, AGORA + timedelta(
+            seconds=rodada * do_flashscore.SEGUNDOS_ENTRE_EXECUCOES))
+    assert lidas == set(ligas)
+
+
 def test_a_tabela_perde_o_que_passou_de_60_dias(tmp_path):
     db = tmp_path / "h.db"
     velho = AGORA - timedelta(days=90)

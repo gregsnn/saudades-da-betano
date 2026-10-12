@@ -56,11 +56,10 @@ def _da_previsao(p: Dado) -> Dado:
 def _juntar(db_path: Caminho, desde: str) -> list[Grupo]:
     """Liga as observacoes que sao o mesmo jogo; devolve os grupos delas."""
     observacoes = banco.observacoes_desde(db_path, desde)
-    grupos = identidade.agrupar(observacoes)
-    banco.religar_observacoes(db_path, [
-        [(observacoes[i]["fonte"], observacoes[i]["id"]) for i in grupo]
-        for grupo in grupos])
-    return [[observacoes[i] for i in grupo] for grupo in grupos]
+    grupos = [[observacoes[i] for i in grupo]
+              for grupo in identidade.agrupar(observacoes)]
+    banco.religar_observacoes(db_path, grupos)
+    return grupos
 
 
 def _linha(previsao: Dado, escolha: Dado) -> Dado:

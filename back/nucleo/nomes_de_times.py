@@ -21,7 +21,7 @@ chance de confundir dois times parecidos.
 import difflib
 import re
 import unicodedata
-from functools import cache
+from functools import cache, lru_cache
 
 # Ruido que aparece em um lado e nao no outro.
 SUFIXOS = re.compile(
@@ -166,6 +166,7 @@ def _abreviado(curto, longo):
     return inteiras > 0
 
 
+@lru_cache(maxsize=100_000)
 def semelhanca(a, b):
     """
     O quanto `a` e `b` sao o mesmo time, de 0 a 1. Nome IGUAL (depois de

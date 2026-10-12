@@ -13,9 +13,9 @@ from nucleo import nomes_de_times as nomes
 
 
 def obs(fonte, id_, casa, fora, data="2026-10-10T14:00:00Z", gols=None, liga="L",
-        gols_ht=None, placar_de=None, grupo=None):
-    return {**idj.observacao(fonte, id_, liga, casa, fora, data, gols, gols_ht,
-                             placar_de), "grupo": grupo}
+        gols_ht=None, placar_de=None):
+    return idj.observacao(fonte, id_, liga, casa, fora, data, gols, gols_ht,
+                          placar_de)
 
 
 # --------------------------------------------------------------------------
@@ -156,13 +156,15 @@ def test_um_grupo_tem_no_maximo_uma_observacao_por_fonte():
     assert all(len({fonte for fonte, _ in g}) == len(g) for g in grupos)
 
 
-def test_grupo_que_ja_existia_nao_se_separa():
-    # Dois jogos ja ligados (grupo 7) continuam juntos mesmo com nomes
-    # que hoje nao se casariam (uma ponte certa, como o par de times do FotMob).
-    grupos = _grupos([
-        obs(idj.PLANILHA, "900000001", "CA Mineiro", "Vasco", grupo=7),
-        obs(idj.FOTMOB, "3000000001", "Galo", "Cruz Maltino", grupo=7)])
-    assert len(grupos) == 1
+def test_nada_fica_ligado_de_uma_vez_para_outra():
+    """O grupo sai dos dados de agora: um casamento que os dados nao sustentam some."""
+    ligados = [obs(idj.FOOTBALL_DATA_ORG, "1", "Torino", "Genoa"),
+               obs(idj.FOTMOB, "3000000001", "Torino", "Genoa")]
+    assert len(_grupos(ligados)) == 1
+    # O FotMob corrigiu o jogo para outro dia: agora sao dois.
+    ligados[1] = obs(idj.FOTMOB, "3000000001", "Torino", "Genoa",
+                     "2026-10-14T14:00:00Z")
+    assert len(_grupos(ligados)) == 2
 
 
 def test_apelido_escrito_a_mao_liga_os_times():
@@ -180,18 +182,19 @@ nomes_de_time = st.sampled_from([
     st.sampled_from([idj.FOOTBALL_DATA_ORG, idj.FOTMOB, idj.PLANILHA, idj.FLASHSCORE]),
     nomes_de_time, nomes_de_time, st.integers(10, 12)), min_size=1, max_size=14))
 @settings(max_examples=150, deadline=None)
-def test_agrupar_e_idempotente_e_respeita_uma_fonte_por_grupo(linhas):
+def test_agrupar_e_igual_nas_duas_vezes_e_respeita_uma_fonte_por_grupo(linhas):
     todas = [obs(f, str(i), c, o, f"2026-10-{dia}T14:00:00Z")
              for i, (f, c, o, dia) in enumerate(linhas)]
     grupos = idj.agrupar(todas)
     assert sorted(i for g in grupos for i in g) == list(range(len(todas)))
     for g in grupos:
         assert len({todas[i]["fonte"] for i in g}) == len(g)
-    # Rodar de novo, ja com os grupos gravados, nao muda nada.
-    for numero, g in enumerate(grupos):
-        for i in g:
-            todas[i]["grupo"] = numero
+    # Juntar de novo os mesmos dados da o mesmo resultado.
     assert idj.agrupar(todas) == grupos
+    # E cada observacao so entra num grupo com quem tem nota para ela.
+    for g in grupos:
+        for i in g[1:]:
+            assert any(idj.nota_do_par(todas[i], todas[j]) for j in g if j != i)
 
 
 # --------------------------------------------------------------------------
