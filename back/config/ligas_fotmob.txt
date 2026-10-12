@@ -140,6 +140,17 @@ K146    Segunda Divisão Alemã
 K110    Segunda Divisão Francesa
 K86     Segunda Divisão Italiana
 
+# As 7 que so tinham a planilha como fonte de calendario e placar
+# (12/10/2026): segunda fonte para a conferencia, sem tirar a planilha. Nome
+# igual ao de NOVAS_LIGAS, senao o id do jogo nao bate com o da planilha.
+K108    Terceira Divisão Inglesa
+K109    Quarta Divisão Inglesa
+K117    Quinta Divisão Inglesa
+K123    Segunda Divisão Escocesa
+K124    Terceira Divisão Escocesa
+K125    Quarta Divisão Escocesa
+K140    Segunda Divisão Espanhola
+
 # Seleções: S na frente do ID. Os gols esperados delas vêm do Elo
 # (eloratings.net), não da força de clube. O FotMob não diz quando o jogo é
 # em campo neutro, então todo jogo conta como na casa do mandante - por

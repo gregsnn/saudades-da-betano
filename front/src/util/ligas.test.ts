@@ -41,6 +41,20 @@ describe("ligas no menu", () => {
     }
   });
 
+  it("as divisoes de baixo da Inglaterra, Escocia e Espanha ficam em Europa (12/10/2026)", () => {
+    for (const liga of [
+      "Terceira Divisão Inglesa",
+      "Quarta Divisão Inglesa",
+      "Quinta Divisão Inglesa",
+      "Segunda Divisão Escocesa",
+      "Terceira Divisão Escocesa",
+      "Quarta Divisão Escocesa",
+      "Segunda Divisão Espanhola",
+    ]) {
+      expect(regiao(liga)).toBe("Europa");
+    }
+  });
+
   it("as ligas da Asia, da Africa e da Oceania (08/10/2026)", () => {
     for (const liga of [
       "AFC Champions League Elite",

@@ -36,6 +36,33 @@ def test_liga_k_do_arquivo_de_producao_existe_na_planilha_e_no_par():
         assert nome in pares_fotmob.LIGAS, nome
 
 
+SETE_LIGAS_DA_SEGUNDA_FONTE = {
+    108: "Terceira Divisão Inglesa", 109: "Quarta Divisão Inglesa",
+    117: "Quinta Divisão Inglesa", 123: "Segunda Divisão Escocesa",
+    124: "Terceira Divisão Escocesa", 125: "Quarta Divisão Escocesa",
+    140: "Segunda Divisão Espanhola",
+}
+
+
+def test_as_sete_ligas_que_so_tinham_a_planilha_tem_o_fotmob_como_segunda_fonte():
+    """12/10/2026: acrescentadas (nada saiu). O id de jogo so bate com o da
+    planilha se o nome for exatamente o de NOVAS_LIGAS, e o id da liga o
+    mesmo que o pareamento de times usa."""
+    com_k = dict(fotmob.ler_calendarios())
+    for id_, nome in SETE_LIGAS_DA_SEGUNDA_FONTE.items():
+        assert com_k.get(id_) == nome, nome
+        assert pares_fotmob.LIGAS[nome] == id_, nome
+        assert nome in {n for n, _ in planilhas.NOVAS_LIGAS.values()}, nome
+
+
+def test_toda_divisao_das_planilhas_tem_o_fotmob_como_segunda_fonte():
+    """Regra do dono: quanto mais fontes, mais segura a liga. Divisao nova
+    em NOVAS_LIGAS entra aqui junto com a linha K do arquivo."""
+    com_k = {nome for _, nome in fotmob.ler_calendarios()}
+    for nome, _ in planilhas.NOVAS_LIGAS.values():
+        assert nome in com_k, nome
+
+
 def test_jogo_marcado_leva_o_id_e_os_nomes_da_planilha(monkeypatch):
     amanha = datetime.now(UTC) + timedelta(days=1)
     dados = {"details": {"country": "TUR"}, "fixtures": {"allMatches": [
