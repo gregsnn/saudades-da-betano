@@ -112,3 +112,27 @@ def test_liga_inteira_parada_nao_vira_orfa(tmp_path):
 
     assert orfas.remover_previsoes_orfas(db, AGORA) == []
     assert _ids(db) == {1, 2}
+
+
+def test_selecao_presa_a_orfa_passa_para_o_gemeo_com_placar(tmp_path):
+    """Como x Roma (11/10/2026): bilhete ao vivo com o id da fonte que parou."""
+    db = tmp_path / "h.db"
+    conn = banco._abrir(db)
+    _liga_viva(conn)
+    _jogo(conn, 1, timedelta(days=-1), timedelta(days=-14))                 # orfa
+    _jogo(conn, 2, timedelta(days=-1), timedelta(days=-1, hours=-3), placar=(0, 0))
+    conn.execute("UPDATE previsoes SET casa = 'Como 1907', fora = 'AS Roma' "
+                 "WHERE fixture_id = 2")
+    conn.execute("UPDATE previsoes SET casa = 'Como', fora = 'Roma' "
+                 "WHERE fixture_id = 1")
+    conn.execute(
+        "INSERT INTO bilhete_selecoes (dia, bilhete, ordem, fixture_id, chave, "
+        "ao_vivo) VALUES ('2026-10-10', 1, 0, 1, 'x', 1)")
+    conn.commit()
+
+    assert orfas.remover_previsoes_orfas(db, AGORA) == []        # tinha bilhete
+    conn = banco._abrir(db)
+    assert conn.execute("SELECT fixture_id FROM bilhete_selecoes").fetchone() == (2,)
+    conn.close()
+    # Sem bilhete agora, a orfa sai na rodada seguinte.
+    assert [o["fixture_id"] for o in orfas.remover_previsoes_orfas(db, AGORA)] == [1]

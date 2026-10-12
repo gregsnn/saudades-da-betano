@@ -15,6 +15,8 @@ fonte de um id que parou, e a liga inteira (ou o pipeline) fora do ar.
 """
 
 import logging
+import re
+import sqlite3
 from datetime import UTC, datetime, timedelta
 
 from banco.conexao import Caminho, Dado, _abrir
@@ -36,6 +38,47 @@ MAXIMO_POR_EXECUCAO = 60
 def _instante(texto: str) -> datetime:
     quando = datetime.fromisoformat(texto.replace("Z", "+00:00"))
     return quando if quando.tzinfo else quando.replace(tzinfo=UTC)
+
+
+def _palavras(nome: str) -> set[str]:
+    return {p for p in re.findall(r"[a-z0-9]+", str(nome).lower()) if len(p) >= 4}
+
+
+def _parecidos(a: str, b: str) -> bool:
+    """Palavra de 4+ letras em comum ou que comeca a outra ("Genoa", "Genoa CFC")."""
+    return any(x.startswith(y) or y.startswith(x)
+               for x in _palavras(a) for y in _palavras(b))
+
+
+def _adotar_gemeos(conn: sqlite3.Connection, agora: datetime,
+                   ligas_vivas: set[str]) -> int:
+    """
+    A selecao de bilhete presa a uma orfa passa para o gemeo do jogo (a mesma
+    liga e hora, os dois times parecidos, ja com placar): o bilhete ao vivo de
+    Como x Roma (11/10/2026) nasceu com o id da fonte que parou e nunca fecharia.
+    A orfa fica, sem bilhete, para a proxima rodada limpar.
+    """
+    presas = conn.execute(
+        """
+        SELECT fixture_id, liga, casa, fora, data_jogo, atualizado_em
+        FROM previsoes p WHERE gols_casa IS NULL
+          AND EXISTS (SELECT 1 FROM bilhete_selecoes b
+                      WHERE b.fixture_id = p.fixture_id)
+        """).fetchall()
+    adotadas = 0
+    for f, liga, casa, fora, data, atualizado in presas:
+        if (liga not in ligas_vivas
+                or agora - _instante(atualizado) < timedelta(days=DIAS_SEM_ATUALIZAR)):
+            continue
+        gemeo = next((g for g, c2, f2 in conn.execute(
+            "SELECT fixture_id, casa, fora FROM previsoes WHERE liga = ? "
+            "AND data_jogo = ? AND fixture_id != ? AND gols_casa IS NOT NULL",
+            (liga, data, f)) if _parecidos(casa, c2) and _parecidos(fora, f2)), None)
+        if gemeo is not None:
+            conn.execute("UPDATE bilhete_selecoes SET fixture_id = ? "
+                         "WHERE fixture_id = ?", (gemeo, f))
+            adotadas += 1
+    return adotadas
 
 
 def remover_previsoes_orfas(db_path: Caminho,
@@ -60,6 +103,8 @@ def remover_previsoes_orfas(db_path: Caminho,
             "WHERE substr(atualizado_em, 1, 19) >= ?",
             ((agora - timedelta(days=DIAS_SEM_ATUALIZAR)).strftime(
                 "%Y-%m-%dT%H:%M:%S"),))}
+        with conn:
+            _adotar_gemeos(conn, agora, ligas_vivas)
         orfas = [
             {"fixture_id": f, "league": liga, "home": casa, "away": fora,
              "utc_date": data}
