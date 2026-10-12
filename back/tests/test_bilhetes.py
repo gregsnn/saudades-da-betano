@@ -237,6 +237,27 @@ def test_amarelos_dos_lances_so_quando_os_gols_conferem(tmp_path):
     assert banco.contagens_do_fotmob(db, [1, 2]) == {1: {"cartoes": (0, 2)}}
 
 
+def test_estatistica_so_por_tempo_soma_os_dois_tempos(tmp_path):
+    db = tmp_path / "h.db"
+    conn = banco._abrir(db)
+    for fid in (1, 2):
+        conn.execute(
+            "INSERT INTO previsoes (fixture_id, criado_em, atualizado_em, data_jogo,"
+            " gols_casa, gols_fora) VALUES (?, 'x', 'x', 'x', 0, 0)", (fid,))
+    conn.commit()
+    conn.close()
+    por_tempo = {"1t": {"escanteios": [3, 0], "faltas": [3, 5]},
+                 "2t": {"escanteios": [3, 3]}}
+    banco.guardar_depois_do_jogo(db, {
+        1: {"lances": [], "estatisticas": {"por_tempo": por_tempo, "versao": 2}},
+        2: {"lances": [], "estatisticas": {"escanteios": [9, 9], "versao": 2,
+                                           "por_tempo": por_tempo}}})
+    contagens = banco.contagens_do_fotmob(db, [1, 2])
+    # Falta um tempo das faltas: nada. O bloco do jogo todo, quando existe, manda.
+    assert contagens[1]["escanteios"] == (6, 3) and "faltas" not in contagens[1]
+    assert contagens[2]["escanteios"] == (9, 9)
+
+
 # --------------------------------------------------------------------------
 # A banca
 # --------------------------------------------------------------------------

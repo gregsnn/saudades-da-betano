@@ -145,6 +145,19 @@ def _amarelos_dos_lances(lances: list[Dado], gols_casa: int | None,
     )
 
 
+def _soma_dos_tempos(estatisticas: Dado, familia: str) -> tuple[Any, ...] | None:
+    """
+    (casa, fora) somando os dois tempos, para o jogo cuja pagina so traz as
+    estatisticas por tempo (Pau FC x Laval, 09/10/2026). Falta um dos tempos:
+    nada, porque meio jogo nao decide mercado de jogo inteiro.
+    """
+    por_tempo = estatisticas.get("por_tempo") or {}
+    partes = [por_tempo.get(tempo, {}).get(familia) for tempo in ("1t", "2t")]
+    if not all(partes):
+        return None
+    return (partes[0][0] + partes[1][0], partes[0][1] + partes[1][1])
+
+
 def contagens_do_fotmob(db_path: Caminho, fixture_ids: Iterable[int]
                         ) -> dict[int, dict[str, tuple[Any, ...]]]:
     """
@@ -181,6 +194,10 @@ def contagens_do_fotmob(db_path: Caminho, fixture_ids: Iterable[int]
                             "defesas"):
                 if estatisticas.get(familia):
                     contagem[familia] = tuple(estatisticas[familia])
+                else:
+                    soma = _soma_dos_tempos(estatisticas, familia)
+                    if soma:
+                        contagem[familia] = soma
             if contagem:
                 saida[fixture_id] = contagem
     finally:
