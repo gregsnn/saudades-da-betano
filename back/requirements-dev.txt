@@ -5,19 +5,19 @@
 pytest==9.1.1
 # A cobertura dos testes (.coveragerc): o piso reprova o envio que a derruba.
 pytest-cov==7.1.0
-ruff==0.16.8
+ruff==0.17.2
 # O verificador de tipos (mypy.ini) e os tipos das bibliotecas. Versao fixa
 # (08/10/2026): o mypy 2.4 reprovou a CI sem ninguem ter mexido no codigo; o
 # Dependabot propoe as novas, e a CI diz se passam.
 mypy==2.4.0
 # As camadas do Python (.importlinter): quem pode importar quem.
-import-linter==2.3
+import-linter==2.15
 pandas-stubs==3.0.5.260914
 types-requests==2.33.0.20260906
 # O TestClient do FastAPI (tests/test_servidor.py).
-httpx2==2.13.1
+httpx2==2.16.0
 # Codigo sem uso (pyproject.toml): reprova na trava do push e na CI.
 vulture==2.16
 # Testes de propriedade (tests/test_propriedades.py): o mesmo teste com centenas
 # de entradas geradas, em vez de casos escolhidos a mao. Versao fixa.
-hypothesis==6.169.0
+hypothesis==6.170.8
