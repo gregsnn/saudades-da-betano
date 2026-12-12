@@ -1,0 +1,10 @@
+{
+  "quando": "2026-11-08",
+  "fatores": {
+    "btts": 0.5714285714285715,
+    "btts_nao": 0.5714285714285715
+  },
+  "mercados": [
+    "Ambas marcam"
+  ]
+}

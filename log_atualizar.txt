@@ -1,0 +1,298 @@
+Código: ee98ad8 (Merge remote-tracking branch 'origin/etapa2-identidade-do-jogo')
+
+
+Premier League (Inglaterra)
+  temporada 2026: 140 jogos do disco (+41 ainda por jogar)
+  temporada 2025: 380 jogos do disco
+  temporada 2024: 380 jogos do disco
+
+Championship (Inglaterra)
+  temporada 2026: 240 jogos baixados (+60 ainda por jogar)
+  temporada 2025: 557 jogos do disco
+  temporada 2024: 557 jogos do disco
+
+La Liga (Espanha)
+  temporada 2026: 152 jogos baixados (+20 ainda por jogar)
+  temporada 2025: 380 jogos do disco
+  temporada 2024: 380 jogos do disco
+
+Serie A (Itália)
+  temporada 2026: 140 jogos baixados (+20 ainda por jogar)
+  temporada 2025: 380 jogos do disco
+  temporada 2024: 380 jogos do disco
+
+Bundesliga (Alemanha)
+  temporada 2026: 109 jogos baixados (+17 ainda por jogar)
+  temporada 2025: 306 jogos do disco
+  temporada 2024: 305 jogos do disco
+
+Ligue 1 (França)
+  temporada 2026: 117 jogos baixados (+9 ainda por jogar)
+  temporada 2025: 305 jogos do disco
+  temporada 2024: 305 jogos do disco
+
+Eredivisie (Holanda)
+  temporada 2026: 134 jogos do disco (+17 ainda por jogar)
+  temporada 2025: 306 jogos do disco
+  temporada 2024: 306 jogos do disco
+
+Primeira Liga (Portugal)
+  temporada 2026: 117 jogos baixados (+24 ainda por jogar)
+  temporada 2025: 306 jogos do disco
+  temporada 2024: 306 jogos do disco
+
+Brasileirão Série A
+  temporada 2026: 380 jogos do disco
+  temporada 2025: 380 jogos do disco
+  temporada 2024: 380 jogos do disco
+
+Champions League
+  temporada 2026: 108 jogos do disco
+  temporada 2025: 189 jogos do disco
+  temporada 2024: 189 jogos do disco
+
+Copa Libertadores
+  temporada 2026: 154 jogos baixados
+  temporada 2025: 154 jogos do disco
+  temporada 2024: 155 jogos do disco
+
+Copa do Mundo
+  temporada 2026: 104 jogos baixados
+  temporada 2025: nenhum jogo encerrado ainda.
+  temporada 2024: nenhum jogo encerrado ainda.
+
+Eurocopa
+  temporada 2024: 51 jogos baixados
+  temporada 2023: nenhum jogo encerrado ainda.
+  temporada 2022: nenhum jogo encerrado ainda.
+
+Divisões da segunda fonte
+  Campeonato Belga: 740 jogos
+  Segunda Divisão Alemã: 738 jogos
+  Terceira Divisão Inglesa: 1308 jogos
+  Quarta Divisão Inglesa: 1317 jogos
+  Quinta Divisão Inglesa: 1359 jogos
+  Segunda Divisão Francesa: 737 jogos
+  Campeonato Grego: 558 jogos
+  Segunda Divisão Italiana: 920 jogos
+  Campeonato Escocês: 557 jogos
+  Segunda Divisão Escocesa: 443 jogos
+  Terceira Divisão Escocesa: 444 jogos
+  Quarta Divisão Escocesa: 439 jogos
+  Segunda Divisão Espanhola: 1111 jogos
+  Campeonato Turco: 774 jogos
+  [AVISO] sem tradução de nomes do FotMob: FotMob respondeu 401 em /leagues
+
+Ligas da terceira fonte (FotMob)
+  [AVISO] Brasileirão Série B: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato Argentino: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato Uruguaio: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato Colombiano: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato Chileno: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato Paraguaio: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato Equatoriano: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato Peruano: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato Boliviano: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato Venezuelano: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato Dinamarquês: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato Tcheco: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato Norueguês: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato Austríaco: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato Suíço: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato Polonês: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato Croata: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato Ucraniano: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato Sérvio: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato Romeno: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato Húngaro: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato Israelense: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato Sueco: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato Eslovaco: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato Esloveno: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato Cipriota: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato Búlgaro: FotMob respondeu 401 em /leagues
+  [AVISO] Segunda Divisão Portuguesa: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato Azerbaijano: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato Armênio: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato Finlandês: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato Georgiano: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato Cazaque: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato Letão: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato Lituano: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato Albanês: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato Bósnio: FotMob respondeu 401 em /leagues
+  [AVISO] MLS: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato Mexicano: FotMob respondeu 401 em /leagues
+  [AVISO] Brasileirão Série C: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato Saudita: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato Catariano: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato dos Emirados: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato Iraniano: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato Uzbeque: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato Iraquiano: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato Chinês: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato Japonês: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato Sul-Coreano: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato Tailandês: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato Vietnamita: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato Malaio: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato Australiano: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato Egípcio: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato Marroquino: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato Argelino: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato Tunisiano: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato Sul-Africano: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato Canadense: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato Costarriquenho: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato Guatemalteco: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato Hondurenho: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato Panamenho: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato Tanzaniano: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato Nigeriano: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato Ganês: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato Indonésio: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato Indiano: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato Singapuriano: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato Kuwaitiano: FotMob respondeu 401 em /leagues
+  [AVISO] Europa League: FotMob respondeu 401 em /leagues
+  [AVISO] Conference League: FotMob respondeu 401 em /leagues
+  [AVISO] Copa Sul-Americana: FotMob respondeu 401 em /leagues
+  [AVISO] Copa do Brasil: FotMob respondeu 401 em /leagues
+  [AVISO] AFC Champions League Elite: FotMob respondeu 401 em /leagues
+  [AVISO] CAF Champions League: FotMob respondeu 401 em /leagues
+  [AVISO] CONCACAF Champions Cup: FotMob respondeu 401 em /leagues
+  [AVISO] OFC Pro League: FotMob respondeu 401 em /leagues
+
+Calendário pelo FotMob (histórico das planilhas)
+  [AVISO] Campeonato Turco: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato Belga: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato Grego: FotMob respondeu 401 em /leagues
+  [AVISO] Campeonato Escocês: FotMob respondeu 401 em /leagues
+  [AVISO] Segunda Divisão Alemã: FotMob respondeu 401 em /leagues
+  [AVISO] Segunda Divisão Francesa: FotMob respondeu 401 em /leagues
+  [AVISO] Segunda Divisão Italiana: FotMob respondeu 401 em /leagues
+  [AVISO] Terceira Divisão Inglesa: FotMob respondeu 401 em /leagues
+  [AVISO] Quarta Divisão Inglesa: FotMob respondeu 401 em /leagues
+  [AVISO] Quinta Divisão Inglesa: FotMob respondeu 401 em /leagues
+  [AVISO] Segunda Divisão Escocesa: FotMob respondeu 401 em /leagues
+  [AVISO] Terceira Divisão Escocesa: FotMob respondeu 401 em /leagues
+  [AVISO] Quarta Divisão Escocesa: FotMob respondeu 401 em /leagues
+  [AVISO] Segunda Divisão Espanhola: FotMob respondeu 401 em /leagues
+
+Jogos marcados nas divisões das planilhas: nenhum
+  sem jogo marcado nos próximos 21 dias, olhando: Campeonato Belga (planilha e FotMob); Segunda Divisão Alemã (planilha e FotMob); Terceira Divisão Inglesa (planilha e FotMob); Quarta Divisão Inglesa (planilha e FotMob); Quinta Divisão Inglesa (planilha e FotMob); Segunda Divisão Francesa (planilha e FotMob); Campeonato Grego (planilha e FotMob); Segunda Divisão Italiana (planilha e FotMob); Campeonato Escocês (planilha e FotMob); Segunda Divisão Escocesa (planilha e FotMob); Terceira Divisão Escocesa (planilha e FotMob); Quarta Divisão Escocesa (planilha e FotMob); Segunda Divisão Espanhola (planilha e FotMob); Campeonato Turco (planilha e FotMob)
+
+Times da Champions com o nome da liga deles (planilhas):
+  Celtic FC -> Celtic
+  Club Brugge KV -> Club Brugge
+  Fenerbahçe SK -> Fenerbahce
+  Galatasaray SK -> Galatasaray
+  PAE AEK -> AEK
+  PAE Olympiakos SFP -> Olympiakos
+  Royale Union Saint-Gilloise -> St. Gilloise
+
+Jogos de seleção (FotMob; gols esperados pelo Elo)
+  [AVISO] Amistosos de seleções: FotMob respondeu 401 em /leagues
+  [AVISO] Liga das Nações UEFA A: FotMob respondeu 401 em /leagues
+  [AVISO] Liga das Nações UEFA B: FotMob respondeu 401 em /leagues
+  [AVISO] Liga das Nações UEFA C: FotMob respondeu 401 em /leagues
+  [AVISO] Liga das Nações CONCACAF: FotMob respondeu 401 em /leagues
+  [AVISO] Eliminatórias da Copa Africana: FotMob respondeu 401 em /leagues
+
+  (sem xG nem ajuste de profundidade desta vez: Expecting value: line 1 column 1 (char 0))
+  [AVISO] sem par no FotMob para o xG de Campeonato Brasileiro Série A: FotMob respondeu 401 em /leagues
+  [AVISO] sem par no FotMob para o xG de Campeonato Belga: FotMob respondeu 401 em /leagues
+  [AVISO] sem par no FotMob para o xG de Eredivisie: FotMob respondeu 401 em /leagues
+  [AVISO] sem par no FotMob para o xG de Championship: FotMob respondeu 401 em /leagues
+  [AVISO] sem par no FotMob para o xG de Primeira Liga: FotMob respondeu 401 em /leagues
+  [AVISO] sem par no FotMob para Campeonato Brasileiro Série A desta vez: FotMob respondeu 401 em /leagues
+  escanteios e cartões estimados em 204 de 208 jogos
+
+Previsões conferidas pelo placar de outra fonte: 1
+  Campeonato Azerbaijano: Shamakhi FK x Sumqayıt 0x3 (flashscore)
+  [AVISO] sem par no FotMob para Campeonato Brasileiro Série A desta vez: FotMob respondeu 401 em /leagues
+  [AVISO] sem par no FotMob para Premier League desta vez: FotMob respondeu 401 em /leagues
+  [AVISO] sem par no FotMob para Championship desta vez: FotMob respondeu 401 em /leagues
+  [AVISO] sem par no FotMob para Primera Division desta vez: FotMob respondeu 401 em /leagues
+  [AVISO] sem par no FotMob para Serie A desta vez: FotMob respondeu 401 em /leagues
+  [AVISO] sem par no FotMob para Bundesliga desta vez: FotMob respondeu 401 em /leagues
+  [AVISO] sem par no FotMob para Ligue 1 desta vez: FotMob respondeu 401 em /leagues
+  [AVISO] sem par no FotMob para Eredivisie desta vez: FotMob respondeu 401 em /leagues
+  [AVISO] sem par no FotMob para Primeira Liga desta vez: FotMob respondeu 401 em /leagues
+  [AVISO] sem par no FotMob para UEFA Champions League desta vez: FotMob respondeu 401 em /leagues
+  [AVISO] sem par no FotMob para Segunda Divisão Alemã desta vez: FotMob respondeu 401 em /leagues
+  [AVISO] sem par no FotMob para Terceira Divisão Inglesa desta vez: FotMob respondeu 401 em /leagues
+  [AVISO] sem par no FotMob para Quarta Divisão Inglesa desta vez: FotMob respondeu 401 em /leagues
+  [AVISO] sem par no FotMob para Quinta Divisão Inglesa desta vez: FotMob respondeu 401 em /leagues
+  [AVISO] sem par no FotMob para Segunda Divisão Francesa desta vez: FotMob respondeu 401 em /leagues
+  [AVISO] sem par no FotMob para Campeonato Grego desta vez: FotMob respondeu 401 em /leagues
+  [AVISO] sem par no FotMob para Segunda Divisão Italiana desta vez: FotMob respondeu 401 em /leagues
+  [AVISO] sem par no FotMob para Campeonato Escocês desta vez: FotMob respondeu 401 em /leagues
+  [AVISO] sem par no FotMob para Segunda Divisão Escocesa desta vez: FotMob respondeu 401 em /leagues
+  [AVISO] sem par no FotMob para Terceira Divisão Escocesa desta vez: FotMob respondeu 401 em /leagues
+  [AVISO] sem par no FotMob para Quarta Divisão Escocesa desta vez: FotMob respondeu 401 em /leagues
+  [AVISO] sem par no FotMob para Segunda Divisão Espanhola desta vez: FotMob respondeu 401 em /leagues
+  [AVISO] sem par no FotMob para Campeonato Turco desta vez: FotMob respondeu 401 em /leagues
+  [AVISO] detalhes do FotMob fora desta vez: FotMob respondeu 401 em /matchDetails
+  52 mercados antigos compactados em somas
+  (sem bilhetes ao vivo desta vez: FotMob respondeu 401 em /matches)
+  colocação e forma em 202 de 208 jogos
+
+208 jogos previstos para os próximos 21 dias.
+  3 previsões antigas foram conferidas com o resultado real.
+  Conferidos agora: 3 jogos, 150 mercados.
+
+Balanço da rodada (a aba Revisão tem o detalhe)
+  Bundesliga - 1 jogo (2026-12-11 a 2026-12-11)
+    gols por jogo: previsto 2.62, saiu 4.00 -> poucos jogos
+    quem venceu: poucos jogos
+  Primeira Liga - 1 jogo (2026-12-11 a 2026-12-11)
+    gols por jogo: previsto 2.59, saiu 2.00 -> poucos jogos
+    quem venceu: poucos jogos
+  Campeonato Azerbaijano - 1 jogo (2026-12-11 a 2026-12-11)
+    gols por jogo: previsto 2.55, saiu 3.00 -> poucos jogos
+    quem venceu: poucos jogos
+  Championship - 12 jogos (2026-12-05 a 2026-12-09)
+    gols por jogo: previsto 2.65, saiu 3.17 -> dentro do esperado
+    quem venceu: dentro do esperado
+  Primera Division - 10 jogos (2026-12-05 a 2026-12-09)
+    gols por jogo: previsto 2.76, saiu 4.50 -> fora do esperado
+    quem venceu: dentro do esperado
+  UEFA Champions League - 11 jogos (2026-12-08 a 2026-12-09)
+    gols por jogo: previsto 3.39, saiu 3.36 -> dentro do esperado
+    quem venceu: dentro do esperado
+  Quinta Divisão Inglesa - 12 jogos (2026-12-08 a 2026-12-09)
+    gols por jogo: previsto 2.99, saiu 3.50 -> dentro do esperado
+    quem venceu: dentro do esperado
+    ATENÇÃO, erro sistemático no acumulado da liga: Mais de 1.5 gols, Mais de 2.5 gols
+  Segunda Divisão Espanhola - 11 jogos (2026-12-05 a 2026-12-09)
+    gols por jogo: previsto 2.62, saiu 2.09 -> dentro do esperado
+    quem venceu: dentro do esperado
+    Mais de 2.5 gols: previsto 50%, aconteceu 18% (-2.1 desvios) -> fora do esperado
+    Ambas marcam: previsto 54%, aconteceu 18% (-2.4 desvios) -> fora do esperado
+  Segunda Divisão Italiana - 10 jogos (2026-12-08 a 2026-12-09)
+    gols por jogo: previsto 2.57, saiu 3.20 -> dentro do esperado
+    quem venceu: dentro do esperado
+  Todos os mercados: 545445 conferidos, 145077 esperando
+    0% a 10%     14796: previsto 7%, aconteceu 8% -> acima do previsto
+    10% a 20%    50053: previsto 16%, aconteceu 16% -> dentro do esperado
+    20% a 30%    77024: previsto 25%, aconteceu 26% -> acima do previsto
+    30% a 40%    71113: previsto 35%, aconteceu 36% -> acima do previsto
+    40% a 50%    82490: previsto 45%, aconteceu 46% -> acima do previsto
+    50% a 60%    72256: previsto 55%, aconteceu 56% -> acima do previsto
+    60% a 70%    62917: previsto 65%, aconteceu 67% -> acima do previsto
+    70% a 80%    62753: previsto 75%, aconteceu 76% -> acima do previsto
+    80% a 90%    36650: previsto 85%, aconteceu 86% -> acima do previsto
+    90% a 100%   15393: previsto 93%, aconteceu 93% -> dentro do esperado
+
+  Acerto acumulado (ganho: sobre chutar a taxa histórica)
+  Mais de 2.5 gols Brier 0.244 | log loss 0.680 | ganho +2.1% (5820 jogos)
+  Mais de 1.5 gols Brier 0.175 | log loss 0.533 | ganho +1.1% (5820 jogos)
+  Ambas equipes marcam Brier 0.247 | log loss 0.687 | ganho +0.5% (5820 jogos)
+  Vitória do mandante Brier 0.220 | log loss 0.629 | ganho +11.0% (5820 jogos)
+  O mandante marca Brier 0.165 | log loss 0.508 | ganho +4.8% (5820 jogos)
+  208 jogos previstos nesta execução.
+
+Dados do painel em: /home/runner/work/saudades-da-betano/saudades-da-betano/dados
+Requisições usadas nesta execução: 9
+Tempo desta execução: 3.5 min
