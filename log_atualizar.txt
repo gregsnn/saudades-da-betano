@@ -1,0 +1,353 @@
+Código: ee98ad8 (Merge remote-tracking branch 'origin/etapa2-identidade-do-jogo')
+
+
+Premier League (Inglaterra)
+  temporada 2026: 150 jogos baixados (+45 ainda por jogar)
+  temporada 2025: 380 jogos do disco
+  temporada 2024: 380 jogos do disco
+
+Championship (Inglaterra)
+  temporada 2026: 252 jogos do disco (+48 ainda por jogar)
+  temporada 2025: 557 jogos do disco
+  temporada 2024: 557 jogos do disco
+
+La Liga (Espanha)
+  temporada 2026: 162 jogos baixados (+20 ainda por jogar)
+  temporada 2025: 380 jogos do disco
+  temporada 2024: 380 jogos do disco
+
+Serie A (Itália)
+  temporada 2026: 150 jogos do disco (+23 ainda por jogar)
+  temporada 2025: 380 jogos do disco
+  temporada 2024: 380 jogos do disco
+
+Bundesliga (Alemanha)
+  temporada 2026: 117 jogos do disco (+9 ainda por jogar)
+  temporada 2025: 306 jogos do disco
+  temporada 2024: 305 jogos do disco
+
+Ligue 1 (França)
+  temporada 2026: 126 jogos do disco (+9 ainda por jogar)
+  temporada 2025: 305 jogos do disco
+  temporada 2024: 305 jogos do disco
+
+Eredivisie (Holanda)
+  temporada 2026: 142 jogos do disco (+9 ainda por jogar)
+  temporada 2025: 306 jogos do disco
+  temporada 2024: 306 jogos do disco
+
+Primeira Liga (Portugal)
+  temporada 2026: 125 jogos baixados (+20 ainda por jogar)
+  temporada 2025: 306 jogos do disco
+  temporada 2024: 306 jogos do disco
+
+Brasileirão Série A
+  temporada 2026: 380 jogos do disco
+  temporada 2025: 380 jogos do disco
+  temporada 2024: 380 jogos do disco
+
+Champions League
+  temporada 2026: 108 jogos do disco
+  temporada 2025: 189 jogos do disco
+  temporada 2024: 189 jogos do disco
+
+Copa Libertadores
+  temporada 2026: 154 jogos baixados
+  temporada 2025: 154 jogos do disco
+  temporada 2024: 155 jogos do disco
+
+Copa do Mundo
+  temporada 2026: 104 jogos baixados
+  temporada 2025: nenhum jogo encerrado ainda.
+  temporada 2024: nenhum jogo encerrado ainda.
+
+Eurocopa
+  temporada 2024: 51 jogos baixados
+  temporada 2023: nenhum jogo encerrado ainda.
+  temporada 2022: nenhum jogo encerrado ainda.
+
+Divisões da segunda fonte
+  Campeonato Belga: 749 jogos
+  Segunda Divisão Alemã: 747 jogos
+  Terceira Divisão Inglesa: 1320 jogos
+  Quarta Divisão Inglesa: 1329 jogos
+  Quinta Divisão Inglesa: 1359 jogos
+  Segunda Divisão Francesa: 746 jogos
+  Campeonato Grego: 565 jogos
+  Segunda Divisão Italiana: 930 jogos
+  Campeonato Escocês: 561 jogos
+  Segunda Divisão Escocesa: 448 jogos
+  Terceira Divisão Escocesa: 449 jogos
+  Quarta Divisão Escocesa: 443 jogos
+  Segunda Divisão Espanhola: 1122 jogos
+  Campeonato Turco: 783 jogos
+  [AVISO] sem tradução de nomes do FotMob: FotMob respondeu 403 em /leagues: sem pedir nada por 15 min
+
+Ligas da terceira fonte (FotMob)
+  [AVISO] Brasileirão Série B: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato Argentino: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato Uruguaio: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato Colombiano: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato Chileno: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato Paraguaio: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato Equatoriano: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato Peruano: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato Boliviano: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato Venezuelano: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato Dinamarquês: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato Tcheco: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato Norueguês: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato Austríaco: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato Suíço: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato Polonês: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato Croata: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato Ucraniano: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato Sérvio: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato Romeno: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato Húngaro: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato Israelense: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato Sueco: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato Eslovaco: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato Esloveno: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato Cipriota: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato Búlgaro: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Segunda Divisão Portuguesa: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato Azerbaijano: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato Armênio: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato Finlandês: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato Georgiano: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato Cazaque: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato Letão: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato Lituano: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato Albanês: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato Bósnio: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] MLS: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato Mexicano: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Brasileirão Série C: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato Saudita: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato Catariano: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato dos Emirados: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato Iraniano: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato Uzbeque: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato Iraquiano: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato Chinês: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato Japonês: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato Sul-Coreano: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato Tailandês: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato Vietnamita: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato Malaio: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato Australiano: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato Egípcio: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato Marroquino: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato Argelino: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato Tunisiano: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato Sul-Africano: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato Canadense: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato Costarriquenho: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato Guatemalteco: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato Hondurenho: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato Panamenho: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato Tanzaniano: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato Nigeriano: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato Ganês: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato Indonésio: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato Indiano: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato Singapuriano: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato Kuwaitiano: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Europa League: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Conference League: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Copa Sul-Americana: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Copa do Brasil: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] AFC Champions League Elite: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] CAF Champions League: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] CONCACAF Champions Cup: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] OFC Pro League: FotMob em pausa por mais 15 min (pediu para parar)
+
+Calendário pelo FotMob (histórico das planilhas)
+  [AVISO] Campeonato Turco: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato Belga: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato Grego: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Campeonato Escocês: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Segunda Divisão Alemã: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Segunda Divisão Francesa: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Segunda Divisão Italiana: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Terceira Divisão Inglesa: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Quarta Divisão Inglesa: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Quinta Divisão Inglesa: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Segunda Divisão Escocesa: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Terceira Divisão Escocesa: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Quarta Divisão Escocesa: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Segunda Divisão Espanhola: FotMob em pausa por mais 15 min (pediu para parar)
+
+Jogos marcados nas divisões das planilhas: nenhum
+  sem jogo marcado nos próximos 21 dias, olhando: Campeonato Belga (planilha e FotMob); Segunda Divisão Alemã (planilha e FotMob); Terceira Divisão Inglesa (planilha e FotMob); Quarta Divisão Inglesa (planilha e FotMob); Quinta Divisão Inglesa (planilha e FotMob); Segunda Divisão Francesa (planilha e FotMob); Campeonato Grego (planilha e FotMob); Segunda Divisão Italiana (planilha e FotMob); Campeonato Escocês (planilha e FotMob); Segunda Divisão Escocesa (planilha e FotMob); Terceira Divisão Escocesa (planilha e FotMob); Quarta Divisão Escocesa (planilha e FotMob); Segunda Divisão Espanhola (planilha e FotMob); Campeonato Turco (planilha e FotMob)
+
+Times da Champions com o nome da liga deles (planilhas):
+  Celtic FC -> Celtic
+  Club Brugge KV -> Club Brugge
+  Fenerbahçe SK -> Fenerbahce
+  Galatasaray SK -> Galatasaray
+  PAE AEK -> AEK
+  PAE Olympiakos SFP -> Olympiakos
+  Royale Union Saint-Gilloise -> St. Gilloise
+
+Jogos de seleção (FotMob; gols esperados pelo Elo)
+  [AVISO] Amistosos de seleções: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Liga das Nações UEFA A: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Liga das Nações UEFA B: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Liga das Nações UEFA C: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Liga das Nações CONCACAF: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] Eliminatórias da Copa Africana: FotMob em pausa por mais 15 min (pediu para parar)
+
+Jogos remarcados: 1
+  GD Estoril Praia x CS Marítimo (2026-11-08T15:30 -> 2027-01-04T20:15)
+
+  (sem xG nem ajuste de profundidade desta vez: Expecting value: line 1 column 1 (char 0))
+  [AVISO] sem par no FotMob para o xG de Championship: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] sem par no FotMob para o xG de Primeira Liga: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] sem par no FotMob para o xG de Campeonato Brasileiro Série A: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] sem par no FotMob para o xG de Eredivisie: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] sem par no FotMob para o xG de Campeonato Belga: FotMob em pausa por mais 15 min (pediu para parar)
+  [AVISO] sem par no FotMob para Campeonato Brasileiro Série A desta vez: FotMob em pausa por mais 15 min (pediu para parar)
+  escanteios e cartões estimados em 180 de 183 jogos
+
+Previsões conferidas pelo placar de outra fonte: 16
+  Segunda Divisão Portuguesa: Feirense x União de Leiria 0x0 (flashscore)
+  Segunda Divisão Portuguesa: Penafiel x Leixões 1x1 (flashscore)
+  Campeonato Bósnio: BSK Banja Luka x Borac Banja Luka 0x1 (flashscore)
+  Campeonato Bósnio: Željezničar x Radnik Bijeljina 1x0 (flashscore)
+  Segunda Divisão Portuguesa: Lusitânia Lourosa x Tondela 4x0 (flashscore)
+  Segunda Divisão Portuguesa: Farense x Amarante FC 0x2 (flashscore)
+  Segunda Divisão Portuguesa: Sporting CP B x Académica 2x3 (flashscore)
+  Campeonato Armênio: Pyunik x Syunik 4x1 (flashscore)
+  Campeonato Armênio: Gandzasar x FC Noah 1x3 (flashscore)
+  Campeonato Albanês: Vllaznia x Egnatia 2x2 (flashscore)
+  Campeonato Albanês: Partizani x Vora 4x1 (flashscore)
+  Campeonato Armênio: Van x Alashkert FC 2x2 (flashscore)
+  Campeonato Armênio: Ararat Armenia x Ararat 2x0 (flashscore)
+  Segunda Divisão Portuguesa: Benfica B x Vizela 3x2 (flashscore)
+  Segunda Divisão Portuguesa: Felgueiras 1932 x Torreense 1x1 (flashscore)
+  Segunda Divisão Portuguesa: Chaves x FC Porto B 0x1 (flashscore)
+  [AVISO] sem par no FotMob para Premier League desta vez: FotMob em pausa por mais 14 min (pediu para parar)
+  [AVISO] sem par no FotMob para Championship desta vez: FotMob em pausa por mais 14 min (pediu para parar)
+  [AVISO] sem par no FotMob para Primera Division desta vez: FotMob em pausa por mais 14 min (pediu para parar)
+  [AVISO] sem par no FotMob para Serie A desta vez: FotMob em pausa por mais 14 min (pediu para parar)
+  [AVISO] sem par no FotMob para Bundesliga desta vez: FotMob em pausa por mais 14 min (pediu para parar)
+  [AVISO] sem par no FotMob para Ligue 1 desta vez: FotMob em pausa por mais 14 min (pediu para parar)
+  [AVISO] sem par no FotMob para Eredivisie desta vez: FotMob em pausa por mais 14 min (pediu para parar)
+  [AVISO] sem par no FotMob para Primeira Liga desta vez: FotMob em pausa por mais 14 min (pediu para parar)
+  [AVISO] sem par no FotMob para UEFA Champions League desta vez: FotMob em pausa por mais 14 min (pediu para parar)
+  [AVISO] sem par no FotMob para Campeonato Belga desta vez: FotMob em pausa por mais 14 min (pediu para parar)
+  [AVISO] sem par no FotMob para Segunda Divisão Alemã desta vez: FotMob em pausa por mais 14 min (pediu para parar)
+  [AVISO] sem par no FotMob para Terceira Divisão Inglesa desta vez: FotMob em pausa por mais 14 min (pediu para parar)
+  [AVISO] sem par no FotMob para Quarta Divisão Inglesa desta vez: FotMob em pausa por mais 14 min (pediu para parar)
+  [AVISO] sem par no FotMob para Quinta Divisão Inglesa desta vez: FotMob em pausa por mais 14 min (pediu para parar)
+  [AVISO] sem par no FotMob para Segunda Divisão Francesa desta vez: FotMob em pausa por mais 14 min (pediu para parar)
+  [AVISO] sem par no FotMob para Campeonato Grego desta vez: FotMob em pausa por mais 14 min (pediu para parar)
+  [AVISO] sem par no FotMob para Segunda Divisão Italiana desta vez: FotMob em pausa por mais 14 min (pediu para parar)
+  [AVISO] sem par no FotMob para Campeonato Escocês desta vez: FotMob em pausa por mais 14 min (pediu para parar)
+  [AVISO] sem par no FotMob para Segunda Divisão Escocesa desta vez: FotMob em pausa por mais 14 min (pediu para parar)
+  [AVISO] sem par no FotMob para Terceira Divisão Escocesa desta vez: FotMob em pausa por mais 14 min (pediu para parar)
+  [AVISO] sem par no FotMob para Quarta Divisão Escocesa desta vez: FotMob em pausa por mais 14 min (pediu para parar)
+  [AVISO] sem par no FotMob para Segunda Divisão Espanhola desta vez: FotMob em pausa por mais 14 min (pediu para parar)
+  [AVISO] sem par no FotMob para Campeonato Turco desta vez: FotMob em pausa por mais 14 min (pediu para parar)
+  [AVISO] detalhes do FotMob fora desta vez: FotMob em pausa por mais 14 min (pediu para parar)
+  14475 mercados antigos compactados em somas
+  (sem bilhetes ao vivo desta vez: FotMob em pausa por mais 14 min (pediu para parar))
+  colocação e forma em 179 de 183 jogos
+
+183 jogos previstos para os próximos 21 dias.
+  164 previsões antigas foram conferidas com o resultado real.
+  Conferidos agora: 164 jogos, 8447 mercados.
+
+Balanço da rodada (a aba Revisão tem o detalhe)
+  Serie A - 10 jogos (2026-12-11 a 2026-12-14)
+    gols por jogo: previsto 2.67, saiu 2.70 -> dentro do esperado
+    quem venceu: dentro do esperado
+    ATENÇÃO, erro sistemático no acumulado da liga: Mais de 2.5 gols, Vitória do mandante
+  Premier League - 10 jogos (2026-12-12 a 2026-12-14)
+    gols por jogo: previsto 2.73, saiu 3.40 -> dentro do esperado
+    quem venceu: dentro do esperado
+  Primera Division - 10 jogos (2026-12-11 a 2026-12-14)
+    gols por jogo: previsto 2.82, saiu 3.10 -> dentro do esperado
+    quem venceu: dentro do esperado
+    Empate: previsto 23%, aconteceu 60% (+2.8 desvios) -> fora do esperado
+  Primeira Liga - 9 jogos (2026-12-11 a 2026-12-14)
+    gols por jogo: previsto 2.60, saiu 3.22 -> dentro do esperado
+    quem venceu: dentro do esperado
+  Segunda Divisão Espanhola - 11 jogos (2026-12-11 a 2026-12-14)
+    gols por jogo: previsto 2.60, saiu 3.00 -> dentro do esperado
+    quem venceu: dentro do esperado
+    Empate: previsto 26%, aconteceu 55% (+2.2 desvios) -> fora do esperado
+  Campeonato Grego - 7 jogos (2026-12-12 a 2026-12-14)
+    gols por jogo: previsto 2.59, saiu 3.14 -> dentro do esperado
+    quem venceu: dentro do esperado
+  Campeonato Turco - 9 jogos (2026-12-11 a 2026-12-14)
+    gols por jogo: previsto 2.82, saiu 3.22 -> dentro do esperado
+    quem venceu: dentro do esperado
+    ATENÇÃO, erro sistemático no acumulado da liga: Empate, Vitória do visitante
+  Segunda Divisão Francesa - 9 jogos (2026-12-11 a 2026-12-14)
+    gols por jogo: previsto 2.62, saiu 3.11 -> dentro do esperado
+    quem venceu: dentro do esperado
+  Segunda Divisão Portuguesa - 8 jogos (2026-12-12 a 2026-12-14)
+    gols por jogo: previsto 2.48, saiu 2.62 -> dentro do esperado
+    quem venceu: fora do esperado
+    ATENÇÃO, erro sistemático no acumulado da liga: Ambas marcam
+  Campeonato Armênio - 6 jogos (2026-12-12 a 2026-12-14)
+    gols por jogo: previsto 2.90, saiu 3.17 -> dentro do esperado
+    quem venceu: dentro do esperado
+  Eredivisie - 8 jogos (2026-12-12 a 2026-12-13)
+    gols por jogo: previsto 3.33, saiu 3.25 -> dentro do esperado
+    quem venceu: dentro do esperado
+  Ligue 1 - 9 jogos (2026-12-11 a 2026-12-13)
+    gols por jogo: previsto 2.81, saiu 2.44 -> dentro do esperado
+    quem venceu: dentro do esperado
+  Championship - 12 jogos (2026-12-11 a 2026-12-13)
+    gols por jogo: previsto 2.69, saiu 2.58 -> dentro do esperado
+    quem venceu: dentro do esperado
+  Bundesliga - 9 jogos (2026-12-11 a 2026-12-13)
+    gols por jogo: previsto 3.19, saiu 4.33 -> dentro do esperado
+    quem venceu: dentro do esperado
+    Mais de 2.5 gols: previsto 63%, aconteceu 100% (+2.3 desvios) -> fora do esperado
+    Mais de 3.5 gols: previsto 43%, aconteceu 78% (+2.1 desvios) -> fora do esperado
+  Campeonato Escocês - 4 jogos (2026-12-12 a 2026-12-13)
+    gols por jogo: previsto 2.86, saiu 2.25 -> poucos jogos
+    quem venceu: poucos jogos
+    ATENÇÃO, erro sistemático no acumulado da liga: Mais de 2.5 gols, Mais de 3.5 gols
+  Segunda Divisão Italiana - 10 jogos (2026-12-12 a 2026-12-13)
+    gols por jogo: previsto 2.58, saiu 2.50 -> dentro do esperado
+    quem venceu: dentro do esperado
+  Segunda Divisão Alemã - 9 jogos (2026-12-11 a 2026-12-13)
+    gols por jogo: previsto 2.97, saiu 3.22 -> dentro do esperado
+    quem venceu: dentro do esperado
+    ATENÇÃO, erro sistemático no acumulado da liga: Vitória do visitante
+  Campeonato Belga - 9 jogos (2026-12-11 a 2026-12-13)
+    gols por jogo: previsto 2.80, saiu 3.44 -> dentro do esperado
+    quem venceu: dentro do esperado
+    ATENÇÃO, erro sistemático no acumulado da liga: Mais de 2.5 gols, Mais de 3.5 gols
+  Campeonato Albanês - 5 jogos (2026-12-12 a 2026-12-13)
+    gols por jogo: previsto 2.28, saiu 2.60 -> dentro do esperado
+    quem venceu: dentro do esperado
+  Todos os mercados: 568774 conferidos, 127704 esperando
+    0% a 10%     15172: previsto 7%, aconteceu 8% -> acima do previsto
+    10% a 20%    52044: previsto 16%, aconteceu 16% -> dentro do esperado
+    20% a 30%    80186: previsto 25%, aconteceu 26% -> acima do previsto
+    30% a 40%    74056: previsto 35%, aconteceu 36% -> acima do previsto
+    40% a 50%    86115: previsto 45%, aconteceu 46% -> acima do previsto
+    50% a 60%    75576: previsto 55%, aconteceu 56% -> acima do previsto
+    60% a 70%    65706: previsto 65%, aconteceu 67% -> acima do previsto
+    70% a 80%    65584: previsto 75%, aconteceu 76% -> acima do previsto
+    80% a 90%    38324: previsto 85%, aconteceu 86% -> acima do previsto
+    90% a 100%   16011: previsto 93%, aconteceu 93% -> dentro do esperado
+
+  Acerto acumulado (ganho: sobre chutar a taxa histórica)
+  Mais de 2.5 gols Brier 0.243 | log loss 0.680 | ganho +2.1% (6025 jogos)
+  Mais de 1.5 gols Brier 0.175 | log loss 0.532 | ganho +1.2% (6025 jogos)
+  Ambas equipes marcam Brier 0.247 | log loss 0.687 | ganho +0.5% (6025 jogos)
+  Vitória do mandante Brier 0.220 | log loss 0.629 | ganho +11.0% (6025 jogos)
+  O mandante marca Brier 0.165 | log loss 0.507 | ganho +4.8% (6025 jogos)
+  183 jogos previstos nesta execução.
+
+Dados do painel em: /home/runner/work/saudades-da-betano/saudades-da-betano/dados
+Requisições usadas nesta execução: 6
+Tempo desta execução: 1.1 min
