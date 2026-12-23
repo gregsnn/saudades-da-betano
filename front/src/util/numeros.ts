@@ -6,6 +6,14 @@ export const pct = (v: number) => `${Math.round(v * 100)}%`;
 // Numero com virgula, como se le no Brasil (1,5 e nao 1.5).
 export const num = (v: number, casas = 1) => v.toFixed(casas).replace(".", ",");
 
+// A cotacao digitada, "1,85" ou "1.85" -> 1.85; o que nao e cotacao, null (os
+// limites sao os da rota /api/cotacao).
+export function lerCotacao(texto: string) {
+  const limpo = texto.trim().replace(",", ".");
+  const valor = /^\d+(\.\d*)?$/.test(limpo) ? Number(limpo) : 0;
+  return valor > 1 && valor <= 10_000 ? valor : null;
+}
+
 export function sinal(pontos: number) {
   return `${pontos > 0 ? "+" : ""}${pontos}`;
 }

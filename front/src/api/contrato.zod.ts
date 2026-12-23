@@ -312,6 +312,20 @@ export const ChancesDoJogo = z.object({
   "fora": z.optional(z.nullable(z.number())),
 });
 
+export const CotacaoDaCasa = z.object({
+  "aviso": z.optional(z.nullable(z.string())),
+  "casas": z.optional(z.nullable(z.int())),
+  "chance": z.optional(z.nullable(z.number())),
+  "comparavel": z.boolean(),
+  "conferido": z.optional(z.boolean()),
+  "cotacao": z.optional(z.nullable(z.number())),
+  "frase": z.optional(z.nullable(z.string())),
+  "minima": z.optional(z.nullable(z.number())),
+  "retorno": z.optional(z.nullable(z.number())),
+  "veredito": z.optional(z.nullable(z.enum(["bem", "mal", "justo"]))),
+  "visto_em": z.optional(z.nullable(z.string())),
+});
+
 export const FaixaDeCalibracao = z.object({
   "faixa": z.string(),
   "jogos": z.int(),

@@ -9,6 +9,7 @@ export type {
   Bilhete,
   Bilhetes,
   Campeonato,
+  CotacaoDaCasa,
   Desempenho,
   Desfalque,
   Desfalques,

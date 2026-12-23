@@ -13,7 +13,7 @@
 // "Análise" (como o modelo foi: calibracao, estrategias, familias).
 
 import { useMemo, useState } from "react";
-import { useAoVivo, useBilhetes, useJogos } from "../api/consultas";
+import { useAoVivo, useBilhetes, useCotacao, useJogos } from "../api/consultas";
 import { Carregando } from "../componentes/basicos";
 import bilhetesCss from "../componentes/bilhetes/bilhetes.module.css";
 import {
@@ -21,6 +21,7 @@ import {
   type JogosAoVivo,
   type JogosPrevistos,
 } from "../componentes/bilhetes/CartaoDoBilhete";
+import { CotacaoDaCasa } from "../componentes/bilhetes/CotacaoDaCasa";
 import { ErrarOEsperado } from "../componentes/bilhetes/ErrarOEsperado";
 import { Filtros } from "../componentes/bilhetes/Filtros";
 import { LinhaDoBilhete } from "../componentes/bilhetes/LinhaDoBilhete";
@@ -45,6 +46,7 @@ import {
   passaNoFiltro,
   resumoDoDia,
 } from "../util/bilhetes";
+import { lerCotacao } from "../util/numeros";
 
 // As secoes da lista, como as da aba Ao vivo. Os encerrados logo depois dos
 // que estao rolando: o bilhete que acabou de fechar fica a vista.
@@ -55,6 +57,23 @@ const SECOES: [FaseDoBilhete, string][] = [
 ];
 
 type Vista = "dia" | "analise";
+
+// O bilhete aberto contra a cotacao digitada: a conta e do servidor.
+function ContraACasa({
+  id,
+  texto,
+  aoMudar,
+}: {
+  id: string;
+  texto: string;
+  aoMudar: (texto: string) => void;
+}) {
+  const cotacao = lerCotacao(texto);
+  const { data, isError } = useCotacao(id, cotacao);
+  return (
+    <CotacaoDaCasa c={data} falhou={isError} texto={texto} cotacao={cotacao} aoMudar={aoMudar} />
+  );
+}
 
 export function TelaBilhetes() {
   const { data, error } = useBilhetes();
@@ -120,6 +139,8 @@ export function TelaBilhetes() {
     })).filter(s => s.lista.length);
   }, [doDia, estados, filtro]);
   const [vista, setVista] = useState<Vista>("dia");
+  // O que foi digitado em cada bilhete: trocar de bilhete e voltar nao apaga.
+  const [cotacoes, setCotacoes] = useState<Record<string, string>>({});
   const todos = secoes.flatMap(s => s.lista);
   const { ativo, emTelaCheia, escolher, fechar } = useEscolhido(todos, b => b.id, vista === "dia");
 
@@ -231,6 +252,15 @@ export function TelaBilhetes() {
                       jogos={jogos}
                       estados={estados}
                       previstos={previstos}
+                      cotacao={
+                        estadoDe(ativo, estados).fase !== "decidido" && (
+                          <ContraACasa
+                            id={ativo.id}
+                            texto={cotacoes[ativo.id] ?? ""}
+                            aoMudar={texto => setCotacoes(c => ({ ...c, [ativo.id]: texto }))}
+                          />
+                        )
+                      }
                     />
                   </div>
                 )}

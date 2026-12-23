@@ -558,6 +558,16 @@ de um ano para o outro, correlação 0,94). Por exemplo, mandante vence por
 2+ com 6+ amarelos: fator 0,72 (jogo decidido esfria). A seleção fica
 marcada como aproximada.
 
+### A cotação da casa
+
+No card do bilhete que ainda não começou, um campo para a cotação da casa.
+O app faz **cotação × chance** e diz se paga bem ou mal e quanto volta, em
+média, a cada R$ 100 (`modelo/bilhetes/cotacao.py`); até R$ 102 é "o justo". A chance é a de agora,
+não a de quando o bilhete foi montado. Só afirma quando **toda** seleção tem a
+média das odds das casas (resultado, dupla chance e 2.5 gols, lida há menos de
+12 horas); sem isso, avisa que é só cálculo do app. A cotação digitada não é
+gravada e não muda bilhete, banca nem selo.
+
 ### Os ao vivo
 
 `modelo/bilhetes_automaticos/ao_vivo.py`, pela central (de 10 em 10
@@ -964,7 +974,8 @@ O servidor (`servidor/app.py`, FastAPI) não calcula as abas: entrega o que
 o pipeline gravou (`/api/meta`, `/api/jogos`, `/api/resultados`,
 `/api/revisao`, `/api/desempenho`, `/api/bilhetes`), o jogo inteiro
 (`/api/jogos/<id>`), o jogo encerrado (`/api/jogo/<id>`), o ao vivo
-(`/api/ao-vivo`) e a tela compilada. `/api/docs` lista tudo.
+(`/api/ao-vivo`), a cotação da casa contra a chance do bilhete
+(`/api/cotacao/<id>`) e a tela compilada. `/api/docs` lista tudo.
 
 - **Leve:** tudo comprimido uma vez por versão, com ETag (304 sem corpo
   quando nada mudou). `/api/jogos` leva só o que o card fechado mostra

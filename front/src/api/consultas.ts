@@ -3,13 +3,14 @@
 // pergunta de novo quando a pessoa volta para a aba do navegador e repete
 // sozinho se a rede falhar.
 
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { z } from "zod/mini";
 import * as contrato from "./contrato.zod";
 import { avisarErro } from "./telemetria";
 import type {
   AoVivo,
   Bilhetes,
+  CotacaoDaCasa,
   Desempenho,
   Jogo,
   JogoDaLista,
@@ -127,6 +128,24 @@ export function useJogo(id: number | null) {
     queryFn: ({ signal }) =>
       buscar<JogoDetalhado>(`/api/jogo/${id}`, contrato.JogoDetalhado, signal),
     enabled: id !== null,
+    staleTime: UM_MINUTO,
+    refetchInterval: UM_MINUTO,
+  });
+}
+
+// A cotacao da casa contra a chance do bilhete (a conta e do servidor). Sem
+// cotacao digitada, so a minima e o aviso. Enquanto a nova nao chega, fica a
+// resposta anterior: a tela so mostra o veredito da cotacao que esta no campo.
+export function useCotacao(id: string, cotacao: number | null) {
+  return useQuery({
+    queryKey: ["cotacao", id, cotacao],
+    queryFn: ({ signal }) =>
+      buscar<CotacaoDaCasa>(
+        `/api/cotacao/${id}${cotacao === null ? "" : `?cotacao=${cotacao}`}`,
+        contrato.CotacaoDaCasa,
+        signal,
+      ),
+    placeholderData: keepPreviousData,
     staleTime: UM_MINUTO,
     refetchInterval: UM_MINUTO,
   });

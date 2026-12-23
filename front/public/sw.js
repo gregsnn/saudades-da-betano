@@ -1,7 +1,7 @@
 // O service worker do painel instalado. Com internet, nao muda nada: cada
 // pedido vai a rede. Sem internet (metro, estadio lotado), responde com a
-// ultima copia guardada, em vez de uma tela de erro. O ao vivo nunca e
-// guardado: placar velho mostrado como atual seria pior que nada.
+// ultima copia guardada, em vez de uma tela de erro. O ao vivo e a cotacao nunca sao
+// guardados: placar ou preco velho mostrado como atual seria pior que nada.
 //
 // Os arquivos de /assets/ tem o hash no nome e nao mudam: esses vem do
 // guardado primeiro.
@@ -39,7 +39,7 @@ self.addEventListener("fetch", evento => {
   const pedido = evento.request;
   const url = new URL(pedido.url);
   if (pedido.method !== "GET" || url.origin !== location.origin) return;
-  if (url.pathname === "/api/ao-vivo") return;
+  if (url.pathname === "/api/ao-vivo" || url.pathname.startsWith("/api/cotacao/")) return;
 
   if (url.pathname.startsWith("/assets/")) {
     evento.respondWith((async () => {

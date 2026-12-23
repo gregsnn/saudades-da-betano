@@ -1,0 +1,82 @@
+/* A cotacao da casa no card do bilhete (CotacaoDaCasa.tsx): o campo, o
+   veredito ao lado e, embaixo, com o que foi conferido. */
+
+@layer componentes {
+  .caixa,
+  .so {
+    margin: 0;
+    padding: 12px 16px;
+    border-top: 1px solid var(--linha);
+    font-size: var(--t-p);
+    color: var(--ink-2);
+  }
+
+  .linha {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+  }
+
+  .linha label {
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .campo {
+    width: 92px;
+    min-height: 40px;
+    padding: 8px 12px;
+    border: 1px solid var(--linha-forte);
+    border-radius: var(--r-p);
+    background: var(--sup-2);
+    color: var(--ink);
+    font: inherit;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .campo::placeholder {
+    color: var(--ink-3);
+    font-weight: 400;
+  }
+
+  .campo:focus-visible {
+    outline: 2px solid var(--acento);
+    outline-offset: 2px;
+  }
+
+  /* Altura guardada: a resposta chega sem empurrar o rodape. */
+  .resposta {
+    display: flex;
+    flex: 1 1 200px;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 40px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .frase {
+    font-size: 15px;
+    color: var(--ink);
+  }
+
+  .frase.bem {
+    color: var(--bom);
+  }
+
+  .frase.mal {
+    color: var(--ruim);
+  }
+
+  .aviso,
+  .fonte {
+    margin: 8px 0 0;
+    font-size: var(--t-pp);
+    color: var(--ink-3);
+  }
+
+  .aviso {
+    color: var(--alerta);
+  }
+}

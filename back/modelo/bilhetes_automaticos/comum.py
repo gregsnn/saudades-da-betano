@@ -12,6 +12,7 @@ from zoneinfo import ZoneInfo
 from modelo import bilhetes
 from modelo.escanteios_e_cartoes import MERCADOS_DOS_EXTRAS
 from modelo.gols.conferencia import VERIFICADORES
+from modelo.mercado import MERCADOS_COM_ODD
 from nucleo import opcoes
 
 BRASILIA = opcoes.BRASILIA
@@ -76,13 +77,6 @@ def _mercado(chave):
     """O mercado sem o lado: "home_win" e "away_win" contam como o mesmo."""
     return chave.replace("home_", "").replace("away_", "").replace(
         "_casa", "").replace("_fora", "")
-
-
-# Os mercados que a media das odds das casas da direto (modelo/mercado.py):
-# neles a chance do bilhete e a do mercado, e da para comparar com o preco.
-MERCADOS_COM_ODD = frozenset({
-    "home_win", "draw", "away_win", "home_or_draw", "no_draw", "draw_or_away",
-    "over_2_5", "under_2_5"})
 
 
 def _parte_com_odd(jogo, chaves):

@@ -9,7 +9,7 @@
 // (FotoDoBilhete.tsx) - sem aposta, retorno nem odd, que sao da banca de
 // teste; so as selecoes, a chance e a situacao.
 
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import type {
   Bilhete,
   EstadoDoBilhete,
@@ -158,12 +158,15 @@ export function CartaoDoBilhete({
   jogos,
   estados,
   previstos,
+  cotacao,
   limpo = false,
 }: {
   b: Bilhete;
   jogos: JogosAoVivo;
   estados: EstadosAoVivo;
   previstos: JogosPrevistos;
+  // A comparacao com o que a casa paga (CotacaoDaCasa); a foto vai sem.
+  cotacao?: ReactNode;
   limpo?: boolean;
 }) {
   const [fotografando, setFotografando] = useState(false);
@@ -250,6 +253,7 @@ export function CartaoDoBilhete({
           limpo={limpo}
         />
       ))}
+      {cotacao}
       {limpo ? (
         <footer
           className={cx(

@@ -11,6 +11,7 @@ O servidor do painel: entrega os dados e a tela nova.
     /api/telemetria   POST: um erro ou uma medida da tela; GET: o resumo
                       das ultimas 24 horas (servidor/telemetria.py)
     /api/ao-vivo      os jogos de hoje com a chance de agora (servidor/ao_vivo.py)
+    /api/cotacao/<id> a cotacao da casa contra a chance do bilhete
     /saude            se o servidor esta de pe e de onde le os dados
 
 Le a pasta dados/ da raiz do projeto, que o atualizar.py grava.
@@ -36,7 +37,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated, Any
 
-from fastapi import Body, FastAPI, HTTPException, Request
+from fastapi import Body, FastAPI, HTTPException, Query, Request
 from fastapi import Path as CaminhoDaRota
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.gzip import GZipMiddleware
@@ -44,7 +45,7 @@ from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from casos.ao_vivo import para_a_tela
-from modelo.bilhetes import pronto_para_a_tela
+from modelo.bilhetes import comparar_cotacao, pronto_para_a_tela
 from nucleo import opcoes, registro
 from saida.contrato import CAMPOS_DA_LISTA
 from servidor import escudos, observabilidade, seguranca, telemetria
@@ -340,6 +341,23 @@ def jogo_inteiro(fixture_id: IdDoJogo):
     if jogo is None:
         raise HTTPException(404, f"o jogo {fixture_id} não está nos próximos jogos")
     return Response(jogo, media_type="application/json", headers=SEM_GUARDAR)
+
+
+# 10 mil: acima disso nenhuma casa paga, e e erro de digitacao.
+Cotacao = Annotated[float | None, Query(gt=1, le=10_000, allow_inf_nan=False)]
+
+
+@app.get("/api/cotacao/{bilhete_id}")
+def cotacao_da_casa(bilhete_id: str, cotacao: Cotacao = None):
+    """Um bilhete que aguarda contra a cotacao da casa (modelo/bilhetes/cotacao.py)."""
+    bilhete = next((b for b in _bilhetes_guardados() if b["id"] == bilhete_id), None)
+    if bilhete is None:
+        raise HTTPException(404, "esse bilhete não está mais no painel")
+    por_id = _jogos_da_versao()["por_id"]
+    jogos = {s["fixture_id"]: json.loads(por_id[s["fixture_id"]])
+             for s in bilhete["selecoes"] if s["fixture_id"] in por_id}
+    return JSONResponse(comparar_cotacao(bilhete, jogos, datetime.now(UTC), cotacao),
+                        headers=SEM_GUARDAR)
 
 
 @app.exception_handler(RequestValidationError)

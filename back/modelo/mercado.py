@@ -44,6 +44,11 @@ ERRO_DOS_GOLS = 0.06
 VERSAO = "mercado-v1"
 # Quantos placares a tela mostra de cada lado.
 PLACARES = 5
+# Os mercados que a media das odds da direto: neles a chance do bilhete e a do
+# mercado, e da para comparar com o preco da casa.
+MERCADOS_COM_ODD = frozenset({
+    "home_win", "draw", "away_win", "home_or_draw", "no_draw", "draw_or_away",
+    "over_2_5", "under_2_5"})
 
 
 def sem_margem(*odds):
@@ -91,6 +96,21 @@ def resultado_do_jogo(casa, empate, fora):
     return {"home_win": casa, "draw": empate, "away_win": fora,
             "home_or_draw": casa + empate, "no_draw": casa + fora,
             "draw_or_away": empate + fora}
+
+
+def chance_nas_odds(mercado, chave):
+    """
+    A chance de `chave` direto das odds (`mercado`: o que `comparar` devolve),
+    ou None se elas nao a dao. O 2.5 gols sai do preco dele, nao da tabela de
+    placares, que so chega perto (ate 1 ponto de diferenca).
+    """
+    if chave not in MERCADOS_COM_ODD:
+        return None
+    if chave in ("over_2_5", "under_2_5"):
+        mais = mercado["over_2_5"]
+        return mais if chave == "over_2_5" else 1 - mais
+    return resultado_do_jogo(
+        mercado["home_win"], mercado["draw"], mercado["away_win"])[chave]
 
 
 def _margem_possivel(*odds):

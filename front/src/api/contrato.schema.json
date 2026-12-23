@@ -534,6 +534,127 @@
       "title": "ChancesDoJogo",
       "type": "object"
     },
+    "CotacaoDaCasa": {
+      "description": "O que a casa paga contra a chance do bilhete (modelo/bilhetes/cotacao.py).",
+      "properties": {
+        "aviso": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "casas": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "chance": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "comparavel": {
+          "type": "boolean"
+        },
+        "conferido": {
+          "default": false,
+          "type": "boolean"
+        },
+        "cotacao": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "frase": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "minima": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "retorno": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "veredito": {
+          "anyOf": [
+            {
+              "enum": [
+                "bem",
+                "mal",
+                "justo"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "visto_em": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "comparavel"
+      ],
+      "title": "CotacaoDaCasa",
+      "type": "object"
+    },
     "Desempenho": {
       "properties": {
         "calibracao": {
@@ -3770,6 +3891,9 @@
     "Bilhetes": {
       "$ref": "#/$defs/Bilhetes"
     },
+    "CotacaoDaCasa": {
+      "$ref": "#/$defs/CotacaoDaCasa"
+    },
     "Desempenho": {
       "$ref": "#/$defs/Desempenho"
     },
@@ -3801,7 +3925,8 @@
     "Desempenho",
     "AoVivo",
     "JogoDetalhado",
-    "Bilhetes"
+    "Bilhetes",
+    "CotacaoDaCasa"
   ],
   "title": "Contrato",
   "type": "object"

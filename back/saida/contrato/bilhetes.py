@@ -82,6 +82,26 @@ class Bilhete(Modelo):
     estado: EstadoDoBilhete
 
 
+class CotacaoDaCasa(Modelo):
+    """O que a casa paga contra a chance do bilhete (modelo/bilhetes/cotacao.py)."""
+
+    # Falso com jogo rolando ou bilhete decidido: so o aviso.
+    comparavel: bool
+    # Toda selecao tem a media das odds das casas para conferir.
+    conferido: bool = False
+    chance: float | None = None
+    # A menor cotacao que devolve o apostado.
+    minima: float | None = None
+    aviso: str | None = None
+    casas: int | None = None
+    visto_em: str | None = None
+    # So com a cotacao digitada: quanto volta, em media, a cada 100.
+    cotacao: float | None = None
+    retorno: float | None = None
+    veredito: Literal["bem", "mal", "justo"] | None = None
+    frase: str | None = None
+
+
 class DiaDaBanca(Modelo):
     dia: str
     banca: float

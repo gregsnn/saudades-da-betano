@@ -44,6 +44,7 @@ from saida.contrato.bilhetes import (  # noqa: F401
     Banca,
     Bilhete,
     Bilhetes,
+    CotacaoDaCasa,
     DiaDaBanca,
     FaixaDasSelecoes,
     FalhasDosBilhetes,

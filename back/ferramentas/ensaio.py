@@ -177,7 +177,7 @@ def servidor(pasta):
     from fastapi.testclient import TestClient
 
     from modelo import bilhetes_automaticos as automaticos
-    from saida.contrato import AoVivo
+    from saida.contrato import AoVivo, CotacaoDaCasa
     from servidor.app import app
     # O servidor liga o registro ao ser importado: um pedido por linha e ruido.
     logging.getLogger("httpx2").setLevel(logging.WARNING)
@@ -212,7 +212,15 @@ def servidor(pasta):
     recentes = {b["id"] for b in arquivo["bilhetes"] if b["dia"] >= desde}
     faltando = recentes - set(ao_vivo.get("bilhetes") or {})
     assert not faltando, f"{len(faltando)} bilhetes recentes sem estado no ao vivo"
-    return f"{len(conferidas)} pedidos, {len(recentes)} bilhetes recentes com estado"
+    # A cotacao da casa: os que aguardam (ou o mais novo, se nenhum aguarda).
+    abertos = [b for b in arquivo["bilhetes"] if b["situacao"] == "aguardando"]
+    comparaveis = 0
+    for b in abertos or arquivo["bilhetes"][:1]:
+        comparado = pedir(f"/api/cotacao/{b['id']}?cotacao=1.85")
+        _validar(CotacaoDaCasa, comparado)
+        comparaveis += comparado["comparavel"]
+    return (f"{len(conferidas)} pedidos, {len(recentes)} bilhetes recentes com estado, "
+            f"{comparaveis} comparaveis com a casa")
 
 
 def vigia(pasta):

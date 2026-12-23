@@ -4,6 +4,7 @@ sem deixar pedir arquivo fora da lista.
 """
 
 import json
+from datetime import UTC, datetime
 
 import pytest
 from fastapi.testclient import TestClient
@@ -404,3 +405,24 @@ def test_ao_vivo_com_bilhetes_json_cortado_nao_da_500(cliente):
     assert http.get("/api/ao-vivo").status_code == 200
     arquivo.write_text("", encoding="utf-8")
     assert http.get("/api/ao-vivo").status_code == 200
+
+
+def test_cotacao_da_casa_compara_e_recusa_o_que_nao_e_cotacao(cliente):
+    http, tmp_path = cliente
+    mercado = {"casas": 9, "visto_em": datetime.now(UTC).isoformat(), "home_win": 0.5,
+               "draw": 0.3, "away_win": 0.2, "over_2_5": 0.5}
+    bilhete = {"id": "abc", "situacao": "aguardando", "estado": {"colocado": 0},
+               "selecoes": [{"fixture_id": 7, "chave": "home_win", "prob": 0.4,
+                             "situacao": "aguardando",
+                             "inicio": "2099-01-01T12:00:00Z"}]}
+    dados = tmp_path / "dados"
+    (dados / "bilhetes.json").write_text(json.dumps({"bilhetes": [bilhete]}),
+                                         encoding="utf-8")
+    (dados / "jogos.json").write_text(json.dumps(
+        [{"fixture_id": 7, "home_win": 0.5, "mercado": mercado}]), encoding="utf-8")
+    lido = http.get("/api/cotacao/abc?cotacao=1.85").json()
+    assert (lido["frase"], lido["retorno"]) == ("Paga mal", 92.5)
+    assert http.get("/api/cotacao/abc").json()["minima"] == 2.0
+    for ruim in ("1", "0", "-2", "abc", "inf", "nan", "1e9"):
+        assert http.get(f"/api/cotacao/abc?cotacao={ruim}").status_code == 422
+    assert http.get("/api/cotacao/outro").status_code == 404

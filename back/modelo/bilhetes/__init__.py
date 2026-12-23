@@ -47,6 +47,7 @@ from modelo.bilhetes.conferencia import (  # noqa: F401
     conferir,
     por_que_falhou,
 )
+from modelo.bilhetes.cotacao import comparar as comparar_cotacao  # noqa: F401
 from modelo.bilhetes.guardados import (  # noqa: F401
     FORMA_DO_NOME,
     MONTADOS_A_MAO,

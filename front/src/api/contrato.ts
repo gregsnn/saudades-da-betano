@@ -6,6 +6,7 @@
 export interface Contrato {
   AoVivo: AoVivo;
   Bilhetes: Bilhetes;
+  CotacaoDaCasa: CotacaoDaCasa;
   Desempenho: Desempenho;
   Jogo: Jogo;
   JogoDaLista: JogoDaLista;
@@ -284,6 +285,22 @@ export interface FalhasDosBilhetes {
   indefinido: number;
   leitura: number;
   sem_xg: number;
+}
+/**
+ * O que a casa paga contra a chance do bilhete (modelo/bilhetes/cotacao.py).
+ */
+export interface CotacaoDaCasa {
+  aviso?: string | null;
+  casas?: number | null;
+  chance?: number | null;
+  comparavel: boolean;
+  conferido?: boolean;
+  cotacao?: number | null;
+  frase?: string | null;
+  minima?: number | null;
+  retorno?: number | null;
+  veredito?: ("bem" | "mal" | "justo") | null;
+  visto_em?: string | null;
 }
 export interface Desempenho {
   calibracao?: FaixaDeCalibracao[] | null;
