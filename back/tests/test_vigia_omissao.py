@@ -101,24 +101,26 @@ def test_bsd_fora_do_ar_e_aviso_e_nunca_tudo_ok(tmp_path):
 
 def test_liga_que_jogou_e_nao_tem_jogo_na_semana_e_aviso(tmp_path):
     conn = _banco(tmp_path)
-    _jogo(conn, 1, "Brasileirão Série C", "A", "B", AGORA - timedelta(days=1), (1, 0))
-    _jogo(conn, 2, "Campeonato Turco", "C", "D", AGORA - timedelta(days=2), (0, 0))
-    _jogo(conn, 3, "Campeonato Turco", "E", "F", AGORA + timedelta(days=2))
+    _jogo(conn, 1, "Copa do Brasil", "A", "B", AGORA - timedelta(days=1), (1, 0))
+    _jogo(conn, 2, "Premier League", "C", "D", AGORA - timedelta(days=2), (0, 0))
+    _jogo(conn, 3, "Premier League", "E", "F", AGORA + timedelta(days=2))
+    # Liga pequena saiu do painel de proposito (nucleo/foco.py).
+    _jogo(conn, 5, "Campeonato Peruano", "I", "J", AGORA - timedelta(days=2), (0, 0))
     # Selecao para na data FIFA: nao e liga muda.
     _jogo(conn, 4, "Amistosos de seleções", "G", "H", AGORA - timedelta(days=5), (1, 1))
 
     achados = omissao.liga_muda(conn, AGORA, LIGAS)
 
     assert _niveis(achados) == {"liga-muda": AVISO}
-    assert len(achados[0].detalhes) == 2        # Serie C + a nota
-    assert achados[0].detalhes[0].startswith("Brasileirão Série C: último jogo em "
+    assert len(achados[0].detalhes) == 2        # a copa + a nota
+    assert achados[0].detalhes[0].startswith("Copa do Brasil: último jogo em "
                                             "2026-10-10")
 
 
 def test_liga_com_jogo_na_semana_nao_e_muda(tmp_path):
     conn = _banco(tmp_path)
-    _jogo(conn, 1, "Campeonato Turco", "C", "D", AGORA - timedelta(days=2), (0, 0))
-    _jogo(conn, 2, "Campeonato Turco", "E", "F", AGORA + timedelta(days=6))
+    _jogo(conn, 1, "Premier League", "C", "D", AGORA - timedelta(days=2), (0, 0))
+    _jogo(conn, 2, "Premier League", "E", "F", AGORA + timedelta(days=6))
 
     assert _niveis(omissao.liga_muda(conn, AGORA, LIGAS)) == {"liga-muda": OK}
 

@@ -155,7 +155,8 @@ def liga_muda(conn, agora, ligas=None):
            AND SUM(substr(data_jogo, 1, 19) > ? AND substr(data_jogo, 1, 19) <= ?) = 0
         ORDER BY 2 DESC
         """, (hoje, de, hoje, hoje, ate)).fetchall()
-    mudas = [(liga, ultimo) for liga, ultimo in linhas if liga not in selecoes]
+    mudas = [(liga, ultimo) for liga, ultimo in linhas
+             if em_foco(liga) and liga not in selecoes]
     if not mudas:
         return [Achado(OK, "liga-muda", "Toda liga que jogou nas últimas 2 semanas "
                        "tem jogo previsto na próxima semana")]
