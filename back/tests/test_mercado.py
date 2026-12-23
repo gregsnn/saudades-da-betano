@@ -57,7 +57,7 @@ def test_placares_em_ordem_e_prontos_para_o_json():
 
 
 @pytest.mark.parametrize("odds", [
-    None, _odds(casas=2), _odds(casas=None), _odds(empate=None),
+    None, _odds(casas=0), _odds(casas=None), _odds(empate=None),
     _odds(mais_2_5=-9.4), _odds(margem=1.6), _odds(margem=0.8)])
 def test_odds_que_nao_servem_deixam_o_jogo_com_o_app(odds):
     assert mercado.comparar(odds, (1.0, 1.0)) is None
@@ -115,17 +115,35 @@ def test_as_linhas_da_bsd_viram_um_jogo(monkeypatch):
     monkeypatch.setattr(rede, "buscar_tudo", lambda _c, f: respostas[f["market"]])
     jogo = fonte_odds.medias_das_casas()[5]
     assert jogo["casas"] == 9
-    assert jogo["atual"] == {"casa": 2.0, "empate": 3.3, "fora": 3.9,
-                             "mais_2_5": 1.8, "menos_2_5": 2.0}
-    assert jogo["abertura"]["casa"] == 2.1 and jogo["fechamento"] == {"casa": 1.9}
+    assert jogo["atual"] == pytest.approx({"casa": 2.0, "empate": 3.3, "fora": 3.9,
+                                           "mais_2_5": 1.8, "menos_2_5": 2.0})
+    assert jogo["abertura"]["casa"] == pytest.approx(2.1)
+    assert jogo["fechamento"] == pytest.approx({"casa": 1.9})
 
 
-def test_as_casas_sao_as_do_mercado_que_tem_menos():
+def test_os_grupos_de_casas_do_mesmo_jogo_viram_uma_media():
+    # Coventry x Chelsea, 23/12/2026: 41 casas, 14 e 9; valia so a ultima linha.
+    grupos = [{**_linha(5, "1x2", r, odd), "bookmaker_count": n}
+              for r in ("HOME", "DRAW", "AWAY")
+              for odd, n in ((4.0, 30), (5.0, 10))]
+    jogo = fonte_odds._juntar(grupos)[5]
+    assert jogo["casas"] == 40
+    assert jogo["atual"]["casa"] == pytest.approx(4.25)
+    assert jogo["abertura"]["casa"] == pytest.approx(4.35)
+
+
+def test_uma_casa_so_ja_e_a_previsao():
+    p = _prever({7: _odds(casas=1)})
+    assert p["versao"] == mercado.VERSAO
+    assert "odds de 1 casa" in p["confidence_text"]
+
+
+def test_as_casas_sao_as_do_vencedor():
     tudo = [_linha(5, "1x2", r, 3.0) for r in ("HOME", "DRAW", "AWAY")]
     gols = [{**_linha(5, "over_under_25", r, 2.0), "bookmaker_count": 1}
             for r in ("over", "under")]
-    assert fonte_odds._juntar(tudo + gols)[5]["casas"] == 1
-    assert fonte_odds._juntar(tudo)[5]["casas"] is None
+    assert fonte_odds._juntar(tudo + gols)[5]["casas"] == 9
+    assert fonte_odds._juntar(gols)[5]["casas"] is None
 
 
 def test_leitura_parcial_nao_apaga_as_casas(tmp_path):

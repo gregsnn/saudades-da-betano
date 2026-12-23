@@ -216,7 +216,8 @@ def _com_o_mercado(gols, do_mercado):
     ), {
         "erro": (mercado.ERRO_DOS_GOLS, mercado.ERRO_DOS_GOLS),
         "confianca": "alta",
-        "texto": f"média das odds de {do_mercado['casas']} casas",
+        "texto": (f"média das odds de {do_mercado['casas']} casas"
+                  if do_mercado["casas"] > 1 else "odds de 1 casa"),
         "chances": mercado.resultado_do_jogo(
             do_mercado["home_win"], do_mercado["draw"], do_mercado["away_win"]),
     }

@@ -120,7 +120,7 @@ export function Corpo({ j }: { j: Jogo }) {
         <div className={painelCss.painelTitulo}>Como foi calculado</div>
         <div className={css.amostra}>
           {j.mercado
-            ? `Pela média das odds de ${j.mercado.casas} casas, sem a margem delas: `
+            ? `${j.mercado.casas > 1 ? `Pela média das odds de ${j.mercado.casas} casas` : "Pelas odds de 1 casa"}, sem a margem: `
             : "Sem odds das casas, pelo nosso cálculo de gols: "}
           <b>{num(j.lambda_home, 2)}</b> gols do {j.home_short} e <b>{num(j.lambda_away, 2)}</b> do{" "}
           {j.away_short}; {num(j.ht_expected, 2)} no primeiro tempo e {num(j.sh_expected, 2)} no

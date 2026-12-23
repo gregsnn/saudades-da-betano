@@ -36,8 +36,8 @@ def guardar_odds(db_path: Caminho, previsoes: Iterable[Dado],
         with conn:
             # So antes do apito, pela data de agora (o adiado troca de data). O
             # preco que nao veio desta vez fica com a leitura de antes. As casas
-            # sao o maximo ja visto: a contagem da BSD oscila de hora em hora com
-            # o preco igual, e o jogo trocava de previsao (23/12/2026).
+            # sao o maximo ja visto: os grupos de casas da BSD que nao mudaram
+            # nas ultimas horas nao vem, e a contagem cairia com o preco igual.
             conn.executemany(
                 f"""
                 INSERT INTO odds_do_mercado ({', '.join(colunas)})

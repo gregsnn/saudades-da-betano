@@ -4,6 +4,7 @@ lista so para todos os jogos, pelo que mudou nas ultimas horas: uns dez
 pedidos por execucao, e nao um por jogo.
 """
 
+from collections import defaultdict
 from datetime import UTC, datetime, timedelta
 
 from fontes.fonte_bsd import rede
@@ -26,27 +27,31 @@ MOMENTOS = {"atual": "decimal_odds", "abertura": "opening_decimal_odds",
 
 def _juntar(linhas):
     """
-    {id do jogo na BSD: {casas, atual, abertura, fechamento}}. `casas` e a menor
-    contagem dos dois mercados (o de gols costuma ter menos); None quando a
-    leitura nao trouxe os dois.
+    {id do jogo na BSD: {casas, atual, abertura, fechamento}}. A BSD reparte as
+    casas do mesmo jogo em ate quatro "consensus", cada um com a media de um
+    grupo: o preco e a media deles pelo tamanho do grupo, e `casas`, quantas
+    dao o vencedor. Ate 23/12/2026 valia so o ultimo grupo da lista, e jogo com
+    dezenas de casas passava por ter uma ou duas.
     """
-    jogos: dict = {}
-    contagens: dict = {}
+    grupos: dict = defaultdict(list)
     for linha in linhas:
         preco = PRECOS.get((linha.get("market"), linha.get("outcome")))
-        if not preco or not linha.get("event_id"):
-            continue
-        jogo = jogos.setdefault(int(linha["event_id"]), {
+        if preco and linha.get("event_id"):
+            grupos[int(linha["event_id"]), preco].append(linha)
+    jogos: dict = {}
+    for (evento, preco), do_preco in grupos.items():
+        jogo = jogos.setdefault(evento, {
             "casas": None, **{momento: {} for momento in MOMENTOS}})
         for momento, campo in MOMENTOS.items():
-            if linha.get(campo):
-                jogo[momento][preco] = float(linha[campo])
-        por_mercado = contagens.setdefault(int(linha["event_id"]), {})
-        mercado, quantas = linha["market"], linha.get("bookmaker_count") or 0
-        por_mercado[mercado] = min(por_mercado.get(mercado, quantas), quantas)
-    for evento, por_mercado in contagens.items():
-        if len(por_mercado) == len({m for m, _ in PRECOS}):
-            jogos[evento]["casas"] = min(por_mercado.values())
+            com_preco = [(float(g[campo]), g.get("bookmaker_count") or 1)
+                         for g in do_preco if g.get(campo)]
+            if com_preco:
+                jogo[momento][preco] = (sum(odd * n for odd, n in com_preco)
+                                        / sum(n for _, n in com_preco))
+        if preco in ("casa", "empate", "fora"):
+            quantas = sum(g.get("bookmaker_count") or 0 for g in do_preco)
+            jogo["casas"] = (quantas if jogo["casas"] is None
+                             else min(jogo["casas"], quantas))
     return jogos
 
 

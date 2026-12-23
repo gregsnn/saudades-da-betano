@@ -29,8 +29,10 @@ from scipy.optimize import least_squares
 
 from nucleo import poisson
 
-# Com menos casas que isto nao e media: e o preco de uma ou duas.
-MINIMO_DE_CASAS = 3
+# Uma casa ja basta: em 5.242 jogos desde 07/2025 (so a Bet365, a media das casas
+# e a v10), log loss do 1X2 0,9838, 0,9836 e 0,9994; do mais de 2,5, 0,6729, 0,6727
+# e 0,6794. Ate 23/12/2026 eram tres, e o jogo com uma ou duas ficava com o app.
+MINIMO_DE_CASAS = 1
 # 1/odd somadas: fora disto o preco esta errado (a planilha ja trouxe odd
 # negativa), e o jogo fica com o calculo do app.
 MARGEM_POSSIVEL = (0.98, 1.30)

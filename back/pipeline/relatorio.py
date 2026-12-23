@@ -51,7 +51,7 @@ def contar_o_que_aconteceu(resultado):
     )
     if linhas:
         log.info("")
-        log.info("Balanço da rodada (a aba Revisão tem o detalhe)")
+        log.info("Balanço da rodada (o detalhe: Já aconteceram)")
         for linha in linhas:
             log.info(linha)
         log.info("")
