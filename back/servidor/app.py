@@ -51,7 +51,7 @@ from servidor import escudos, observabilidade, seguranca, telemetria
 from servidor import jogo as jogo_encerrado
 from servidor.ao_vivo import (
     AoVivoSobDemanda,
-    DetalhesDoFotmob,
+    DetalhesDaBsd,
 )
 
 # Sem isto o manifesto sairia como texto, e o navegador nao o reconhece.
@@ -84,7 +84,7 @@ observabilidade.ligar(app)
 # Content-Encoding.
 app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=6)
 ao_vivo_sob_demanda = AoVivoSobDemanda()
-detalhes_do_fotmob = DetalhesDoFotmob()
+detalhes_da_bsd = DetalhesDaBsd()
 
 # Sem senha nenhuma: a saude e
 # o que o navegador busca sozinho para instalar o painel no celular - ele
@@ -165,9 +165,9 @@ def _pasta_dados():
 def ao_vivo():
     """Os jogos de hoje com a chance de agora (servidor/ao_vivo.py)."""
     retrato = ao_vivo_sob_demanda.retrato()
-    # Lances e estatisticas do FotMob por cima; e, com eles, cada mercado
+    # Lances e estatisticas da BSD por cima; e, com eles, cada mercado
     # conferido e o estado de agora dos bilhetes.
-    completo = detalhes_do_fotmob.completar(retrato)
+    completo = detalhes_da_bsd.completar(retrato)
     pronto = para_a_tela(completo, _bilhetes_guardados(), datetime.now(UTC))
     return JSONResponse(pronto, headers=SEM_GUARDAR)
 

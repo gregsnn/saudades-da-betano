@@ -26,6 +26,7 @@ semana quando elas ficam coladas. E o preco de nao ter o dado, e preferimos
 isso a nao mostrar nada nas catorze divisoes que so aquela fonte cobre.
 """
 
+import re
 from collections import defaultdict
 from datetime import date, datetime
 
@@ -37,7 +38,7 @@ DIAS_ENTRE_RODADAS = 3
 RODADAS = 2
 
 # O nome de cada fase como as fontes mandam (a football-data.org em codigo,
-# o FotMob em ingles) e como vai para a tela. Fase que so diz "temporada
+# a BSD em ingles) e como vai para a tela. Fase que so diz "temporada
 # regular" nao vira nome: a rodada ja diz tudo. Fase que nao esta aqui vai
 # com o nome da fonte arrumado (_nome_da_fase), nunca vazia.
 FASES = {
@@ -51,17 +52,25 @@ FASES = {
     "16th finals": "16 avos de final",
     "last_32": "16 avos de final",
     "round_of_32": "16 avos de final",
+    "round of 32": "16 avos de final",
     "1/8": "Oitavas de final",
     "8th finals": "Oitavas de final",
     "last_16": "Oitavas de final",
     "round_of_16": "Oitavas de final",
+    "round of 16": "Oitavas de final",
     "1/4": "Quartas de final",
     "quarter-finals": "Quartas de final",
     "quarter_finals": "Quartas de final",
+    "quarterfinals": "Quartas de final",
     "1/2": "Semifinal",
     "semi-finals": "Semifinal",
     "semi_finals": "Semifinal",
+    "semifinals": "Semifinal",
     "third_place": "Disputa do 3º lugar",
+    "match for 3rd place": "Disputa do 3º lugar",
+    "league phase": "Fase de liga",
+    "group stage": "Fase de grupos",
+    "playoff round": "Playoffs",
     "final": "Final",
     "relegation round": "Fase do rebaixamento",
 }
@@ -121,6 +130,10 @@ def _nome_da_fase(fase):
     chave = str(fase).strip().lower()
     if chave in FASES:
         return FASES[chave]
+    # As fases numeradas das copas na BSD: "Round 3", "Qualification Round 1".
+    numerada = re.fullmatch(r"(qualification )?round (\d+)", chave)
+    if numerada:
+        return f"{numerada[2]}ª fase" + (" preliminar" if numerada[1] else "")
     return str(fase).replace("_", " ").strip().capitalize()
 
 

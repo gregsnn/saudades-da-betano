@@ -1,4 +1,4 @@
-/* Os numeros e a linha do tempo do FotMob (componentes/aovivo/LancesAoVivo.tsx). */
+/* Os numeros e a linha do tempo da BSD (componentes/aovivo/LancesAoVivo.tsx). */
 
 @layer componentes {
   .av-estatisticas {
@@ -124,7 +124,7 @@
     border-radius: 50%;
   }
 
-  /* O lado do lance e sempre o de quem ganhou o gol (fonte_fotmob); o
+  /* O lado do lance e sempre o de quem ganhou o gol (fonte_bsd); o
      do visitante esta junto da ordem dele, acima. */
   .av-lance.casa .av-lance-marca {
     background: var(--casa);

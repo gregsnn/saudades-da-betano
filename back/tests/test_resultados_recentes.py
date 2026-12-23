@@ -316,18 +316,11 @@ def test_jogos_sem_numero_longe_de_qualquer_rodada_nao_viram_uma_rodada_de_meses
     assert str(grupos[0][1][0]["data"]) >= "2026-07-22"
 
 
-def test_fase_e_rodada_do_fotmob():
-    from fontes.fonte_fotmob.jogos import fase_e_rodada
-
-    assert fase_e_rodada("7") == (None, 7)
-    assert fase_e_rodada("Clausura - Round 7") == ("Clausura", 7)
-    assert fase_e_rodada("Round 3") == (None, 3)
-    assert fase_e_rodada("Round of 16") == ("Round of 16", None)
-    assert fase_e_rodada(None) == (None, None)
-
-
 def test_mata_mata_sai_com_o_nome_da_fase_em_portugues():
     assert rr._nome_da_fase("QUARTER_FINALS") == "Quartas de final"
+    assert rr._nome_da_fase("Quarterfinals") == "Quartas de final"     # a BSD
+    assert rr._nome_da_fase("Round 3") == "3ª fase"
+    assert rr._nome_da_fase("Qualification Round 1") == "1ª fase preliminar"
     assert rr._nome_da_fase("8th Finals") == "Oitavas de final"
     assert rr._nome_da_fase("final") == rr._nome_da_fase("FINAL") == "Final"
     assert rr._nome_da_fase("REGULAR_SEASON") is None

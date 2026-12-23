@@ -92,7 +92,7 @@ def _resultado(fixture_id, liga, casa, fora, quando, gols, ht=None, **mais):
             "away_goals_ht": ht[1] if ht else None, "referee": None, **mais}
 
 
-def _barca_no_fotmob(quando):
+def _barca_na_bsd(quando):
     """O jogo da conferencia, como o FotMob o escreve (e com o id dele)."""
     return _resultado(FOTMOB, "Primera Division", "Barcelona", "Getafe", quando,
                       (3, 0))
@@ -113,11 +113,11 @@ def _placar(db, fixture_id):
         conn.close()
 
 
-def test_previsao_da_football_data_org_e_conferida_pelo_placar_do_fotmob(tmp_path):
+def test_previsao_da_football_data_org_e_conferida_pelo_placar_da_bsd(tmp_path):
     db = tmp_path / "h.db"
     quando = AGORA - timedelta(hours=20)
     _previsao(db, ORG, "Primera Division", "FC Barcelona", "Getafe CF", quando)
-    fotmob = _barca_no_fotmob(quando)
+    fotmob = _barca_na_bsd(quando)
     conferidas, mercados, _, resumo = _conferir(db, [fotmob])
     assert (conferidas, mercados) == (1, 2)
     assert _placar(db, ORG) == (3, 0, "fotmob")
@@ -129,7 +129,7 @@ def test_antes_da_mudanca_o_mesmo_caso_ficava_em_aberto(tmp_path):
     db = tmp_path / "h.db"
     quando = AGORA - timedelta(hours=20)
     _previsao(db, ORG, "Primera Division", "FC Barcelona", "Getafe CF", quando)
-    fotmob = _barca_no_fotmob(quando)
+    fotmob = _barca_na_bsd(quando)
     # So pelo id, como a conferencia fazia ate 12/10/2026:
     assert banco.conferir_previsoes(db, [fotmob]) == 0
     assert _placar(db, ORG) == (None, None, None)
@@ -139,7 +139,7 @@ def test_placar_com_o_id_proprio_continua_como_era(tmp_path):
     db = tmp_path / "h.db"
     quando = AGORA - timedelta(hours=20)
     _previsao(db, FOTMOB, "Primera Division", "Barcelona", "Getafe", quando)
-    fotmob = _barca_no_fotmob(quando)
+    fotmob = _barca_na_bsd(quando)
     conferidas, _, prontos, resumo = _conferir(db, [fotmob])
     assert conferidas == 1
     assert prontos == [fotmob]               # a mesma linha, sem mexer
@@ -147,7 +147,7 @@ def test_placar_com_o_id_proprio_continua_como_era(tmp_path):
     assert _placar(db, FOTMOB) == (3, 0, "fotmob")
 
 
-def test_o_calendario_k_traz_placar_do_fotmob_com_id_de_planilha(tmp_path):
+def test_o_calendario_k_traz_placar_da_bsd_com_id_de_planilha(tmp_path):
     db = tmp_path / "h.db"
     quando = AGORA - timedelta(hours=20)
     _previsao(db, PLANILHA, "Campeonato Turco", "Eyupspor", "Goztep", quando)
@@ -184,10 +184,10 @@ def test_fontes_que_discordam_valem_pela_precedencia_e_ficam_registradas(
     _previsao(db, PLANILHA, "Campeonato Turco", "Eyupspor", "Goztep", quando)
     com_o_id_da_planilha = _resultado(PLANILHA, "Campeonato Turco", "Eyupspor",
                                       "Goztep", quando, (0, 3))
-    do_fotmob = _resultado(FOTMOB, "Campeonato Turco", "Eyupspor", "Goztep", quando,
+    da_bsd = _resultado(FOTMOB, "Campeonato Turco", "Eyupspor", "Goztep", quando,
                            (0, 4))
     with caplog.at_level("WARNING"):
-        _, _, _, resumo = _conferir(db, [com_o_id_da_planilha, do_fotmob])
+        _, _, _, resumo = _conferir(db, [com_o_id_da_planilha, da_bsd])
     assert _placar(db, PLANILHA) == (0, 4, "fotmob")        # FotMob > planilha
     assert resumo["divergencias"] == 1
     assert "discordam" in caplog.text and "0x3" in caplog.text
@@ -236,7 +236,7 @@ def test_juntar_duas_vezes_nao_duplica_nem_muda_nada(tmp_path):
     db = tmp_path / "h.db"
     quando = AGORA - timedelta(hours=20)
     _previsao(db, ORG, "Primera Division", "FC Barcelona", "Getafe CF", quando)
-    fotmob = _barca_no_fotmob(quando)
+    fotmob = _barca_na_bsd(quando)
 
     def tabela():
         conn = sqlite3.connect(db)
@@ -276,7 +276,17 @@ def test_jogo_fora_de_jogo_nao_e_aberto(tmp_path):
                                   AGORA.isoformat())[0]["aberta"] is False
 
 
-def test_ids_do_mesmo_jogo_acha_o_irmao_do_fotmob(tmp_path):
+def test_adiado_que_ganhou_horario_novo_volta_a_ser_aberto(tmp_path):
+    db = tmp_path / "h.db"
+    quando = AGORA - timedelta(hours=20)
+    _previsao(db, ORG, "Primera Division", "Getafe", "Levante", quando)
+    banco.guardar_fora_de_jogo(
+        db, [(ORG, "POSTPONED", (quando - timedelta(hours=17)).isoformat())])
+    assert banco.previsoes_vistas(db, (AGORA - timedelta(days=3)).isoformat(),
+                                  AGORA.isoformat())[0]["aberta"] is True
+
+
+def test_ids_do_mesmo_jogo_acha_o_irmao_da_bsd(tmp_path):
     db = tmp_path / "h.db"
     quando = AGORA - timedelta(hours=20)
     _previsao(db, PLANILHA, "Campeonato Turco", "Eyupspor", "Goztep", quando)
@@ -344,8 +354,8 @@ def test_id_de_texto_do_flashscore_nao_confunde_o_irmao_de_ninguem(tmp_path):
 
 def test_placar_so_do_flashscore_nao_derruba_a_busca_do_intervalo(
         tmp_path, monkeypatch):
-    from coleta.do_fotmob import historico
-    from fontes import fonte_fotmob
+    from coleta.da_bsd import historico
+    from fontes import fonte_bsd
     from nucleo import opcoes
     db = tmp_path / "h.db"
     quando = AGORA - timedelta(hours=20)
@@ -363,8 +373,8 @@ def test_placar_so_do_flashscore_nao_derruba_a_busca_do_intervalo(
     prontos = identidade.unificar(db, [], reserva=reserva, agora=AGORA)[0]
     assert prontos[0]["id_de_origem"] == "8tZ2dcNb"
     monkeypatch.setattr(opcoes, "BANCO", str(db))
-    monkeypatch.setattr(fonte_fotmob, "detalhes", lambda _id: pytest.fail("pediu"))
-    historico.completar_com_detalhes_do_fotmob(prontos)      # nao levanta
+    monkeypatch.setattr(fonte_bsd, "detalhes", lambda _id: pytest.fail("pediu"))
+    historico.completar_com_detalhes_da_bsd(prontos)      # nao levanta
 
 
 def test_rodizio_das_ligas_do_flashscore_cobre_todas_com_o_tempo(monkeypatch):
@@ -410,7 +420,7 @@ def test_flashscore_so_e_perguntado_quando_nenhuma_outra_fonte_tem_placar(tmp_pa
                                "Club Nacional", "CA Penarol", quando.isoformat(),
                                (2, 2))]
 
-    fotmob = _barca_no_fotmob(quando)
+    fotmob = _barca_na_bsd(quando)
     conferidas, _, _, resumo = _conferir(db, [fotmob], reserva=reserva)
     # A do Barcelona ja tinha placar do FotMob: so a do Uruguaio vai ao Flashscore.
     assert perguntas == [[FOTMOB + 5]]

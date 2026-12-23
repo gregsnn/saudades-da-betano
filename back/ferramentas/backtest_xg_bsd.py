@@ -1,8 +1,8 @@
 r"""
-O xG do FotMob melhora a previsao? Mede antes de ligar no modelo.
+O xG da BSD melhora a previsao? Mede antes de ligar no modelo.
 
 O modelo ja mistura xG com gol na forca de cada time (tabela_de_times.
-misturar_xg_nos_jogos) - mas so nas ligas do Understat. O FotMob tem xG de
+misturar_xg_nos_jogos) - mas so nas ligas do Understat. A BSD tem xG de
 jogo em ligas que o Understat nao cobre: Brasileirao A e B, Argentino,
 Colombiano, Eredivisie, Portugal, Championship, Belgica.
 
@@ -16,8 +16,8 @@ Estabilidade antes de numero bonito: o ganho sai liga a liga e em cada
 metade do periodo. Ganho que aparece so numa liga ou so numa metade e
 sorte.
 
-Rodar (precisa do cache de detalhes com xG: baixar_detalhes_fotmob --xg):
-    .venv\Scripts\python.exe ferramentas\backtest_xg_fotmob.py
+Rodar (precisa do cache de detalhes com xG: baixar_detalhes_bsd):
+    .venv\Scripts\python.exe ferramentas\backtest_xg_bsd.py
 """
 
 import math
@@ -28,15 +28,15 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from ferramentas.backtest import MERCADOS, Base, _quando
-from fontes import fonte_fotmob as fotmob
+from fontes import fonte_bsd as bsd
 from modelo import modelo_de_gols as previsao
 from nucleo import opcoes
 from nucleo.forca_dos_times import HistoricoComPeso
 
 LIGAS = {
-    268: "Brasileirão Série A", 8814: "Brasileirão Série B",
-    112: "Argentino", 274: "Colombiano", 57: "Eredivisie",
-    61: "Primeira Liga", 48: "Championship", 40: "Bélgica",
+    9: "Brasileirão Série A", 34: "Brasileirão Série B",
+    85: "Argentino", 80: "Colombiano", 10: "Eredivisie",
+    2: "Primeira Liga", 12: "Championship", 14: "Bélgica",
 }
 PESOS = (0.0, 0.3, 0.5, 0.65, 0.8, 1.0)
 AVALIADOS = ("over_2_5", "btts", "home_win", "home_scores", "away_scores")
@@ -47,18 +47,18 @@ def jogos_com_xg():
     """Os jogos encerrados das ligas, com placar e (quando ha) xG."""
     saida = []
     for liga, nome in LIGAS.items():
-        atual = fotmob.temporada(liga)
-        anteriores = fotmob.temporadas_disponiveis(atual)[1:]
+        atual = bsd.temporada(liga)
+        anteriores = bsd.temporadas_disponiveis(atual)[1:]
         temporadas = [atual] + [
-            fotmob.temporada(liga, qual, encerrada=True)
+            bsd.temporada(liga, qual, encerrada=True)
             for qual in anteriores[:opcoes.TEMPORADAS_ANTERIORES]
         ]
         for dados in temporadas:
-            for p in fotmob.partidas(dados, fotmob.codigo(liga), nome):
+            for p in bsd.partidas(dados, bsd.codigo(liga), nome):
                 gols = p["score"]["fullTime"]
                 if p["status"] != "FINISHED" or gols["home"] is None:
                     continue
-                resumo = fotmob.detalhes_em_cache(p["id"] - fotmob.BASE_ID) or {}
+                resumo = bsd.detalhes_em_cache(p["id"] - bsd.BASE_ID) or {}
                 saida.append({
                     "date": p["utcDate"], "league": nome,
                     "home": p["homeTeam"]["name"], "away": p["awayTeam"]["name"],

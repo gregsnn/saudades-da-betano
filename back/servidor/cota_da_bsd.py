@@ -1,22 +1,22 @@
 """
-Quantos pedidos o servidor faz ao FotMob por minuto, somando todos os jogos
-(05/10/2026). A API nao e nossa nem oficial: com o ao vivo mais rapido (a
-cada 30 s o relogio dos jogos, a cada 60 s os lances de cada jogo), um dia
-de 20 jogos rolando ao mesmo tempo pediria 20+ por minuto. A cota segura
-isso: passou do teto, os lances dos jogos esperam a vez (o de dado mais
-velho primeiro), e o relogio, que da o placar, tem prioridade.
-
-Junto com a pausa de fontes/fonte_fotmob/rede.py (403 ou 429: 15 minutos
-sem pedir nada), e o cuidado para nao tomar bloqueio.
+Quantos pedidos o ao vivo do servidor faz a BSD por minuto, somando todos os
+jogos. A cota da BSD e por dia (7.500): sem teto, uma tarde de sabado com
+vinte jogos rolando gastaria a do dia inteiro. Passou do teto, os lances dos
+jogos esperam a vez (o de dado mais velho primeiro), e o relogio, que da o
+placar, tem prioridade. E quando a cota do dia esta no fim, os lances param:
+o que resta e do calendario e da conferencia.
 """
 
 import threading
 import time
 from collections import deque
 
-# O teto: um pedido a cada 3 segundos, em media. O site do proprio FotMob,
-# aberto num jogo, pede mais que isso.
-POR_MINUTO = 20
+from fontes import fonte_bsd as bsd
+
+# O teto por minuto: os lances de oito jogos.
+POR_MINUTO = 16
+# O que os lances ao vivo deixam da cota do dia.
+COTA_GUARDADA = 1500
 
 
 class Cota:
@@ -30,14 +30,16 @@ class Cota:
         while self._pedidos and agora - self._pedidos[0] >= 60:
             self._pedidos.popleft()
 
-    def usar(self):
-        """Reserva um pedido, se ainda cabe neste minuto. False: espere a vez."""
+    def usar(self, pedidos=1):
+        """Reserva `pedidos`, se ainda cabem no minuto e no dia. False: espere."""
+        if not bsd.cabem(COTA_GUARDADA):
+            return False
         with self._trava:
             agora = self._relogio()
             self._limpar(agora)
-            if len(self._pedidos) >= self._por_minuto:
+            if len(self._pedidos) + pedidos > self._por_minuto:
                 return False
-            self._pedidos.append(agora)
+            self._pedidos.extend([agora] * pedidos)
             return True
 
     def registrar(self):

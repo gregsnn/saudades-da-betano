@@ -17,7 +17,7 @@ Andando no tempo, para cada jogo:
      K*m), com m os cartões previstos por jogo dele
   3. a perda nas linhas de 3.5 e 4.5 cartões, com e sem a correção
 
-Rodar (depois de ferramentas\baixar_detalhes_fotmob.py):
+Rodar (depois de ferramentas\baixar_detalhes_bsd.py):
     .venv\Scripts\python.exe ferramentas\backtest_arbitro.py
 """
 
@@ -30,9 +30,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import numpy as np
 
-from coleta import do_fotmob
+from coleta import da_bsd
+from fontes import fonte_bsd as bsd
 from fontes import fonte_football_data_uk as planilhas
-from fontes import fonte_fotmob as fotmob
 from modelo import escanteios_e_cartoes
 from nucleo import poisson
 
@@ -87,10 +87,10 @@ def rodar(linhas):
 def main():
     linhas = planilhas.carregar()
     resultados = [
-        {"fixture_id": fotmob.BASE_ID + id_, **dados}
-        for id_, dados in _resultados_do_fotmob()
+        {"fixture_id": bsd.BASE_ID + id_, **dados}
+        for id_, dados in _resultados_da_bsd()
     ]
-    linhas += do_fotmob.linhas_de_mercado_do_fotmob(resultados, buscar_ate=0,
+    linhas += da_bsd.linhas_de_mercado_da_bsd(resultados, buscar_ate=0,
                                                    historico_ate=0)
     avaliados = rodar(linhas)
     for fonte in ("planilhas", "Série B"):
@@ -117,19 +117,19 @@ def _ganho(conjunto, k, reamostras=2000):
     return d.mean(), *np.percentile(medias, [5, 95])
 
 
-def _resultados_do_fotmob():
+def _resultados_da_bsd():
     """(id, resultado) dos jogos de clube do FotMob em cache."""
-    for liga, nome in fotmob.ler_ligas_escolhidas():
-        atual = fotmob.temporada(liga)
+    for liga, nome in bsd.ler_ligas_escolhidas():
+        atual = bsd.temporada(liga)
         todas = [atual] + [
-            fotmob.temporada(liga, qual, encerrada=True)
-            for qual in fotmob.temporadas_disponiveis(atual)[1:3]
+            bsd.temporada(liga, qual, encerrada=True)
+            for qual in bsd.temporadas_disponiveis(atual)[1:3]
         ]
         for dados in todas:
-            for p in fotmob.partidas(dados, fotmob.codigo(liga), nome):
+            for p in bsd.partidas(dados, bsd.codigo(liga), nome):
                 if p["status"] != "FINISHED":
                     continue
-                yield p["id"] - fotmob.BASE_ID, {
+                yield p["id"] - bsd.BASE_ID, {
                     "league": nome, "date": p["utcDate"],
                     "home": p["homeTeam"]["name"], "away": p["awayTeam"]["name"],
                     "home_goals": p["score"]["fullTime"]["home"],

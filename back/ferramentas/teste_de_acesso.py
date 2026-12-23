@@ -17,11 +17,14 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from fontes import fonte_bsd as bsd
 from fontes import fonte_eloratings as eloratings
 from fontes import fonte_football_data_org as api
-from fontes import fonte_fotmob as fotmob
 from fontes import fonte_understat as understat
+from fontes.fonte_bsd import rede
 from nucleo import opcoes
+
+CHAVE_DA_BSD = {"Authorization": f"Token {opcoes.CHAVE_DA_BSD}"}
 
 # (nome, sessão ou None, endereço, parâmetros, cabeçalhos extras, essencial?)
 PEDIDOS = [
@@ -30,11 +33,13 @@ PEDIDOS = [
      {}, True),
     ("football-data.co.uk (planilhas)", None,
      "https://www.football-data.co.uk/fixtures.csv", {}, {}, True),
-    ("FotMob (liga)", fotmob.sessao,
-     f"{fotmob.ENDERECO}/leagues", {"id": 268}, {}, False),
-    ("FotMob (jogos do dia)", fotmob.sessao,
-     f"{fotmob.ENDERECO}/matches", {"date": time.strftime("%Y%m%d")}, {}, False),
-    ("FotMob (escudo)", fotmob.sessao, fotmob.escudo(8634), {}, {}, False),
+    ("BSD (liga)", rede.sessao,
+     f"{rede.ENDERECO}/leagues/9/", {}, CHAVE_DA_BSD, False),
+    ("BSD (jogos do dia)", rede.sessao,
+     f"{rede.ENDERECO}/events/", {"date_from": time.strftime("%Y-%m-%d"),
+                                  "date_to": time.strftime("%Y-%m-%d")},
+     CHAVE_DA_BSD, False),
+    ("BSD (escudo)", rede.sessao, bsd.escudo(1), {}, {}, False),
     ("eloratings.net (ranking)", eloratings.sessao,
      f"{eloratings.ENDERECO}/World.tsv", {}, {}, False),
     ("eloratings.net (resultados)", eloratings.sessao,

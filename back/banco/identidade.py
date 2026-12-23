@@ -143,14 +143,17 @@ def previsoes_vistas(db_path: Caminho, desde: str, ate: str) -> list[Dado]:
     """
     O que cada fonte listou: as previsoes de jogos entre `desde` e `ate`
     (ISO), com `aberta` dizendo se ainda faltam o placar (e o jogo nao saiu
-    de jogo: cancelado, adiado).
+    de jogo: cancelado, adiado). O adiado que ganhou horario novo volta a
+    contar: seis jogos da La Liga de 20/12/2026 ficaram sem placar por isso.
     """
     conn = _abrir(db_path)
     try:
         linhas = conn.execute(
             "SELECT fixture_id, liga, casa, fora, data_jogo, "
             "gols_casa IS NULL AND fixture_id NOT IN "
-            "(SELECT fixture_id FROM jogos_fora_de_jogo) FROM previsoes "
+            "(SELECT f.fixture_id FROM jogos_fora_de_jogo f WHERE f.inicio IS NULL "
+            "OR substr(f.inicio, 1, 16) >= substr(previsoes.data_jogo, 1, 16)) "
+            "FROM previsoes "
             "WHERE substr(data_jogo, 1, 19) BETWEEN ? AND ? ORDER BY data_jogo",
             (desde[:19], ate[:19])).fetchall()
     finally:

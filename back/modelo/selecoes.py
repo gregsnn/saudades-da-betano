@@ -118,7 +118,7 @@ class ModeloDeSelecoes:
 
 
 # --------------------------------------------------------------------------
-# Do jogo marcado (nome do FotMob) para os gols esperados
+# Do jogo marcado (nome da BSD) para os gols esperados
 # --------------------------------------------------------------------------
 
 # Nomes que o casamento automatico erra ou nao acha. "Korea Republic" cairia
@@ -152,7 +152,7 @@ def codigos_por_nome(nomes, elo_atual):
 
 
 def codigo_da_selecao(nome, por_nome):
-    """O codigo do eloratings para um nome do FotMob, ou None."""
+    """O codigo do eloratings para um nome da BSD, ou None."""
     from nucleo.nomes_de_times import casar, montar_indice
 
     nome = APELIDOS.get(nome, nome)

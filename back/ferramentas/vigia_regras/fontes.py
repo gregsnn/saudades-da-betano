@@ -3,7 +3,7 @@ As regras das fontes de placar: o mesmo jogo visto por mais de uma fonte
 (tabela jogos_fontes, banco/identidade.py).
 
   * fontes_divergentes: duas fontes dao placares diferentes ao mesmo jogo. A
-    precedencia (football-data.org, FotMob, planilha, Flashscore) escolhe, mas
+    precedencia (football-data.org, BSD, planilha, Flashscore) escolhe, mas
     nunca calada: alguem errou e vale olhar quem;
   * placar_em_outra_fonte: a previsao esta aberta e uma fonte do mesmo jogo ja
     tem o placar. A conferencia por jogo devia ter resolvido; se isto aparece,
@@ -52,7 +52,7 @@ def fontes_divergentes(conn, agora):
                    _resumo([f"{liga}: {casa} x {fora} ({str(quando)[:10]}): {placares}"
                             for _, liga, casa, fora, quando, placares in jogos])
                    + ["Vale o da fonte de maior precedência (football-data.org, "
-                      "FotMob, planilha, Flashscore); a previsão já conferida "
+                      "BSD, planilha, Flashscore); a previsão já conferida "
                       "não muda."])]
 
 

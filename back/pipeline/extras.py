@@ -68,12 +68,12 @@ def contagens_dos_jogos(historico_das_planilhas):
     fixture_id -> {"cartoes": (casa, fora), "escanteios": (casa, fora)} dos
     jogos com mercado de cartao ou escanteio esperando conferencia. Quem vale
     em cada numero e a precedencia das estatisticas (fontes.
-    identidade_do_jogo): o FotMob (que ja traz o que o Flashscore completou),
+    identidade_do_jogo): a BSD (que ja traz o que o Flashscore completou),
     e o que faltar, das planilhas (as europeias), casado por liga, data e
     nomes.
     """
     pendentes = banco.jogos_com_extra_pendente(opcoes.BANCO)
-    contagens = banco.contagens_do_fotmob(
+    contagens = banco.contagens_da_bsd(
         opcoes.BANCO, [p["fixture_id"] for p in pendentes]
     )
     achados = planilhas_publicas.casar_com_previsoes(pendentes, historico_das_planilhas)
@@ -85,7 +85,7 @@ def contagens_dos_jogos(historico_das_planilhas):
                            if linha.get(casa) is not None
                            and linha.get(fora) is not None else None)
             escolhida = identidade.por_precedencia({
-                identidade.FOTMOB: contagem.get(familia),
+                identidade.BSD: contagem.get(familia),
                 identidade.PLANILHA: da_planilha,
             })
             if escolhida:
@@ -135,7 +135,7 @@ def anexar_escanteios_e_cartoes(previsoes, historico_das_planilhas):
         if not casa or not fora:
             continue
         # O arbitro, quando a fonte ja publicou quem apita (planilhas e
-        # FotMob publicam antes do jogo; a football-data.org, so depois).
+        # BSD publicam antes do jogo; a football-data.org, so depois).
         achado = escanteios_e_cartoes.prever_jogo(
             historicos, jogo["league"], casa, fora, jogo.get("referee")
         )

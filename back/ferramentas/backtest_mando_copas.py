@@ -16,7 +16,7 @@ e previsto de tres jeitos, todos com o fator entre ligas (como no painel):
   C. A com um fator de mando por tipo de copa (continental / nacional),
      ajustado so nos jogos anteriores daquele tipo.
 
-Dados do FotMob, onde o nome do time e o mesmo na liga e na copa.
+Dados da BSD, onde o nome do time e o mesmo na liga e na copa.
 
     .venv\Scripts\python.exe ferramentas\backtest_mando_copas.py
 """
@@ -31,25 +31,34 @@ import numpy as np
 
 from ferramentas.backtest import Base, _quando
 from ferramentas.backtest_entre_ligas import _forca_na_liga
-from fontes import fonte_fotmob as fotmob
+from fontes import fonte_bsd as bsd
 from modelo import modelo_de_gols as previsao
 from nucleo.forca_entre_ligas import ForcaEntreLigas
 
-COPAS = [(42, "UEFA Champions League", "continental"),
-         (73, "Europa League", "continental"),
-         (10216, "Conference League", "continental"),
-         (45, "Copa Libertadores", "continental"),
-         (299, "Copa Sul-Americana", "continental"),
-         (9067, "Copa do Brasil", "nacional")]
-LIGAS = [(47, "Premier League"), (87, "Primera Division"), (55, "Serie A"),
-         (54, "Bundesliga"), (53, "Ligue 1"), (57, "Eredivisie"),
-         (61, "Primeira Liga"), (40, "Campeonato Belga"),
-         (135, "Campeonato Grego"), (64, "Campeonato Escocês"),
-         (71, "Campeonato Turco"), (268, "Campeonato Brasileiro Série A"),
-         (8814, "Brasileirão Série B"), (112, "Campeonato Argentino"),
-         (161, "Campeonato Uruguaio"), (274, "Campeonato Colombiano"),
-         (273, "Campeonato Chileno"), (199, "Campeonato Paraguaio"),
-         (246, "Campeonato Equatoriano")]
+COPAS = [(7, "UEFA Champions League", "continental"),
+         (8, "Europa League", "continental"),
+         (83, "Conference League", "continental"),
+         (32, "Copa Libertadores", "continental"),
+         (33, "Copa Sul-Americana", "continental"),
+         (35, "Copa do Brasil", "nacional"),
+         (39, "Copa da Inglaterra", "nacional"),
+         (40, "Copa da Liga Inglesa", "nacional"),
+         (41, "Copa do Rei", "nacional"),
+         (42, "Copa da Itália", "nacional"),
+         (43, "Copa da Alemanha", "nacional"),
+         (44, "Copa da França", "nacional")]
+LIGAS = [(12, "Championship"), (86, "League One"), (87, "League Two"),
+         (38, "Segunda Espanhola"), (100, "Serie B italiana"),
+         (94, "Segunda Alemã"), (89, "Ligue 2"), (1, "Premier League"),
+         (3, "Primera Division"), (4, "Serie A"),
+         (5, "Bundesliga"), (6, "Ligue 1"), (10, "Eredivisie"),
+         (2, "Primeira Liga"), (14, "Campeonato Belga"),
+         (24, "Campeonato Grego"), (13, "Campeonato Escocês"),
+         (11, "Campeonato Turco"), (9, "Campeonato Brasileiro Série A"),
+         (34, "Brasileirão Série B"), (85, "Campeonato Argentino"),
+         (80, "Campeonato Colombiano"),
+         (111, "Campeonato Chileno"),
+         (112, "Campeonato Equatoriano")]
 TIPO = {nome: tipo for _, nome, tipo in COPAS}
 TEMPORADAS = 5
 EPS = 1e-9
@@ -61,16 +70,16 @@ def carregar():
     jogos = []
     for liga, nome in [(i, n) for i, n, _ in COPAS] + LIGAS:
         try:
-            atual = fotmob.temporada(liga)
+            atual = bsd.temporada(liga)
             todas = [atual] + [
-                fotmob.temporada(liga, qual, encerrada=True)
-                for qual in fotmob.temporadas_disponiveis(atual)[1:TEMPORADAS]
+                bsd.temporada(liga, qual, encerrada=True)
+                for qual in bsd.temporadas_disponiveis(atual)[1:TEMPORADAS]
             ]
-        except fotmob.ErroDoFotmob as erro:
+        except bsd.ErroDaBsd as erro:
             print(f"  sem {nome}: {erro}")
             continue
         for dados in todas:
-            for p in fotmob.partidas(dados, "X", nome):
+            for p in bsd.partidas(dados, "X", nome):
                 if p["status"] == "FINISHED":
                     jogos.append({
                         "league": nome, "date": p["utcDate"],

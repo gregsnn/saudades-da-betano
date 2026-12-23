@@ -3,7 +3,7 @@
 import logging
 from datetime import date
 
-from fontes import fonte_eloratings, fonte_fotmob
+from fontes import fonte_bsd, fonte_eloratings
 from fontes.contratos import JogoDeSelecao, Partida, validos
 
 
@@ -41,13 +41,12 @@ def test_mata_mata_sem_time_decidido_segue_valendo():
     assert validos([partida], Partida, "teste") == [partida]
 
 
-def test_o_fotmob_traduzido_cumpre_o_contrato():
-    bruta = {"id": 4506263, "round": "Clausura - Round 7",
-             "home": {"id": 8455, "name": "Chelsea"},
-             "away": {"id": 9825, "name": "Arsenal"},
-             "status": {"utcTime": "2026-09-20T14:00:00Z", "finished": True,
-                        "scoreStr": "2 - 1"}}
-    partida = fonte_fotmob.como_partida(bruta, "PL", "Premier League", "ENG")
+def test_a_bsd_traduzida_cumpre_o_contrato():
+    bruta = {"id": 209689, "round_number": 7, "home_team_id": 14, "away_team_id": 18,
+             "home_team": "Chelsea", "away_team": "Arsenal", "status": "finished",
+             "event_date": "2026-09-20T14:00:00+00:00", "home_score": 2,
+             "away_score": 1}
+    partida = fonte_bsd.como_partida(bruta, "PL", "Premier League")
     assert partida is not None
     Partida.model_validate(partida)
 

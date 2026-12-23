@@ -234,7 +234,7 @@ def test_amarelos_dos_lances_so_quando_os_gols_conferem(tmp_path):
     banco.guardar_depois_do_jogo(db, {1: {"lances": [gol, amarelo, amarelo]},
                                       2: {"lances": [gol, amarelo]}})
     # O jogo 2 teve 2 gols e so 1 esta nos lances: a lista esta incompleta.
-    assert banco.contagens_do_fotmob(db, [1, 2]) == {1: {"cartoes": (0, 2)}}
+    assert banco.contagens_da_bsd(db, [1, 2]) == {1: {"cartoes": (0, 2)}}
 
 
 def test_estatistica_so_por_tempo_soma_os_dois_tempos(tmp_path):
@@ -252,7 +252,7 @@ def test_estatistica_so_por_tempo_soma_os_dois_tempos(tmp_path):
         1: {"lances": [], "estatisticas": {"por_tempo": por_tempo, "versao": 2}},
         2: {"lances": [], "estatisticas": {"escanteios": [9, 9], "versao": 2,
                                            "por_tempo": por_tempo}}})
-    contagens = banco.contagens_do_fotmob(db, [1, 2])
+    contagens = banco.contagens_da_bsd(db, [1, 2])
     # Falta um tempo das faltas: nada. O bloco do jogo todo, quando existe, manda.
     assert contagens[1]["escanteios"] == (6, 3) and "faltas" not in contagens[1]
     assert contagens[2]["escanteios"] == (9, 9)

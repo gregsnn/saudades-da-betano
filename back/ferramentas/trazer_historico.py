@@ -1,7 +1,6 @@
 """
 Traz para esta maquina o historico que o GitHub Actions deixou no ramo
-`dados` (o banco, os dados das abas, a calibracao e o detalhe dos jogos do
-FotMob). Roda uma vez, na instalacao:
+`dados` (o banco, os dados das abas e a calibracao). Roda uma vez, na instalacao:
 
     python back/ferramentas/trazer_historico.py
 
@@ -41,11 +40,6 @@ def _completar(origem, raiz):
     for nome in ("calibracao_ajustada.json", "dados"):
         if (origem / nome).exists() and not (raiz / nome).exists():
             shutil.move(origem / nome, raiz / nome)
-    detalhes, cache = origem / "detalhes_fotmob.tar.gz", raiz / "cache" / "fotmob"
-    if detalhes.exists() and not (cache / "detalhes").exists():
-        cache.mkdir(parents=True, exist_ok=True)
-        with tarfile.open(detalhes) as tar:
-            tar.extractall(cache, filter="data")
 
 
 def instalar(origem, raiz, agora=None):

@@ -36,7 +36,7 @@ def _partes_por_jogo(abertos: list[Dado]) -> dict[int, set[str]]:
 
 def para_a_tela(retrato: Dado, bilhetes: list[Dado], agora: datetime) -> Dado:
     """
-    O `retrato` do ao vivo (com os lances e numeros do FotMob) com cada jogo
+    O `retrato` do ao vivo (com os lances e numeros da BSD) com cada jogo
     conferido, e `bilhetes`: id -> estado de agora (modelo/bilhetes/agora.py)
     de cada bilhete de ontem e de hoje (Brasilia) do bilhetes.json.
 

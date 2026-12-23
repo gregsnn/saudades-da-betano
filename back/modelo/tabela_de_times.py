@@ -221,7 +221,7 @@ def misturar_xg_nos_jogos(games, partidas):
     Sao seis campeonatos com xG, de treze. Os outros seguem com gol puro, e
     a coluna nova simplesmente repete `gf` para eles.
 
-    `partidas`: as partidas com xG ja buscadas (Understat e FotMob, por
+    `partidas`: as partidas com xG ja buscadas (Understat e BSD, por
     pipeline/times.py) - quem chama e `ajustes_de_estilo` (deep completions)
     precisam dos mesmos dados, e o modelo nao busca nada.
     """

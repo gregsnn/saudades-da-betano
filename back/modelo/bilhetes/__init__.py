@@ -24,7 +24,7 @@ Regras:
   * a conferencia e a do banco (tabela mercados, a mesma da aba
     Desempenho): enquanto o mercado nao tem resultado, a selecao espera.
 
-Cada selecao que falha ganha um porque, pelo xG do jogo (quando o FotMob
+Cada selecao que falha ganha um porque, pelo xG do jogo (quando a BSD
 tem): se o xG concordava com a selecao, foi azar - o jogo deu razao ao
 modelo e o placar nao; se discordava, foi leitura errada - o jogo foi
 outro. Sem xG, so da para dizer se foi surpresa (chance alta) ou nao.

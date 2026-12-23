@@ -49,7 +49,7 @@ def _partidas_encerradas(inicio, rodadas=3):
                     "utcDate": f"{dia.isoformat()}T15:00:00Z",
                     "status": "FINISHED",
                     "matchday": identificador,
-                    "competition": {"name": "Liga de Teste", "code": "PL"},
+                    "competition": {"name": "Premier League", "code": "PL"},
                     "area": {"name": "Testelandia"},
                     "homeTeam": {
                         "id": 100 + TIMES.index(casa), "name": casa,
@@ -75,7 +75,7 @@ def _partida_marcada(daqui_a_dias):
         "utcDate": f"{quando.isoformat()}T15:00:00Z",
         "status": "TIMED",
         "matchday": 999,
-        "competition": {"name": "Liga de Teste", "code": "PL"},
+        "competition": {"name": "Premier League", "code": "PL"},
         "area": {"name": "Testelandia"},
         "homeTeam": {"id": 100, "name": "Time A"},
         "awayTeam": {"id": 101, "name": "Time B"},
@@ -101,10 +101,10 @@ def sem_rede(monkeypatch, tmp_path):
         # So a temporada atual traz jogos - as anteriores voltam vazias,
         # senao os mesmos ids apareceriam tres vezes na lista final.
         if temporada != opcoes.TEMPORADA_ATUAL:
-            return {"competition": {"name": "Liga de Teste"}, "matches": []}, True
+            return {"competition": {"name": "Premier League"}, "matches": []}, True
         return (
             {
-                "competition": {"name": "Liga de Teste", "code": "PL"},
+                "competition": {"name": "Premier League", "code": "PL"},
                 "matches": encerradas + [marcada],
             },
             False,
@@ -139,7 +139,7 @@ def sem_rede(monkeypatch, tmp_path):
     # Sem arquivo de ligas, a terceira fonte fica desligada: o teste nao
     # pode depender das ligas que quem roda a suite escolheu, nem da rede.
     monkeypatch.setattr(
-        opcoes, "ARQUIVO_LIGAS_FOTMOB", tmp_path / "sem_ligas_fotmob.txt"
+        opcoes, "ARQUIVO_LIGAS_BSD", tmp_path / "sem_ligas_bsd.txt"
     )
     monkeypatch.setattr(opcoes, "CACHE_DA_API", tmp_path / "cache")
 

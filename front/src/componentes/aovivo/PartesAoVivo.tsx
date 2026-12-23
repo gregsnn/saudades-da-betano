@@ -25,7 +25,7 @@ export function Andou({ antes, agora }: { antes: number; agora: number }) {
   );
 }
 
-// Sem a linha do tempo do FotMob: os eventos que o servidor anotou (gols,
+// Sem a linha do tempo da BSD: os eventos que o servidor anotou (gols,
 // intervalo, fim), com a chance de cada momento.
 export function Eventos({ jogo }: { jogo: JogoAoVivo }) {
   return (

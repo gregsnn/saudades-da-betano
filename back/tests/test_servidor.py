@@ -352,14 +352,14 @@ def test_escudo_pelo_servidor_so_dos_sites_de_escudo(cliente, monkeypatch):
     monkeypatch.setattr(escudos.requests, "get",
                         lambda url, **_k: pedidos.append(url) or Resposta())
     c, _ = cliente
-    url = "https://images.fotmob.com/image_resources/logo/teamlogo/5890.png"
+    url = "https://sports.bzzoiro.com/img/team/44/"
     r = c.get("/api/escudo", params={"url": url})
     assert r.status_code == 200 and r.content == Resposta.content
     assert r.headers["content-type"] == "image/png"
     c.get("/api/escudo", params={"url": url})
     assert pedidos == [url]                       # a segunda veio da memoria
-    for fora in ("https://exemplo.com/x.png", "http://images.fotmob.com/x.png",
-                 "https://images.fotmob.com.exemplo.com/x.png"):
+    for fora in ("https://exemplo.com/x.png", "http://sports.bzzoiro.com/x.png",
+                 "https://sports.bzzoiro.com.exemplo.com/x.png"):
         assert c.get("/api/escudo", params={"url": fora}).status_code == 400
 
     Resposta.headers = {"content-type": "text/html"}

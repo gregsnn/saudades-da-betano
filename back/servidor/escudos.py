@@ -1,12 +1,12 @@
 """
 Os escudos pelo proprio servidor (/api/escudo), para a foto do bilhete
 (05/10/2026). A tela desenha o card numa imagem no navegador, e o navegador
-so deixa copiar imagem de outro site se ele permitir (CORS) - o do FotMob nao
+so deixa copiar imagem de outro site se ele permitir (CORS) - o das fontes nao
 permite, e os escudos sairiam em branco. Daqui eles saem como do painel.
 
-So dos dois sites de escudo que o painel usa (nunca um endereco qualquer: o
-servidor nao vira ponte para outros sites), so imagem e de tamanho de
-escudo, e guardados em memoria.
+So dos sites de escudo que o painel usa (o do FotMob, nos bilhetes de ate
+12/2026), nunca um endereco qualquer: o servidor nao vira ponte para outros
+sites. So imagem e de tamanho de escudo, e guardados em memoria.
 """
 
 from collections import OrderedDict
@@ -15,7 +15,8 @@ from urllib.parse import urlparse
 
 import requests
 
-SITES = frozenset({"images.fotmob.com", "crests.football-data.org"})
+SITES = frozenset({"sports.bzzoiro.com", "images.fotmob.com",
+                   "crests.football-data.org"})
 TIPOS = frozenset({"image/png", "image/jpeg", "image/webp", "image/gif",
                    "image/svg+xml"})
 MAXIMO_DE_BYTES = 512 * 1024
@@ -32,7 +33,7 @@ class EscudoRecusado(ValueError):
 def conferir_endereco(url: str) -> str:
     partes = urlparse(url)
     if partes.scheme != "https" or partes.hostname not in SITES:
-        raise EscudoRecusado("so escudos do FotMob e da football-data.org")
+        raise EscudoRecusado("so escudos das fontes do painel")
     return url
 
 

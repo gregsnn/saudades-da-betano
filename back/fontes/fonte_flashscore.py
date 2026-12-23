@@ -1,8 +1,8 @@
 """
 Quarta fonte: o Flashscore, so de reserva - os numeros do jogo (posse,
-chutes, escanteios, cartoes) onde o FotMob nao traz estatistica nenhuma: o
+chutes, escanteios, cartoes) onde a BSD nao traz estatistica nenhuma: o
 Campeonato Uruguaio (27/09/2026) e, desde 30/09/2026, as nove ligas de
-um time so das copas europeias em que o FotMob so tem o placar.
+um time so das copas europeias em que a BSD so tem o placar.
 
 Nao ha API oficial: o site le um feed interno (/x/feed/...) com um
 cabecalho x-fsign que vem fixo no JavaScript dele. A resposta e texto, nao
@@ -13,7 +13,7 @@ Uruguaio, como antes.
 
 Uma requisicao por segundo. A lista de jogos de uma temporada encerrada
 fica em cache para sempre; os numeros de cada jogo vao para o resumo do
-FotMob (coleta/do_fotmob.py), que ja e guardado.
+BSD (coleta/da_bsd.py), que ja e guardado.
 """
 
 import json
@@ -145,7 +145,7 @@ def temporada_do_jogo(liga, inicio, hoje=None):
 
 
 def _cache_da_temporada(liga, ano):
-    pasta = Path(opcoes.CACHE_DO_FOTMOB) / "flashscore"
+    pasta = Path(opcoes.CACHE_DO_FLASHSCORE)
     return pasta / f"{RESERVA[liga][1]}_{ano}.json"
 
 
@@ -267,7 +267,7 @@ def par_do_jogo(jogos, inicio, casa, fora, gols):
 # O jogo rolando: os numeros de agora (30/09/2026)
 # --------------------------------------------------------------------------
 #
-# O FotMob manda os lances do jogo rolando dessas ligas, mas nenhum numero
+# A BSD manda os lances do jogo rolando dessas ligas, mas nenhum numero
 # (escanteio, chute): sem eles, o card do ao vivo e o bilhete ao vivo nao tem
 # como contar o que ja saiu. A pagina principal da liga no Flashscore embute
 # os jogos de hoje - marcados (AB 1), rolando (2) e encerrados (3) -, e o
@@ -297,9 +297,9 @@ def jogos_da_pagina_da_liga(liga, agora=None):
 
 def completar_ao_vivo(detalhe, liga, inicio, casa, fora):
     """
-    O detalhe ao vivo do FotMob (lances e estatisticas) com os numeros de
-    agora do Flashscore, quando o FotMob nao tem nenhum e a liga tem reserva.
-    O que o FotMob tem fica por cima. Sem par ou sem numero, o detalhe como
+    O detalhe ao vivo da BSD (lances e estatisticas) com os numeros de
+    agora do Flashscore, quando a BSD nao tem nenhum e a liga tem reserva.
+    O que a BSD tem fica por cima. Sem par ou sem numero, o detalhe como
     veio. Erro do Flashscore sobe (ErroDoFlashscore): quem chama segue sem.
     """
     estatisticas = (detalhe or {}).get("estatisticas") or {}
@@ -325,7 +325,7 @@ def _numero(texto):
 def numeros_do_jogo(id_flashscore):
     """
     {"escanteios": [casa, fora], "chutes": [...], ..., "por_tempo": {"1t": {...},
-    "2t": {...}}}, com os nomes da aba Ao vivo (fonte_fotmob._ESTATISTICAS_AO_VIVO).
+    "2t": {...}}}, com os nomes da aba Ao vivo (fonte_bsd.jogo_rolando._ESTATISTICAS).
     """
     saida: dict = {}
     periodo = None

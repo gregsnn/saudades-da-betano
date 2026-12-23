@@ -61,7 +61,7 @@ class EventoAoVivo(Modelo):
 
 
 class Lance(Modelo):
-    """Um gol ou cartao do jogo, do FotMob (servidor/ao_vivo.py)."""
+    """Um gol ou cartao do jogo, da BSD (servidor/ao_vivo.py)."""
 
     tipo: Literal["gol", "gol_contra", "amarelo", "vermelho"]
     lado: Literal["casa", "fora"]
@@ -71,7 +71,7 @@ class Lance(Modelo):
 
 
 class EstatisticasAoVivo(Modelo):
-    """[casa, fora] de cada numero do jogo agora; so os que o FotMob tem."""
+    """[casa, fora] de cada numero do jogo agora; so os que a BSD tem."""
 
     escanteios: tuple[int, int] | None = None
     amarelos: tuple[int, int] | None = None

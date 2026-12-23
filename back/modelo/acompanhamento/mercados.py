@@ -3,7 +3,7 @@
 from modelo import ao_vivo
 
 # Os mercados de cada card mudam com o jogo: os mais provaveis de agora, de
-# gols, resultado, quem marca e - com os numeros do FotMob - cartoes,
+# gols, resultado, quem marca e - com os numeros da BSD - cartoes,
 # escanteios, chutes, faltas e defesas. De cada grupo (a mesma familia, o
 # mesmo time e o mesmo sentido), a linha mais dificil que ainda passa do
 # LIMIAR: "Mais de 1.5" a 70% diz mais que "Mais de 0.5" a 95%, e "Vitoria
@@ -81,7 +81,7 @@ def mercados_do_card(jogo, contagens=None, fixados=None):
     """
     O jogo do retrato pronto para a tela: as chances de cartoes, escanteios,
     chutes, faltas e defesas somadas as de placar (antes do jogo, pelas
-    medias; rolando, com o que o FotMob ja contou em `contagens`), a lista
+    medias; rolando, com o que a BSD ja contou em `contagens`), a lista
     dos mercados do card e, em antes/agora, so as chances deles.
 
     `fixados`: a lista de quando o jogo ainda rolava. Encerrado, o card

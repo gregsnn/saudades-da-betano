@@ -4,10 +4,9 @@ regras conferem o que existe e esta errado; em 08/10/2026 a Super Lig e mais
 seis divisoes tinham rodada no dia seguinte e nenhum jogo no painel, e nada
 avisou - so apareceu porque o dono sabia que a liga ia rodar.
 
-  * jogos_ausentes: o FotMob mostra mais jogos de uma liga nossa, amanha e
+  * jogos_ausentes: a BSD mostra mais jogos de uma liga nossa, amanha e
     depois, do que temos previstos (a unica que olha para fora do banco);
   * liga_muda: jogou nos ultimos 14 dias e nao tem nenhum jogo nos proximos 7;
-  * copas_sem_liga: time de copa que nao tem a liga nacional dele no banco;
   * jogos_duplicados: o mesmo jogo duas vezes no banco, cada um com o id de uma
     fonte (27/09/2026: a Serie A listada por football-data.org e FotMob);
   * planilha_parada: a football-data.co.uk, de onde vem chute, escanteio e
@@ -20,6 +19,7 @@ So biblioteca padrao, como o resto do vigia.
 import csv
 import io
 import json
+import os
 import re
 import urllib.request
 from collections import Counter
@@ -27,21 +27,25 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 from ferramentas.vigia_regras import AVISO, OK, Achado, data
+from nucleo.foco import em_foco
 
-CONFIG = Path(__file__).resolve().parents[2] / "config" / "ligas_fotmob.txt"
-ENDERECO = "https://www.fotmob.com/api/data/matches"
-# Os dias a frente que o vigia confere no FotMob (hoje fica de fora: o jogo
+CONFIG = Path(__file__).resolve().parents[2] / "config" / "ligas_bsd.txt"
+ENDERECO = "https://sports.bzzoiro.com/api/v2/events/"
+# Os dias a frente que o vigia confere na BSD (hoje fica de fora: o jogo
 # de hoje ja entrou em alguma rodada). Um teste confere que cabem na janela de
 # previsao (nucleo.opcoes.DIAS_A_FRENTE).
 DIAS_A_CONFERIR = (1, 2)
 # "Liga muda": jogou nos ultimos 14 dias e nao tem nada nos proximos 7.
 DIAS_PARA_TRAS = 14
 DIAS_A_FRENTE_SEM_JOGO = 7
-# As copas que juntam times de ligas diferentes: as com C no arquivo de
-# ligas do FotMob e as duas da football-data.org. A Copa do Brasil fica de
-# fora de proposito: tem time de divisao que nao acompanhamos.
-COPAS_DA_FOOTBALL_DATA = {"UEFA Champions League", "Copa Libertadores"}
-COPA_DO_BRASIL = "Copa do Brasil"
+# As ligas da football-data.org que a BSD tambem tem: id la -> o nosso nome
+# (fontes/pares_bsd.LIGAS, que um teste confere). Duas fontes que nao se falam.
+DA_FOOTBALL_DATA = {
+    1: "Premier League", 3: "Primera Division", 4: "Serie A", 5: "Bundesliga",
+    6: "Ligue 1", 10: "Eredivisie", 2: "Primeira Liga",
+    9: "Campeonato Brasileiro Série A", 7: "UEFA Champions League",
+    32: "Copa Libertadores",
+}
 FORMATO = "%Y-%m-%dT%H:%M:%S"
 TAMANHO_DA_PALAVRA = 4
 # Palavras que times diferentes da mesma liga repetem (Swansea City e Bristol
@@ -57,80 +61,87 @@ LIGA_TERMOMETRO = "Premier League"
 DIAS_DA_PLANILHA_PARADA = 7
 
 
-def ligas_do_fotmob(caminho=None):
-    """{id: (nome, prefixo)} do config/ligas_fotmob.txt (prefixo: "", S, C ou K)."""
+def ligas_da_bsd(caminho=None):
+    """{id na BSD: (nome, prefixo)} do que o painel mostra e a BSD tem."""
     caminho = Path(caminho or CONFIG)
+    saida = {id_: (nome, "") for id_, nome in DA_FOOTBALL_DATA.items()}
     if not caminho.exists():
-        return {}
-    saida = {}
+        return saida
     for linha in caminho.read_text(encoding="utf-8").splitlines():
         codigo, _, nome = linha.split("#", 1)[0].strip().partition(" ")
         prefixo = codigo[:1].upper() if codigo[:1].isalpha() else ""
         numero = codigo[len(prefixo):]
-        if numero.isdigit() and prefixo in ("", "S", "C", "K"):
+        if numero.isdigit() and em_foco(nome.strip()):
             saida[int(numero)] = (nome.strip(), prefixo)
     return saida
 
 
-def jogos_do_fotmob(agora, buscar=None):
+def jogos_da_bsd(agora, buscar=None):
     """
-    {(dia UTC, id da liga): jogos} dos proximos DIAS_A_CONFERIR no FotMob,
-    sem os cancelados. Dois pedidos por execucao. `buscar` troca a rede nos
-    testes. Levanta OSError (rede, 403/429) ou ValueError (resposta estranha).
+    {(dia UTC, id da liga): jogos} dos proximos DIAS_A_CONFERIR na BSD, so os
+    que ainda vao acontecer. Um pedido por execucao (dois quando ha mais de
+    200 jogos no mundo). `buscar` troca a rede nos testes. Levanta OSError
+    (rede, 401/429) ou ValueError (resposta estranha).
     """
     buscar = buscar or _buscar
+    de, ate = ((agora + timedelta(days=dias)).strftime("%Y-%m-%d")
+               for dias in (DIAS_A_CONFERIR[0], DIAS_A_CONFERIR[-1]))
     contagem: Counter = Counter()
-    for dias in DIAS_A_CONFERIR:
-        dia = (agora + timedelta(days=dias)).strftime("%Y%m%d")
-        for bloco in buscar(dia).get("leagues") or []:
-            for jogo in bloco.get("matches") or []:
-                status = jogo.get("status") or {}
-                quando = status.get("utcTime")
-                if quando and not status.get("cancelled"):
-                    contagem[(str(quando)[:10], bloco["primaryId"])] += 1
-    return dict(contagem)
+    lidos = 0
+    while True:
+        pagina = buscar(f"date_from={de}&date_to={ate}&limit=200&offset={lidos}")
+        jogos = pagina["results"]
+        contagem.update((j["event_date"][:10], j["league_id"]) for j in jogos
+                        if j["status"] == "notstarted" and j.get("event_date"))
+        lidos += len(jogos)
+        if not jogos or lidos >= pagina["count"]:
+            return dict(contagem)
 
 
-def _buscar(dia):
+def _buscar(filtros):
+    chave = os.environ.get("BSD_API_KEY", "").strip().removeprefix("Token ")
+    if not chave:
+        raise OSError("sem a BSD_API_KEY no .env")
     pedido = urllib.request.Request(
-        f"{ENDERECO}?date={dia}",
-        headers={"User-Agent": "Mozilla/5.0 futebol-gols-vigia/1.0"})
+        f"{ENDERECO}?{filtros}",
+        headers={"User-Agent": "futebol-gols-vigia/1.0",
+                 "Authorization": f"Token {chave}"})
     with urllib.request.urlopen(pedido, timeout=30) as resposta:
         return json.loads(resposta.read())
 
 
-def jogos_ausentes(conn, fotmob, ligas=None):
+def jogos_ausentes(conn, da_bsd, ligas=None):
     """
-    `fotmob`: o que jogos_do_fotmob devolveu, ou o texto do erro (o vigia
-    nunca diz "tudo ok" sem ter comparado).
+    `da_bsd`: o que jogos_da_bsd devolveu, ou o texto do erro (o vigia nunca
+    diz "tudo ok" sem ter comparado).
     """
-    if isinstance(fotmob, str):
-        return [Achado(AVISO, "omissao-fotmob",
-                       "Não deu para comparar os jogos de amanhã com o FotMob",
-                       [fotmob])]
-    ligas = ligas if ligas is not None else ligas_do_fotmob()
+    if isinstance(da_bsd, str):
+        return [Achado(AVISO, "omissao-bsd",
+                       "Não deu para comparar os jogos de amanhã com a BSD",
+                       [da_bsd])]
+    ligas = ligas if ligas is not None else ligas_da_bsd()
     faltas = []
-    for (dia, id_da_liga), n_fotmob in sorted(fotmob.items()):
+    for (dia, id_da_liga), n_bsd in sorted(da_bsd.items()):
         if id_da_liga not in ligas:
-            continue          # liga que nao acompanhamos: nao e omissao
+            continue          # liga que nao mostramos: nao e omissao
         nome = ligas[id_da_liga][0]
         n_nosso = conn.execute(
             "SELECT COUNT(*) FROM previsoes WHERE liga = ? "
             "AND substr(data_jogo, 1, 10) = ?", (nome, dia)).fetchone()[0]
-        if n_fotmob > n_nosso:
-            faltas.append(f"{nome} ({dia}): o FotMob mostra {n_fotmob} jogo(s), "
+        if n_bsd > n_nosso:
+            faltas.append(f"{nome} ({dia}): a BSD mostra {n_bsd} jogo(s), "
                           f"temos {n_nosso} previsto(s)")
     if not faltas:
-        return [Achado(OK, "omissao-jogos", "Os jogos de amanhã e depois do FotMob "
+        return [Achado(OK, "omissao-jogos", "Os jogos de amanhã e depois da BSD "
                        "estão todos no painel")]
     return [Achado(AVISO, "omissao-jogos",
-                   f"{len(faltas)} liga(s) com jogo no FotMob que o painel não tem",
+                   f"{len(faltas)} liga(s) com jogo na BSD que o painel não tem",
                    faltas[:10] + ([f"... e mais {len(faltas) - 10}"]
                                   if len(faltas) > 10 else []))]
 
 
 def liga_muda(conn, agora, ligas=None):
-    ligas = ligas if ligas is not None else ligas_do_fotmob()
+    ligas = ligas if ligas is not None else ligas_da_bsd()
     # Selecao para nos intervalos da data FIFA: nao e liga muda.
     selecoes = {nome for nome, prefixo in ligas.values() if prefixo == "S"}
     hoje = agora.strftime(FORMATO)
@@ -144,7 +155,8 @@ def liga_muda(conn, agora, ligas=None):
            AND SUM(substr(data_jogo, 1, 19) > ? AND substr(data_jogo, 1, 19) <= ?) = 0
         ORDER BY 2 DESC
         """, (hoje, de, hoje, hoje, ate)).fetchall()
-    mudas = [(liga, ultimo) for liga, ultimo in linhas if liga not in selecoes]
+    mudas = [(liga, ultimo) for liga, ultimo in linhas
+             if em_foco(liga) and liga not in selecoes]
     if not mudas:
         return [Achado(OK, "liga-muda", "Toda liga que jogou nas últimas 2 semanas "
                        "tem jogo previsto na próxima semana")]
@@ -153,50 +165,8 @@ def liga_muda(conn, agora, ligas=None):
                    [f"{liga}: último jogo em {str(ultimo)[:10]} "
                     f"({(agora - data(ultimo)).days} dia(s))"
                     for liga, ultimo in mudas[:10]]
-                   + ["Pausa ou fim de temporada é normal; se o FotMob mostra "
+                   + ["Pausa ou fim de temporada é normal; se a BSD mostra "
                       "jogo, o aviso de jogos ausentes também aparece."])]
-
-
-def copas_sem_liga(conn, agora, ligas=None):
-    ligas = ligas if ligas is not None else ligas_do_fotmob()
-    copas = sorted(
-        ({nome for nome, prefixo in ligas.values() if prefixo == "C"}
-         | COPAS_DA_FOOTBALL_DATA) - {COPA_DO_BRASIL})
-    marcas = ",".join("?" * len(copas))
-    # Quem tem liga nacional: linha de qualquer competicao que nao seja copa,
-    # e a Copa do Brasil e copa (so nao entra na regra).
-    todas = [*copas, COPA_DO_BRASIL]
-    marcas_todas = ",".join("?" * len(todas))
-    hoje = agora.strftime(FORMATO)
-    sem_liga = conn.execute(
-        f"""
-        WITH da_copa AS (
-            SELECT liga, casa AS time FROM previsoes
-            WHERE liga IN ({marcas}) AND gols_casa IS NULL
-              AND substr(data_jogo, 1, 19) > ?
-            UNION
-            SELECT liga, fora FROM previsoes
-            WHERE liga IN ({marcas}) AND gols_casa IS NULL
-              AND substr(data_jogo, 1, 19) > ?
-        ),
-        com_liga AS (
-            SELECT casa AS time FROM previsoes WHERE liga NOT IN ({marcas_todas})
-            UNION
-            SELECT fora FROM previsoes WHERE liga NOT IN ({marcas_todas})
-        )
-        SELECT liga, time FROM da_copa
-        WHERE time NOT IN (SELECT time FROM com_liga) ORDER BY liga, time
-        """, (*copas, hoje, *copas, hoje, *todas, *todas)).fetchall()
-    if not sem_liga:
-        return [Achado(OK, "copas-sem-liga",
-                       "Todo time de copa tem a liga nacional dele no painel")]
-    return [Achado(AVISO, "copas-sem-liga",
-                   f"{len(sem_liga)} time(s) de copa sem a liga nacional no painel",
-                   [f"{time} ({liga})" for liga, time in sem_liga[:10]]
-                   + (["... e mais " + str(len(sem_liga) - 10)]
-                      if len(sem_liga) > 10 else [])
-                   + ["Sem a liga, o time joga a copa só com a campanha dela "
-                      "(config/ligas_fotmob.txt, linha K ou tradução de nomes)."])]
 
 
 def temporada_da_planilha(agora):
@@ -252,7 +222,7 @@ def planilha_parada(conn, agora, ultima):
                        f"A planilha da football-data.co.uk parou há {atraso} dias",
                        [f"Última linha: {ultima.isoformat()}, com a {LIGA_TERMOMETRO} "
                         "jogando. Chute, escanteio e cartão das ligas europeias "
-                        "vêm de lá; o FotMob confere os mercados no lugar.",
+                        "vêm de lá; a BSD confere os mercados no lugar.",
                         "O aviso some quando a planilha voltar a trazer jogos novos."])]
     return [Achado(OK, "planilha-parada", f"A planilha está em dia (última linha: "
                    f"{ultima.isoformat()})")]

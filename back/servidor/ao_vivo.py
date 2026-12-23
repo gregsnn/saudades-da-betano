@@ -20,12 +20,12 @@ from modelo import ao_vivo
 from modelo.acompanhamento import mercados_do_card
 from nucleo import opcoes
 from servidor import leitura_ao_vivo
-from servidor.cota_do_fotmob import COTA
+from servidor.cota_da_bsd import COTA
 
 log = logging.getLogger(__name__)
 
 # Quanto um pedido espera a leitura nova quando o retrato esta velho: a
-# football-data e o FotMob costumam responder em 2 a 4 segundos.
+# football-data e a BSD costumam responder em 2 a 4 segundos.
 ESPERA_PELO_NOVO = 10
 
 class AoVivoSobDemanda:
@@ -34,7 +34,7 @@ class AoVivoSobDemanda:
     primeira leitura do dia faz o pedido esperar: dali em diante, quando
     passa a hora da proxima, a tela recebe na hora o retrato que ja esta
     aqui e a leitura nova corre numa thread (ate 28/09/2026 o pedido que
-    pegava a hora vencida esperava a football-data e o FotMob, ~4 s).
+    pegava a hora vencida esperava a football-data e a BSD, ~4 s).
     """
 
     def __init__(self):
@@ -134,50 +134,52 @@ class AoVivoSobDemanda:
 
 
 # --------------------------------------------------------------------------
-# Lances e estatisticas do FotMob, por cima do retrato
+# Lances e estatisticas da BSD, por cima do retrato
 # --------------------------------------------------------------------------
 #
-# O retrato diz placar, minuto e chance. O FotMob diz o resto: cada gol e
+# O retrato diz placar, minuto e chance. A BSD diz o resto: cada gol e
 # cartao com minuto e jogador, e escanteios, cartoes, chutes e posse do
-# momento. Um pedido por jogo, entao:
+# momento. Dois pedidos por jogo, entao:
 #   * so para jogo rolando (e uma ultima vez quando acaba);
 #   * no maximo a cada DETALHE_A_CADA segundos por jogo, e todos juntos
-#     dentro da cota por minuto (servidor/cota_do_fotmob.py), o jogo de
+#     dentro da cota por minuto (servidor/cota_da_bsd.py), o jogo de
 #     dado mais velho primeiro;
-#   * em segundo plano: a resposta a tela nunca espera o FotMob - ela leva o
+#   * em segundo plano: a resposta a tela nunca espera a BSD - ela leva o
 #     que ja chegou, e o resto aparece na leitura seguinte.
 
 DETALHE_A_CADA = 60  # segundos (90 ate 05/10/2026)
+PEDIDOS_POR_DETALHE = 2  # os lances e os numeros
 
-class DetalhesDoFotmob:
+
+class DetalhesDaBsd:
     def __init__(self):
         self._trava = threading.Lock()
         self._guardados = {}      # id do jogo no painel -> (instante, detalhe)
-        self._ids = {}            # id do jogo no painel -> id no FotMob
+        self._ids = {}            # id do jogo no painel -> id na BSD
         self._finais = set()      # jogos ja lidos depois do apito final
         self._mercados = {}       # id -> os mercados do card na ultima leitura rolando
         self._trabalhando = False
 
-    def _id_no_fotmob(self, jogo):
-        from fontes import fonte_fotmob as fotmob
+    def _id_na_bsd(self, jogo):
+        from fontes import fonte_bsd as bsd
 
-        if jogo["id"] >= fotmob.BASE_ID:
-            return jogo["id"] - fotmob.BASE_ID
+        if jogo["id"] >= bsd.BASE_ID:
+            return jogo["id"] - bsd.BASE_ID
         return self._ids.get(jogo["id"])
 
     def _parear(self, jogos):
-        """Jogos da football-data.org: o id deles no FotMob, pelo pareamento."""
-        from fontes import fonte_fotmob as fotmob
-        from fontes import pares_fotmob
+        """Jogos da football-data.org: o id deles na BSD, pelo pareamento."""
+        from fontes import fonte_bsd as bsd
+        from fontes import pares_bsd
 
         faltam = [
-            j for j in jogos if j["id"] < fotmob.BASE_ID and j["id"] not in self._ids
+            j for j in jogos if j["id"] < bsd.BASE_ID and j["id"] not in self._ids
         ]
         for liga in {j["liga"] for j in faltam}:
             linhas = [{"fixture_id": j["id"], "date": j["inicio"], "home": j["casa"],
                        "away": j["fora"]} for j in faltam if j["liga"] == liga]
-            with contextlib.suppress(fotmob.ErroDoFotmob):
-                self._ids.update(pares_fotmob.ids_dos_jogos(linhas, liga))
+            with contextlib.suppress(bsd.ErroDaBsd):
+                self._ids.update(pares_bsd.ids_dos_jogos(linhas, liga))
             for linha in linhas:            # sem par: nao tenta de novo
                 self._ids.setdefault(linha["fixture_id"], None)
 
@@ -189,24 +191,24 @@ class DetalhesDoFotmob:
         return jogo.get("fase") == "fim" and jogo["id"] not in self._finais
 
     def _trabalhar(self, jogos):
+        from fontes import fonte_bsd as bsd
         from fontes import fonte_flashscore as flashscore
-        from fontes import fonte_fotmob as fotmob
 
         try:
             self._parear(jogos)
             for jogo in jogos:
-                id_fotmob = self._id_no_fotmob(jogo)
-                if id_fotmob is None:
+                id_bsd = self._id_na_bsd(jogo)
+                if id_bsd is None:
                     continue
                 # Passou da cota do minuto: os que faltam ficam para a
                 # proxima volta (ja vem na frente, pelo dado mais velho).
-                if not COTA.usar():
+                if not COTA.usar(PEDIDOS_POR_DETALHE):
                     break
                 try:
-                    detalhe = fotmob.ao_vivo(id_fotmob)
-                except fotmob.ErroDoFotmob:
+                    detalhe = bsd.ao_vivo(id_bsd)
+                except bsd.ErroDaBsd:
                     continue
-                # Liga sem numero no FotMob (Uruguai, Serie C...): os do
+                # Liga sem numero na BSD: os do
                 # Flashscore. Fora do ar, o card segue so com os lances.
                 with contextlib.suppress(flashscore.ErroDoFlashscore):
                     detalhe = flashscore.completar_ao_vivo(

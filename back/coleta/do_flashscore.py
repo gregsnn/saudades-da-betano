@@ -1,7 +1,7 @@
 """
 O Flashscore como ultima fonte do placar: so para as ligas que ele cobre
 (fontes.fonte_flashscore.RESERVA) e so para o jogo que a conferencia esperou
-e nenhuma outra fonte (football-data.org, FotMob, planilha) deu. Ate
+e nenhuma outra fonte (football-data.org, BSD, planilha) deu. Ate
 12/10/2026 ele so trazia estatisticas; o placar que ele da entra na
 precedencia por ultimo (fontes/identidade_do_jogo.py).
 """

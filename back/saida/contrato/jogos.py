@@ -75,7 +75,7 @@ class TimeEscalado(Modelo):
 
 
 class Escalacao(Modelo):
-    """A do FotMob: provavel (prevista), ultima (a do jogo anterior) ou confirmada."""
+    """A da BSD: provavel (prevista), ultima (a do jogo anterior) ou confirmada."""
 
     tipo: Literal["provavel", "ultima", "confirmada"]
     casa: TimeEscalado

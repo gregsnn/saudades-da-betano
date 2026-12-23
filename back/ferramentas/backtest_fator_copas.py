@@ -4,7 +4,7 @@ O fator entre ligas nas três copas europeias, com cinco temporadas.
 Andando no tempo, cada jogo cruzado da Champions, da Europa League e da
 Conference League é previsto pela força de cada time na liga nacional
 dele: sem fator, com o fator ajustado só nos jogos cruzados anteriores da
-Champions, e com o fator ajustado nos das três copas. Dados do FotMob,
+Champions, e com o fator ajustado nos das três copas. Dados da BSD,
 onde o nome do time é o mesmo na liga e na copa.
 
 Rodar (baixa as temporadas uma vez; depois é cache):
@@ -21,17 +21,17 @@ import numpy as np
 
 from ferramentas.backtest import Base, _quando
 from ferramentas.backtest_entre_ligas import _forca_na_liga
-from fontes import fonte_fotmob as fotmob
+from fontes import fonte_bsd as bsd
 from modelo import modelo_de_gols as previsao
 from nucleo.forca_entre_ligas import ForcaEntreLigas
 
-COPAS = [(42, "UEFA Champions League"), (73, "Europa League"),
-         (10216, "Conference League")]
-LIGAS = [(47, "Premier League"), (87, "Primera Division"), (55, "Serie A"),
-         (54, "Bundesliga"), (53, "Ligue 1"), (57, "Eredivisie"),
-         (61, "Primeira Liga"), (40, "Campeonato Belga"),
-         (135, "Campeonato Grego"), (64, "Campeonato Escocês"),
-         (71, "Campeonato Turco")]
+COPAS = [(7, "UEFA Champions League"), (8, "Europa League"),
+         (83, "Conference League")]
+LIGAS = [(1, "Premier League"), (3, "Primera Division"), (4, "Serie A"),
+         (5, "Bundesliga"), (6, "Ligue 1"), (10, "Eredivisie"),
+         (2, "Primeira Liga"), (14, "Campeonato Belga"),
+         (24, "Campeonato Grego"), (13, "Campeonato Escocês"),
+         (11, "Campeonato Turco")]
 NOMES_DAS_COPAS = {nome for _, nome in COPAS}
 TEMPORADAS = 5
 EPS = 1e-9
@@ -40,13 +40,13 @@ EPS = 1e-9
 def carregar():
     jogos = []
     for liga, nome in COPAS + LIGAS:
-        atual = fotmob.temporada(liga)
+        atual = bsd.temporada(liga)
         todas = [atual] + [
-            fotmob.temporada(liga, qual, encerrada=True)
-            for qual in fotmob.temporadas_disponiveis(atual)[1:TEMPORADAS]
+            bsd.temporada(liga, qual, encerrada=True)
+            for qual in bsd.temporadas_disponiveis(atual)[1:TEMPORADAS]
         ]
         for dados in todas:
-            for p in fotmob.partidas(dados, "X", nome):
+            for p in bsd.partidas(dados, "X", nome):
                 if p["status"] == "FINISHED":
                     jogos.append({
                         "league": nome, "date": p["utcDate"],

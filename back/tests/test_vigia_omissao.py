@@ -9,6 +9,7 @@ from datetime import UTC, datetime, timedelta
 import banco
 from ferramentas import vigia
 from ferramentas.vigia_regras import AVISO, OK, omissao
+from fontes import pares_bsd
 from nucleo import opcoes
 
 AGORA = datetime(2026, 10, 11, 15, 0, tzinfo=UTC)
@@ -37,52 +38,52 @@ def _niveis(achados):
     return {a.regra: a.nivel for a in achados}
 
 
-def test_config_de_producao_tem_a_super_lig_e_as_copas():
-    ligas = omissao.ligas_do_fotmob()
-    assert ligas[71] == ("Campeonato Turco", "K")
-    assert ligas[73][1] == "C"
-    assert ligas[114][1] == "S"
+def test_so_se_cobra_o_que_o_painel_mostra():
+    ligas = omissao.ligas_da_bsd()
+    assert ligas[8] == ("Europa League", "C")
+    assert ligas[64][1] == "S"
+    assert ligas[1] == ("Premier League", "")
+    assert 85 not in ligas                     # o Argentino e so apoio
+    assert all(pares_bsd.LIGAS[nome] == id_
+               for id_, nome in omissao.DA_FOOTBALL_DATA.items())
 
 
 def test_os_dias_conferidos_cabem_na_janela_de_previsao():
     assert max(omissao.DIAS_A_CONFERIR) < opcoes.DIAS_A_FRENTE
 
 
-def test_jogos_do_fotmob_conta_por_dia_e_liga_sem_os_cancelados():
-    def jogo(quando, cancelado=False):
-        return {"status": {"utcTime": quando, "cancelled": cancelado}}
+def test_jogos_da_bsd_conta_por_dia_e_liga_so_os_que_vao_acontecer():
+    def jogo(quando, status="notstarted"):
+        return {"event_date": quando, "league_id": 71, "status": status}
 
+    paginas = {0: [jogo("2026-10-12T17:00:00Z"), jogo("2026-10-12T19:00:00Z")],
+               2: [jogo("2026-10-12T20:00:00Z", "canceled")]}
     pedidos = []
 
-    def buscar(dia):
-        pedidos.append(dia)
-        if dia != "20261012":
-            return {"leagues": []}
-        return {"leagues": [{"primaryId": 71, "matches": [
-            jogo("2026-10-12T17:00:00Z"), jogo("2026-10-12T19:00:00Z"),
-            jogo("2026-10-12T20:00:00Z", cancelado=True), {"status": {}}]}]}
+    def buscar(filtros):
+        pedidos.append(filtros)
+        return {"count": 3, "results": paginas[int(filtros.rsplit("=", 1)[1])]}
 
-    contagem = omissao.jogos_do_fotmob(AGORA, buscar)
-
-    assert pedidos == ["20261012", "20261013"]
-    assert contagem == {("2026-10-12", 71): 2}
+    assert omissao.jogos_da_bsd(AGORA, buscar) == {("2026-10-12", 71): 2}
+    assert len(pedidos) == 2
+    assert pedidos[0].startswith("date_from=2026-10-12&date_to=2026-10-13&")
 
 
-def test_liga_com_menos_jogos_no_painel_que_no_fotmob_e_aviso(tmp_path):
+def test_liga_com_menos_jogos_no_painel_que_na_bsd_e_aviso(tmp_path):
     conn = _banco(tmp_path)
     amanha = AGORA + timedelta(days=1)
     _jogo(conn, 1, "Campeonato Turco", "A", "B", amanha)
-    fotmob = {("2026-10-12", 71): 3, ("2026-10-12", 999): 5}   # 999: liga nossa? nao
+    bsd = {("2026-10-12", 71): 3, ("2026-10-12", 999): 5}   # 999: liga nossa? nao
 
-    achados = omissao.jogos_ausentes(conn, fotmob, LIGAS)
+    achados = omissao.jogos_ausentes(conn, bsd, LIGAS)
 
     assert _niveis(achados) == {"omissao-jogos": AVISO}
-    assert "Campeonato Turco (2026-10-12): o FotMob mostra 3 jogo(s), temos 1" in (
+    assert "Campeonato Turco (2026-10-12): a BSD mostra 3 jogo(s), temos 1" in (
         achados[0].detalhes[0])
     assert len(achados[0].detalhes) == 1      # a liga 999 nao e nossa
 
 
-def test_painel_com_todos_os_jogos_do_fotmob_esta_ok(tmp_path):
+def test_painel_com_todos_os_jogos_da_bsd_esta_ok(tmp_path):
     conn = _banco(tmp_path)
     _jogo(conn, 1, "Campeonato Turco", "A", "B", AGORA + timedelta(days=1))
 
@@ -91,91 +92,63 @@ def test_painel_com_todos_os_jogos_do_fotmob_esta_ok(tmp_path):
     assert _niveis(achados) == {"omissao-jogos": OK}
 
 
-def test_fotmob_fora_do_ar_e_aviso_e_nunca_tudo_ok(tmp_path):
+def test_bsd_fora_do_ar_e_aviso_e_nunca_tudo_ok(tmp_path):
     achados = omissao.jogos_ausentes(_banco(tmp_path), "OSError: 403", LIGAS)
 
-    assert _niveis(achados) == {"omissao-fotmob": AVISO}
+    assert _niveis(achados) == {"omissao-bsd": AVISO}
     assert achados[0].detalhes == ["OSError: 403"]
 
 
 def test_liga_que_jogou_e_nao_tem_jogo_na_semana_e_aviso(tmp_path):
     conn = _banco(tmp_path)
-    _jogo(conn, 1, "Brasileirão Série C", "A", "B", AGORA - timedelta(days=1), (1, 0))
-    _jogo(conn, 2, "Campeonato Turco", "C", "D", AGORA - timedelta(days=2), (0, 0))
-    _jogo(conn, 3, "Campeonato Turco", "E", "F", AGORA + timedelta(days=2))
+    _jogo(conn, 1, "Copa do Brasil", "A", "B", AGORA - timedelta(days=1), (1, 0))
+    _jogo(conn, 2, "Premier League", "C", "D", AGORA - timedelta(days=2), (0, 0))
+    _jogo(conn, 3, "Premier League", "E", "F", AGORA + timedelta(days=2))
+    # Liga pequena saiu do painel de proposito (nucleo/foco.py).
+    _jogo(conn, 5, "Campeonato Peruano", "I", "J", AGORA - timedelta(days=2), (0, 0))
     # Selecao para na data FIFA: nao e liga muda.
     _jogo(conn, 4, "Amistosos de seleções", "G", "H", AGORA - timedelta(days=5), (1, 1))
 
     achados = omissao.liga_muda(conn, AGORA, LIGAS)
 
     assert _niveis(achados) == {"liga-muda": AVISO}
-    assert len(achados[0].detalhes) == 2        # Serie C + a nota
-    assert achados[0].detalhes[0].startswith("Brasileirão Série C: último jogo em "
+    assert len(achados[0].detalhes) == 2        # a copa + a nota
+    assert achados[0].detalhes[0].startswith("Copa do Brasil: último jogo em "
                                             "2026-10-10")
 
 
 def test_liga_com_jogo_na_semana_nao_e_muda(tmp_path):
     conn = _banco(tmp_path)
-    _jogo(conn, 1, "Campeonato Turco", "C", "D", AGORA - timedelta(days=2), (0, 0))
-    _jogo(conn, 2, "Campeonato Turco", "E", "F", AGORA + timedelta(days=6))
+    _jogo(conn, 1, "Premier League", "C", "D", AGORA - timedelta(days=2), (0, 0))
+    _jogo(conn, 2, "Premier League", "E", "F", AGORA + timedelta(days=6))
 
     assert _niveis(omissao.liga_muda(conn, AGORA, LIGAS)) == {"liga-muda": OK}
 
 
-def test_time_de_copa_sem_a_liga_nacional_e_aviso(tmp_path):
-    conn = _banco(tmp_path)
-    _jogo(conn, 1, "Europa League", "Celtic", "Galatasaray", AGORA + timedelta(days=4))
-    _jogo(conn, 2, "Campeonato Turco", "Galatasaray", "X", AGORA + timedelta(days=2))
-    # Copa do Brasil tem time de divisao que nao acompanhamos: fora da regra.
-    _jogo(conn, 3, "Copa do Brasil", "Sem Liga FC", "Y", AGORA + timedelta(days=3))
-
-    achados = omissao.copas_sem_liga(conn, AGORA, LIGAS)
-
-    assert _niveis(achados) == {"copas-sem-liga": AVISO}
-    assert achados[0].detalhes[0] == "Celtic (Europa League)"
-    assert all("Sem Liga" not in d for d in achados[0].detalhes)
-
-
-def test_jogo_da_copa_do_brasil_nao_conta_como_liga_nacional(tmp_path):
-    conn = _banco(tmp_path)
-    _jogo(conn, 1, "Copa Libertadores", "Flamengo", "Y", AGORA + timedelta(days=3))
-    _jogo(conn, 2, "Copa do Brasil", "Flamengo", "Z", AGORA + timedelta(days=5))
-
-    achados = omissao.copas_sem_liga(conn, AGORA, LIGAS)
-
-    assert achados[0].detalhes[0] == "Flamengo (Copa Libertadores)"
-
-
-def test_fotmob_que_falha_vira_texto_para_o_aviso():
+def test_bsd_que_falha_vira_texto_para_o_aviso():
     def cai(_dia):
         raise OSError("403")
 
     def quebra(_dia):
-        jogo = {"status": {"utcTime": "2026-10-12T10:00Z"}}
-        return {"leagues": [{"matches": [jogo]}]}    # sem primaryId
+        return {"count": 1, "results": [{"status": "notstarted", "event_date": "2026"}]}
 
-    assert vigia._jogos_de_amanha_no_fotmob(AGORA, cai) == "OSError: 403"
-    assert vigia._jogos_de_amanha_no_fotmob(AGORA, quebra).startswith("KeyError")
-
-
-def test_copa_com_todos_os_times_em_liga_esta_ok(tmp_path):
-    conn = _banco(tmp_path)
-    _jogo(conn, 1, "Europa League", "Celtic", "Galatasaray", AGORA + timedelta(days=4))
-    _jogo(conn, 2, "Campeonato Turco", "Galatasaray", "X", AGORA + timedelta(days=2))
-    _jogo(conn, 3, "Campeonato Escocês", "Celtic", "Z", AGORA + timedelta(days=2))
-
-    assert _niveis(omissao.copas_sem_liga(conn, AGORA, LIGAS)) == {"copas-sem-liga": OK}
+    assert vigia._jogos_de_amanha_na_bsd(AGORA, cai) == "OSError: 403"
+    assert vigia._jogos_de_amanha_na_bsd(AGORA, quebra).startswith("KeyError")
+    # Um jogo sem data nao conta, e nao derruba o vigia.
+    sem_data = {"count": 1, "results": [{"status": "notstarted", "league_id": 1,
+                                         "event_date": None}]}
+    assert vigia._jogos_de_amanha_na_bsd(AGORA, lambda _dia: sem_data) == {}
 
 
-def test_conferir_junta_as_regras_de_omissao_so_com_o_fotmob_na_mao(tmp_path):
+def test_conferir_junta_as_regras_de_omissao_so_com_o_bsd_na_mao(tmp_path):
     banco._abrir(tmp_path / "historico.db").close()
 
     sem = {a.regra for a in vigia.conferir(tmp_path, AGORA)}
-    com = {a.regra for a in vigia.conferir(tmp_path, AGORA, fotmob="OSError: 403")}
+    com = {a.regra for a in vigia.conferir(tmp_path, AGORA, bsd="OSError: 403")}
 
-    assert "omissao-fotmob" not in sem and "omissao-jogos" not in sem
-    assert {"liga-muda", "copas-sem-liga"} <= sem
-    assert "omissao-fotmob" in com
+    assert "omissao-bsd" not in sem and "omissao-jogos" not in sem
+    assert "liga-muda" in sem
+    assert "omissao-bsd" in com
 
 
 def test_a_previsao_refeita_leva_o_nome_traduzido_do_time(tmp_path):

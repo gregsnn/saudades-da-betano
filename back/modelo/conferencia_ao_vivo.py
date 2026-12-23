@@ -1,7 +1,7 @@
 """
 A conferencia provisoria, com o jogo rolando: se cada mercado ja bateu, ja
 caiu ou como esta, pelo retrato do ao vivo (placar, fase, placar do
-intervalo, lances e numeros do FotMob).
+intervalo, lances e numeros da BSD).
 
 A oficial e a do pipeline (tabela mercados), de 2 em 2 horas; esta diz na
 hora. As condicoes sao as mesmas da oficial (modelo/gols/conferencia.py e
@@ -77,7 +77,7 @@ def contagem(jogo, familia):
     """
     (casa, fora) do que ja saiu da familia, ou None sem o numero. Os
     amarelos pelos lances, quando ha lances: em algumas ligas a estatistica
-    do FotMob vem zerada com cartao na linha do tempo (a conferencia oficial
+    da BSD vem zerada com cartao na linha do tempo (a conferencia oficial
     tambem conta pelos lances).
     """
     lances = jogo.get("lances")
@@ -102,7 +102,7 @@ def contagens(jogo):
 
 def _gols_do_primeiro_tempo(jogo):
     """
-    Os gols do 1o tempo pelos lances do FotMob (o minuto de cada gol), quando
+    Os gols do 1o tempo pelos lances da BSD (o minuto de cada gol), quando
     o placar do intervalo nao veio - o servidor so o registra se estava
     acompanhando o jogo no intervalo (27/09/2026: o Render dormindo deixou um
     "menos de 0.5 no 1o tempo" em "em jogo" com o jogo em 1x2). So vale se

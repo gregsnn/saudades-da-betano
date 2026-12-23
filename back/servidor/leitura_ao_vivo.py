@@ -1,5 +1,5 @@
 """
-A leitura do ao vivo: busca os jogos de hoje (football-data.org e FotMob),
+A leitura do ao vivo: busca os jogos de hoje (football-data.org e BSD),
 atualiza o acompanhamento (modelo.acompanhamento: saiu gol, intervalo,
 fim) e diz quando ler de novo. Quem chama e o servidor, quando alguem abre
 a aba (servidor/ao_vivo.py); o estado do dia fica num arquivo, para o
@@ -18,11 +18,11 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 import banco
+from fontes import fonte_bsd as bsd
 from fontes import fonte_football_data_org as api
-from fontes import fonte_fotmob as fotmob
 from modelo.acompanhamento import ANTES, Acompanhamento
 from nucleo import opcoes
-from servidor.cota_do_fotmob import COTA
+from servidor.cota_da_bsd import COTA
 
 log = logging.getLogger(__name__)
 
@@ -110,20 +110,20 @@ def contar(estado, evento):
     log.info(f"  [{evento['texto']}{minuto}] {placar} | {resumo}")
 
 
-def _do_fotmob(acompanhamento, agora):
+def _da_bsd(acompanhamento, agora):
     """
-    As partidas de hoje das ligas do FotMob (Serie B e cia.), que a
+    As partidas de hoje das copas e selecoes da BSD, que a
     football-data.org nao conhece. So pergunta nos dias em que o painel
     previu jogo dessas ligas, e para de perguntar quando todos eles
-    acabaram - a API nao e nossa, e cada leitura e uma requisicao a mais.
+    acabaram: cada leitura gasta da cota do dia.
     """
-    ligas = fotmob.ler_ligas_escolhidas()
-    de_selecoes = fotmob.ler_competicoes_de_selecoes()
-    if not ligas and not de_selecoes:
+    ligas = bsd.ler_ligas_escolhidas()
+    de_selecoes = bsd.ler_competicoes_de_selecoes()
+    if not bsd.ligada() or not (ligas or de_selecoes):
         return []
     vistos = [
         e for chave, e in acompanhamento.jogos.items()
-        if fotmob.e_do_fotmob(chave)
+        if bsd.e_da_bsd(chave)
     ]
     if vistos and all(e["fase"] in ("fim", "adiado") for e in vistos):
         return []
@@ -132,19 +132,19 @@ def _do_fotmob(acompanhamento, agora):
     # segundo, um jogo conferido pelo pipeline (placar ja no banco) antes de
     # o ao vivo ver o apito ficava congelado no ultimo minuto visto
     # (26/09/2026, Antigua x Anguilla: 5x0 "aos 47'" duas horas depois).
-    dias = set(banco.dias_com_jogo_a_conferir(opcoes.BANCO, fotmob.BASE_ID, agora))
+    dias = set(banco.dias_com_jogo_a_conferir(opcoes.BANCO, bsd.BASE_ID, agora))
     for e in vistos:
         if e["fase"] not in ("fim", "adiado", "antes"):
             dias.add(datetime.fromisoformat(e["inicio"].replace("Z", "+00:00")).date())
     partidas = []
     for dia in sorted(dias):
         # O relogio do placar vai sempre, mas conta na cota do minuto: os
-        # lances dos jogos e que esperam a vez (servidor/cota_do_fotmob.py).
+        # lances dos jogos e que esperam a vez (servidor/cota_da_bsd.py).
         COTA.registrar()
         try:
-            partidas.extend(fotmob.jogos_do_dia(dia, ligas, de_selecoes))
-        except fotmob.ErroDoFotmob as erro:
-            log.warning(f"  (FotMob fora nesta leitura: {erro})")
+            partidas.extend(bsd.jogos_do_dia(dia, ligas, de_selecoes))
+        except bsd.ErroDaBsd as erro:
+            log.warning(f"  (BSD fora nesta leitura: {erro})")
     return partidas
 
 
@@ -152,7 +152,7 @@ def uma_leitura(acompanhamento, agora):
     """
     Busca os jogos de hoje, atualiza o acompanhamento e devolve as partidas
     lidas. A janela padrao da API (hoje e amanha, em UTC) cobre os jogos da
-    noite no Brasil, que ja sao madrugada em UTC. As ligas do FotMob vem de
+    noite no Brasil, que ja sao madrugada em UTC. As ligas da BSD vem de
     la, pela mesma porta.
     """
     # De ontem a amanha (UTC): o padrao da API e hoje e amanha, e depois da
@@ -162,7 +162,7 @@ def uma_leitura(acompanhamento, agora):
         "dateFrom": (agora - timedelta(days=1)).date().isoformat(),
         "dateTo": (agora + timedelta(days=1)).date().isoformat(),
     }, repeticoes=0)  # a tela esta esperando: com a cota cheia, fica para a proxima
-    partidas = resposta.get("matches", []) + _do_fotmob(acompanhamento, agora)
+    partidas = resposta.get("matches", []) + _da_bsd(acompanhamento, agora)
     previsoes = banco.previsoes_dos_jogos(
         opcoes.BANCO, [p["id"] for p in partidas]
     )

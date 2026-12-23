@@ -8,12 +8,13 @@ from ferramentas.vigia_regras import (
     OK,
     Achado,
 )
+from nucleo.foco import em_foco
 
 # Jogo sem placar 26 horas depois do inicio: a fonte nao mandou (ou foi
 # adiado). Uns poucos sao normais; muitos, a fonte parou.
 SEM_PLACAR_DEPOIS = timedelta(hours=26)
 SEM_PLACAR_ALERTA = 10
-# Mercado sem conferir 3 dias depois de um jogo com placar: o FotMob nao
+# Mercado sem conferir 3 dias depois de um jogo com placar: a BSD nao
 # mandou os numeros (cartao, escanteio...).
 MERCADO_PARADO_DEPOIS = timedelta(days=3)
 
@@ -34,6 +35,8 @@ def jogos_sem_placar(conn, agora):
         f"AND substr(data_jogo, 1, 19) < ?{sem_os_fora} ORDER BY data_jogo DESC",
         (limite,),
     ).fetchall()
+    # Liga que saiu do painel nao e mais lida: o jogo velho dela fica assim.
+    linhas = [linha for linha in linhas if em_foco(linha[0])]
     if not linhas:
         return [Achado(OK, "sem-placar", "Todo jogo que já acabou tem placar")]
     nivel = ALERTA if len(linhas) >= SEM_PLACAR_ALERTA else AVISO
@@ -64,4 +67,4 @@ def mercados_parados(conn, agora):
                    f"{total} mercado(s) sem conferir 3 dias depois do jogo",
                    [f"{familia}: {n} mercados em {jogos} jogos"
                     for familia, n, jogos in linhas[:8]]
-                   + ["Normalmente é o FotMob sem os números daquele jogo."])]
+                   + ["Normalmente é a BSD sem os números daquele jogo."])]

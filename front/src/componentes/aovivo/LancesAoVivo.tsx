@@ -1,4 +1,4 @@
-// O que o FotMob conta do jogo ao vivo (servidor/ao_vivo.py): as
+// O que a BSD conta do jogo ao vivo (servidor/ao_vivo.py): as
 // estatisticas do momento e a linha do tempo de gols e cartoes - inteira,
 // mesmo a parte em que ninguem estava com o painel aberto.
 
@@ -62,8 +62,7 @@ const NOME_DO_LANCE: Record<Lance["tipo"], string> = {
   vermelho: "Vermelho",
 };
 
-// O FotMob manda "<TBD>" quando nao sabe quem fez (selecoes pequenas); o
-// servidor ja limpa, isto cobre o que estiver guardado de antes.
+// Os lances guardados ate 12/2026 podem trazer "<TBD>" no lugar de quem fez.
 const semNome = (nome: string) => !nome || /^\W*(tbd|unknown)?\W*$/i.test(nome.trim());
 
 // A chance calculada no momento do gol, quando o servidor viu o gol

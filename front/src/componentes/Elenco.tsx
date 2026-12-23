@@ -1,7 +1,6 @@
-// Quem joga e quem esta fora, da pagina do jogo no FotMob
-// (fonte_fotmob.resumir_antes_do_jogo). So para ler: o modelo ainda nao
-// usa, porque o FotMob apaga os desfalques depois do jogo e nao ha
-// historico para medir o efeito - o pipeline comecou a guardar em 27/09/2026.
+// Quem joga e quem esta fora, da pagina do jogo na BSD
+// (fonte_bsd.antes_do_jogo). So para ler: o modelo ainda nao usa, porque nao
+// ha historico para medir o efeito - o pipeline guarda desde 27/09/2026.
 
 import type { Desfalque, Desfalques, Escalacao, Jogo } from "../api/tipos";
 import { cx } from "../ui/cx";
@@ -17,7 +16,7 @@ const NOME_DA_ESCALACAO = {
 const NOME_DO_MOTIVO = { lesao: "lesão", suspensao: "suspensão", outro: "fora" } as const;
 
 function ListaDeDesfalques({ lista }: { lista: Desfalque[] }) {
-  if (!lista.length) return <p className={css.elencoVazio}>ninguém fora, pelo que o FotMob sabe</p>;
+  if (!lista.length) return <p className={css.elencoVazio}>ninguém fora, pelo que a BSD sabe</p>;
   return (
     <ul className={css.elencoDesfalques}>
       {lista.map((d, i) => (
@@ -65,7 +64,7 @@ export function ElencoDoJogo({
     <>
       <div className={painelCss.painelTitulo}>
         {escalacao ? NOME_DA_ESCALACAO[escalacao.tipo] : "Desfalques"}
-        <i>do FotMob{nota ? ` · ${nota}` : ""}</i>
+        <i>da BSD{nota ? ` · ${nota}` : ""}</i>
       </div>
       <div className={css.elenco}>
         {lados.map(l => (

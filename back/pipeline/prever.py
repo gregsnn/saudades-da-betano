@@ -12,20 +12,20 @@ from casos import bilhetes_automaticos as casos_automaticos
 from casos import identidade as identidade_do_jogo
 from casos import recalibracao as ajuste_guardado
 from casos import resultados_recentes
-from coleta.do_flashscore import observacoes_de_reserva as placares_do_flashscore
-from coleta.do_fotmob import (
-    completar_com_detalhes_do_fotmob,
+from coleta.da_bsd import (
+    completar_com_detalhes_da_bsd,
     completar_escudos,
     detalhe_ao_vivo,
     detalhes_dos_encerrados,
     gols_esperados_das_selecoes,
-    linhas_de_mercado_do_fotmob,
+    linhas_de_mercado_da_bsd,
     partidas_ao_vivo,
 )
+from coleta.do_flashscore import observacoes_de_reserva as placares_do_flashscore
+from fontes import fonte_bsd as bsd
 from fontes import fonte_football_data_org as fonte_da_api
 from fontes import fonte_football_data_uk as planilhas_publicas
-from fontes import fonte_fotmob as fotmob
-from fontes.fonte_fotmob import temporadas as temporadas_do_fotmob
+from fontes.fonte_bsd import temporadas as temporadas_da_bsd
 from modelo import (
     bilhetes_automaticos,
     recalibracao,
@@ -34,6 +34,7 @@ from modelo import (
 )
 from modelo import modelo_de_gols as previsao
 from nucleo import opcoes
+from nucleo.foco import em_foco
 from pipeline.extras import (
     anexar_classificacao,
     anexar_escanteios_e_cartoes,
@@ -55,7 +56,7 @@ def _medias_das_ligas(resultados):
 def _historico_de_estatisticas(resultados):
     """
     Chutes, escanteios e cartoes jogo a jogo: das planilhas europeias e do
-    FotMob (Serie B e o que mais vier), no mesmo formato. Buscado uma vez so:
+    BSD (Brasileirao e copas), no mesmo formato. Buscado uma vez so:
     alimenta o ajuste de chutes a gol (antes da previsao) e escanteios e
     cartoes (depois). Falhar aqui nao derruba o pipeline - os extras sao
     bonus, a previsao de gol e o produto.
@@ -66,9 +67,9 @@ def _historico_de_estatisticas(resultados):
         log.warning(f"  (sem chutes a gol nem escanteios/cartões desta vez: {erro})")
         historico = []
     try:
-        historico = list(historico) + linhas_de_mercado_do_fotmob(resultados)
+        historico = list(historico) + linhas_de_mercado_da_bsd(resultados)
     except Exception as erro:
-        log.warning(f"  (sem escanteios/cartões do FotMob desta vez: {erro})")
+        log.warning(f"  (sem escanteios/cartões da BSD desta vez: {erro})")
     return historico
 
 
@@ -78,7 +79,7 @@ def _completar_e_guardar(previsoes, historico_das_planilhas):
     cartao vao para o banco e para os bilhetes; o escudo fica na previsao,
     e os bilhetes o mostram mesmo depois que o jogo sai dos proximos). Depois
     o banco: a previsao, todos os mercados (com qualquer chance) e o antes do
-    jogo (desfalques e escalacao, que o FotMob apaga depois).
+    jogo (desfalques e escalacao, como se sabia antes).
     """
     try:
         anexar_escanteios_e_cartoes(previsoes, historico_das_planilhas)
@@ -113,11 +114,11 @@ def _conferir_o_que_terminou(todos_os_resultados, historico_das_planilhas):
     Os jogos que ja terminaram e tinham previsao: e o que permite medir se o
     modelo acerta, em vez de so afirmar. Previsao, mercados, o depois do
     jogo (lances, estatisticas, escalacao - o modal da tela) e os mercados
-    de cartao e escanteio (FotMob e, nas europeias, as planilhas). Devolve
+    de cartao e escanteio (BSD e, nas europeias, as planilhas). Devolve
     (previsoes conferidas, mercados conferidos).
     """
     todos_os_resultados = _por_jogo(todos_os_resultados)
-    completar_com_detalhes_do_fotmob(todos_os_resultados)
+    completar_com_detalhes_da_bsd(todos_os_resultados)
     conferidos = banco.conferir_previsoes(opcoes.BANCO, todos_os_resultados)
     mercados_conferidos = banco.conferir_mercados(opcoes.BANCO, todos_os_resultados)
     # Desde 11/10/2026 inclui as ligas das planilhas (chutes, defesas e cartoes
@@ -126,7 +127,7 @@ def _conferir_o_que_terminou(todos_os_resultados, historico_das_planilhas):
     try:
         banco.guardar_depois_do_jogo(opcoes.BANCO, detalhes_dos_encerrados(
             todos_os_resultados,
-            banco.encerrados_sem_detalhe(opcoes.BANCO, fotmob.VERSAO_DO_RESUMO),
+            banco.encerrados_sem_detalhe(opcoes.BANCO, bsd.VERSAO_DO_RESUMO),
         ))
     except Exception as erro:
         log.warning(f"  (sem o depois do jogo desta vez: {erro})")
@@ -146,7 +147,7 @@ def _remover_previsoes_orfas():
     fonte servida de copia antiga nao se apaga nada: o jogo pode so estar sem
     noticia.
     """
-    if fonte_da_api.copias_antigas or temporadas_do_fotmob.copias_antigas:
+    if fonte_da_api.copias_antigas or temporadas_da_bsd.copias_antigas:
         return
     try:
         for orfa in banco.remover_previsoes_orfas(opcoes.BANCO):
@@ -277,12 +278,13 @@ def prever_os_jogos(times, quadro, resultados, marcados, arbitros,
         ),
         # As duas ultimas rodadas de cada campeonato: o contexto de quanto
         # tem saido de gol, que a aba dos proximos jogos nao mostra.
-        "rodadas": resultados_recentes.montar(resultados, opcoes.BANCO),
+        "rodadas": resultados_recentes.montar(
+            [r for r in resultados if em_foco(r["league"])], opcoes.BANCO),
         # O modelo errou ou deu azar: cada previsao conferida contra o que
         # ela mesma esperava, contando a variacao natural.
         "revisao": revisao.montar(conferidas, grupos={
             "Seleções (todas as competições)": {
-                nome for _, nome in fotmob.ler_competicoes_de_selecoes()
+                nome for _, nome in bsd.ler_competicoes_de_selecoes()
             } | {"European Championship", "FIFA World Cup"},
         }),
         # O modelo contra o preco de fechamento, nos mesmos jogos.
