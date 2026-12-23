@@ -129,6 +129,9 @@ def como_partida(bruta, codigo, nome):
         if minuto is not None:
             partida["minute"] = minuto
             partida["injuryTime"] = acrescimo
+            # O minuto da BSD vem 1 a 2 atras do relogio (23/12/2026): a hora em
+            # que o tempo comecou da o certo (modelo/acompanhamento/relogio.py).
+            partida["inicioDoTempo"] = bruta.get("period_started_at")
     return partida
 
 
@@ -163,6 +166,15 @@ def jogos_do_dia(dia, ligas, selecoes=()):
     traduzidas = [como_partida(b, *competicoes[b["league_id"]])
                   for b in brutas if b.get("league_id") in competicoes]
     return validos([p for p in traduzidas if p], Partida, "BSD (jogos do dia)")
+
+
+def rolando_agora():
+    """
+    {id na BSD: partida} de todos os jogos rolando no mundo, num pedido so. A BSD
+    refaz esta lista de minuto em minuto.
+    """
+    brutas = rede.buscar("/events/live/").get("events") or []
+    return {b["id"]: p for b in brutas if (p := como_partida(b, "", ""))}
 
 
 def jogos_de_agora(agora, ligas, selecoes=()):

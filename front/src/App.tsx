@@ -5,6 +5,7 @@
 
 import { lazy, memo, type ReactNode, Suspense, useEffect, useState } from "react";
 import { useAoVivo, useMeta } from "./api/consultas";
+import { useTelaNova } from "./api/versao";
 import css from "./casca/Casca.module.css";
 import { Conexao } from "./casca/Conexao";
 import { Menu, useCampeonatos } from "./casca/Menu";
@@ -48,7 +49,7 @@ function Subtitulo() {
 // aberta. Enquanto o codigo dela chega, o esqueleto de sempre.
 //
 // E as que nao dependem do ao vivo, memorizadas: o App e redesenhado a cada
-// leitura do ao vivo (30 s, por causa do ponto vermelho no menu), e sem isto
+// leitura do ao vivo (10 a 30 s, por causa do ponto vermelho no menu), e sem isto
 // a aba aberta inteira era redesenhada junto, sem nada ter mudado nela.
 const Jogos = memo(lazy(() => import("./abas/Jogos").then(m => ({ default: m.TelaJogos }))));
 const Resultados = memo(
@@ -71,10 +72,11 @@ const ESPERANDO_A_ABA: Record<string, ReactNode> = {
 
 export function App() {
   const rota = useRota();
+  useTelaNova();
   const [gaveta, setGaveta] = useState(false);
   // O ao vivo e lido aqui, e nao na aba: o menu acende o ponto vermelho no
   // campeonato que tem jogo rolando, com qualquer aba aberta.
-  const aoVivo = useAoVivo(rota.aba === "ao-vivo");
+  const aoVivo = useAoVivo();
   const { porAba } = useCampeonatos(aoVivo.data);
   const aba = ABAS.find(a => a.id === rota.aba)!;
   const campeonato = rota.campeonato;

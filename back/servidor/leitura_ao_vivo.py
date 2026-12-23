@@ -23,6 +23,7 @@ from fontes import fonte_football_data_org as api
 from modelo.acompanhamento import ANTES, Acompanhamento
 from nucleo import opcoes
 from servidor.cota_da_bsd import COTA
+from servidor.placar_ao_vivo import PLACAR
 
 log = logging.getLogger(__name__)
 
@@ -162,7 +163,16 @@ def uma_leitura(acompanhamento, agora):
         "dateFrom": (agora - timedelta(days=1)).date().isoformat(),
         "dateTo": (agora + timedelta(days=1)).date().isoformat(),
     }, repeticoes=0)  # a tela esta esperando: com a cota cheia, fica para a proxima
-    partidas = resposta.get("matches", []) + _da_bsd(acompanhamento, agora)
+    return so_o_placar(
+        acompanhamento, resposta.get("matches", []) + _da_bsd(acompanhamento, agora),
+        agora)
+
+
+def so_o_placar(acompanhamento, partidas, agora):
+    """
+    Entre duas leituras completas: as partidas da ultima, com o placar da BSD
+    de agora por cima. Um pedido so, para todos os jogos.
+    """
     previsoes = banco.previsoes_dos_jogos(
         opcoes.BANCO, [p["id"] for p in partidas]
     )
@@ -174,6 +184,7 @@ def uma_leitura(acompanhamento, agora):
         if p["id"] in previsoes
         and datetime.fromisoformat(p["utcDate"].replace("Z", "+00:00")) <= limite
     ]
+    partidas = PLACAR.aplicar(partidas, previsoes, agora)
     medias = {
         liga: banco.media_de_gols_da_liga(opcoes.BANCO, liga)
         for liga in {previsoes[p["id"]]["liga"] for p in partidas}

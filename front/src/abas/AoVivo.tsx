@@ -1,5 +1,5 @@
 // Aba Ao vivo: a chance andando junto com o placar. O servidor le o placar
-// quando alguem esta olhando (servidor/ao_vivo.py), a cada 30 segundos com
+// quando alguem esta olhando (servidor/ao_vivo.py), a cada 20 segundos com
 // jogo rolando; a tela pergunta a cada 10 (useAoVivo, em api/consultas.ts).
 //
 // Os jogos de hoje numa lista (os que rolam primeiro) e, ao lado, o painel do
@@ -106,8 +106,9 @@ export function TelaAoVivo({
         de agora também muda, porque o tempo passa. A coluna <b>antes</b> é a de antes do jogo; a{" "}
         <b>agora</b> já conta o placar e o tempo que falta.
         <br />
-        <br />O placar chega com uns 20 a 40 segundos de atraso, e o modelo só sabe de minuto e
-        placar: expulsão, lesão e pressão em campo ficam de fora.
+        <br />O relógio anda sozinho. O gol aparece até uns 2 minutos depois, que é quando a fonte
+        avisa, e o modelo só sabe de minuto e placar: expulsão, lesão e pressão em campo ficam de
+        fora.
       </ComoLer>
       <Situacao dados={dados} erro={erro} />
       {!dados && !erro && <EsqueletoAoVivo />}

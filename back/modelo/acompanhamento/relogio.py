@@ -64,6 +64,26 @@ def minuto(fase, inicio, inicio_2t, agora, minuto_da_api=None, acrescimo=None):
     return texto + "'", texto
 
 
+# Quanto o relogio pode estar a frente do ultimo minuto que a fonte mandou. Mais
+# que isto, a hora de inicio e de outro tempo ou a leitura parou: fica o dela.
+ADIANTE_DA_FONTE = 6
+
+
+def minuto_corrido(fase, inicio_do_tempo, minuto_da_fonte, agora):
+    """
+    O minuto da tela pela hora em que o tempo comecou ("34'", "45+2'"), ou None
+    se nao da para confiar nela. `minuto_da_fonte`: o ultimo lido, corrido.
+    """
+    if fase not in ("1t", "2t") or not inicio_do_tempo:
+        return None
+    base = 0 if fase == "1t" else 45
+    corrido = base + int((agora - instante(inicio_do_tempo)).total_seconds() // 60)
+    if not minuto_da_fonte - 1 <= corrido <= minuto_da_fonte + ADIANTE_DA_FONTE:
+        return None
+    limite = base + 45
+    return f"{limite}+{corrido - limite}'" if corrido > limite else f"{corrido}'"
+
+
 def minutos_jogados(minuto_do_modelo):
     """ "67" -> 67, "45+2" -> 47, "90+10" -> 100: o minuto corrido do jogo."""
     tempo, jogados = ao_vivo.ler_minuto(minuto_do_modelo)

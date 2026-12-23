@@ -116,6 +116,7 @@ export function useJogoInteiro(id: number | null) {
     enabled: id !== null,
     queryFn: ({ signal }) => buscar<Jogo>(`/api/jogos/${id}`, contrato.Jogo, signal),
     staleTime: UM_MINUTO,
+    refetchInterval: UM_MINUTO,
   });
 }
 
@@ -127,22 +128,21 @@ export function useJogo(id: number | null) {
       buscar<JogoDetalhado>(`/api/jogo/${id}`, contrato.JogoDetalhado, signal),
     enabled: id !== null,
     staleTime: UM_MINUTO,
+    refetchInterval: UM_MINUTO,
   });
 }
 
 // O ao vivo e relido a cada 30 segundos, com qualquer aba aberta: e o que
-// acende o ponto vermelho na aba quando tem jogo rolando. Com a aba Ao vivo
-// aberta e jogo rolando (`rapido`), a cada 10 segundos (05/10/2026: com o
-// servidor lendo a cada 30 s, o placar chega em ~20 s, contra ate ~2 min
-// antes). A resposta sai da memoria do servidor: perguntar e barato; ele so
+// acende o ponto vermelho na aba quando tem jogo rolando. Com jogo rolando, a
+// cada 10 segundos, em qualquer aba (23/12/2026: os bilhetes esperavam 30). A resposta sai da memoria do servidor: perguntar e barato; ele so
 // le o placar de verdade quando ja passou a hora da proxima leitura.
 
-export function useAoVivo(rapido = false) {
+export function useAoVivo() {
   return useQuery({
     queryKey: ["ao-vivo"],
     queryFn: ({ signal }) => buscar<AoVivo>("/api/ao-vivo", contrato.AoVivo, signal),
     refetchInterval: consulta =>
-      rapido && consulta.state.data?.jogos?.some(j => j.rolando) ? 10_000 : 30_000,
+      consulta.state.data?.jogos?.some(j => j.rolando) ? 10_000 : 30_000,
     refetchIntervalInBackground: false,
   });
 }

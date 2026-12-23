@@ -433,15 +433,24 @@ Não sabe de expulsão nem de pressão em campo: só minuto e placar. Código
 em `modelo/ao_vivo.py`, `modelo/acompanhamento.py` e
 `servidor/leitura_ao_vivo.py`.
 
-**O caminho do placar até a tela** (desde 05/10/2026, de ~2 minutos de
-atraso para ~20 s típicos e ~40 s no máximo):
+**O caminho do placar até a tela** (refeito em 23/12/2026). Medido nesse dia,
+em dois jogos: a BSD refaz o placar de minuto em minuto, com o minuto do jogo
+1,3 a 2,1 atrás do relógio. Esse atraso é dela; o app soma até ~30 s.
 
-- o servidor lê o placar só quando alguém está olhando: **a cada 30 s**
-  com jogo rolando (2 das 10 requisições por minuto da football-data),
-  perto do início do próximo jogo fora disso; ninguém olhando, nenhuma
-  requisição. Pode ser reiniciado no meio do jogo sem inventar eventos;
-- a tela pergunta **a cada 10 s** na aba Ao vivo com jogo rolando (30 s no
-  resto). A resposta sai da memória do servidor;
+- o servidor lê o placar **a cada 20 s** com a tela aberta e jogo rolando: um
+  pedido à BSD traz todos os jogos (`servidor/placar_ao_vivo.py`), inclusive os
+  das ligas da football-data.org. **De minuto em minuto**, ou quando um jogo sai
+  dessa lista, lê tudo (football-data.org e o dia da BSD): quem começou e
+  acabou. Com a tela fechada, a cada 2 minutos. Pode ser reiniciado no meio do
+  jogo sem inventar eventos;
+- **o relógio** sai da hora em que o tempo começou, que a BSD manda, e anda a
+  cada pedido da tela. O minuto do gol e a chance usam o minuto da fonte, que é
+  o daquele placar;
+- a tela pergunta **a cada 10 s** com jogo rolando, em qualquer aba (30 s sem
+  jogo). A resposta sai da memória do servidor;
+- as listas e o jogo aberto se atualizam de minuto em minuto, e a tela
+  publicada de novo recarrega sozinha quando a pessoa está parada
+  (`front/src/api/versao.ts`);
 - **retrato velho espera o novo:** se o que o servidor tem passou de dois
   intervalos (aba voltando do segundo plano, servidor acordando), o pedido
   espera a leitura nova em vez de levar o placar de minutos atrás;

@@ -16,4 +16,8 @@ from modelo.acompanhamento.mercados import (  # noqa: F401
     escolher_mercados,
     mercados_do_card,
 )
-from modelo.acompanhamento.relogio import minuto, minutos_jogados  # noqa: F401
+from modelo.acompanhamento.relogio import (  # noqa: F401
+    minuto,
+    minuto_corrido,
+    minutos_jogados,
+)

@@ -3,7 +3,7 @@
 // sair gol ganha a etiqueta GOL. So aparece quando ha algum jogo rolando.
 //
 // O gol e notado de duas maneiras: pelo relogio (o ultimo gol do jogo saiu
-// ha no maximo 2 minutos de jogo, vindo dos eventos do servidor) e pelo placar
+// ha no maximo 4 minutos de jogo - a fonte avisa o gol ate 2 depois -, vindo dos eventos do servidor) e pelo placar
 // que subiu entre uma leitura do ao vivo e a seguinte (a etiqueta fica 90 s).
 // A primeira vale ao abrir a tela; a segunda cobre o que o servidor nao viu.
 
@@ -12,7 +12,7 @@ import type { Bilhete, JogoAoVivo } from "../../api/tipos";
 import css from "./bilhetes.module.css";
 import type { JogosAoVivo } from "./CartaoDoBilhete";
 
-const MINUTOS_DO_GOL_RECENTE = 2;
+const MINUTOS_DO_GOL_RECENTE = 4;
 const ETIQUETA_MS = 90_000;
 // Segundos de rolagem por jogo: o letreiro anda numa velocidade de leitura.
 const SEGUNDOS_POR_JOGO = 7;

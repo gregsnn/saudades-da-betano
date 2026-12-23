@@ -1,6 +1,6 @@
 """
 O ao vivo feito pelo proprio servidor, sob demanda: cada pedido a
-/api/ao-vivo ve se ja passou a hora da proxima leitura (a cada minuto com
+/api/ao-vivo ve se ja passou a hora da proxima leitura (a cada 20 s com
 jogo rolando, perto do inicio do proximo jogo quando nao ha) e, se passou,
 le (servidor/leitura_ao_vivo.py). Sem ninguem olhando, a central pede o
 retrato a cada 2 minutos (central.acompanhar_sozinho), e os eventos do jogo
@@ -16,10 +16,11 @@ from datetime import UTC, datetime, timedelta
 
 from fontes import fonte_football_data_org as api
 from modelo import ao_vivo
-from modelo.acompanhamento import mercados_do_card
+from modelo.acompanhamento import mercados_do_card, minuto_corrido
 from nucleo import opcoes
 from servidor import leitura_ao_vivo
 from servidor.cota_da_bsd import COTA
+from servidor.placar_ao_vivo import PARES, PLACAR
 
 log = logging.getLogger(__name__)
 
@@ -44,6 +45,8 @@ class AoVivoSobDemanda:
         self._retrato = None
         self._lido_em: datetime | None = None
         self._lendo: threading.Thread | None = None
+        self._partidas: list = []
+        self._completa_em: datetime | None = None
 
     def _do_dia(self, agora):
         """
@@ -58,6 +61,7 @@ class AoVivoSobDemanda:
                 opcoes.ESTADO_AO_VIVO, hoje)
             self._proxima = None
             self._retrato = None
+            self._partidas = []
         return self._acompanhamento
 
     def retrato(self, agora=None):
@@ -100,6 +104,15 @@ class AoVivoSobDemanda:
         if self._lendo:
             self._lendo.join(segundos)
 
+    def _partidas_de_agora(self, acompanhamento, agora):
+        """So o placar da BSD; de minuto em minuto, ou se um jogo saiu dela, tudo."""
+        completa = timedelta(seconds=opcoes.LEITURA_COMPLETA)
+        if (self._partidas and self._completa_em and not PLACAR.sumiu
+                and agora - self._completa_em < completa):
+            return leitura_ao_vivo.so_o_placar(acompanhamento, self._partidas, agora)
+        self._completa_em = agora
+        return leitura_ao_vivo.uma_leitura(acompanhamento, agora)
+
     def _ler(self, agora):
         with self._trava:
             acompanhamento = self._do_dia(agora)
@@ -110,7 +123,7 @@ class AoVivoSobDemanda:
             if not opcoes.CHAVE_DA_API:
                 return {"jogos": [], "erro": "sem chave da football-data.org"}
             try:
-                partidas = leitura_ao_vivo.uma_leitura(acompanhamento, agora)
+                partidas = self._partidas_de_agora(acompanhamento, agora)
             except (api.ErroQueInterrompeTudo, api.ErroDeCota,
                     api.ErroDeUmaCompeticao, OSError) as erro:
                 # Rede ou cota: tenta de novo daqui a dois intervalos, com o
@@ -120,6 +133,7 @@ class AoVivoSobDemanda:
                 self._proxima = agora + espera
                 log.warning(f"  (ao vivo: leitura falhou: {erro})")
             else:
+                self._partidas = partidas
                 self._proxima = leitura_ao_vivo.proxima_leitura(
                     acompanhamento, partidas, agora
                 )
@@ -154,33 +168,9 @@ class DetalhesDaBsd:
     def __init__(self):
         self._trava = threading.Lock()
         self._guardados = {}      # id do jogo no painel -> (instante, detalhe)
-        self._ids = {}            # id do jogo no painel -> id na BSD
         self._finais = set()      # jogos ja lidos depois do apito final
         self._mercados = {}       # id -> os mercados do card na ultima leitura rolando
         self._trabalhando = False
-
-    def _id_na_bsd(self, jogo):
-        from fontes import fonte_bsd as bsd
-
-        if jogo["id"] >= bsd.BASE_ID:
-            return jogo["id"] - bsd.BASE_ID
-        return self._ids.get(jogo["id"])
-
-    def _parear(self, jogos):
-        """Jogos da football-data.org: o id deles na BSD, pelo pareamento."""
-        from fontes import fonte_bsd as bsd
-        from fontes import pares_bsd
-
-        faltam = [
-            j for j in jogos if j["id"] < bsd.BASE_ID and j["id"] not in self._ids
-        ]
-        for liga in {j["liga"] for j in faltam}:
-            linhas = [{"fixture_id": j["id"], "date": j["inicio"], "home": j["casa"],
-                       "away": j["fora"]} for j in faltam if j["liga"] == liga]
-            with contextlib.suppress(bsd.ErroDaBsd):
-                self._ids.update(pares_bsd.ids_dos_jogos(linhas, liga))
-            for linha in linhas:            # sem par: nao tenta de novo
-                self._ids.setdefault(linha["fixture_id"], None)
 
     def _precisa(self, jogo, agora):
         if jogo.get("rolando"):
@@ -194,9 +184,9 @@ class DetalhesDaBsd:
         from fontes import fonte_flashscore as flashscore
 
         try:
-            self._parear(jogos)
+            PARES.achar(jogos)
             for jogo in jogos:
-                id_bsd = self._id_na_bsd(jogo)
+                id_bsd = PARES.id_na_bsd(jogo["id"])
                 if id_bsd is None:
                     continue
                 # Passou da cota do minuto: os que faltam ficam para a
@@ -235,9 +225,16 @@ class DetalhesDaBsd:
                 ).start()
             guardados = dict(self._guardados)
         jogos = []
+        instante = datetime.now(UTC)
         for jogo in retrato.get("jogos", []):
             guardado = guardados.get(jogo["id"])
             detalhe = guardado[1] if guardado else {}
+            # O relogio anda a cada pedido da tela, e nao so a cada leitura.
+            jogo = {**jogo}
+            comecou = jogo.pop("inicio_do_tempo", None)
+            if corrido := minuto_corrido(jogo["fase"], comecou,
+                                         jogo.get("minuto_jogado", 0), instante):
+                jogo["minuto"] = corrido
             jogo = mercados_do_card(
                 {**jogo, **detalhe}, ao_vivo.contagens(detalhe),
                 self._mercados.get(jogo["id"]),

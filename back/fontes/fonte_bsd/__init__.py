@@ -30,6 +30,7 @@ from fontes.fonte_bsd.jogos import (  # noqa: F401
     jogos_de_agora,
     jogos_do_dia,
     partidas,
+    rolando_agora,
 )
 from fontes.fonte_bsd.ligas import (  # noqa: F401
     ids_de_copas,

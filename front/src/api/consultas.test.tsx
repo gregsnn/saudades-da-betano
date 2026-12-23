@@ -111,7 +111,7 @@ test("o ao vivo sem lista de jogos nao derruba o intervalo de leitura", async ()
       }),
     ),
   );
-  const { result } = renderHook(() => useAoVivo(true), { wrapper: envoltorio() });
+  const { result } = renderHook(() => useAoVivo(), { wrapper: envoltorio() });
   await waitFor(() => expect(result.current.isSuccess).toBe(true));
   expect(result.current.data?.jogos).toEqual([]);
 });

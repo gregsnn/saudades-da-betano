@@ -297,6 +297,7 @@ class Acompanhamento:
         tela, para_o_modelo = self._minuto(estado, partida, agora)
         estado["minuto"] = tela
         estado["minuto_jogado"] = minutos_jogados(para_o_modelo)
+        estado["inicio_do_tempo"] = partida.get("inicioDoTempo")
         gols_casa, gols_fora = estado["placar"]
         estado["agora"] = self._chances(
             estado, para_o_modelo, gols_casa, gols_fora
@@ -346,7 +347,8 @@ class Acompanhamento:
                     "placar_1t": e["placar_1t"], "antes": e["antes"],
                     "agora": e["agora"], "eventos": e["eventos"],
                     "escudos": e.get("escudos"),
-                    # Para mercados_do_card (quem serve a aba), que tira os dois.
+                    # Para quem serve a aba (servidor/ao_vivo.py), que tira os tres.
+                    "inicio_do_tempo": e.get("inicio_do_tempo"),
                     "medias_extras": e.get("medias_extras") or {},
                     "minuto_jogado": e.get("minuto_jogado", 0),
                 }

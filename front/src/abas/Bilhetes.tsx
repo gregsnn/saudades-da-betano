@@ -59,7 +59,7 @@ type Vista = "dia" | "analise";
 
 export function TelaBilhetes() {
   const { data, error } = useBilhetes();
-  // O mesmo retrato da aba Ao vivo (ja relido a cada 30 s pelo App).
+  // O mesmo retrato da aba Ao vivo (ja relido pelo App).
   const leituraAoVivo = useAoVivo();
   const aoVivo = leituraAoVivo.data;
   const listaDeJogos = useJogos().data;
