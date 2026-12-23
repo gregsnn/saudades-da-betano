@@ -19,8 +19,9 @@ medir o modelo.
 ## Como funciona
 
 ```
-iniciar.bat ──► back/central.py ──┬─► atualizar.py          de 2 em 2 h
-                                  ├─► atualizar_ao_vivo.py  de 30 em 30 min, das 11h à meia-noite
+iniciar.bat ──► back/central.py ──┬─► atualizar.py          de hora em hora
+                                  ├─► atualizar_ao_vivo.py  de 10 em 10 min
+                                  ├─► jogos rolando lidos a cada 2 min, com a aba fechada
                                   ├─► backup do dia e vigia
                                   └─► servidor + tela em http://127.0.0.1:8000
 ```
@@ -492,10 +493,10 @@ marcada como aproximada.
 
 ### Os ao vivo
 
-`modelo/bilhetes_automaticos/ao_vivo.py`, pelo workflow Ao vivo (de 30 em
-30 minutos, 11h às 23h30): até três simples por jogo, uma por momento —
+`modelo/bilhetes_automaticos/ao_vivo.py`, pela central (de 10 em 10
+minutos): até três simples por jogo, uma por momento —
 **1º tempo** (12' a 42'), **2º tempo** (50' a 70'), **reta final** (71' a
-86') — e até 2 de vários jogos por leitura, nos quatro níveis, até 80 por
+86') — e até 2 de vários jogos a cada 30 minutos, nos quatro níveis, até 80 por
 dia. Com a chance daquele minuto e daquele placar, e as estatísticas que
 já saíram mais as que ainda devem sair. O empate só entra depois dos 60'.
 Entram as grandes ligas, copas e seleções (`nucleo/foco.py`).

@@ -119,8 +119,8 @@ def completar_com_flashscore(resultado, resumo, id_bsd):
 
 
 # O historico de uma liga nova: tantos jogos antigos por execucao, do mais novo
-# para o mais velho, um pedido cada. Com o pipeline de 2 em 2 horas sao 3.000
-# por dia, menos da metade da cota da BSD; nada depois que o cache enche.
+# para o mais velho, um pedido cada, enquanto sobrar a COTA_GUARDADA; nada
+# depois que o cache enche.
 HISTORICO_POR_EXECUCAO = 250
 # O historico so anda enquanto sobrar isto da cota do dia: o resto e da rodada
 # nova e do ao vivo.

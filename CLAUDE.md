@@ -19,7 +19,7 @@ combinados de como mexer nele.
 
 - **Tudo roda no PC do dono** (desde 23/12/2026): `iniciar.bat` abre a
   `back/central.py`, que serve o painel (http://127.0.0.1:8000), atualiza de
-  2 em 2 h, roda o ao vivo de 30 em 30 min, guarda o backup do dia e passa o
+  hora em hora, roda o ao vivo de 10 em 10 min, guarda o backup do dia e passa o
   vigia. Sem GitHub Actions, cron-job.org nem Render: não recriar.
 - Desde 23/12/2026 o trabalho é **direto na pasta do PC**, sem depender do
   GitHub (decisão do dono); o repositório fica como arquivo. O estado (`historico.db`, `dados/`, `cache/`,

@@ -106,7 +106,7 @@ def test_le_os_arquivos_de_cada_dia(tmp_path):
 # Os automaticos e o porque de cada falha
 # --------------------------------------------------------------------------
 
-from datetime import UTC, datetime  # noqa: E402
+from datetime import UTC, datetime, timedelta  # noqa: E402
 from zoneinfo import ZoneInfo  # noqa: E402
 
 from modelo import bilhetes_automaticos as auto  # noqa: E402
@@ -822,6 +822,22 @@ def test_ao_vivo_de_varios_jogos_um_mercado_de_cada(tmp_path):
     # Os jogos que entraram num de varios ainda tem a sua simples.
     simples = {b["selecoes"][0]["fixture_id"] for b in todos if len(b["selecoes"]) == 1}
     assert set(jogos) <= simples
+
+
+def test_ao_vivo_de_varios_jogos_sai_de_meia_em_meia_hora(tmp_path):
+    db = tmp_path / "h.db"
+    _com_previsao(db, (1, 2, 3, 4))
+    agora = datetime(2026, 9, 27, 16, 0, tzinfo=BRASILIA)
+    partidas = [_rolando(1, 20), _rolando(2, 55), _rolando(3, 60), _rolando(4, 75)]
+
+    def de_varios(minutos):
+        return [b for b in casos_auto.montar_ao_vivo_se_der(
+            partidas, db, agora + timedelta(minutes=minutos), pasta=tmp_path)
+            if len(b["selecoes"]) > 1]
+
+    assert de_varios(0)
+    assert not de_varios(10) and not de_varios(20)
+    assert de_varios(31)
 
 
 def test_ao_vivo_com_o_mesmo_jogo_duas_vezes_na_lista_nao_repete_entrada(tmp_path):

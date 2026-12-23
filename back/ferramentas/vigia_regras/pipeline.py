@@ -13,9 +13,9 @@ from ferramentas.vigia_regras import (
     horas,
 )
 
-# O pipeline roda de 2 em 2 horas (back/central.py): 2h50 sem rodar ja e uma
+# O pipeline roda de hora em hora (back/central.py): 1h50 sem rodar ja e uma
 # execucao perdida, com folga para uma lenta.
-PIPELINE_ATRASADO = timedelta(hours=2, minutes=50)
+PIPELINE_ATRASADO = timedelta(hours=1, minutes=50)
 # O backup sai na primeira execucao do dia; ate as 10h da tempo de uma falha
 # e uma nova tentativa.
 BACKUP_ATE = 10
@@ -31,7 +31,7 @@ def pipeline_em_dia(meta, agora):
         return [Achado(ALERTA, "pipeline",
                        f"O pipeline não roda há {horas(idade)}",
                        [f"Última execução: {meta['atualizado_em']}. A central "
-                        "roda de 2 em 2 horas enquanto estiver aberta."])]
+                        "roda de hora em hora enquanto estiver aberta."])]
     return [Achado(OK, "pipeline", f"Pipeline rodou há {horas(idade)}")]
 
 

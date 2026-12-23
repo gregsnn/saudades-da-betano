@@ -2,11 +2,10 @@
 O ao vivo feito pelo proprio servidor, sob demanda: cada pedido a
 /api/ao-vivo ve se ja passou a hora da proxima leitura (a cada minuto com
 jogo rolando, perto do inicio do proximo jogo quando nao ha) e, se passou,
-le (servidor/leitura_ao_vivo.py). Ninguem olhando, nenhuma requisicao.
-
-O que se perde: evento que aconteceu com a aba fechada entra na lista so
-quando alguem abre de novo (o placar e a chance de agora estao sempre
-certos; o historico de eventos comeca de quando alguem olhou).
+le (servidor/leitura_ao_vivo.py). Sem ninguem olhando, a central pede o
+retrato a cada 2 minutos (central.acompanhar_sozinho), e os eventos do jogo
+entram na lista mesmo com a aba fechada. Os lances e numeros da BSD, que
+custam mais da cota, so com a aba aberta.
 """
 
 import contextlib

@@ -7,6 +7,7 @@ de varios jogos, ate MAXIMO_AO_VIVO no dia.
 import logging
 import math
 from collections import namedtuple
+from datetime import datetime, timedelta
 
 from modelo import bilhetes
 from modelo.bilhetes_automaticos.comum import VALOR, Faixa, Usos, _agora_utc
@@ -21,7 +22,7 @@ log = logging.getLogger(__name__)
 # Ate tres simples por jogo, uma em cada MOMENTO: no 1o tempo (gols ate o
 # intervalo, mais cartao, escanteio, chute...), no comeco do 2o e na reta
 # final (os do jogo inteiro). O pipeline leve (atualizar_ao_vivo.py) passa
-# de 30 em 30 minutos e, a cada vez, monta a do momento em que cada jogo
+# de 10 em 10 minutos e, a cada vez, monta a do momento em que cada jogo
 # esta, se ele ainda nao tem, no nivel com menos bilhetes. A chance e a de
 # agora - do minuto, do placar e do que ja saiu (modelo.ao_vivo) - e o
 # mercado e conferido como os outros. Testa o modelo com o jogo andando, que
@@ -46,8 +47,11 @@ NIVEIS_AO_VIVO = (
 )
 MULTIPLAS_AO_VIVO_POR_LEITURA = 2
 MULTIPLAS_AO_VIVO_NO_DIA = 20
+# As de varios jogos seguem de meia em meia hora, mesmo com a leitura de 10 em
+# 10 minutos (23/12/2026): senao as vagas do dia acabavam nos jogos da manha.
+ENTRE_MULTIPLAS_AO_VIVO = timedelta(minutes=30)
 Momento = namedtuple("Momento", "nome minimo maximo primeiro_tempo")
-# As janelas tem ~25 a 30 minutos de jogo: com uma leitura a cada 30, cada
+# As janelas tem 15 a 30 minutos de jogo: com uma leitura a cada 10, cada
 # jogo passa por cada uma pelo menos uma vez. Nada antes dos 12' (o jogo
 # ainda nao disse nada) nem depois dos 86' (quase decidido).
 MOMENTOS = (
@@ -291,7 +295,11 @@ class _LeituraAoVivo:
         self.feitos = {(s["fixture_id"], _momento_da_selecao(s))
                        for b in self.do_dia if len(b["selecoes"]) == 1
                        for s in b["selecoes"]}
-        self.varios_no_dia = sum(len(b["selecoes"]) > 1 for b in self.do_dia)
+        varios = [b for b in self.do_dia if len(b["selecoes"]) > 1]
+        self.varios_no_dia = len(varios)
+        self.varios_agora_nao = any(
+            agora - datetime.fromisoformat(b["criado_em"]) < ENTRE_MULTIPLAS_AO_VIVO
+            for b in varios if b.get("criado_em"))
         self.previstos = previstos
         self.na_janela = [p for p in janela if p["id"] in self.previstos
                           and self.previstos[p["id"]].get("lambda_casa")]
@@ -352,8 +360,11 @@ class _LeituraAoVivo:
     def montar_de_varios_jogos(self):
         """
         Ate MULTIPLAS_AO_VIVO_POR_LEITURA de varios jogos: cada jogo em um so
-        por leitura, os que estao na janela ha menos tempo primeiro.
+        por leitura, os que estao na janela ha menos tempo primeiro. Nada se as
+        ultimas sairam ha menos de ENTRE_MULTIPLAS_AO_VIVO.
         """
+        if self.varios_agora_nao:
+            return
         livres = list(self.na_janela)
         feitos = 0
         while (len(livres) >= 2 and len(self.novos) < self.vagas

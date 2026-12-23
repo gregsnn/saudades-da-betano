@@ -82,19 +82,19 @@ async function pedir(caminho: string, sinal: AbortSignal): Promise<unknown> {
   return resposta.json();
 }
 
-// Os dados do pipeline mudam de 2 em 2 horas, e os bilhetes ao vivo de 30
-// em 30 minutos: cinco minutos "frescos" e depois pergunta de novo - ao
-// voltar para a tela E, com ela aberta e visivel, sozinho a cada cinco
-// minutos (o servidor responde 304 se nada mudou). Sem isso, a aba aberta
+// Os dados do pipeline mudam de hora em hora, e os bilhetes ao vivo de 10
+// em 10 minutos: um minuto "fresco" e depois pergunta de novo - ao
+// voltar para a tela E, com ela aberta e visivel, sozinho a cada
+// minuto (o servidor, na mesma maquina, responde 304 se nada mudou). Sem isso, a aba aberta
 // ha horas mostrava bilhetes com os nomes de antes (27/09/2026).
-const CINCO_MINUTOS = 5 * 60 * 1000;
+const UM_MINUTO = 60 * 1000;
 
 function useAba<T>(aba: string, esquema: z.ZodMiniType) {
   return useQuery({
     queryKey: ["aba", aba],
     queryFn: ({ signal }) => buscar<T>(`/api/${aba}`, esquema, signal),
-    staleTime: CINCO_MINUTOS,
-    refetchInterval: CINCO_MINUTOS,
+    staleTime: UM_MINUTO,
+    refetchInterval: UM_MINUTO,
     refetchIntervalInBackground: false,
   });
 }
@@ -115,7 +115,7 @@ export function useJogoInteiro(id: number | null) {
     queryKey: ["jogo-inteiro", id],
     enabled: id !== null,
     queryFn: ({ signal }) => buscar<Jogo>(`/api/jogos/${id}`, contrato.Jogo, signal),
-    staleTime: CINCO_MINUTOS,
+    staleTime: UM_MINUTO,
   });
 }
 
@@ -126,7 +126,7 @@ export function useJogo(id: number | null) {
     queryFn: ({ signal }) =>
       buscar<JogoDetalhado>(`/api/jogo/${id}`, contrato.JogoDetalhado, signal),
     enabled: id !== null,
-    staleTime: CINCO_MINUTOS,
+    staleTime: UM_MINUTO,
   });
 }
 

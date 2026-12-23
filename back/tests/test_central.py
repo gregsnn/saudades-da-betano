@@ -9,7 +9,6 @@ from ferramentas import trazer_historico
 from nucleo import opcoes
 
 MEIO_DIA = datetime(2026, 12, 23, 15, 0, tzinfo=UTC)
-MADRUGADA = datetime(2026, 12, 23, 6, 0, tzinfo=UTC)
 
 
 def _banco(arquivo, atualizado):
@@ -23,23 +22,24 @@ def _banco(arquivo, atualizado):
 def test_dados_velhos_ou_ausentes_atualizam_ao_abrir():
     assert central.Agenda().tarefa(MEIO_DIA) == "completa"
     assert central.Agenda(MEIO_DIA - timedelta(days=7)).tarefa(MEIO_DIA) == "completa"
-    assert central.Agenda(MEIO_DIA - timedelta(hours=1)).tarefa(MADRUGADA) is None
+    recente = central.Agenda(MEIO_DIA - timedelta(minutes=40))
+    assert recente.tarefa(MEIO_DIA) == "ao_vivo"
 
 
 def test_a_agenda_do_dia():
     agenda = central.Agenda()
     agenda.terminou("completa", True, MEIO_DIA)
-    assert agenda.tarefa(MEIO_DIA + timedelta(minutes=29)) is None
-    assert agenda.tarefa(MEIO_DIA + timedelta(minutes=31)) == "ao_vivo"
-    agenda.terminou("ao_vivo", True, MEIO_DIA + timedelta(minutes=31))
-    assert agenda.tarefa(MEIO_DIA + timedelta(minutes=40)) is None
-    assert agenda.tarefa(MEIO_DIA + timedelta(hours=2)) == "completa"
+    assert agenda.tarefa(MEIO_DIA + timedelta(minutes=9)) is None
+    assert agenda.tarefa(MEIO_DIA + timedelta(minutes=11)) == "ao_vivo"
+    agenda.terminou("ao_vivo", True, MEIO_DIA + timedelta(minutes=11))
+    assert agenda.tarefa(MEIO_DIA + timedelta(minutes=20)) is None
+    assert agenda.tarefa(MEIO_DIA + timedelta(hours=1)) == "completa"
 
 
 def test_a_que_falhou_tenta_de_novo_em_20_minutos():
     agenda = central.Agenda()
     agenda.terminou("completa", False, MEIO_DIA)
-    assert agenda.tarefa(MEIO_DIA + timedelta(minutes=19)) is None
+    assert agenda.tarefa(MEIO_DIA + timedelta(minutes=19)) == "ao_vivo"
     assert agenda.tarefa(MEIO_DIA + timedelta(minutes=21)) == "completa"
 
 
@@ -135,3 +135,17 @@ def test_vigia_que_estoura_nao_faz_repetir_a_atualizacao(tmp_path, monkeypatch):
 
     monkeypatch.setattr(central, "rodar_script_com", demora)
     assert central.executar("completa")
+
+
+def test_o_ao_vivo_e_lido_sem_ninguem_na_tela_e_a_falha_nao_para(monkeypatch):
+    parar, vezes = central.threading.Event(), []
+    monkeypatch.setattr(central, "ENTRE_LEITURAS_SOZINHO", 0)
+
+    def ler():
+        vezes.append(1)
+        if len(vezes) == 1:
+            raise OSError("sem rede")
+        parar.set()
+
+    central.acompanhar_sozinho(ler, parar)
+    assert len(vezes) == 2

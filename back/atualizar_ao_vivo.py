@@ -3,15 +3,14 @@ O pipeline leve do ao vivo: so os bilhetes ao vivo do dia.
 
     python atualizar_ao_vivo.py
 
-O pipeline completo (atualizar.py) roda de 2 em 2 horas, e o bilhete ao
-vivo so vale em janelas de ~25 minutos do jogo - que uma execucao de 2 em 2
-horas pega pouco. Este roda de 30 em 30 minutos nos horarios de jogo
-(back/central.py) e faz so isto: le os jogos rolando na
-BSD (de todas as ligas, coleta.da_bsd.partidas_ao_vivo), monta os
-bilhetes ao vivo que der (casos/bilhetes_automaticos.montar_ao_vivo_se_der: uma
-simples por momento de cada jogo - 1o tempo, 2o tempo, reta final -, ate
-60 por dia, com cartoes, escanteios e chutes do detalhe ao vivo) e
-reescreve dados/bilhetes.json.
+O pipeline completo (atualizar.py) roda de hora em hora, e o bilhete ao
+vivo so vale em janelas de ~15 a 30 minutos do jogo - que uma execucao por
+hora pega pouco. Este roda de 10 em 10 minutos (back/central.py) e faz so
+isto: le os jogos rolando na BSD (de todas as ligas,
+coleta.da_bsd.partidas_ao_vivo), monta os bilhetes ao vivo que der
+(casos/bilhetes_automaticos.montar_ao_vivo_se_der: uma simples por momento
+de cada jogo - 1o tempo, 2o tempo, reta final -, com cartoes, escanteios e
+chutes do detalhe ao vivo) e reescreve dados/bilhetes.json.
 Conferir e o resto ficam com o pipeline completo.
 
 E a rede de seguranca dos bilhetes do dia: se ja passou das 6h e o

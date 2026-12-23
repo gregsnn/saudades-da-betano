@@ -5,9 +5,11 @@ A central: o painel inteiro nesta maquina, num programa so.
 
 Sobe o servidor do painel (http://127.0.0.1:8000) e, enquanto ficar aberta:
 
-    atualizar.py          de 2 em 2 horas (a primeira logo ao abrir, se os
-                          dados tiverem mais de 2 horas)
-    atualizar_ao_vivo.py  de 30 em 30 minutos, das 11h a meia-noite
+    atualizar.py          de hora em hora (a primeira logo ao abrir, se os
+                          dados tiverem mais de 1 hora)
+    atualizar_ao_vivo.py  de 10 em 10 minutos, a qualquer hora
+    os jogos rolando      lidos a cada 2 minutos, mesmo com a aba Ao vivo
+                          fechada (com ela aberta, a cada 30 segundos)
     backup                uma copia por dia em backups/, as ultimas 30
     vigia                 depois de cada atualizacao, em logs/vigia.md
 
@@ -38,9 +40,12 @@ log = logging.getLogger(__name__)
 
 PORTA = 8000
 ENTRE_COMPLETAS = timedelta(hours=opcoes.HORAS_ENTRE_EXECUCOES)
-ENTRE_AO_VIVO = timedelta(minutes=30)
-AO_VIVO_DESDE = 11  # hora de Brasilia; vai ate a meia-noite
-# A completa que falhou nao espera 2 horas nem insiste sem parar.
+# O dia inteiro: a Turquia joga de manha. Sem jogo rolando e um pedido so.
+ENTRE_AO_VIVO = timedelta(minutes=10)
+# Com a aba Ao vivo fechada (23/12/2026: antes o app parava de ler, e o que
+# acontecia no meio tempo se perdia). Um ou dois pedidos a BSD por leitura.
+ENTRE_LEITURAS_SOZINHO = 120  # segundos
+# A completa que falhou nao espera 1 hora nem insiste sem parar.
 DEPOIS_DE_FALHAR = timedelta(minutes=20)
 TEMPO_MAXIMO = 60 * 60  # segundos
 BACKUPS_GUARDADOS = 30
@@ -70,8 +75,7 @@ class Agenda:
     def tarefa(self, agora):
         if self.proxima_completa is None or agora >= self.proxima_completa:
             return "completa"
-        if (agora.astimezone(opcoes.BRASILIA).hour >= AO_VIVO_DESDE
-                and (self.proximo_ao_vivo is None or agora >= self.proximo_ao_vivo)):
+        if self.proximo_ao_vivo is None or agora >= self.proximo_ao_vivo:
             return "ao_vivo"
         return None
 
@@ -198,6 +202,18 @@ def rodar_para_sempre(agenda, parar):
         agenda.terminou(tarefa, certo, datetime.now(UTC))
 
 
+def acompanhar_sozinho(ler, parar):
+    """
+    Chama `ler` (o retrato do ao vivo do servidor) sem ninguem na tela. Ele
+    mesmo sabe se ja e hora: sem jogo rolando, nao pede nada.
+    """
+    while not parar.wait(ENTRE_LEITURAS_SOZINHO):
+        try:
+            ler()
+        except Exception:
+            log.exception("  a leitura do ao vivo falhou")
+
+
 def _porta_ocupada(endereco):
     with socket.socket() as conexao:
         conexao.settimeout(1)
@@ -217,6 +233,11 @@ def main():
     agenda = Agenda(ultima_atualizacao(opcoes.PASTA_DADOS))
     threading.Thread(target=rodar_para_sempre, args=(agenda, parar),
                      name="agenda", daemon=True).start()
+    # O mesmo objeto que o servidor usa: a aba aberta mostra o que ja foi lido.
+    from servidor.app import ao_vivo_sob_demanda
+    threading.Thread(target=acompanhar_sozinho,
+                     args=(ao_vivo_sob_demanda.retrato, parar),
+                     name="ao-vivo", daemon=True).start()
     log.info(f"Painel em http://127.0.0.1:{PORTA}. Para parar, feche esta janela.")
     try:
         uvicorn.run("servidor.app:app", host=endereco, port=PORTA, log_level="warning")
