@@ -120,3 +120,15 @@ test("o Voltar do navegador fecha o jogo aberto, sem sair da aba", async ({ page
   await expect(voltar).toBeHidden();
   await expect(page).toHaveURL(/#jogos$/);
 });
+
+test("montar o proprio bilhete: escolhe o palpite e ve a conta", async ({ page }) => {
+  const erros = vigiarErros(page);
+  await page.goto("/#bilhetes");
+  await page.getByRole("tab", { name: "Montar o meu" }).click();
+  await page.locator("button[aria-expanded=false]", { hasText: " x " }).first().click();
+  await page.locator("fieldset button").first().click();
+  const bilhete = page.getByRole("form", { name: "Seu bilhete" });
+  await expect(bilhete.getByText("40,0%")).toBeVisible();
+  await expect(bilhete.getByRole("button", { name: "Guardar bilhete" })).toBeEnabled();
+  expect(erros).toEqual([]);
+});

@@ -18,10 +18,12 @@ Bilhete é **pontos**, para medir o modelo — nunca conselho de aposta.
    Se o dono pediu um nível, escolha as linhas para cair nele.
 4. Monte com
    `python back/ferramentas/bilhete.py montar --nome "..." --comentario "..." <fixture_id>:<chave> ...`
-   (uma seleção por jogo; só os quatro mercados do app, `back/modelo/mercados_do_app.py`: total de gols e vitória, no jogo e no 1º tempo). O arquivo vai
-   para `back/bilhetes/<dia do primeiro jogo>.json`.
+   (só os quatro mercados do app, `back/modelo/mercados_do_app.py`: total de gols e vitória, no jogo e no 1º tempo). Vai para
+   o banco, no dia do primeiro jogo. Mais de um palpite no mesmo jogo: repita
+   o id (menos os do 1º tempo, que só entram sozinhos).
 5. Grave **antes do primeiro jogo**, na pasta do PC onde a central roda.
    Ele entra na aba Bilhetes (forma "feitos à mão") na próxima execução do
    pipeline.
-6. Para trocar uma linha antes do jogo: tire o bilhete do JSON e monte de
-   novo (ganha a hora nova).
+6. Para trocar uma linha antes do jogo: o dono apaga o bilhete no card
+   ("Apagar este bilhete") e monta de novo (ganha a hora nova). Ele também
+   monta sozinho em Bilhetes > "Montar o meu".

@@ -23,7 +23,7 @@ from modelo.bilhetes import conferir as conferir_com
 from modelo.bilhetes.tipos import Bilhete
 from nucleo import opcoes
 
-# Os bilhetes feitos a mao: a pasta bilhetes/ na raiz do projeto.
+# Os bilhetes feitos a mao ate 23/12/2026 (os novos vao para o banco).
 PASTA = Path(__file__).resolve().parents[1] / "bilhetes"
 
 

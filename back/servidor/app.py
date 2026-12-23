@@ -12,6 +12,9 @@ O servidor do painel: entrega os dados e a tela nova.
                       das ultimas 24 horas (servidor/telemetria.py)
     /api/ao-vivo      os jogos de hoje com a chance de agora (servidor/ao_vivo.py)
     /api/cotacao/<id> a cotacao da casa contra a chance do bilhete
+    /api/palpites/<id> o que da para escolher num jogo, para montar um bilhete
+    /api/bilhetes     POST: guarda o bilhete montado (/previa so faz a conta);
+                      DELETE /<id>: apaga um feito a mao que nao comecou
     /saude            se o servidor esta de pe e de onde le os dados
 
 Le a pasta dados/ da raiz do projeto, que o atualizar.py grava.
@@ -44,10 +47,12 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
+from casos import bilhete_a_mao, bilhetes
 from casos.ao_vivo import para_a_tela
-from modelo.bilhetes import comparar_cotacao, pronto_para_a_tela
+from modelo.bilhetes import a_mao, comparar_cotacao, pronto_para_a_tela
 from nucleo import opcoes, registro
-from saida.contrato import CAMPOS_DA_LISTA
+from saida import dados_json
+from saida.contrato import CAMPOS_DA_LISTA, PedidoDeBilhete
 from servidor import escudos, observabilidade, seguranca, telemetria
 from servidor import jogo as jogo_encerrado
 from servidor.ao_vivo import (
@@ -353,11 +358,65 @@ def cotacao_da_casa(bilhete_id: str, cotacao: Cotacao = None):
     bilhete = next((b for b in _bilhetes_guardados() if b["id"] == bilhete_id), None)
     if bilhete is None:
         raise HTTPException(404, "esse bilhete não está mais no painel")
-    por_id = _jogos_da_versao()["por_id"]
-    jogos = {s["fixture_id"]: json.loads(por_id[s["fixture_id"]])
-             for s in bilhete["selecoes"] if s["fixture_id"] in por_id}
+    jogos = _jogos_pedidos(s["fixture_id"] for s in bilhete["selecoes"])
     return JSONResponse(comparar_cotacao(bilhete, jogos, datetime.now(UTC), cotacao),
                         headers=SEM_GUARDAR)
+
+
+def _jogos_pedidos(ids):
+    """fixture_id -> o jogo inteiro, dos que ainda estao no jogos.json."""
+    por_id = _jogos_da_versao()["por_id"]
+    return {i: json.loads(por_id[i]) for i in set(ids) if i in por_id}
+
+
+@app.get("/api/palpites/{fixture_id}")
+def palpites_do_jogo(fixture_id: IdDoJogo):
+    """O que da para escolher num jogo, com a chance de cada um."""
+    jogo = _jogos_pedidos([fixture_id]).get(fixture_id)
+    if jogo is None:
+        raise HTTPException(404, "esse jogo não está mais nos próximos jogos")
+    return JSONResponse({"grupos": a_mao.palpites(jogo)}, headers=SEM_GUARDAR)
+
+
+@app.exception_handler(a_mao.EscolhaInvalida)
+async def _bilhete_recusado(_request: Request, erro: a_mao.EscolhaInvalida):
+    return JSONResponse({"detail": str(erro)}, status_code=409)
+
+
+def _montado(pedido):
+    escolhas = [(p.fixture_id, p.chave) for p in pedido.palpites]
+    return a_mao.montar(escolhas, _jogos_pedidos(f for f, _ in escolhas),
+                        datetime.now(UTC), pedido.nome)
+
+
+def _regravar_bilhetes():
+    """O bilhetes.json com o que acabou de mudar, sem esperar o pipeline."""
+    try:
+        dados_json._escrever(_pasta_dados(), "bilhetes.json", bilhetes.montar_arquivo())
+    except Exception as erro:
+        # O bilhete ja esta no banco: a proxima atualizacao o mostra.
+        log.warning(f"  (bilhete no banco, mas sem regravar o bilhetes.json: {erro})")
+
+
+@app.post("/api/bilhetes/previa")
+def previa_do_bilhete(pedido: PedidoDeBilhete):
+    dia, bilhete = _montado(pedido)
+    chance = a_mao.chance_de(bilhete)
+    return {"dia": dia, "chance": chance, "cotacao": 1 / chance}
+
+
+@app.post("/api/bilhetes", status_code=201)
+def guardar_bilhete(pedido: PedidoDeBilhete):
+    dia, bilhete = _montado(pedido)
+    bilhete_id = bilhete_a_mao.guardar(opcoes.BANCO, dia, bilhete)
+    _regravar_bilhetes()
+    return {"id": bilhete_id, "dia": dia}
+
+
+@app.delete("/api/bilhetes/{bilhete_id}", status_code=204)
+def apagar_bilhete(bilhete_id: str):
+    bilhete_a_mao.apagar(opcoes.BANCO, bilhete_id, datetime.now(UTC))
+    _regravar_bilhetes()
 
 
 @app.exception_handler(RequestValidationError)

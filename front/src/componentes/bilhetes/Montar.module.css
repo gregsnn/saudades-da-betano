@@ -1,0 +1,236 @@
+/* Montar o meu bilhete (Montar.tsx): os jogos a esquerda, o bilhete ao lado
+   (embaixo, no celular, com uma barra que leva ate ele). */
+
+@layer componentes {
+  .tela {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--esp-4);
+    align-items: start;
+  }
+
+  .escolher {
+    display: grid;
+    gap: var(--esp-3);
+  }
+
+  .jogos {
+    background: var(--sup-1);
+    border: 1px solid var(--linha);
+    border-radius: var(--r-m);
+    overflow: hidden;
+  }
+
+  .jogo {
+    grid-template-columns: minmax(0, 1fr) auto;
+    min-height: 56px;
+  }
+
+  .jogos > :first-child .jogo {
+    border-top: 0;
+  }
+
+  .jogo span {
+    display: block;
+    color: var(--ink-3);
+    font-size: var(--t-p);
+  }
+
+  .jogo i {
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: var(--acento);
+    color: var(--tinta-sobre-acento);
+    font-size: var(--t-p);
+    font-style: normal;
+    font-weight: 700;
+  }
+
+  .palpites {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+    gap: var(--esp-3) var(--esp-5);
+    padding: var(--esp-2) 14px var(--esp-4);
+  }
+
+  .palpites fieldset {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .palpites legend {
+    margin-bottom: var(--esp-2);
+    padding: 0;
+    color: var(--ink-2);
+    font-size: var(--t-p);
+    font-weight: 700;
+  }
+
+  .opcoes {
+    display: grid;
+    gap: 6px;
+  }
+
+  .opcao {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--esp-3);
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid var(--linha);
+    border-radius: var(--r-p);
+    background: var(--sup-2);
+    color: var(--ink);
+    font: inherit;
+    font-size: var(--t-p);
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .opcao:hover {
+    border-color: var(--linha-forte);
+    background: var(--sup-3);
+  }
+
+  .opcao[aria-pressed="true"] {
+    border-color: var(--acento);
+    background: color-mix(in srgb, var(--acento) 16%, transparent);
+  }
+
+  .opcao b {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .bilhete {
+    display: grid;
+    gap: var(--esp-3);
+    padding: var(--esp-4);
+    background: var(--sup-1);
+    border: 1px solid var(--borda-card);
+    border-radius: var(--r-g);
+    scroll-margin-top: var(--esp-4);
+  }
+
+  .bilhete h2,
+  .bilhete p {
+    margin: 0;
+  }
+
+  .bilhete h2 {
+    font-size: var(--t-base);
+  }
+
+  .bilhete p,
+  .bilhete label {
+    color: var(--ink-2);
+    font-size: var(--t-p);
+  }
+
+  .bilhete .erro {
+    color: var(--ruim);
+  }
+
+  .escolhidos {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .escolhidos li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--esp-2);
+    padding: 6px 0;
+    border-top: 1px solid var(--linha);
+  }
+
+  .escolhidos span {
+    display: block;
+    color: var(--ink-3);
+    font-size: var(--t-p);
+  }
+
+  .conta {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    min-height: 56px;
+    font-size: var(--t-p);
+    color: var(--ink-2);
+  }
+
+  .conta b {
+    display: block;
+    color: var(--ink);
+    font-size: 24px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .nome {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    margin-top: 4px;
+    padding: 8px 12px;
+    border: 1px solid var(--linha-forte);
+    border-radius: var(--r-p);
+    background: var(--sup-2);
+    color: var(--ink);
+    font: inherit;
+  }
+
+  .guardar,
+  .barra {
+    min-height: 44px;
+    padding: 10px 16px;
+    border: 0;
+    border-radius: var(--r-p);
+    background: var(--acento);
+    color: var(--tinta-sobre-acento);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .guardar:disabled {
+    background: var(--sup-3);
+    color: var(--ink-3);
+    cursor: default;
+  }
+
+  .barra {
+    position: sticky;
+    bottom: var(--esp-3);
+  }
+
+  .apagar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    padding: 12px 16px;
+    border-top: 1px solid var(--linha);
+    color: var(--ink-2);
+    font-size: var(--t-p);
+  }
+
+  @media (width >= 1100px) {
+    .tela {
+      grid-template-columns: minmax(0, 1fr) clamp(360px, 30vw, 480px);
+    }
+
+    .bilhete {
+      position: sticky;
+      top: var(--esp-4);
+      max-height: calc(100vh - 2 * var(--esp-4));
+      overflow-y: auto;
+    }
+
+    .barra {
+      display: none;
+    }
+  }
+}

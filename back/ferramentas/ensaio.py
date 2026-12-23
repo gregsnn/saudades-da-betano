@@ -175,6 +175,32 @@ def arquivo_dos_bilhetes(pasta):
     return f"{len(arquivo['bilhetes'])} bilhetes, banca {arquivo['banca']['atual']:.2f}"
 
 
+def _montar_e_apagar_um(cliente, lista):
+    """O bilhete do dono pela rota de verdade: conta, guarda, aparece e some."""
+    agora = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+    palpites = []
+    for jogo in [j for j in lista if j["utc_date"] > agora][:2]:
+        grupos = cliente.get(f"/api/palpites/{jogo['fixture_id']}").json()["grupos"]
+        palpites.append({"fixture_id": jogo["fixture_id"],
+                         "chave": grupos[1]["opcoes"][0]["chave"]})
+    if not palpites:
+        return "sem jogo para montar um bilhete"
+    pedido = {"nome": "Ensaio", "palpites": palpites}
+    previa = cliente.post("/api/bilhetes/previa", json=pedido).json()
+    guardado = cliente.post("/api/bilhetes", json=pedido)
+    assert guardado.status_code == 201, guardado.text
+
+    def na_tela():
+        return next((b for b in cliente.get("/api/bilhetes").json()["bilhetes"]
+                     if b["id"] == guardado.json()["id"]), None)
+    bilhete = na_tela()
+    assert bilhete and bilhete["origem"] == "manual", "o bilhete nao foi para a tela"
+    assert abs(bilhete["chance"] - previa["chance"]) < 1e-3
+    fora = cliente.delete(f"/api/bilhetes/{bilhete['id']}")
+    assert fora.status_code == 204 and na_tela() is None, "o bilhete nao foi apagado"
+    return f"bilhete de {len(palpites)} palpites montado e apagado"
+
+
 def servidor(pasta):
     from fastapi.testclient import TestClient
 
@@ -221,7 +247,9 @@ def servidor(pasta):
         comparado = pedir(f"/api/cotacao/{b['id']}?cotacao=1.85")
         _validar(CotacaoDaCasa, comparado)
         comparaveis += comparado["comparavel"]
-    return (f"{len(conferidas)} pedidos, {len(recentes)} bilhetes recentes com estado, "
+    feito = _montar_e_apagar_um(cliente, lista)
+    return (f"{len(conferidas)} pedidos, {feito}, "
+            f"{len(recentes)} bilhetes recentes com estado, "
             f"{comparaveis} comparaveis com a casa")
 
 

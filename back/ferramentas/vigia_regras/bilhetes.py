@@ -143,7 +143,8 @@ def vereditos(bilhetes_json):
 
 def _dias_recentes(agora):
     hoje = agora_em_brasilia(agora).date()
-    return {hoje.isoformat(), (hoje - timedelta(days=1)).isoformat()}
+    return {(hoje + timedelta(days=1)).isoformat(),
+            hoje.isoformat(), (hoje - timedelta(days=1)).isoformat()}
 
 
 def bilhetes_coerentes(bilhetes_json, conn, agora):
@@ -165,7 +166,8 @@ def bilhetes_coerentes(bilhetes_json, conn, agora):
                          if b.get("origem") == "automatico" and b["dia"] in dias)
     marcas = ",".join("?" * len(dias))
     no_banco = Counter(dict(conn.execute(
-        f"SELECT dia, COUNT(*) FROM bilhetes WHERE dia IN ({marcas}) GROUP BY dia",
+        f"SELECT dia, COUNT(*) FROM bilhetes WHERE dia IN ({marcas}) "
+        "AND origem = 'automatico' GROUP BY dia",
         sorted(dias)).fetchall()))
     if no_arquivo != no_banco:
         achados.append(Achado(ALERTA, "arquivo-x-banco",

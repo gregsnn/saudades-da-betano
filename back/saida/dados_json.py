@@ -90,8 +90,9 @@ def _escrever(pasta, nome, conteudo):
         ) from erro
     arquivo = pasta / nome
     # De uma vez so: o servidor le esta mesma pasta, e nao pode pegar o arquivo
-    # pela metade. No Windows a troca falha enquanto alguem o esta lendo.
-    novo = arquivo.with_suffix(".novo")
+    # pela metade (o nome leva o processo: a central e o pipeline gravam os
+    # bilhetes ao mesmo tempo). No Windows a troca falha enquanto alguem o esta lendo.
+    novo = arquivo.with_suffix(f".{os.getpid()}.novo")
     novo.write_text(texto, encoding="utf-8")
     for tentativa in range(TENTATIVAS_DE_TROCA):
         try:

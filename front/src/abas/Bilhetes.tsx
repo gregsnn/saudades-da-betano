@@ -8,12 +8,13 @@
 // selo, resultado, fase - vem pronto do servidor, e util/bilhetes.ts so
 // escolhe, ordena e conta.
 //
-// Duas vistas: "Do dia" (o prometido, o placar do dia e os bilhetes numa lista,
-// com o escolhido aberto num painel ao lado - o mesmo desenho de Jogos) e
-// "Análise" (como o modelo foi: calibracao, estrategias, familias).
+// Tres vistas: "Do dia" (o prometido, o placar do dia e os bilhetes numa lista,
+// com o escolhido aberto num painel ao lado - o mesmo desenho de Jogos),
+// "Montar o meu" (MontarBilhete.tsx) e "Análise" (como o modelo foi:
+// calibracao, estrategias, familias).
 
 import { useMemo, useState } from "react";
-import { useAoVivo, useBilhetes, useCotacao, useJogos } from "../api/consultas";
+import { useAoVivo, useApagarBilhete, useBilhetes, useCotacao, useJogos } from "../api/consultas";
 import { Carregando } from "../componentes/basicos";
 import bilhetesCss from "../componentes/bilhetes/bilhetes.module.css";
 import {
@@ -25,6 +26,7 @@ import { CotacaoDaCasa } from "../componentes/bilhetes/CotacaoDaCasa";
 import { ErrarOEsperado } from "../componentes/bilhetes/ErrarOEsperado";
 import { Filtros } from "../componentes/bilhetes/Filtros";
 import { LinhaDoBilhete } from "../componentes/bilhetes/LinhaDoBilhete";
+import { ApagarBilhete } from "../componentes/bilhetes/Montar";
 import { Falhas, Placar } from "../componentes/bilhetes/Placar";
 import { Prometido } from "../componentes/bilhetes/Prometido";
 import { ResumoDoDia } from "../componentes/bilhetes/ResumoDoDia";
@@ -52,6 +54,7 @@ import {
   resumoDoDia,
 } from "../util/bilhetes";
 import { lerCotacao } from "../util/numeros";
+import { MontarBilhete } from "./MontarBilhete";
 
 // As secoes da lista, como as da aba Ao vivo. Os encerrados logo depois dos
 // que estao rolando: o bilhete que acabou de fechar fica a vista.
@@ -61,7 +64,15 @@ const SECOES: [FaseDoBilhete, string][] = [
   ["esperando", "Ainda não começaram"],
 ];
 
-type Vista = "dia" | "analise";
+type Vista = "dia" | "montar" | "analise";
+
+const TODOS: Omit<Filtro, "dia"> = { forma: "todas", nivel: "todos", resultado: "todos" };
+
+// O bilhete do dono sai enquanto nenhum jogo dele comecou.
+function Apagar({ id }: { id: string }) {
+  const { mutate, isPending, error } = useApagarBilhete();
+  return <ApagarBilhete apagando={isPending} erro={error?.message} aoApagar={() => mutate(id)} />;
+}
 
 // O bilhete aberto contra a cotacao digitada: a conta e do servidor.
 function ContraACasa({
@@ -88,11 +99,7 @@ export function TelaBilhetes() {
   const listaDeJogos = useJogos().data;
   // O dia nao fica guardado: recarregou amanha, abre no dia novo.
   const [diaEscolhido, setDia] = useState("");
-  const [escolhas, setEscolhas] = useGuardado<Omit<Filtro, "dia">>("bilhetes-filtros", {
-    forma: "todas",
-    nivel: "todos",
-    resultado: "todos",
-  });
+  const [escolhas, setEscolhas] = useGuardado("bilhetes-filtros", TODOS);
 
   const jogos: JogosAoVivo = useMemo(
     () => new Map((aoVivo?.jogos ?? []).map(j => [j.id, j])),
@@ -183,6 +190,7 @@ export function TelaBilhetes() {
         {(
           [
             ["dia", "Do dia"],
+            ["montar", "Montar o meu"],
             ["analise", "Análise do modelo"],
           ] as [Vista, string][]
         ).map(([id, nome]) => (
@@ -198,7 +206,17 @@ export function TelaBilhetes() {
           </button>
         ))}
       </div>
-      {vista === "analise" ? (
+      {vista === "montar" ? (
+        <MontarBilhete
+          aoGuardar={({ id, dia }) => {
+            // Abre no bilhete novo, sem filtro que o esconda.
+            setDia(dia);
+            setEscolhas(TODOS);
+            escolher(id);
+            setVista("dia");
+          }}
+        />
+      ) : vista === "analise" ? (
         <Mosaico
           itens={paineis}
           chave={p => p.id}
@@ -282,11 +300,17 @@ export function TelaBilhetes() {
                       previstos={previstos}
                       cotacao={
                         estadoDe(ativo, estados).fase !== "decidido" && (
-                          <ContraACasa
-                            id={ativo.id}
-                            texto={cotacoes[ativo.id] ?? ""}
-                            aoMudar={texto => setCotacoes({ ...cotacoes, [ativo.id]: texto })}
-                          />
+                          <>
+                            <ContraACasa
+                              id={ativo.id}
+                              texto={cotacoes[ativo.id] ?? ""}
+                              aoMudar={texto => setCotacoes({ ...cotacoes, [ativo.id]: texto })}
+                            />
+                            {ativo.origem === "manual" &&
+                              estadoDe(ativo, estados).fase === "esperando" && (
+                                <Apagar id={ativo.id} />
+                              )}
+                          </>
                         )
                       }
                     />

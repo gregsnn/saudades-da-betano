@@ -2,11 +2,11 @@
 Os bilhetes: simples e multiplas montadas com as chances do modelo, sem
 dinheiro nenhum - um jogo de pontos que tambem testa as probabilidades.
 
-Vem de dois lugares: os montados a mao (bilhetes/AAAA-MM-DD.json, por
-ferramentas/bilhete.py; o Git guarda quando cada um entrou) e os que o
-pipeline monta sozinho todo dia (modelo/bilhetes_automaticos/, tabela
-bilhetes_automaticos do banco). Ler e gravar e com casos/bilhetes.py;
-aqui so a conta.
+Vem de dois lugares: os montados a mao pelo dono (a_mao.py, pela tela ou por
+ferramentas/bilhete.py) e os que o pipeline monta sozinho todo dia
+(modelo/bilhetes_automaticos/). Os dois ficam na tabela bilhetes do banco; os
+a mao de ate 23/12/2026, em bilhetes/AAAA-MM-DD.json. Ler e gravar e
+com casos/bilhetes.py; aqui so a conta.
 
 Os pontos: cada bilhete leva um valor em pontos (1, se nao disser); o que
 bate devolve valor / (chance combinada), o que nao bate, 0. Uma multipla

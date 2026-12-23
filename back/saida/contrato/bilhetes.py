@@ -2,7 +2,9 @@
 bilhetes.json: os bilhetes conferidos, a banca e o placar por selo.
 """
 
-from typing import Literal
+from typing import Annotated, Literal
+
+from pydantic import Field
 
 from saida.contrato.ao_vivo import EstadoDoBilhete, Passo
 from saida.contrato.base import Modelo
@@ -100,6 +102,48 @@ class CotacaoDaCasa(Modelo):
     retorno: float | None = None
     veredito: Literal["bem", "mal", "justo"] | None = None
     frase: str | None = None
+
+
+class OpcaoDePalpite(Modelo):
+    chave: str
+    rotulo: str
+    chance: float
+
+
+class GrupoDePalpites(Modelo):
+    titulo: str
+    opcoes: list[OpcaoDePalpite]
+
+
+class PalpitesDoJogo(Modelo):
+    """O que da para escolher num jogo (modelo/bilhetes/a_mao.py)."""
+
+    grupos: list[GrupoDePalpites]
+
+
+class PalpiteEscolhido(Modelo):
+    fixture_id: Annotated[int, Field(ge=0, le=2**63 - 1)]
+    chave: Annotated[str, Field(max_length=40)]
+
+
+class PedidoDeBilhete(Modelo):
+    """O que a tela manda para montar um bilhete."""
+
+    nome: Annotated[str, Field(max_length=60)] = ""
+    palpites: Annotated[list[PalpiteEscolhido], Field(max_length=40)]
+
+
+class PreviaDoBilhete(Modelo):
+    """O bilhete antes de guardar: a chance de tudo bater e quanto deveria pagar."""
+
+    dia: str
+    chance: float
+    cotacao: float
+
+
+class BilheteGuardado(Modelo):
+    id: str
+    dia: str
 
 
 class DiaDaBanca(Modelo):

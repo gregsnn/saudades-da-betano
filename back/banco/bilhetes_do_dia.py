@@ -152,14 +152,36 @@ def gravar_bilhetes(db_path: Caminho, dia: str, bilhetes: list[Dado],
     conn = _abrir(db_path)
     try:
         inicio = 0
-        if acrescentar:
-            # Depois do maior, nao da contagem: com um buraco na ordem
-            # (bilhete apagado), a contagem caia em cima de um que existe.
-            inicio = conn.execute(
-                "SELECT COALESCE(MAX(ordem) + 1, 0) FROM bilhetes WHERE dia = ?", (dia,)
-            ).fetchone()[0]
         with conn:
+            # Reserva a vez antes de ler a ordem: o pipeline e a tela (o bilhete
+            # do dono) gravam de processos diferentes no mesmo dia.
+            conn.execute("BEGIN IMMEDIATE")
+            if acrescentar:
+                # Depois do maior, nao da contagem: com um buraco na ordem
+                # (bilhete apagado), a contagem caia em cima de um que existe.
+                inicio = conn.execute(
+                    "SELECT COALESCE(MAX(ordem) + 1, 0) FROM bilhetes "
+                    "WHERE dia = ?", (dia,)).fetchone()[0]
             for ordem, b in enumerate(bilhetes, start=inicio):
                 _inserir(conn, dia, ordem, b)
+    finally:
+        conn.close()
+
+
+def apagar_bilhete_a_mao(db_path: Caminho, dia: str, criado_em: str,
+                         nome: str) -> None:
+    """Apaga um bilhete feito a mao, com as selecoes; os automaticos, nunca."""
+    conn = _abrir(db_path)
+    try:
+        with conn:
+            for (ordem,) in conn.execute(
+                    "SELECT ordem FROM bilhetes WHERE dia = ? AND criado_em = ? "
+                    "AND nome = ? AND origem = 'manual'",
+                    (dia, criado_em, nome)).fetchall():
+                for tabela, coluna in (("bilhete_partes", "bilhete"),
+                                       ("bilhete_selecoes", "bilhete"),
+                                       ("bilhetes", "ordem")):
+                    conn.execute(f"DELETE FROM {tabela} WHERE dia = ? "
+                                 f"AND {coluna} = ?", (dia, ordem))
     finally:
         conn.close()

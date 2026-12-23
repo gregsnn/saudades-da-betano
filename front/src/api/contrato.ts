@@ -5,6 +5,7 @@
  */
 export interface Contrato {
   AoVivo: AoVivo;
+  BilheteGuardado: BilheteGuardado;
   Bilhetes: Bilhetes;
   CotacaoDaCasa: CotacaoDaCasa;
   Desempenho: Desempenho;
@@ -12,6 +13,9 @@ export interface Contrato {
   JogoDaLista: JogoDaLista;
   JogoDetalhado: JogoDetalhado;
   Meta: Meta;
+  PalpitesDoJogo: PalpitesDoJogo;
+  PedidoDeBilhete: PedidoDeBilhete;
+  PreviaDoBilhete: PreviaDoBilhete;
   Resultados: Resultados;
   Revisao: Revisao;
 }
@@ -143,6 +147,10 @@ export interface Passo {
   mais?: boolean | null;
   mercado: string;
   quem?: ("total" | "casa" | "fora") | null;
+}
+export interface BilheteGuardado {
+  dia: string;
+  id: string;
 }
 export interface Bilhetes {
   banca?: Banca | null;
@@ -599,6 +607,43 @@ export interface CampeonatoDoMenu {
   curto?: string | null;
   liga: string;
   n: number;
+}
+/**
+ * O que da para escolher num jogo (modelo/bilhetes/a_mao.py).
+ */
+export interface PalpitesDoJogo {
+  grupos: GrupoDePalpites[];
+}
+export interface GrupoDePalpites {
+  opcoes: OpcaoDePalpite[];
+  titulo: string;
+}
+export interface OpcaoDePalpite {
+  chance: number;
+  chave: string;
+  rotulo: string;
+}
+/**
+ * O que a tela manda para montar um bilhete.
+ */
+export interface PedidoDeBilhete {
+  nome?: string;
+  /**
+   * @maxItems 40
+   */
+  palpites: PalpiteEscolhido[];
+}
+export interface PalpiteEscolhido {
+  chave: string;
+  fixture_id: number;
+}
+/**
+ * O bilhete antes de guardar: a chance de tudo bater e quanto deveria pagar.
+ */
+export interface PreviaDoBilhete {
+  chance: number;
+  cotacao: number;
+  dia: string;
 }
 export interface Resultados {
   campeonatos: Campeonato[];

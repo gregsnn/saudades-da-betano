@@ -166,6 +166,11 @@ export const Bilhete = z.object({
   "valor": z.number(),
 });
 
+export const BilheteGuardado = z.object({
+  "dia": z.string(),
+  "id": z.string(),
+});
+
 export const PlacarDaEstrategia = z.object({
   "apostado": z.optional(z.number()),
   "bateram": z.int(),
@@ -431,6 +436,17 @@ export const GolsRevisados = z.object({
   "veredito": z.string(),
 });
 
+export const OpcaoDePalpite = z.object({
+  "chance": z.number(),
+  "chave": z.string(),
+  "rotulo": z.string(),
+});
+
+export const GrupoDePalpites = z.object({
+  "opcoes": z.array(OpcaoDePalpite),
+  "titulo": z.string(),
+});
+
 export const Intervalo = z.object({
   "hi": z.number(),
   "largura": z.number(),
@@ -650,6 +666,26 @@ export const Meta = z.object({
   "ignorados": z.int(),
   "jogos": z.int(),
   "ligas": z.int(),
+});
+
+export const PalpiteEscolhido = z.object({
+  "chave": z.string(),
+  "fixture_id": z.int(),
+});
+
+export const PalpitesDoJogo = z.object({
+  "grupos": z.array(GrupoDePalpites),
+});
+
+export const PedidoDeBilhete = z.object({
+  "nome": z.optional(z.string()),
+  "palpites": z.array(PalpiteEscolhido),
+});
+
+export const PreviaDoBilhete = z.object({
+  "chance": z.number(),
+  "cotacao": z.number(),
+  "dia": z.string(),
 });
 
 export const Resultados = z.object({

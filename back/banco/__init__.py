@@ -28,6 +28,7 @@ opcoes: e o que deixa os testes rodarem cada um no seu arquivo temporario.
 """
 
 from banco.bilhetes_do_dia import (  # noqa: F401
+    apagar_bilhete_a_mao,
     bilhetes_gravados,
     gravar_bilhetes,
 )

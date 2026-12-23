@@ -40,12 +40,15 @@ const amanha = () => new Date(Date.now() + 26 * 3600 * 1000).toISOString();
 
 let todos = null;
 
-function amostra(caminho) {
+function amostra(pedido) {
+  let caminho = pedido;
   if (DADOS_REAIS && (caminho === "jogos" || caminho.startsWith("jogos/"))) {
     todos ??= JSON.parse(readFileSync(join(DADOS_REAIS, "jogos.json"), "utf-8"));
     if (caminho === "jogos") return todos;
     return todos.find(j => String(j.fixture_id) === caminho.slice(6)) ?? null;
   }
+  // Montar o bilhete: os mesmos palpites em todo jogo (a conta e do Python).
+  if (caminho.startsWith("palpites/")) caminho = "palpites";
   let arquivo = join(DADOS, `${caminho}.json`);
   if (DADOS_REAIS && !existsSync(arquivo)) arquivo = join(AMOSTRAS, `${caminho}.json`);
   if (!existsSync(arquivo)) return null;
@@ -79,6 +82,16 @@ createServer((pedido, resposta) => {
     return;
   }
   if (url.pathname.startsWith("/api/")) {
+    if (url.pathname === "/api/bilhetes/previa") {
+      const dia = amanha().slice(0, 10);
+      enviar(
+        pedido,
+        resposta,
+        "application/json",
+        Buffer.from(JSON.stringify({ dia, chance: 0.4, cotacao: 2.5 })),
+      );
+      return;
+    }
     if (pedido.method === "POST") {
       resposta.writeHead(204).end(); // a telemetria
       return;

@@ -49,7 +49,7 @@ def partes(chave):
     return chave.split(SEPARADOR)
 
 
-def _rotulo(jogo, chave):
+def rotulo(jogo, chave):
     return FRASES.get(chave, chave).format(
         casa=jogo.get("home_short") or jogo["home"],
         fora=jogo.get("away_short") or jogo["away"],
@@ -106,15 +106,15 @@ def selecao_de(jogo, chave):
         selecao["escudos"] = [jogo.get("home_crest") or None,
                               jogo.get("away_crest") or None]
     if SEPARADOR not in chave:
-        return {**selecao, "mercado": _rotulo(jogo, chave),
+        return {**selecao, "mercado": rotulo(jogo, chave),
                 "prob": round(float(jogo[chave]), 4)}
     pedacos = partes(chave)
     de_cartao = [c for c in pedacos if c in MERCADOS_DOS_EXTRAS]
     return {
         **selecao,
-        "mercado": " + ".join(_rotulo(jogo, c) for c in pedacos),
+        "mercado": " + ".join(rotulo(jogo, c) for c in pedacos),
         "prob": round(chance_conjunta(jogo, pedacos), 4),
-        "partes": [{"chave": c, "mercado": _rotulo(jogo, c)} for c in pedacos],
+        "partes": [{"chave": c, "mercado": rotulo(jogo, c)} for c in pedacos],
         # Cartao ou escanteio junto com outra coisa: chance multiplicada, nao
         # conjunta de verdade.
         "aproximada": bool(de_cartao),

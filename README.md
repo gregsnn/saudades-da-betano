@@ -645,8 +645,12 @@ Um bilhete de 8x a 10x tem ~11% de chance: falha 9 vezes em 10 com o
 modelo certo. Os meses de bilhetes mostram onde as chances estão erradas,
 e isso dá para corrigir.
 
-**À mão:** `ferramentas/bilhete.py` monta um bilhete com a chance e a hora
-do momento, em `back/bilhetes/AAAA-MM-DD.json`:
+**À mão:** na aba Bilhetes, "Montar o meu": escolhe os jogos e os palpites, vê
+a chance e quanto deveria pagar, e guarda. Dois palpites do mesmo jogo usam a
+chance conjunta; os do 1º tempo só entram sozinhos no jogo. Dá para apagar até
+o primeiro jogo começar. As regras estão em `modelo/bilhetes/a_mao.py`, e ele
+fica no banco com `origem = 'manual'`. Entra na conferência, na banca e nos
+selos como os outros. Pelo terminal:
 
 ```
 python ferramentas/bilhete.py candidatos --min 0.6 --max 0.9
@@ -814,7 +818,7 @@ back/                    o Python
   ferramentas/           backtests, medições, vigia, ensaio, contrato
   tests/                 os testes, sem rede
   config/                as ligas de cada fonte
-  bilhetes/              os bilhetes feitos à mão
+  bilhetes/              os bilhetes feitos à mão até 23/12/2026
 front/                   a tela: React + TypeScript + Vite
 instalar.bat             prepara o PC (uma vez, e quando o código muda)
 iniciar.bat              abre a central

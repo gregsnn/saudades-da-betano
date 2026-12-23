@@ -334,6 +334,22 @@
       "title": "Bilhete",
       "type": "object"
     },
+    "BilheteGuardado": {
+      "properties": {
+        "dia": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "dia"
+      ],
+      "title": "BilheteGuardado",
+      "type": "object"
+    },
     "Bilhetes": {
       "properties": {
         "banca": {
@@ -1332,6 +1348,25 @@
         "veredito"
       ],
       "title": "GolsRevisados",
+      "type": "object"
+    },
+    "GrupoDePalpites": {
+      "properties": {
+        "opcoes": {
+          "items": {
+            "$ref": "#/$defs/OpcaoDePalpite"
+          },
+          "type": "array"
+        },
+        "titulo": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "titulo",
+        "opcoes"
+      ],
+      "title": "GrupoDePalpites",
       "type": "object"
     },
     "Intervalo": {
@@ -3014,6 +3049,61 @@
       "title": "MomentoAoVivo",
       "type": "object"
     },
+    "OpcaoDePalpite": {
+      "properties": {
+        "chance": {
+          "type": "number"
+        },
+        "chave": {
+          "type": "string"
+        },
+        "rotulo": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "chave",
+        "rotulo",
+        "chance"
+      ],
+      "title": "OpcaoDePalpite",
+      "type": "object"
+    },
+    "PalpiteEscolhido": {
+      "properties": {
+        "chave": {
+          "maxLength": 40,
+          "type": "string"
+        },
+        "fixture_id": {
+          "maximum": 9223372036854775807,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "fixture_id",
+        "chave"
+      ],
+      "title": "PalpiteEscolhido",
+      "type": "object"
+    },
+    "PalpitesDoJogo": {
+      "description": "O que da para escolher num jogo (modelo/bilhetes/a_mao.py).",
+      "properties": {
+        "grupos": {
+          "items": {
+            "$ref": "#/$defs/GrupoDePalpites"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "grupos"
+      ],
+      "title": "PalpitesDoJogo",
+      "type": "object"
+    },
     "ParteDaSelecao": {
       "properties": {
         "chave": {
@@ -3111,6 +3201,28 @@
       "title": "Passo",
       "type": "object"
     },
+    "PedidoDeBilhete": {
+      "description": "O que a tela manda para montar um bilhete.",
+      "properties": {
+        "nome": {
+          "default": "",
+          "maxLength": 60,
+          "type": "string"
+        },
+        "palpites": {
+          "items": {
+            "$ref": "#/$defs/PalpiteEscolhido"
+          },
+          "maxItems": 40,
+          "type": "array"
+        }
+      },
+      "required": [
+        "palpites"
+      ],
+      "title": "PedidoDeBilhete",
+      "type": "object"
+    },
     "PlacarDaEstrategia": {
       "properties": {
         "apostado": {
@@ -3191,6 +3303,27 @@
         "p"
       ],
       "title": "PlacarProvavel",
+      "type": "object"
+    },
+    "PreviaDoBilhete": {
+      "description": "O bilhete antes de guardar: a chance de tudo bater e quanto deveria pagar.",
+      "properties": {
+        "chance": {
+          "type": "number"
+        },
+        "cotacao": {
+          "type": "number"
+        },
+        "dia": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "dia",
+        "chance",
+        "cotacao"
+      ],
+      "title": "PreviaDoBilhete",
       "type": "object"
     },
     "Previsao": {
@@ -3797,6 +3930,9 @@
     "AoVivo": {
       "$ref": "#/$defs/AoVivo"
     },
+    "BilheteGuardado": {
+      "$ref": "#/$defs/BilheteGuardado"
+    },
     "Bilhetes": {
       "$ref": "#/$defs/Bilhetes"
     },
@@ -3818,6 +3954,15 @@
     "Meta": {
       "$ref": "#/$defs/Meta"
     },
+    "PalpitesDoJogo": {
+      "$ref": "#/$defs/PalpitesDoJogo"
+    },
+    "PedidoDeBilhete": {
+      "$ref": "#/$defs/PedidoDeBilhete"
+    },
+    "PreviaDoBilhete": {
+      "$ref": "#/$defs/PreviaDoBilhete"
+    },
     "Resultados": {
       "$ref": "#/$defs/Resultados"
     },
@@ -3835,7 +3980,11 @@
     "AoVivo",
     "JogoDetalhado",
     "Bilhetes",
-    "CotacaoDaCasa"
+    "CotacaoDaCasa",
+    "PalpitesDoJogo",
+    "PedidoDeBilhete",
+    "PreviaDoBilhete",
+    "BilheteGuardado"
   ],
   "title": "Contrato",
   "type": "object"

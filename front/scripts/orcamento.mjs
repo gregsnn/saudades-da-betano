@@ -23,7 +23,9 @@ const LIMITES_KB = {
   // repetido sumisse, o gzip total cairia 28 bytes, porque ele ja comprime a repeticao.
   // JS 142 KB desde 23/12/2026: a cotacao da casa (+1,0) e as correcoes da avaliacao
   // do Impeccable (+1,5: Voltar do celular, foco, setas, o que fica guardado).
-  total: { ".js": 142, ".css": 19 },
+  // JS 144 KB e CSS 20 KB no mesmo dia: a tela de montar o proprio bilhete
+  // (+2,5 e +0,6; so baixa com a aba Bilhetes).
+  total: { ".js": 144, ".css": 20 },
 };
 const PASTA = new URL("../dist/assets/", import.meta.url);
 

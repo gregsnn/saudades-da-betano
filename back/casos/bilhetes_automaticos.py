@@ -51,7 +51,8 @@ def _montar_o_dia(previsoes: list[Dado], db_path: Caminho, agora: datetime,
     if not automaticos.tem_jogo(previsoes, data, agora):
         return []
     do_dia = bilhetes.ler_do_banco(db_path, dia)
-    if any(b.get("tipo") != "ao_vivo" for b in do_dia):
+    if any(b.get("tipo") != "ao_vivo" and b.get("origem") != "manual"
+           for b in do_dia):
         return []
     feitos_a_mao = bilhetes.feitos_a_mao_no_dia(dia, pasta)
     ja_no_dia = [s for b in feitos_a_mao + do_dia for s in b["selecoes"]]

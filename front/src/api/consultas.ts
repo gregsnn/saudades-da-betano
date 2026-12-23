@@ -3,12 +3,13 @@
 // pergunta de novo quando a pessoa volta para a aba do navegador e repete
 // sozinho se a rede falhar.
 
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod/mini";
 import * as contrato from "./contrato.zod";
 import { avisarErro } from "./telemetria";
 import type {
   AoVivo,
+  BilheteGuardado,
   Bilhetes,
   CotacaoDaCasa,
   Desempenho,
@@ -16,6 +17,9 @@ import type {
   JogoDaLista,
   JogoDetalhado,
   Meta,
+  PalpitesDoJogo,
+  PedidoDeBilhete,
+  PreviaDoBilhete,
   Resultados,
   Revisao,
 } from "./tipos";
@@ -50,6 +54,7 @@ async function buscar<T>(
   caminho: string,
   esquema: z.ZodMiniType,
   cancelado?: AbortSignal,
+  envio?: RequestInit,
 ): Promise<T> {
   const controle = new AbortController();
   const prazo = setTimeout(
@@ -59,7 +64,7 @@ async function buscar<T>(
   // Trocou de tela antes de chegar (o TanStack cancela): cancela aqui tambem.
   cancelado?.addEventListener("abort", () => controle.abort(cancelado.reason));
   try {
-    return conferir<T>(caminho, esquema, await pedir(caminho, controle.signal));
+    return conferir<T>(caminho, esquema, await pedir(caminho, controle.signal, envio));
   } catch (erro) {
     throw controle.signal.aborted && controle.signal.reason instanceof ErroDoServidor
       ? controle.signal.reason
@@ -69,18 +74,19 @@ async function buscar<T>(
   }
 }
 
-async function pedir(caminho: string, sinal: AbortSignal): Promise<unknown> {
-  const resposta = await fetch(caminho, { cache: "no-cache", signal: sinal });
+async function pedir(caminho: string, sinal: AbortSignal, envio?: RequestInit): Promise<unknown> {
+  const resposta = await fetch(caminho, { cache: "no-cache", signal: sinal, ...envio });
   if (!resposta.ok) {
     let motivo = resposta.statusText;
     try {
-      motivo = ((await resposta.json()) as { detail?: string }).detail ?? motivo;
+      const { detail } = (await resposta.json()) as { detail?: unknown };
+      if (typeof detail === "string") motivo = detail;
     } catch {
       // corpo que nao e JSON: fica o statusText
     }
     throw new ErroDoServidor(motivo);
   }
-  return resposta.json();
+  return resposta.status === 204 ? null : resposta.json();
 }
 
 // Os dados do pipeline mudam de hora em hora, e os bilhetes ao vivo de 10
@@ -148,6 +154,65 @@ export function useCotacao(id: string, cotacao: number | null) {
     placeholderData: keepPreviousData,
     staleTime: UM_MINUTO,
     refetchInterval: UM_MINUTO,
+  });
+}
+
+// --- montar o proprio bilhete (abas/MontarBilhete.tsx) ---
+
+export function usePalpites(id: number) {
+  return useQuery({
+    queryKey: ["palpites", id],
+    queryFn: ({ signal }) =>
+      buscar<PalpitesDoJogo>(`/api/palpites/${id}`, contrato.PalpitesDoJogo, signal),
+    staleTime: UM_MINUTO,
+  });
+}
+
+const mandar = (pedido: PedidoDeBilhete): RequestInit => ({
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({
+    nome: pedido.nome,
+    palpites: pedido.palpites.map(({ fixture_id, chave }) => ({ fixture_id, chave })),
+  }),
+});
+
+// A conta do bilhete como esta. A recusa ("nao acontecem juntos") e resposta,
+// nao falha: nao tenta de novo.
+export function usePrevia(palpites: PedidoDeBilhete["palpites"]) {
+  return useQuery({
+    queryKey: ["previa", palpites.map(p => `${p.fixture_id}:${p.chave}`)],
+    enabled: palpites.length > 0,
+    queryFn: ({ signal }) =>
+      buscar<PreviaDoBilhete>(
+        "/api/bilhetes/previa",
+        contrato.PreviaDoBilhete,
+        signal,
+        mandar({ palpites }),
+      ),
+    placeholderData: keepPreviousData,
+    retry: false,
+    staleTime: UM_MINUTO,
+    refetchInterval: UM_MINUTO,
+  });
+}
+
+// Guardou ou apagou: a lista de bilhetes vem de novo antes de seguir.
+export function useGuardarBilhete() {
+  const consultas = useQueryClient();
+  return useMutation({
+    mutationFn: (pedido: PedidoDeBilhete) =>
+      buscar<BilheteGuardado>("/api/bilhetes", contrato.BilheteGuardado, undefined, mandar(pedido)),
+    onSuccess: () => consultas.invalidateQueries({ queryKey: ["aba", "bilhetes"] }),
+  });
+}
+
+export function useApagarBilhete() {
+  const consultas = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) =>
+      buscar<null>(`/api/bilhetes/${id}`, z.null(), undefined, { method: "DELETE" }),
+    onSuccess: () => consultas.invalidateQueries({ queryKey: ["aba", "bilhetes"] }),
   });
 }
 
