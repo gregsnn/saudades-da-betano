@@ -35,7 +35,9 @@ def guardar_odds(db_path: Caminho, previsoes: Iterable[Dado],
     try:
         with conn:
             # So antes do apito, pela data de agora (o adiado troca de data). O
-            # que nao veio desta vez (preco, casas) fica com a leitura de antes.
+            # preco que nao veio desta vez fica com a leitura de antes. As casas
+            # sao o maximo ja visto: a contagem da BSD oscila de hora em hora com
+            # o preco igual, e o jogo trocava de previsao (23/12/2026).
             conn.executemany(
                 f"""
                 INSERT INTO odds_do_mercado ({', '.join(colunas)})
@@ -43,7 +45,8 @@ def guardar_odds(db_path: Caminho, previsoes: Iterable[Dado],
                 WHERE substr(?4, 1, 19) < substr(?3, 1, 19)
                 ON CONFLICT(fixture_id) DO UPDATE SET
                 {', '.join(f'{c} = excluded.{c}' for c in colunas[1:4])},
-                {', '.join(f'{c} = COALESCE(excluded.{c}, {c})' for c in colunas[4:])}
+                casas = MAX(COALESCE(excluded.casas, 0), COALESCE(casas, 0)),
+                {', '.join(f'{c} = COALESCE(excluded.{c}, {c})' for c in colunas[5:])}
                 """, linhas)
             colunas_do_fechamento = ", ".join(
                 f"{c} = COALESCE({c}, ?)" for c in FECHAMENTO)

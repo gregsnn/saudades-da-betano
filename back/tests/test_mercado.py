@@ -134,6 +134,8 @@ def test_leitura_parcial_nao_apaga_as_casas(tmp_path):
     banco.guardar_odds(db, jogo, {10: _media()}, {1: 10})
     banco.guardar_odds(db, jogo, {10: {**_media(), "casas": None}}, {1: 10})
     assert banco.odds_dos_proximos(db)[1]["casas"] == 12
+    banco.guardar_odds(db, jogo, {10: {**_media(), "casas": 2}}, {1: 10})
+    assert banco.odds_dos_proximos(db)[1]["casas"] == 12
 
 
 def test_bsd_fora_do_ar_nao_derruba_a_previsao(monkeypatch):
