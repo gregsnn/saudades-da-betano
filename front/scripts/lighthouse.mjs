@@ -39,7 +39,11 @@ const servidor = spawn(process.execPath, ["scripts/servidor-de-amostra.mjs", Str
   stdio: "ignore",
 });
 await new Promise(r => setTimeout(r, 800));
-const navegador = await chromium.launch({ args: [`--remote-debugging-port=${DEPURACAO}`] });
+const opcoes = { args: [`--remote-debugging-port=${DEPURACAO}`] };
+// Sem o navegador do Playwright (o PC do dono), serve o Chrome instalado.
+const navegador = await chromium
+  .launch(opcoes)
+  .catch(() => chromium.launch({ ...opcoes, channel: "chrome" }));
 
 let reprovou = false;
 try {
