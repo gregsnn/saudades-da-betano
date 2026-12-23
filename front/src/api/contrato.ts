@@ -270,6 +270,7 @@ export interface Desempenho {
   calibracao?: FaixaDeCalibracao[] | null;
   mercados?: TodosOsMercados | null;
   metricas?: Metrica[] | null;
+  metricas_por_origem?: MetricasPorOrigem | null;
   recalibracao?: Recalibracao | null;
   regua?: Regua | null;
 }
@@ -300,6 +301,13 @@ export interface Metrica {
   jogos: number;
   log_loss: number;
   mercado: string;
+}
+/**
+ * As previsoes da media das odds e as do calculo do app, separadas.
+ */
+export interface MetricasPorOrigem {
+  app: Metrica[];
+  odds: Metrica[];
 }
 export interface Recalibracao {
   ajuste?: AjusteDeCalibracao | null;

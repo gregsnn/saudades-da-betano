@@ -327,6 +327,11 @@ export const Metrica = z.object({
   "mercado": z.string(),
 });
 
+export const MetricasPorOrigem = z.object({
+  "app": z.array(Metrica),
+  "odds": z.array(Metrica),
+});
+
 export const MedicaoDeCalibracao = z.object({
   "aconteceu": z.optional(z.nullable(z.number())),
   "inclinacao": z.optional(z.nullable(z.number())),
@@ -361,6 +366,7 @@ export const Desempenho = z.object({
   "calibracao": z.optional(z.nullable(z.array(FaixaDeCalibracao))),
   "mercados": z.optional(z.nullable(TodosOsMercados)),
   "metricas": z.optional(z.nullable(z.array(Metrica))),
+  "metricas_por_origem": z.optional(z.nullable(MetricasPorOrigem)),
   "recalibracao": z.optional(z.nullable(Recalibracao)),
   "regua": z.optional(z.nullable(Regua)),
 });

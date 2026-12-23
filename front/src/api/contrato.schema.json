@@ -568,6 +568,17 @@
           ],
           "default": null
         },
+        "metricas_por_origem": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MetricasPorOrigem"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "recalibracao": {
           "anyOf": [
             {
@@ -2846,6 +2857,29 @@
         "ganho"
       ],
       "title": "Metrica",
+      "type": "object"
+    },
+    "MetricasPorOrigem": {
+      "description": "As previsoes da media das odds e as do calculo do app, separadas.",
+      "properties": {
+        "app": {
+          "items": {
+            "$ref": "#/$defs/Metrica"
+          },
+          "type": "array"
+        },
+        "odds": {
+          "items": {
+            "$ref": "#/$defs/Metrica"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "odds",
+        "app"
+      ],
+      "title": "MetricasPorOrigem",
       "type": "object"
     },
     "MomentoAoVivo": {

@@ -68,7 +68,36 @@ function Detalhes({ titulo, children }: { titulo: string; children: ReactNode })
   );
 }
 
-function Acerto({ metricas }: { metricas: Desempenho["metricas"] }) {
+type Metricas = NonNullable<Desempenho["metricas"]>;
+
+function TabelaDeAcerto({ metricas }: { metricas: Metricas }) {
+  return (
+    <Tabela
+      cabecalho={[
+        "O que foi previsto",
+        "Jogos",
+        "Erro médio",
+        "Erro com castigo",
+        "Ganho sobre o chute",
+      ]}
+      linhas={metricas.map(m => [
+        m.mercado,
+        m.jogos,
+        num(m.brier, 3),
+        num(m.log_loss, 3),
+        ganho(m.ganho),
+      ])}
+    />
+  );
+}
+
+function Acerto({
+  metricas,
+  porOrigem,
+}: {
+  metricas: Desempenho["metricas"];
+  porOrigem: Desempenho["metricas_por_origem"];
+}) {
   if (!metricas?.length) {
     return (
       <div className={css.bloco}>
@@ -90,22 +119,16 @@ function Acerto({ metricas }: { metricas: Desempenho["metricas"] }) {
         (a de todos os jogos encerrados que o painel conhece).{" "}
         <b>0% quer dizer que o modelo não acrescenta nada</b>; negativo quer dizer que atrapalha.
       </p>
-      <Tabela
-        cabecalho={[
-          "O que foi previsto",
-          "Jogos",
-          "Erro médio",
-          "Erro com castigo",
-          "Ganho sobre o chute",
-        ]}
-        linhas={metricas.map(m => [
-          m.mercado,
-          m.jogos,
-          num(m.brier, 3),
-          num(m.log_loss, 3),
-          ganho(m.ganho),
-        ])}
-      />
+      {porOrigem?.odds.length ? (
+        <>
+          <h3>Previsões pela média das odds</h3>
+          <TabelaDeAcerto metricas={porOrigem.odds} />
+          <h3>Previsões pelo nosso cálculo de gols</h3>
+          <TabelaDeAcerto metricas={porOrigem.app} />
+        </>
+      ) : (
+        <TabelaDeAcerto metricas={metricas} />
+      )}
     </div>
   );
 }
@@ -125,7 +148,8 @@ function Calibracao({ calibracao }: { calibracao: Desempenho["calibracao"] }) {
       <p>
         Cada linha junta os jogos em que a previsão de <b>saírem 3 gols ou mais</b> caiu naquela
         faixa. Se as duas últimas colunas forem parecidas, o número é confiável; se forem distantes,
-        ele está torto para mais ou para menos.
+        ele está torto para mais ou para menos. Aqui entram as duas previsões juntas: a da média das
+        odds e a do nosso cálculo.
       </p>
       <Tabela
         cabecalho={["Faixa de chance", "Jogos", "Previsto", "Aconteceu"]}
@@ -233,11 +257,16 @@ function DeOndeVem() {
     <div className={css.bloco}>
       <h2>De onde vêm esses números</h2>
       <p>
-        A conta parte do que os dois times já fizeram: quantos gols o mandante costuma marcar
-        jogando em casa, quantos o visitante costuma levar jogando fora, e assim por diante.
-        Cruzando as duas coisas sai quantos gols cada lado deve fazer neste jogo. A partir daí, dá
-        para calcular a chance de cada placar possível — e de tudo o mais: o total de gols, os dois
-        times marcarem, quem ganha, o primeiro tempo.
+        Desde 23/12/2026, o jogo que tem odds usa a <b>média das odds das casas</b>, sem a margem
+        delas: dela saem quantos gols cada lado deve fazer e a chance de cada placar. Medido em
+        milhares de jogos, isso erra menos que o nosso cálculo.
+      </p>
+      <p>
+        O jogo sem odds usa o nosso cálculo, que parte do que os dois times já fizeram: quantos gols
+        o mandante costuma marcar jogando em casa, quantos o visitante costuma levar jogando fora, e
+        assim por diante. Cruzando as duas coisas sai quantos gols cada lado deve fazer neste jogo.
+        A partir daí, dá para calcular a chance de cada placar possível — e de tudo o mais: o total
+        de gols, os dois times marcarem, quem ganha, o primeiro tempo.
       </p>
       <p>
         Jogos antigos contam, mas contam menos: um jogo de um ano atrás vale metade de um de hoje. E
@@ -260,8 +289,8 @@ function DeOndeVem() {
         A melhora medida é pequena, mas acima do que o sorteio explica.
       </p>
       <p>
-        Tudo aqui descreve o que já aconteceu em campo. Não entra escalação, lesão, suspensão,
-        importância do jogo nem troca de técnico.
+        O nosso cálculo descreve o que já aconteceu em campo. Nele não entra escalação, lesão,
+        suspensão, importância do jogo nem troca de técnico.
       </p>
     </div>
   );
@@ -322,7 +351,7 @@ export function TelaDesempenho() {
         <TodosOsMercados acerto={data.mercados} />
       </div>
       <Detalhes titulo="Detalhes técnicos: erro do modelo, calibração e régua do mercado">
-        <Acerto metricas={data.metricas} />
+        <Acerto metricas={data.metricas} porOrigem={data.metricas_por_origem} />
         <Recalibracao r={data.recalibracao} />
         <Regua r={data.regua} />
       </Detalhes>
