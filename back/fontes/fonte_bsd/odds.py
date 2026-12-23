@@ -25,8 +25,13 @@ MOMENTOS = {"atual": "decimal_odds", "abertura": "opening_decimal_odds",
 
 
 def _juntar(linhas):
-    """{id do jogo na BSD: {casas, atual, abertura, fechamento}}."""
+    """
+    {id do jogo na BSD: {casas, atual, abertura, fechamento}}. `casas` e a menor
+    contagem dos dois mercados (o de gols costuma ter menos); None quando a
+    leitura nao trouxe os dois.
+    """
     jogos: dict = {}
+    contagens: dict = {}
     for linha in linhas:
         preco = PRECOS.get((linha.get("market"), linha.get("outcome")))
         if not preco or not linha.get("event_id"):
@@ -36,8 +41,12 @@ def _juntar(linhas):
         for momento, campo in MOMENTOS.items():
             if linha.get(campo):
                 jogo[momento][preco] = float(linha[campo])
-        if preco == "casa":
-            jogo["casas"] = linha.get("bookmaker_count")
+        por_mercado = contagens.setdefault(int(linha["event_id"]), {})
+        mercado, quantas = linha["market"], linha.get("bookmaker_count") or 0
+        por_mercado[mercado] = min(por_mercado.get(mercado, quantas), quantas)
+    for evento, por_mercado in contagens.items():
+        if len(por_mercado) == len({m for m, _ in PRECOS}):
+            jogos[evento]["casas"] = min(por_mercado.values())
     return jogos
 
 

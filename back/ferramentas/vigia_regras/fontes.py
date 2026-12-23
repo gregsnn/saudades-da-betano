@@ -29,6 +29,9 @@ HORAS_ATE_O_FIM = 3
 HORAS_COM_ODDS = 48
 # Leitura mais velha que isto: a BSD parou de responder ou de reler.
 HORAS_DA_LEITURA = 48
+# A marca da previsao que saiu das odds (modelo/mercado.py, VERSAO): ter a linha
+# no banco nao basta, com poucas casas o jogo fica no calculo do app.
+VERSAO_DAS_ODDS = "mercado-v1"
 LIMITE_DE_LINHAS = 10
 
 
@@ -95,13 +98,13 @@ def jogos_sem_odds(conn, agora):
     linhas = conn.execute(
         """
         SELECT p.liga, p.casa, p.fora, p.data_jogo,
-               o.casa IS NOT NULL AND o.mais_2_5 IS NOT NULL
-               AND substr(o.visto_em, 1, 19) >= ?
+               p.versao = ? AND substr(o.visto_em, 1, 19) >= ?
         FROM previsoes p LEFT JOIN odds_do_mercado o ON o.fixture_id = p.fixture_id
         WHERE p.gols_casa IS NULL AND substr(p.data_jogo, 1, 19) BETWEEN ? AND ?
           AND p.fixture_id NOT IN (SELECT fixture_id FROM jogos_fora_de_jogo)
         ORDER BY p.data_jogo
-        """, ((agora - timedelta(hours=HORAS_DA_LEITURA)).strftime(FORMATO),
+        """, (VERSAO_DAS_ODDS,
+              (agora - timedelta(hours=HORAS_DA_LEITURA)).strftime(FORMATO),
               agora.strftime(FORMATO),
               (agora + timedelta(hours=HORAS_COM_ODDS)).strftime(FORMATO))).fetchall()
     linhas = [linha for linha in linhas if em_foco(linha[0])]

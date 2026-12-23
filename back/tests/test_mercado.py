@@ -116,6 +116,22 @@ def test_as_linhas_da_bsd_viram_um_jogo(monkeypatch):
     assert jogo["abertura"]["casa"] == 2.1 and jogo["fechamento"] == {"casa": 1.9}
 
 
+def test_as_casas_sao_as_do_mercado_que_tem_menos():
+    tudo = [_linha(5, "1x2", r, 3.0) for r in ("HOME", "DRAW", "AWAY")]
+    gols = [{**_linha(5, "over_under_25", r, 2.0), "bookmaker_count": 1}
+            for r in ("over", "under")]
+    assert fonte_odds._juntar(tudo + gols)[5]["casas"] == 1
+    assert fonte_odds._juntar(tudo)[5]["casas"] is None
+
+
+def test_leitura_parcial_nao_apaga_as_casas(tmp_path):
+    db = tmp_path / "h.db"
+    jogo = [{"fixture_id": 1, "utc_date": _iso(timedelta(hours=5))}]
+    banco.guardar_odds(db, jogo, {10: _media()}, {1: 10})
+    banco.guardar_odds(db, jogo, {10: {**_media(), "casas": None}}, {1: 10})
+    assert banco.odds_dos_proximos(db)[1]["casas"] == 12
+
+
 def test_bsd_fora_do_ar_nao_derruba_a_previsao(monkeypatch):
     def cai():
         raise bsd.ErroDaBsd("fora")
@@ -238,4 +254,8 @@ def test_vigia_avisa_do_jogo_grande_sem_odds(tmp_path):
     assert achado.nivel == AVISO and "1 de 1" in achado.titulo
     banco.guardar_odds(db, [{"fixture_id": 1, "utc_date": _iso(timedelta(hours=9))}],
                        {10: _media()}, {1: 10})
+    # Ter as odds guardadas nao basta: a previsao tem de ter saido delas.
+    assert vigia_das_fontes.jogos_sem_odds(conn, AGORA)[0].nivel == AVISO
+    assert vigia_das_fontes.VERSAO_DAS_ODDS == mercado.VERSAO
+    conn.execute("UPDATE previsoes SET versao = ?", (mercado.VERSAO,))
     assert vigia_das_fontes.jogos_sem_odds(conn, AGORA)[0].nivel == OK

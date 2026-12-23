@@ -35,15 +35,15 @@ def guardar_odds(db_path: Caminho, previsoes: Iterable[Dado],
     try:
         with conn:
             # So antes do apito, pela data de agora (o adiado troca de data). O
-            # preco que nao veio desta vez fica com a leitura de antes.
+            # que nao veio desta vez (preco, casas) fica com a leitura de antes.
             conn.executemany(
                 f"""
                 INSERT INTO odds_do_mercado ({', '.join(colunas)})
                 SELECT {', '.join(f'?{i + 1}' for i in range(len(colunas)))}
                 WHERE substr(?4, 1, 19) < substr(?3, 1, 19)
                 ON CONFLICT(fixture_id) DO UPDATE SET
-                {', '.join(f'{c} = excluded.{c}' for c in colunas[1:5])},
-                {', '.join(f'{c} = COALESCE(excluded.{c}, {c})' for c in colunas[5:])}
+                {', '.join(f'{c} = excluded.{c}' for c in colunas[1:4])},
+                {', '.join(f'{c} = COALESCE(excluded.{c}, {c})' for c in colunas[4:])}
                 """, linhas)
             colunas_do_fechamento = ", ".join(
                 f"{c} = COALESCE({c}, ?)" for c in FECHAMENTO)
