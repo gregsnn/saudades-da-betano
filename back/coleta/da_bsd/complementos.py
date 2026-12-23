@@ -3,10 +3,12 @@ O que a BSD completa nos dados das outras fontes: os escudos e o xG.
 """
 
 import logging
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
+from coleta.da_bsd.historico import COTA_GUARDADA
 from fontes import fonte_bsd as bsd
 from fontes import pares_bsd
+from nucleo import opcoes
 
 log = logging.getLogger(__name__)
 
@@ -68,7 +70,18 @@ LIGAS_COM_XG_DA_BSD = frozenset({
 })
 
 
-def xg_da_bsd(resultados, buscar_ate=40, dias_recentes=30):
+# Jogos antigos sem xG completados por execucao, um pedido cada, enquanto a
+# cota do dia deixar (historico.COTA_GUARDADA).
+XG_ANTIGO_POR_EXECUCAO = 150
+
+
+def _pela_vez(jogo):
+    """A ordem da fila: do mais novo para o mais velho."""
+    return str(jogo["date"])
+
+
+def xg_da_bsd(resultados, buscar_ate=40, dias_recentes=30,
+              historico_ate=XG_ANTIGO_POR_EXECUCAO):
     """
     O xG de cada jogo encerrado das LIGAS_COM_XG_DA_BSD, no formato das
     partidas do Understat - e o que misturar_xg_nos_jogos consome. Os nomes
@@ -78,8 +91,9 @@ def xg_da_bsd(resultados, buscar_ate=40, dias_recentes=30):
     cartoes e escanteios, que nas ligas europeias ja vem das planilhas -
     passar estas ligas por la contaria esses jogos duas vezes.
 
-    O historico vem do cache (baixar_detalhes_bsd --xg); jogo recente sem
-    detalhe e buscado aqui, ate `buscar_ate` por execucao.
+    O jogo recente sem detalhe e buscado, ate `buscar_ate` por execucao; os
+    antigos, aos poucos, ate `historico_ate` (ou de uma vez, com
+    ferramentas/baixar_detalhes_bsd.py).
     """
     das_ligas = [r for r in resultados if r["league"] in LIGAS_COM_XG_DA_BSD]
     id_la = {}
@@ -91,8 +105,8 @@ def xg_da_bsd(resultados, buscar_ate=40, dias_recentes=30):
         except bsd.ErroDaBsd as erro:
             log.warning(f"  [AVISO] sem par na BSD para o xG de {liga}: {erro}")
 
-    partidas, buscados = [], 0
-    for r in das_ligas:
+    partidas, cabem = [], {True: buscar_ate, False: historico_ate}
+    for r in sorted(das_ligas, key=_pela_vez, reverse=True):
         if r["fixture_id"] >= bsd.BASE_ID:
             id_bsd = r["fixture_id"] - bsd.BASE_ID
         elif r["fixture_id"] in id_la:
@@ -102,13 +116,15 @@ def xg_da_bsd(resultados, buscar_ate=40, dias_recentes=30):
         quando = datetime.fromisoformat(str(r["date"]).replace("Z", "+00:00")).date()
         resumo = bsd.detalhes_em_cache(id_bsd)
         recente = (date.today() - quando).days <= dias_recentes
-        if resumo is None and recente and buscados < buscar_ate:
+        if resumo is None and cabem[recente] > 0 and (
+                recente or bsd.cabem(COTA_GUARDADA)):
             try:
-                resumo = bsd.numeros(id_bsd)
-                buscados += 1
+                resumo = bsd.numeros(id_bsd, date.today() - quando <= timedelta(
+                    days=opcoes.DIAS_PARA_NOVA_TENTATIVA))
+                cabem[recente] -= 1
             except bsd.ErroDaBsd as erro:
                 log.warning(f"  [AVISO] detalhes da BSD fora desta vez: {erro}")
-                buscar_ate = 0
+                cabem = {True: 0, False: 0}
         xg = (resumo or {}).get("xg")
         if xg:
             partidas.append({

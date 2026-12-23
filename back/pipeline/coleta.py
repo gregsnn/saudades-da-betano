@@ -55,6 +55,15 @@ def _remarcados(marcados):
             and abs(_instante(p["utcDate"]) - _instante(guardadas[p["id"]])) >= limite]
 
 
+def so_do_foco(marcados):
+    """
+    As ligas de apoio param aqui: ja deram a forca dos times. O adiado ou
+    cancelado passa: pode haver bilhete aberto nele.
+    """
+    return [p for p in marcados if em_foco(p["competition"]["name"])
+            or p.get("status") in api.FORA_DE_JOGO]
+
+
 def separar_fora_de_jogo(marcados):
     """
     Os marcados sem os cancelados, adiados e suspensos, que vao para o banco
@@ -129,8 +138,7 @@ def coletar_tudo():
     except Exception as erro:
         log.warning(f"  [AVISO] nomes da Champions sem tradução desta vez: {erro}")
 
-    # As ligas de apoio param aqui: ja deram a forca dos times.
-    marcados = [p for p in marcados if em_foco(p["competition"]["name"])]
+    marcados = so_do_foco(marcados)
 
     try:
         escalar_arbitros_da_football_data(marcados)

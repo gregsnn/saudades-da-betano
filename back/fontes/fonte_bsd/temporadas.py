@@ -99,7 +99,8 @@ def _guardado_em(arquivo):
 
 def _temporadas_da_liga(liga):
     """
-    [[ano, id]] das temporadas com jogo, da mais nova para a mais velha. A
+    [[ano, ids]] das temporadas com jogo, da mais nova para a mais velha: a
+    Argentina de 2025 sao duas na BSD (Apertura e Clausura), uma so aqui. A
     BSD marca como atual a do ano que vem antes de ela ter tabela (o
     Brasileirao 2027, em 23/12/2026): a atual aqui e a mais nova que tem jogo.
     """
@@ -114,10 +115,11 @@ def _temporadas_da_liga(liga):
         if guardadas:
             return guardadas
         raise
-    com_jogo = {
-        str(t["year"]): t["id"] for t in reversed(brutas)
-        if t.get("year") and any(f.get("matches") for f in t.get("stages") or [])}
-    temporadas = sorted(([ano, id_] for ano, id_ in com_jogo.items()), reverse=True)
+    com_jogo: dict = {}
+    for t in brutas:
+        if t.get("year") and any(f.get("matches") for f in t.get("stages") or []):
+            com_jogo.setdefault(str(t["year"]), []).append(t["id"])
+    temporadas = sorted(([ano, ids] for ano, ids in com_jogo.items()), reverse=True)
     if not temporadas:
         raise rede.ErroDaBsd(f"BSD sem temporada com jogos na liga {liga}")
     _gravar(arquivo, temporadas)
@@ -160,12 +162,12 @@ def temporada(liga, qual=None, encerrada=False):
     if dados is None:
         try:
             todas = _temporadas_da_liga(liga)
-            ano, id_ = next(
-                (t for t in todas if qual is None or t[0] == str(qual)), (None, None))
-            if id_ is None:
+            ano, ids = next(
+                (t for t in todas if qual is None or t[0] == str(qual)), (None, []))
+            if not ids:
                 raise rede.ErroDaBsd(f"BSD sem a temporada {qual} da liga {liga}")
-            jogos = rede.buscar_tudo(
-                "/events/", {"league_id": int(liga), "season_id": id_})
+            jogos = [j for id_ in ids for j in rede.buscar_tudo(
+                "/events/", {"league_id": int(liga), "season_id": id_})]
         except rede.ErroDaBsd as erro:
             dados = _copia_antiga(liga, arquivo)
             if dados is None:

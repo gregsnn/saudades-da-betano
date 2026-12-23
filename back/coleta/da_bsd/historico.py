@@ -175,7 +175,8 @@ def _do_cache_e_recentes(resultados, ids, buscar_ate, dias_recentes):
         recente = _recente(resultado, dias_recentes)
         if resumo is None and recente and buscados < buscar_ate and not caiu:
             try:
-                resumo = bsd.numeros(id_bsd)
+                resumo = bsd.numeros(id_bsd, _recente(
+                    resultado, opcoes.DIAS_PARA_NOVA_TENTATIVA))
                 buscados += 1
             except bsd.ErroDaBsd as erro:
                 log.warning(f"  [AVISO] detalhes da BSD fora desta vez: {erro}")
@@ -255,12 +256,6 @@ def linhas_de_mercado_da_bsd(resultados, buscar_ate=60, dias_recentes=30,
     return linhas
 
 
-def _estatisticas_curtas(resumo):
-    """A pagina guardada cedo, sem os numeros que a BSD publica depois."""
-    numeros = resumo.get("estatisticas") or {}
-    return len([n for n in numeros if n != "por_tempo"]) < opcoes.ESTATISTICAS_COMPLETAS
-
-
 def detalhes_dos_encerrados(resultados, fixture_ids, buscar_ate=150):
     """
     fixture_id -> {lances, estatisticas, escalacao} dos jogos encerrados
@@ -302,7 +297,7 @@ def detalhes_dos_encerrados(resultados, fixture_ids, buscar_ate=150):
         incompleto = (resumo is None or "lances" not in resumo
                       or resumo.get("versao", 1) < bsd.VERSAO_DO_RESUMO
                       or any(not lance["jogador"] for lance in resumo["lances"])
-                      or _estatisticas_curtas(resumo))
+                      or bsd.estatisticas_curtas(resumo))
         if incompleto and buscados < buscar_ate:
             try:
                 resumo = bsd.detalhes(id_bsd, refazer=True)

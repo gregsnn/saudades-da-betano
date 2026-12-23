@@ -92,7 +92,7 @@ def jogos_da_bsd(agora, buscar=None):
         pagina = buscar(f"date_from={de}&date_to={ate}&limit=200&offset={lidos}")
         jogos = pagina["results"]
         contagem.update((j["event_date"][:10], j["league_id"]) for j in jogos
-                        if j["status"] == "notstarted")
+                        if j["status"] == "notstarted" and j.get("event_date"))
         lidos += len(jogos)
         if not jogos or lidos >= pagina["count"]:
             return dict(contagem)

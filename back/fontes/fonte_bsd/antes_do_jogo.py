@@ -49,7 +49,7 @@ def resumir_desfalques(dados):
 
 
 def buscar_escalacao(id_bsd):
-    return rede.buscar(f"/events/{int(id_bsd)}/lineups/")
+    return rede.buscar_se_houver(f"/events/{int(id_bsd)}/lineups/")
 
 
 def proximo_jogo(id_bsd, inicio=None):
@@ -68,7 +68,7 @@ def proximo_jogo(id_bsd, inicio=None):
         idade = datetime.now() - datetime.fromtimestamp(arquivo.stat().st_mtime)
         if idade < validade:
             return json.loads(arquivo.read_text(encoding="utf-8"))
-    evento = rede.buscar(f"/events/{int(id_bsd)}/")
+    evento = rede.buscar_se_houver(f"/events/{int(id_bsd)}/")
     escalacao = buscar_escalacao(id_bsd)
     resumo = {
         "arbitro": nomes.arbitro(evento.get("referee_id")),

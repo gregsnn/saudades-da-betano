@@ -128,10 +128,14 @@ def test_bsd_que_falha_vira_texto_para_o_aviso():
         raise OSError("403")
 
     def quebra(_dia):
-        return {"count": 1, "results": [{"status": "notstarted"}]}    # sem a data
+        return {"count": 1, "results": [{"status": "notstarted", "event_date": "2026"}]}
 
     assert vigia._jogos_de_amanha_na_bsd(AGORA, cai) == "OSError: 403"
     assert vigia._jogos_de_amanha_na_bsd(AGORA, quebra).startswith("KeyError")
+    # Um jogo sem data nao conta, e nao derruba o vigia.
+    sem_data = {"count": 1, "results": [{"status": "notstarted", "league_id": 1,
+                                         "event_date": None}]}
+    assert vigia._jogos_de_amanha_na_bsd(AGORA, lambda _dia: sem_data) == {}
 
 
 def test_conferir_junta_as_regras_de_omissao_so_com_o_bsd_na_mao(tmp_path):

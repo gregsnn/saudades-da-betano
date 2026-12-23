@@ -7,7 +7,7 @@ vez, até onde a cota do dia (7.500 pedidos) deixar.
 
 Pode ser interrompido e rodado de novo: o que já está em cache é pulado.
 
-Rodar (as ligas de config/ligas_bsd.txt; ou os ids da BSD na linha de
+Rodar (as ligas de config/ligas_bsd.txt e as do xG; ou os ids da BSD na linha de
 comando - 9 é o Brasileirão Série A):
     .venv\Scripts\python.exe ferramentas\baixar_detalhes_bsd.py
     .venv\Scripts\python.exe ferramentas\baixar_detalhes_bsd.py 9
@@ -18,7 +18,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from coleta.da_bsd.complementos import LIGAS_COM_XG_DA_BSD
 from fontes import fonte_bsd as bsd
+from fontes import pares_bsd
 from nucleo import opcoes
 
 
@@ -41,7 +43,9 @@ def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     ligas = (
         [(int(id_), f"BSD {id_}") for id_ in argv if id_.isdigit()]
-        or bsd.ler_ligas_escolhidas()
+        or bsd.ler_ligas_escolhidas() + [
+            (pares_bsd.LIGAS[nome], nome) for nome in sorted(LIGAS_COM_XG_DA_BSD)
+            if nome in pares_bsd.LIGAS]
     )
     faltando = [(id_, nome) for id_, nome in jogos_encerrados(ligas)
                 if bsd.detalhes_em_cache(id_) is None]

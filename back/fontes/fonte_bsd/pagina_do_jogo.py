@@ -80,11 +80,11 @@ def _arquivo(id_bsd):
 def detalhes(id_bsd, refazer=False):
     """
     O resumo de um jogo encerrado, do cache ou da rede (quatro pedidos).
-    `refazer` ignora o cache: para o que foi guardado cedo demais ou so com
-    os numeros.
+    O guardado so com os numeros e completado; `refazer` ignora o cache, para o
+    que foi guardado cedo demais.
     """
     guardado = detalhes_em_cache(id_bsd)
-    if guardado is not None and not refazer:
+    if guardado is not None and "lances" in guardado and not refazer:
         return guardado
     evento = rede.buscar(f"/events/{int(id_bsd)}/")
     resumo = resumir_detalhes(
@@ -95,17 +95,25 @@ def detalhes(id_bsd, refazer=False):
     return resumo
 
 
-def numeros(id_bsd):
+def estatisticas_curtas(resumo):
+    """O jogo lido cedo, sem os numeros que a BSD publica depois do apito."""
+    numeros = resumo.get("estatisticas") or {}
+    return len([n for n in numeros if n != "por_tempo"]) < opcoes.ESTATISTICAS_COMPLETAS
+
+
+def numeros(id_bsd, acabou_de_jogar=False):
     """
     So os numeros de um jogo ja encerrado (um pedido em vez de quatro): e o
     que o historico de escanteios, cartoes e xG usa. Guardado sem lances, o
-    resumo e completado se alguem pedir o jogo inteiro.
+    resumo e completado se alguem pedir o jogo inteiro. O que acabou de jogar
+    e ainda veio pela metade nao se guarda: a proxima execucao pede de novo.
     """
     guardado = detalhes_em_cache(id_bsd)
     if guardado is not None:
         return guardado
     resumo = resumir_numeros(buscar_estatisticas(id_bsd))
-    guardar_resumo(id_bsd, resumo)
+    if not (acabou_de_jogar and estatisticas_curtas(resumo)):
+        guardar_resumo(id_bsd, resumo)
     return resumo
 
 

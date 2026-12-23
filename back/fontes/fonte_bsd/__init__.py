@@ -36,10 +36,12 @@ from fontes.fonte_bsd.ligas import (  # noqa: F401
     ler_competicoes_de_selecoes,
     ler_ligas_escolhidas,
 )
+from fontes.fonte_bsd.nomes import aprender_arbitros  # noqa: F401
 from fontes.fonte_bsd.pagina_do_jogo import (  # noqa: F401
     VERSAO_DO_RESUMO,
     detalhes,
     detalhes_em_cache,
+    estatisticas_curtas,
     guardar_resumo,
     linha_de_mercado,
     numeros,

@@ -26,9 +26,12 @@ def partidas_ao_vivo(agora, db_path):
     ja = {id_la for id_la, _ in nossas}
     de_outras = [(id_la, nome) for nome, id_la in pares_bsd.LIGAS.items()
                  if id_la not in ja]
-    partidas = bsd.jogos_de_agora(
-        agora, nossas + de_outras, bsd.ler_competicoes_de_selecoes()
-    )
+    try:
+        partidas = bsd.jogos_de_agora(
+            agora, nossas + de_outras, bsd.ler_competicoes_de_selecoes())
+    except bsd.ErroDaBsd as erro:
+        log.warning(f"  [AVISO] sem os jogos rolando desta vez: {erro}")
+        return []
     nomes_de_outras = {nome for _, nome in de_outras}
     saida: list = []
     por_liga: dict = {}

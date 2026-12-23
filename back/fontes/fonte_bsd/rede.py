@@ -5,6 +5,7 @@ resta da cota do dia e o erro que diz o que falhou.
 
 import re
 import time
+from datetime import UTC, date, datetime
 
 import requests
 
@@ -27,11 +28,16 @@ sessao = requests.Session()
 sessao.headers["User-Agent"] = "futebol-gols/1.0"
 _ultima = 0.0
 _parado_ate = 0.0
-_restam: int | None = None
+# (o dia da leitura, em UTC, e quantos pedidos restavam): a cota vira com o dia.
+_restam: tuple[date, int] | None = None
 
 
 class ErroDaBsd(RuntimeError):
     """Qualquer falha desta fonte. Quem chama transforma em aviso."""
+
+
+class NaoExiste(ErroDaBsd):
+    """404: este endereco a BSD nao tem. A fonte segue de pe."""
 
 
 def ligada():
@@ -47,17 +53,18 @@ def parado():
 def cabem(pedidos):
     """
     Ainda ha mais que `pedidos` na cota de hoje? E o que faz o historico e os
-    lances ao vivo cederem a vez a rodada nova. Antes do primeiro pedido nao
-    se sabe, e a resposta e sim.
+    lances ao vivo cederem a vez a rodada nova. Antes do primeiro pedido do
+    dia nao se sabe, e a resposta e sim.
     """
-    return _restam is None or _restam > pedidos
+    return (_restam is None or _restam[0] != datetime.now(UTC).date()
+            or _restam[1] > pedidos)
 
 
 def _anotar_a_cota(resposta):
     global _restam
     achado = re.search(r"r=(\d+)", resposta.headers.get("Ratelimit") or "")
     if achado:
-        _restam = int(achado.group(1))
+        _restam = datetime.now(UTC).date(), int(achado.group(1))
 
 
 def buscar(caminho, filtros=None):
@@ -84,12 +91,22 @@ def buscar(caminho, filtros=None):
         _parado_ate = time.monotonic() + PAUSA_SE_BARRADO
         raise ErroDaBsd(f"BSD respondeu {resposta.status_code} em {caminho}: "
                         f"sem pedir nada por {PAUSA_SE_BARRADO // 60} min")
+    if resposta.status_code == 404:
+        raise NaoExiste(f"BSD respondeu 404 em {caminho}")
     if resposta.status_code != 200:
         raise ErroDaBsd(f"BSD respondeu {resposta.status_code} em {caminho}")
     try:
         return resposta.json()
     except ValueError as erro:
         raise ErroDaBsd(f"BSD devolveu algo que nao e JSON em {caminho}") from erro
+
+
+def buscar_se_houver(caminho):
+    """O JSON, ou {} se a BSD nao tem a pagina: um jogo nao para os outros."""
+    try:
+        return buscar(caminho)
+    except NaoExiste:
+        return {}
 
 
 def buscar_tudo(caminho, filtros=None):

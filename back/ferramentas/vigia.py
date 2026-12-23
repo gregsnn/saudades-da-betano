@@ -159,7 +159,7 @@ def _jogos_de_amanha_na_bsd(agora, buscar=None):
     """Os jogos de amanha e depois na BSD, ou o texto do que falhou."""
     try:
         return jogos_da_bsd(agora, buscar)
-    except (OSError, ValueError, KeyError) as erro:
+    except (OSError, ValueError, KeyError, TypeError) as erro:
         return f"{type(erro).__name__}: {erro}"
 
 

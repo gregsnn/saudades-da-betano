@@ -127,11 +127,12 @@ def resumir_estatisticas(stats):
 
 def buscar_estatisticas(id_bsd):
     return resumir_estatisticas(
-        rede.buscar(f"/events/{int(id_bsd)}/stats/").get("stats"))
+        rede.buscar_se_houver(f"/events/{int(id_bsd)}/stats/").get("stats"))
 
 
 def buscar_incidentes(id_bsd):
-    return rede.buscar(f"/events/{int(id_bsd)}/incidents/").get("incidents") or []
+    return rede.buscar_se_houver(
+        f"/events/{int(id_bsd)}/incidents/").get("incidents") or []
 
 
 def ao_vivo(id_bsd):

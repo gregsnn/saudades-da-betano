@@ -492,7 +492,7 @@ def test_pipeline_busca_detalhe_so_do_que_falta_e_com_teto(monkeypatch):
                         lambda id_: {"cartoes": {}} if id_ == 1 else None)
     buscados = []
 
-    def detalhes(id_):
+    def detalhes(id_, _acabou_de_jogar):
         buscados.append(id_)
         return {"cartoes": {}}
 
@@ -608,7 +608,7 @@ def test_historico_nao_pula_a_liga_com_reserva_no_flashscore(monkeypatch):
 def test_historico_para_quando_a_cota_do_dia_esta_no_fim(monkeypatch):
     from coleta import da_bsd
 
-    monkeypatch.setattr(rede, "_restam", 2_000)
+    monkeypatch.setattr(rede, "_restam", (datetime.now(UTC).date(), 2_000))
     monkeypatch.setattr(bsd, "detalhes_em_cache", lambda _id: None)
     monkeypatch.setattr(bsd, "numeros", lambda _id: pytest.fail("gastou a cota"))
     da_bsd.linhas_de_mercado_da_bsd([

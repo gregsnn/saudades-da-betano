@@ -108,6 +108,9 @@ def _juntar(dados, qual, codigo, nome, e_a_atual, tradutor, coletado):
     todas = bsd.partidas(dados, codigo, nome)
     _traduzir_times(todas, tradutor)
     encerradas = [p for p in todas if p["status"] == "FINISHED"]
+    if e_a_atual:
+        # Cancelados e adiados vao junto: pipeline/coleta.py separa para o banco.
+        marcados.extend(p for p in todas if api.fora_de_jogo_recente(p))
     if e_a_atual and em_foco(nome):
         a_jogar = [
             p for p in todas
@@ -116,8 +119,6 @@ def _juntar(dados, qual, codigo, nome, e_a_atual, tradutor, coletado):
         ]
         escalar_arbitros(a_jogar)
         marcados.extend(a_jogar)
-        # Cancelados e adiados vao junto: pipeline/coleta.py separa para o banco.
-        marcados.extend(p for p in todas if api.fora_de_jogo_recente(p))
     if not encerradas:
         return
     ano = int(qual)
@@ -148,6 +149,10 @@ def coletar_da_bsd(nomes_por_liga=None):
         log.warning("  [AVISO] BSD desligada: falta a BSD_API_KEY no .env. Sem ela "
                     "nao ha copas, escalacao, escanteios nem lances ao vivo")
         return coletado
+    try:
+        bsd.aprender_arbitros()
+    except bsd.ErroDaBsd as erro:
+        log.warning(f"  [AVISO] sem a lista de arbitros da BSD: {erro}")
     copas = bsd.ids_de_copas()
     para_copas, para_ligas = _tradutores(nomes_por_liga, copas)
 
@@ -178,17 +183,20 @@ def escalar_arbitros_da_football_data(marcados, dias=3, teto=30):
     por_liga: dict = {}
     for p in marcados:
         liga = (p.get("competition") or {}).get("name")
-        if (p["id"] < bsd.BASE_ID and liga in pares_bsd.LIGAS and em_foco(liga)
+        if (liga in pares_bsd.LIGAS and em_foco(liga)
                 and api.esta_dentro_da_janela(p, dias)):
             por_liga.setdefault(liga, []).append(p)
     for liga, proximos in por_liga.items():
         try:
-            id_la = pares_bsd.ids_dos_jogos([
+            # O que veio pela reserva ja tem o id da BSD.
+            id_la = {p["id"]: p["id"] - bsd.BASE_ID for p in proximos
+                     if p["id"] >= bsd.BASE_ID}
+            id_la |= pares_bsd.ids_dos_jogos([
                 {"fixture_id": p["id"], "date": p["utcDate"],
                  "home": p["homeTeam"]["name"], "away": p["awayTeam"]["name"]}
-                for p in proximos[:teto]
+                for p in proximos[:teto] if p["id"] not in id_la
             ], liga)
-            for partida in proximos:
+            for partida in proximos[:teto]:
                 if partida["id"] in id_la:
                     anotar_antes_do_jogo(partida, id_la[partida["id"]])
         except bsd.ErroDaBsd as erro:

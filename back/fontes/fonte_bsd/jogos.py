@@ -3,12 +3,15 @@ Cada partida no formato da football-data.org (o que o resto do projeto
 le), os jogos de um dia e os que estao rolando agora.
 """
 
+import logging
 import re
 from datetime import UTC, datetime, timedelta
 
 from fontes.contratos import Partida, validos
-from fontes.fonte_bsd import rede
+from fontes.fonte_bsd import nomes, rede
 from fontes.fonte_bsd.ids import codigo, escudo, id_do_projeto
+
+log = logging.getLogger(__name__)
 
 # --------------------------------------------------------------------------
 # Traducao para o formato da football-data.org
@@ -16,10 +19,12 @@ from fontes.fonte_bsd.ids import codigo, escudo, id_do_projeto
 
 # Os status da football-data.org. "unresolved" e o jogo que a BSD deixou sem
 # resultado: nao e proximo nem encerrado, e fica de fora. Status que nao esta
-# aqui (prorrogacao, penaltis...) e jogo rolando.
+# aqui e jogo rolando se o nome diz isso (_ROLANDO); senao, fica de fora com
+# aviso, para nao ficar "ao vivo" para sempre.
 _STATUS = {
     "notstarted": "TIMED",
     "finished": "FINISHED",
+    "awarded": "FINISHED",
     "postponed": "POSTPONED",
     "canceled": "CANCELLED",
     "cancelled": "CANCELLED",
@@ -28,6 +33,8 @@ _STATUS = {
     "interrupted": "SUSPENDED",
     "unresolved": None,
 }
+_ROLANDO = re.compile(r"progress|live|half|extra|overtime|penalt|^(et|\dt)",
+                      re.IGNORECASE)
 _INTERVALO = re.compile(r"half_?time|\bht\b", re.IGNORECASE)
 
 # O fim do tempo normal de cada periodo: a BSD conta os acrescimos corridos
@@ -50,7 +57,11 @@ def _status(bruta):
         return _STATUS[status]
     if _INTERVALO.search(status) or _INTERVALO.search(bruta.get("period") or ""):
         return "PAUSED"
-    return "IN_PLAY"
+    if _ROLANDO.search(status):
+        return "IN_PLAY"
+    log.warning(f"  [AVISO] status que a BSD nao usava: {status!r}, jogo "
+                f"{bruta.get('id')} fora desta vez")
+    return None
 
 
 def _minuto(bruta):
@@ -93,6 +104,7 @@ def como_partida(bruta, codigo, nome):
         return None
     fase, rodada = fase_e_rodada(bruta)
     acabou = status == "FINISHED"
+    arbitro = nomes.arbitro_conhecido(bruta.get("referee_id"))
     partida = {
         "id": id_do_projeto(bruta["id"]),
         "utcDate": _instante(bruta["event_date"]),
@@ -110,7 +122,7 @@ def como_partida(bruta, codigo, nome):
             "halfTime": {"home": bruta.get("home_score_ht") if acabou else None,
                          "away": bruta.get("away_score_ht") if acabou else None},
         },
-        "referees": [],
+        "referees": [{"type": "REFEREE", "name": arbitro}] if arbitro else [],
     }
     if status in ("IN_PLAY", "PAUSED"):
         minuto, acrescimo = _minuto(bruta)

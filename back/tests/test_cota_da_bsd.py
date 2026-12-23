@@ -1,5 +1,7 @@
 """A cota de pedidos do ao vivo e a pausa quando a BSD pede para parar."""
 
+from datetime import UTC, datetime
+
 import pytest
 
 from fontes.fonte_bsd import rede
@@ -20,7 +22,7 @@ def test_cota_segura_o_minuto_e_libera_depois():
 def test_os_lances_param_quando_a_cota_do_dia_esta_no_fim(monkeypatch):
     cota = Cota(por_minuto=3, relogio=lambda: 0.0)
     assert cota.usar(2) and not cota.usar(2)       # dois pedidos por jogo
-    monkeypatch.setattr(rede, "_restam", COTA_GUARDADA)
+    monkeypatch.setattr(rede, "_restam", (datetime.now(UTC).date(), COTA_GUARDADA))
     assert not Cota().usar()
 
 
