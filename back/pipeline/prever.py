@@ -39,7 +39,6 @@ from nucleo.foco import em_foco
 from pipeline.extras import (
     anexar_classificacao,
     anexar_escanteios_e_cartoes,
-    construir_ajustes_de_estilo,
     contagens_dos_jogos,
 )
 
@@ -58,7 +57,7 @@ def _historico_de_estatisticas(resultados):
     """
     Chutes, escanteios e cartoes jogo a jogo: das planilhas europeias e do
     BSD (Brasileirao e copas), no mesmo formato. Buscado uma vez so:
-    alimenta o ajuste de chutes a gol (antes da previsao) e escanteios e
+    alimenta a forca dos chutes a gol (antes da previsao) e escanteios e
     cartoes (depois). Falhar aqui nao derruba o pipeline - os extras sao
     bonus, a previsao de gol e o produto.
     """
@@ -250,7 +249,7 @@ def _recalibrar(ajuste_de_calibracao):
 
 
 def prever_os_jogos(times, quadro, resultados, marcados, arbitros,
-                    partidas_da_understat, resultados_so_para_conferir=()):
+                    resultados_so_para_conferir=()):
     """
     De estatistica para probabilidade, e da probabilidade para a tela.
 
@@ -267,8 +266,7 @@ def prever_os_jogos(times, quadro, resultados, marcados, arbitros,
 
     previsoes, ignorados = previsao.montar_previsoes(
         times, proximos, _medias_das_ligas(resultados), arbitros,
-        ajustes_de_estilo=construir_ajustes_de_estilo(
-            times, historico_das_planilhas, partidas_da_understat),
+        historico=historico_das_planilhas,
         games=quadro,
         ajuste_de_calibracao=ajuste_de_calibracao,
         lambdas_externos=gols_esperados_das_selecoes(proximos),

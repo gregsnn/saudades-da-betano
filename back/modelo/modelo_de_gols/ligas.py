@@ -11,16 +11,29 @@ from modelo.gols.probabilidades import (
 
 
 def league_bases(teams):
-    """Media de gols do mandante e do visitante, liga a liga."""
+    """
+    Media de gols do mandante e do visitante, liga a liga: a dos JOGOS, com
+    cada time pesando pelo que jogou. Ate a v9 era a media dos times, e o
+    rebaixado de dois anos atras (ou o time de fase previa numa copa) contava
+    igual a quem esta jogando: na Eredivisie dava 2,81 gols por jogo onde
+    saiam 3,13, nas copas europeias, 2,78 onde saiam 3,20.
+    """
     bases = {}
     for league, group in teams.groupby("league"):
-        home = group["home_gf_per_game"].mean()
-        away = group["away_gf_per_game"].mean()
-        bases[league] = (
-            _num(home, 1.35) or 1.35,
-            _num(away, 1.15) or 1.15,
-        )
+        linhas = group.to_dict("records")
+        bases[league] = tuple(
+            _media_dos_jogos(linhas, lado) or padrao
+            for lado, padrao in (("home", 1.35), ("away", 1.15)))
     return bases
+
+
+def _media_dos_jogos(linhas, lado):
+    """Gols por jogo dos times como `lado`, pesados pelos jogos de cada um."""
+    com_numero = [(sample_size(linha, lado), gols) for linha in linhas
+                  if (gols := _num(linha.get(f"{lado}_gf_per_game"))) is not None]
+    jogos = sum(n for n, _ in com_numero)
+    return sum(n * gols for n, gols in com_numero) / jogos if jogos else None
+
 
 # Quantos jogos a linha da propria competicao precisa ter para ser usada em
 # vez da linha do campeonato nacional do time.

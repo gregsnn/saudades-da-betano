@@ -277,15 +277,48 @@ carrega qualidade de finalização. O palpite publicado pela Understat foi
 descartado como comparação: ele correlaciona 0,94 com o xG da própria
 partida (já viu o jogo).
 
-**Chute a gol** (planilhas) e **deep completions** (Understat) passaram no
-crivo do resíduo do modelo (PPDA, vermelho, falta e handicap asiático não)
-e entram mexendo só na diferença entre os gols esperados
-(`modelo/ajustes_de_estilo.py`):
+O **chute a gol** entra na conta do jogo de liga, logo abaixo. Até a v9
+entravam também as deep completions, mexendo só na diferença entre os gols
+esperados; a v10 as deixou de lado.
 
-| ajuste | peso | ganho de Brier no teste | amostra |
+### O jogo de liga (v10)
+
+Até a v9 o app previa **gols de menos**: 2,69 por jogo onde saíram 2,81, e
+em 2026/27, 2,73 onde saíram 2,97. Eram duas causas: a média da liga era a
+média dos *times*, e o rebaixado de dois anos atrás contava igual a quem está
+jogando; e o futebol passou a ter mais gols em quase toda liga ao mesmo tempo,
+o que a média de um ano demora a ver.
+
+Desde 23/12/2026 (`modelo/modelo_de_gols/na_liga.py`), o jogo entre dois
+times da mesma liga usa:
+
+- a **média dos jogos** da liga, cada um com o peso da idade;
+- a força de cada time nos **gols e nos chutes a gol**, as duas corrigidas
+  pelo adversário, com um peso para a soma dos gols e outro, maior, para a
+  diferença entre os lados;
+- o **nível do momento**: os gols das últimas semanas (meia-vida de 45 dias)
+  contra a média, com todas as ligas juntas.
+
+Medido andando no tempo (`ferramentas/backtest_na_liga.py`, 17 ligas), com os
+pesos ajustados até 06/2025 e a nota nos 8.633 jogos seguintes:
+
+| log loss | v9 | v10 | ganho |
 |---|---|---|---|
-| chute a gol | 0,7 | +1,34% | 7.428 jogos |
-| deep completions | 0,6 | +0,94% | 6.228 jogos |
+| placar | 2,9216 | 2,9106 | 0,0110 ± 0,0016 |
+| 1X2 | 1,0056 | 0,9986 | 0,0069 ± 0,0011 |
+| mais de 2.5 | 0,6795 | 0,6771 | 0,0024 ± 0,0009 |
+| gols por jogo (saíram 2,81) | 2,69 | 2,76 | |
+
+Nas copas e nas ligas sem amostra a conta segue a de antes, só com a média
+dos jogos: nas europeias (511 jogos), 3,07 gols previstos em vez de 2,78, e
+saíram 3,20. O ganho vale para o **jogo sem odds**: por cima da média das
+casas, nada disso acrescentou.
+
+**O que foi medido e ficou de fora** (23/12/2026): o xG por cima de gols e
+chutes (2.384 jogos, nada); os desfalques (3.231 jogos, nada); a escalação
+(1.164 jogos: titular ausente pesa no placar, mas o ganho, 0,004 ± 0,006,
+ainda não se distingue da sorte). Remedir a escalação quando houver uma
+temporada inteira guardada.
 
 ### Escanteios, cartões, chutes, faltas e defesas
 
@@ -325,7 +358,8 @@ prevendo cada jogo só com o que se sabia antes (há teste para isso: é a
 - o modelo era **confiante demais**: dizia 70–80% de mais de 2.5 e
   acontecia 66,5%.
 
-Daí a calibração na origem, por mercado (`CALIBRACAO`, em
+A v10 passou a encolher a soma dos gols na própria conta; o que sobra fica na
+calibração por mercado (`CALIBRACAO`, em
 `modelo/gols/calibracao.py`):
 
 ```
@@ -334,9 +368,8 @@ p_final = média_da_liga + k × (p_modelo − média_da_liga)
 
 | mercado | k |
 |---|---|
-| gols (mais/menos) | 0,40 – 0,45 |
 | ambas marcam | 0,35 |
-| quem marca | 0,80 – 0,95 |
+| gols (mais/menos) e quem marca | 1,00 desde a v10 (antes, 0,40 – 0,95) |
 | resultado (1X2) | 1,00 (os três juntos, para somar 100%) |
 
 **Recalibrada sozinha** (`modelo/recalibracao.py`): a cada execução, a
@@ -572,7 +605,7 @@ para ali, com aviso.
 | **football-data.co.uk** (planilhas) | escanteios, cartões, chutes, faltas, árbitro antes do jogo, odd de fechamento | 22 divisões europeias; 14 só daqui (Bélgica, Grécia, Turquia, Escócia, 2ªs divisões, 3ª a 5ª da Inglaterra); Bélgica, Grécia, Turquia e Escócia viram previsão, com os jogos marcados da BSD; as outras só dão a força dos times nas copas |
 | **BSD** (API de sports.bzzoiro.com, grátis, 7.500 pedidos por dia) | calendário, placares, números, lances, árbitro, estádio, desfalques, escalação, ao vivo | as grandes ligas (pelo par), as copas nacionais e continentais, as seleções, Argentina, México, MLS, Arábia Saudita, o calendário das quatro ligas das planilhas, e as ligas de apoio (`config/ligas_bsd.txt`) |
 | **Flashscore** (não oficial, reserva) | placar e números que faltarem | as de `RESERVA` em `fontes/fonte_flashscore.py` |
-| **Understat** | xG, deep completions | 6 ligas |
+| **Understat** | xG | 6 ligas |
 | **eloratings.net** | Elo das seleções | todas |
 
 Detalhes que importam:
@@ -736,9 +769,9 @@ fontes/        contratos, fonte_football_data_org, fonte_football_data_uk,
                jogo_rolando, antes_do_jogo, pagina_do_jogo), fonte_flashscore,
                fonte_understat, fonte_eloratings, pares_bsd, reserva_bsd
 modelo/        tabela_de_times, modelo_de_gols/ (ligas, força, leitura,
-               previsões), gols/ (probabilidades, tempos, combinadas,
+               previsões, na_liga), gols/ (probabilidades, tempos, combinadas,
                incerteza, conferência, calibração, árbitros, do_placar),
-               ajustes_de_estilo, escanteios_e_cartoes, selecoes, ao_vivo,
+               escanteios_e_cartoes, selecoes, ao_vivo,
                acompanhamento, conferencia_ao_vivo, passos (cada mercado
                como passo de bilhete), classificacao, resultados_recentes,
                revisao, recalibracao, regua, historias, bilhetes/ (seleções,
@@ -918,8 +951,8 @@ servidor na 8000).
 
 **Combinados:**
 
-- **Medir a v9** (encolhimento 13, desde 02/10/2026): o exagero do desvio
-  caiu como no backtest? Se sim, tirar o filtro das linhas exageradas das
+- **Medir a v10** (desde 23/12/2026): os gols previstos seguem os que saem, e
+  o exagero do desvio caiu como no backtest? Se sim, tirar o filtro das linhas exageradas das
   simples. E ler a banca e as falhas dos bilhetes (mais azar ou mais
   leitura errada?).
 - **Primeiro e segundo tempo** acima do esperado (50,2% previsto, 54,9%

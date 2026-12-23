@@ -6,7 +6,6 @@ calibracao, a confianca e o dicionario que vai para o banco e para a tela.
 
 from collections import namedtuple
 
-from modelo import ajustes_de_estilo as ajustes_de_estilo_mod
 from modelo import mercado
 from modelo.gols.calibracao import (
     aplicar_calibracao,
@@ -43,11 +42,16 @@ from modelo.modelo_de_gols.ligas import (
     league_bases,
     melhor_linha,
 )
+from modelo.modelo_de_gols.na_liga import (
+    ajustar_forcas_dos_chutes,
+    gols_na_liga,
+    nivel_do_momento,
+)
 from nucleo import poisson
 
 # Etiqueta gravada junto de cada previsao. Quando o modelo muda, as previsoes
 # antigas continuam identificaveis e a comparacao entre versoes fica possivel.
-MODEL_VERSION = "poisson-calibrado-v9"
+MODEL_VERSION = "poisson-calibrado-v10"
 
 
 def _linha_de_modelo_externo(nome, competicao):
@@ -71,7 +75,7 @@ GolsDoJogo = namedtuple(
 def _gols_de_modelo_externo(home_name, away_name, competicao, externo):
     """
     Gols esperados prontos (selecoes, pelo Elo): nada de forca de clube,
-    fator de liga ou ajuste de estilo, que falam de clube.
+    nem fator de liga, que falam de clube.
     """
     base_home, base_away = externo["base"]
     lambda_home, lambda_away = externo["lambdas"]
@@ -82,13 +86,17 @@ def _gols_de_modelo_externo(home_name, away_name, competicao, externo):
     )
 
 
-def _gols_de_clube(home_name, away_name, competicao, por_nome, bases, forcas_mle,
-                   forca_entre_ligas, ajustes_de_estilo):
+# O que se tira de todos os jogos antes de prever: as forcas de cada liga (dos
+# gols e dos chutes a gol), o nivel de gols do momento e o fator entre ligas.
+Forcas = namedtuple("Forcas", "gols chutes nivel entre_ligas")
+
+
+def _gols_de_clube(home_name, away_name, competicao, por_nome, bases, forcas):
     """
     Os gols esperados de um jogo de clubes, ou None se um dos times nao esta
     na base: a forca de cada um (a MLE, quando ha), o ambiente de gols da
-    competicao, o fator de liga nos torneios continentais e os ajustes de
-    estilo.
+    competicao e o fator de liga nos torneios continentais. No jogo de liga
+    com amostra, a conta e a de modelo_de_gols.na_liga.
     """
     linhas_casa = por_nome.get(home_name)
     linhas_fora = por_nome.get(away_name)
@@ -107,8 +115,16 @@ def _gols_de_clube(home_name, away_name, competicao, por_nome, bases, forcas_mle
     base_home, base_away = bases_do_jogo(
         bases, competicao, home["league"], away["league"]
     )
-    home_com_mle = _com_forca_mle(home, forcas_mle, "home")
-    away_com_mle = _com_forca_mle(away, forcas_mle, "away")
+    if not misturado and home["league"] == away["league"] and (
+            competicao not in COMPETICOES_CONTINENTAIS):
+        da_liga = gols_na_liga(
+            home_name, away_name, (base_home, base_away), forcas.gols.get(competicao),
+            forcas.chutes.get(competicao), forcas.nivel)
+        if da_liga:
+            return GolsDoJogo(home, away, False, base_home, base_away,
+                              da_liga[0], da_liga[1], None, None)
+    home_com_mle = _com_forca_mle(home, forcas.gols, "home")
+    away_com_mle = _com_forca_mle(away, forcas.gols, "away")
     lambda_home, lambda_away = expected_goals(
         home_com_mle, away_com_mle, base_home, base_away
     )
@@ -118,24 +134,17 @@ def _gols_de_clube(home_name, away_name, competicao, por_nome, bases, forcas_mle
     # gols esperados fica.
     fator_casa = fator_fora = None
     if (
-        forca_entre_ligas is not None
+        forcas.entre_ligas is not None
         and competicao in COMPETICOES_CONTINENTAIS
         and home["league"] != away["league"]
     ):
-        ajustado = forca_entre_ligas.aplicar(
+        ajustado = forcas.entre_ligas.aplicar(
             lambda_home, lambda_away, home["league"], away["league"]
         )
         if ajustado != (lambda_home, lambda_away):
             lambda_home, lambda_away = ajustado
-            fator_casa = forca_entre_ligas.fator(home["league"])
-            fator_fora = forca_entre_ligas.fator(away["league"])
-    # Chute a gol e profundidade de construcao nao mudam a soma de gols
-    # esperada, so refinam a diferenca entre os dois lados - ver
-    # ajustes_de_estilo para a medicao que justifica isto.
-    lambda_home, lambda_away = ajustes_de_estilo_mod.aplicar_todos(
-        ajustes_de_estilo, competicao or home["league"],
-        home_name, away_name, lambda_home, lambda_away,
-    )
+            fator_casa = forcas.entre_ligas.fator(home["league"])
+            fator_fora = forcas.entre_ligas.fator(away["league"])
     return GolsDoJogo(home, away, misturado, base_home, base_away,
                       lambda_home, lambda_away, fator_casa, fator_fora)
 
@@ -293,7 +302,7 @@ def _como_previsao(match, gols, versao, arbitros, chances):
 
 
 def montar_previsoes(teams, fixtures, baselines=None, arbitros=None,
-                     ajustes_de_estilo=None, games=None,
+                     historico=None, games=None,
                      forca_entre_ligas=None, ajuste_de_calibracao=None,
                      lambdas_externos=None, odds=None):
     """
@@ -304,6 +313,9 @@ def montar_previsoes(teams, fixtures, baselines=None, arbitros=None,
     jogos pulam a forca de clube e seguem o mesmo caminho dali em diante:
     probabilidades, tempos, combinadas, card, banco.
 
+    `historico`: as estatisticas jogo a jogo (planilhas e BSD), para a forca
+    dos chutes a gol.
+
     `odds`: fixture_id -> a media das odds das casas (banco/odds.py). O jogo
     que tem usa os gols esperados dela (modelo/mercado.py); os do app ficam ao
     lado, em `mercado`, para comparar.
@@ -313,7 +325,6 @@ def montar_previsoes(teams, fixtures, baselines=None, arbitros=None,
     bases = league_bases(teams)
     baselines = baselines or {}
     arbitros = arbitros or {}
-    ajustes_de_estilo = ajustes_de_estilo or []
     # O ajuste da recalibracao automatica, se houver: fatores sobre os k do
     # backtest, e a versao que marca cada previsao feita com eles.
     ajuste_de_calibracao = ajuste_de_calibracao or {}
@@ -334,6 +345,15 @@ def montar_previsoes(teams, fixtures, baselines=None, arbitros=None,
             games, por_nome, bases, forcas_mle
         )
 
+    forcas = Forcas(
+        forcas_mle,
+        ajustar_forcas_dos_chutes(historico, {
+            liga: set(grupo["team"]) for liga, grupo in teams.groupby("league")
+            if liga in forcas_mle}),
+        nivel_do_momento(games, {liga: bases[liga] for liga in forcas_mle})
+        if forcas_mle else 1.0,
+        forca_entre_ligas)
+
     previsoes, ignorados = [], []
     for match in fixtures:
         home_name = match["homeTeam"]["name"]
@@ -343,7 +363,7 @@ def montar_previsoes(teams, fixtures, baselines=None, arbitros=None,
         gols = (_gols_de_modelo_externo(home_name, away_name, competicao, externo)
                 if externo else
                 _gols_de_clube(home_name, away_name, competicao, por_nome, bases,
-                               forcas_mle, forca_entre_ligas, ajustes_de_estilo))
+                               forcas))
         if gols is None:
             ignorados.append(f"{home_name} x {away_name}")
             continue

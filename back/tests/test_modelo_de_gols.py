@@ -13,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import banco
 from modelo import modelo_de_gols as previsao  # noqa: E402
+from modelo.modelo_de_gols import previsoes as previsoes_mod  # noqa: E402
 from nucleo import poisson  # noqa: E402
 
 
@@ -793,12 +794,13 @@ def test_mercado_de_tempo_sem_placar_do_intervalo_fica_indefinido():
 
 
 def test_calibracao_puxa_a_previsao_para_a_media_da_liga():
-    # Mercado de gols: k baixo, entao a diferenca encolhe bastante.
-    ajustado = previsao.calibrar("over_2_5", 0.70, 0.50)
-    assert ajustado == pytest.approx(0.50 + 0.45 * 0.20)
+    # Ambas marcam: k baixo, entao a diferenca encolhe bastante.
+    ajustado = previsao.calibrar("btts", 0.70, 0.50)
+    assert ajustado == pytest.approx(0.50 + 0.35 * 0.20)
     assert 0.50 < ajustado < 0.70
 
-    # Mercado de resultado: a conviccao e legitima e sobrevive inteira.
+    # Gols (desde a v10) e resultado: a conviccao sobrevive inteira.
+    assert previsao.calibrar("over_2_5", 0.70, 0.50) == pytest.approx(0.70)
     assert previsao.calibrar("home_win", 0.60, 0.44) == pytest.approx(0.60)
 
 
@@ -817,14 +819,14 @@ def test_sem_referencia_da_liga_nada_e_ajustado():
 
 def test_aplicar_calibracao_preserva_o_que_nao_e_probabilidade():
     probs = {
-        "over_2_5": 0.70, "home_win": 0.60,
+        "btts": 0.70, "home_win": 0.60,
         "lambda_home": 1.8, "expected_total": 2.9,
         "top_scores": [{"home": 1, "away": 1, "p": 0.12}],
     }
-    base = {"over_2_5": 0.50, "home_win": 0.44}
+    base = {"btts": 0.50, "home_win": 0.44}
     saida = previsao.aplicar_calibracao(probs, base)
 
-    assert saida["over_2_5"] < 0.70
+    assert saida["btts"] < 0.70
     assert saida["home_win"] == pytest.approx(0.60)
     # Gols esperados e placares nao sao probabilidade e nao se mexem.
     assert saida["lambda_home"] == 1.8
@@ -1066,6 +1068,34 @@ def test_com_games_o_mle_corrige_por_forca_do_adversario():
     ataque_estrela, _ = ajuste.forca("Estrela")
     ataque_zebra, _ = ajuste.forca("Zebra")
     assert ataque_zebra > ataque_estrela
+
+
+def test_media_da_liga_pesa_cada_time_pelos_jogos_dele():
+    # Quem jogou 2 vezes nao pode puxar a media tanto quanto quem jogou 18.
+    teams = pd.DataFrame([
+        {"league": "X", "team": "A", "home_games_eff": 18, "away_games_eff": 18,
+         "home_gf_per_game": 2.0, "away_gf_per_game": 1.5},
+        {"league": "X", "team": "B", "home_games_eff": 2, "away_games_eff": 0,
+         "home_gf_per_game": 1.0, "away_gf_per_game": float("nan")},
+    ])
+    assert previsao.league_bases(teams)["X"] == pytest.approx((1.9, 1.5))
+
+
+def test_jogo_de_liga_usa_a_conta_da_liga_e_o_de_copa_nao(monkeypatch):
+    teams = _teams_com_forca_identica("Estrela", "Zebra", "F", "S",
+                                       "M1", "M2", "M3", "M4")
+    chamadas = []
+    monkeypatch.setattr(previsoes_mod, "gols_na_liga",
+                        lambda *a: chamadas.append(a[:2]) or (2.2, 0.9))
+    na_liga = jogo(1, "Estrela", "Zebra")
+    na_liga["competition"] = {"name": "Liga Teste", "code": "XX"}
+    na_copa = jogo(2, "Estrela", "Zebra")
+    na_copa["competition"] = {"name": "UEFA Champions League", "code": "CL"}
+    previsoes, _ = previsao.montar_previsoes(
+        teams, [na_liga, na_copa], games=_quadro_com_forca_de_adversario())
+    assert chamadas == [("Estrela", "Zebra")]
+    assert previsoes[0]["lambda_home"] == pytest.approx(2.2)
+    assert previsoes[1]["lambda_home"] != pytest.approx(2.2)
 
 
 def test_liga_sem_amostra_para_mle_cai_na_razao_simples():

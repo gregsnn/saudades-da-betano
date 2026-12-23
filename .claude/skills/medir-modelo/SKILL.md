@@ -20,7 +20,7 @@ mais de 2.5, ambas marcam).
 
 - Base: `ferramentas/backtest.py` — cada jogo previsto só com o que se
   sabia antes dele (sem olhar o futuro). Ferramentas prontas para copiar o
-  jeito: `medir_desvio.py`, `backtest_arbitro.py`, `backtest_xg_bsd.py`.
+  jeito: `medir_desvio.py`, `backtest_na_liga.py` (jogo de liga), `backtest_arbitro.py`, `backtest_xg_bsd.py`.
 - **Escolha numa metade, teste na outra** (por data: a primeira metade
   escolhe o parâmetro, a segunda mede). Varredura de parâmetro na amostra
   inteira não vale como prova.

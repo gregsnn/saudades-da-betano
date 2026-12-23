@@ -222,8 +222,7 @@ def misturar_xg_nos_jogos(games, partidas):
     a coluna nova simplesmente repete `gf` para eles.
 
     `partidas`: as partidas com xG ja buscadas (Understat e BSD, por
-    pipeline/times.py) - quem chama e `ajustes_de_estilo` (deep completions)
-    precisam dos mesmos dados, e o modelo nao busca nada.
+    pipeline/times.py): o modelo nao busca nada.
     """
     games["gf_modelo"] = games["gf"].astype(float)
     games["ga_modelo"] = games["ga"].astype(float)

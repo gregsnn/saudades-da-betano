@@ -18,7 +18,7 @@ teve sorte.
 Os arquivos de temporada encerrada sao estaticos e nao mudam mais, entao
 ficam em cache local para sempre. A temporada EM ANDAMENTO e diferente: ganha
 jogo novo toda rodada, e cache eterno nela deixaria escanteio, cartao, chute
-a gol e deep completions cada vez mais desatualizados - mesmo rodando o
+a gol cada vez mais desatualizados - mesmo rodando o
 schtasks todo dia. Por isso ela e revalidada se o arquivo em disco tiver mais
 de `IDADE_MAXIMA_TEMPORADA_ATUAL`.
 """

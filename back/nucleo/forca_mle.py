@@ -81,6 +81,7 @@ class ForcaPorMaximaVerossimilhanca:
     def __init__(self, meia_vida=None):
         self.meia_vida = meia_vida or opcoes.MEIA_VIDA_EM_DIAS
         self._indice: dict[str, int] = {}
+        self._jogos = np.zeros(0)
         self._ataque: np.ndarray | None = None
         self._defesa: np.ndarray | None = None
 
@@ -119,7 +120,7 @@ class ForcaPorMaximaVerossimilhanca:
             [p["dias_atras"] for p in partidas], self.meia_vida
         )
 
-        def nll(params):
+        def perda_e_gradiente(params):
             ataque, defesa = params[:n], params[n:]
             lam_casa = base_casa * np.exp(ataque[casa_idx] - defesa[fora_idx])
             lam_fora = base_fora * np.exp(ataque[fora_idx] - defesa[casa_idx])
@@ -131,15 +132,28 @@ class ForcaPorMaximaVerossimilhanca:
             regularizacao = PESO_DA_REGULARIZACAO * (
                 np.sum(ataque ** 2) + np.sum(defesa ** 2)
             )
-            return -log_verossimilhanca.sum() + ancoragem + regularizacao
+            # Quanto cada jogo passou do esperado: e o que puxa o ataque de um
+            # e a defesa do outro.
+            sobra_casa, sobra_fora = pesos * (gc - lam_casa), pesos * (gf - lam_fora)
+            do_ataque = (np.bincount(casa_idx, sobra_casa, n)
+                         + np.bincount(fora_idx, sobra_fora, n))
+            da_defesa = -(np.bincount(fora_idx, sobra_casa, n)
+                          + np.bincount(casa_idx, sobra_fora, n))
+            gradiente = 2 * PESO_DA_REGULARIZACAO * params - np.concatenate([
+                do_ataque - 2 * PESO_DA_ANCORAGEM * ataque.mean() / n,
+                da_defesa - 2 * PESO_DA_ANCORAGEM * defesa.mean() / n])
+            return (-log_verossimilhanca.sum() + ancoragem + regularizacao,
+                    gradiente)
 
         resultado = minimize(
-            nll, np.zeros(2 * n), method="L-BFGS-B", options={"maxiter": 300}
+            perda_e_gradiente, np.zeros(2 * n), jac=True, method="L-BFGS-B",
+            options={"maxiter": 300}
         )
         if not resultado.success and resultado.nit < 2:
             return False
 
         self._indice = indice
+        self._jogos = np.bincount(casa_idx, pesos, n) + np.bincount(fora_idx, pesos, n)
         self._ataque = resultado.x[:n]
         self._defesa = resultado.x[n:]
         return True
@@ -158,3 +172,7 @@ class ForcaPorMaximaVerossimilhanca:
             return None
         i = self._indice[time]
         return math.exp(ataque[i]), math.exp(-defesa[i])
+
+    def jogos(self, time):
+        """Quantos jogos do time sustentam a forca, com o peso da idade (0: nenhum)."""
+        return float(self._jogos[self._indice[time]]) if time in self._indice else 0.0

@@ -30,12 +30,7 @@ def _peso_por_idade(idade_em_dias):
 
 def montar_os_times(jogos_por_time, resultados):
     """
-    A tabela de times, com o xG ja misturado onde ha.
-
-    Devolve tambem o quadro de jogos e as partidas da Understat ja buscadas
-    - `prever_os_jogos` repassa as partidas para `ajustes_de_estilo` (deep
-    completions), que senao buscaria e casaria nome de novo por conta
-    propria, com a mesma fonte e o mesmo resultado.
+    A tabela de times, com o xG ja misturado onde ha, e o quadro de jogos.
     """
     quadro = pd.DataFrame(jogos_por_time)
     quadro["date"] = pd.to_datetime(quadro["date"], utc=True, format="mixed")
@@ -60,7 +55,7 @@ def montar_os_times(jogos_por_time, resultados):
         partidas_da_understat = fonte_understat.carregar()
     except Exception as erro:
         log.info("")
-        log.warning(f"  (sem xG nem ajuste de profundidade desta vez: {erro})")
+        log.warning(f"  (sem o xG da Understat desta vez: {erro})")
         partidas_da_understat = []
 
     # O xG da BSD nas ligas que o Understat nao cobre (Brasileirao A e B,
@@ -98,7 +93,7 @@ def montar_os_times(jogos_por_time, resultados):
 
     times = tabela_de_times.acrescentar_forcas(times, quadro)
     times = tabela_de_times.acrescentar_notas(times)
-    return times, quadro, partidas_da_understat
+    return times, quadro
 
 
 def _avisar_sobre_times_de_fora(todos, mantidos):

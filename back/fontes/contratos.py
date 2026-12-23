@@ -100,8 +100,6 @@ class PartidaComXg(_Contrato):
     xg_casa: float
     xg_fora: float
     com_penalti: bool
-    deep_casa: float | None
-    deep_fora: float | None
 
 
 class JogoDoFlashscore(_Contrato):

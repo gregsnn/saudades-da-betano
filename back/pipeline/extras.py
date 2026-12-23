@@ -1,7 +1,6 @@
 """
-O que se junta a previsao na hora: a colocacao e a forma recente, os
-escanteios e cartoes esperados, e os ajustes de estilo (chute a gol, deep
-completions).
+O que se junta a previsao na hora: a colocacao e a forma recente, e os
+escanteios e cartoes esperados.
 """
 
 import logging
@@ -10,7 +9,6 @@ import banco
 from fontes import fonte_football_data_uk as planilhas_publicas
 from fontes import identidade_do_jogo as identidade
 from modelo import (
-    ajustes_de_estilo,
     classificacao,
     escanteios_e_cartoes,
 )
@@ -152,34 +150,3 @@ def anexar_escanteios_e_cartoes(previsoes, historico_das_planilhas):
             f"{len(previsoes)} jogos"
         )
     return previsoes
-
-
-def construir_ajustes_de_estilo(times, historico_das_planilhas, partidas_da_understat):
-    """
-    Chute a gol e profundidade de construcao, prontos para o lambda.
-
-    Os dois reaproveitam coleta que ja aconteceu em outro lugar do pipeline -
-    chute a gol vem do mesmo `historico_das_planilhas` de odds e escanteios,
-    profundidade vem das mesmas partidas que `montar_os_times` ja buscou
-    para o xG. Nenhuma chamada de rede nova.
-    """
-    nossos_times_por_liga = {
-        liga: set(grupo["team"]) for liga, grupo in times.groupby("league")
-    }
-
-    ajustes = [
-        ajustes_de_estilo.construir_chutes(
-            nossos_times_por_liga, historico_das_planilhas
-        )
-    ]
-
-    try:
-        ajustes.append(
-            ajustes_de_estilo.construir_deep(
-                nossos_times_por_liga, partidas_da_understat
-            )
-        )
-    except Exception as erro:
-        log.warning(f"  (sem ajuste de profundidade desta vez: {erro})")
-
-    return ajustes

@@ -8,47 +8,29 @@ Parte de modelo/modelo_de_gols.py (ver modelo/gols/__init__.py).
 # Calibracao: o modelo tem mais conviccao do que merece em alguns mercados
 # --------------------------------------------------------------------------
 
-# Medido em backtest.py sobre 5.493 jogos do historico, prevendo cada um com
-# o que se sabia antes dele. O k e quanto da conviccao do modelo sobrevive:
+# O k e quanto da conviccao do modelo sobrevive:
 #
 #     p_final = media_da_liga + k * (p_modelo - media_da_liga)
 #
-# Nos mercados de gols o k ideal ficou perto de 0,4 - ou seja, quase dois
-# tercos da diferenca que o modelo apontava era exagero. Ja nos mercados de
-# resultado o k ficou em 1, sinal de que ali a conviccao e legitima.
-#
-# Faz sentido: a DIFERENCA entre os dois ataques (que decide quem ganha) e
-# mais estavel do que a SOMA deles (que decide o total de gols).
+# Ate a v9 os mercados de gols ficavam com k perto de 0,4: a SOMA dos dois
+# ataques exagerava. Desde a v10 o proprio modelo encolhe a soma
+# (modelo_de_gols.na_liga), e encolher de novo aqui so piora: com k = 1 o log
+# loss e melhor que com os k antigos em todas as linhas de gols e em quem
+# marca (ferramentas/backtest_na_liga.py, escolhido ate 06/2025, conferido
+# nos 8.633 jogos seguintes; nas copas europeias tambem, em 511 jogos).
+# Ambas marcam segue exagerado. Os k = 1 ficam na lista porque e dela que a
+# recalibracao automatica parte (modelo.recalibracao). O 1X2 nao se encolhe:
+# mexer num dos tres sozinho faz a soma passar de 100%.
 CALIBRACAO = {
-    "over_0_5": 0.45,
-    "over_1_5": 0.40,
-    "over_2_5": 0.45,
-    "over_3_5": 0.45,
-    "over_4_5": 0.45,
-    "under_1_5": 0.40,
-    "under_2_5": 0.45,
-    "under_3_5": 0.45,
-    "under_4_5": 0.45,
+    **dict.fromkeys((
+        "over_0_5", "over_1_5", "over_2_5", "over_3_5", "over_4_5",
+        "under_1_5", "under_2_5", "under_3_5", "under_4_5",
+        "home_scores", "away_scores", "home_clean_sheet", "away_clean_sheet",
+        "home_win", "draw", "away_win",
+        "home_or_draw", "no_draw", "draw_or_away",
+    ), 1.0),
     "btts": 0.35,
     "btts_nao": 0.35,
-    "home_scores": 0.95,
-    "away_scores": 0.80,
-    # Nao levar gol e o adversario nao marcar: herda o k do adversario.
-    "home_clean_sheet": 0.80,
-    "away_clean_sheet": 0.95,
-    # Os tres do 1X2 tem que ficar juntos em k=1 (o comentario acima ja
-    # dizia isso, e o README documenta a mesma medicao) - com "draw" num k
-    # diferente dos outros dois, a calibracao desloca so o empate e para de
-    # devolver uma distribuicao que soma 1. Achado ao vivo: Barca x Getafe
-    # saindo 80% + 17% + 5% = 102%, porque o empate cru (baixo, times muito
-    # desiguais) era puxado para cima na direcao da media da liga (mais
-    # alta) sem tirar nada de home_win/away_win para compensar.
-    "home_win": 1.0,
-    "draw": 1.0,
-    "away_win": 1.0,
-    "home_or_draw": 1.0,
-    "no_draw": 0.75,
-    "draw_or_away": 1.0,
 }
 
 

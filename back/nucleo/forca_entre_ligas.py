@@ -22,7 +22,7 @@ Um numero por liga, e nao ataque e defesa separados: a amostra e pequena
 base) e dois parametros por liga seriam ruido caro.
 
 O ajuste mexe so na DIFERENCA entre os dois lambdas, preservando a soma - o
-mesmo principio de `ajustes_de_estilo`. Medido em walk-forward nos jogos
+a soma dos gols fica. Medido em walk-forward nos jogos
 cruzados da Champions (175 jogos, 2024/25 e 2025/26, ver
 ferramentas/backtest_entre_ligas.py):
 
