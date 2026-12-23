@@ -289,6 +289,7 @@ def prever_os_jogos(times, quadro, resultados, marcados, arbitros,
     except Exception as erro:
         log.warning(f"  (sem colocação/forma desta vez: {erro})")
 
+    referencia = banco.taxas_de_referencia(resultados)
     return {
         "previsoes": previsoes,
         "ignorados": ignorados,
@@ -297,9 +298,12 @@ def prever_os_jogos(times, quadro, resultados, marcados, arbitros,
         # Todos os mercados de todas as previsoes, em todas as faixas.
         "acerto_dos_mercados": banco.acerto_dos_mercados(opcoes.BANCO),
         "calibracao": banco.calibracao_medida(opcoes.BANCO),
-        "metricas": banco.acerto_do_modelo(
-            opcoes.BANCO, referencia=banco.taxas_de_referencia(resultados)
-        ),
+        "metricas": banco.acerto_do_modelo(opcoes.BANCO, referencia=referencia),
+        # As duas previsoes nunca na mesma conta: a das odds e a do app.
+        "metricas_por_origem": {
+            "odds": banco.acerto_do_modelo(opcoes.BANCO, True, referencia),
+            "app": banco.acerto_do_modelo(opcoes.BANCO, False, referencia),
+        },
         # As duas ultimas rodadas de cada campeonato: o contexto de quanto
         # tem saido de gol, que a aba dos proximos jogos nao mostra.
         "rodadas": resultados_recentes.montar(

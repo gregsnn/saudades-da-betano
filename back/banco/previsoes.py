@@ -12,6 +12,7 @@ from pathlib import Path
 from banco import detalhes_do_jogo
 from banco.conexao import Caminho, Dado, _abrir
 from fontes.identidade_do_jogo import fonte_do_placar
+from modelo.mercado import VERSAO as VERSAO_DAS_ODDS
 from modelo.modelo_de_gols import MODEL_VERSION
 
 
@@ -223,7 +224,7 @@ def taxas_de_referencia(resultados: Iterable[Dado]) -> dict[str, float]:
     }
 
 
-def acerto_do_modelo(db_path: Caminho, versao: str | None = None,
+def acerto_do_modelo(db_path: Caminho, das_odds: bool | None = None,
                     referencia: dict[str, float] | None = None) -> list[Dado]:
     """
     Quanto o modelo acerta, e se ele bate o chute preguicoso.
@@ -235,14 +236,18 @@ def acerto_do_modelo(db_path: Caminho, versao: str | None = None,
              significa que ele nao esta agregando nada, e negativo
              significa que atrapalha.
 
+    `das_odds`: so as previsoes que sairam da media das odds (True) ou so as
+    do calculo do app (False). None: todas.
+
     Sem `referencia`, o chute e a taxa dos proprios jogos conferidos - que
     so se conhece depois deles. Com poucos jogos essa regua e injusta: na
     rodada de 20/09/2026 o ambas marcam saiu em 11 de 13, e o modelo, que
     dizia ~50% (a taxa de sempre), aparecia 92% pior que um chute de 85%.
     """
     conn = _abrir(db_path)
-    filtro = " AND versao = ?" if versao else ""
-    parametros = (versao,) if versao else ()
+    filtro = "" if das_odds is None else (
+        f" AND versao IS {'' if das_odds else 'NOT '}?")
+    parametros = () if das_odds is None else (VERSAO_DAS_ODDS,)
     colunas = ", ".join(coluna for coluna, _, _ in MERCADOS_AVALIADOS)
     linhas = conn.execute(
         f"SELECT gols_casa, gols_fora, {colunas} FROM previsoes "

@@ -160,6 +160,7 @@ def escrever(pasta, resultado):
     _escrever(pasta, "bilhetes.json", bilhetes.montar_arquivo())
     _escrever(pasta, "desempenho.json", {
         "metricas": resultado["metricas"],
+        "metricas_por_origem": resultado.get("metricas_por_origem"),
         "calibracao": resultado["calibracao"],
         "mercados": mercados,
         "recalibracao": resultado["recalibracao"],

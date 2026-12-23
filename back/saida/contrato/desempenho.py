@@ -13,6 +13,13 @@ class Metrica(Modelo):
     ganho: float
 
 
+class MetricasPorOrigem(Modelo):
+    """As previsoes da media das odds e as do calculo do app, separadas."""
+
+    odds: list[Metrica]
+    app: list[Metrica]
+
+
 class FaixaDeCalibracao(Modelo):
     faixa: str
     jogos: int
@@ -79,6 +86,7 @@ class Regua(Modelo):
 
 class Desempenho(Modelo):
     metricas: list[Metrica] | None = None
+    metricas_por_origem: MetricasPorOrigem | None = None
     calibracao: list[FaixaDeCalibracao] | None = None
     mercados: TodosOsMercados | None = None
     recalibracao: Recalibracao | None = None

@@ -16,6 +16,10 @@ mercado contra o app:
   * 5.694 jogos de oito ligas, 06/2024 a 12/2026 (ferramentas/backtest_mercado.py
     com a calibracao do app): melhor nos nove mercados de gol e resultado, e
     encolher o mercado para a media da liga piora - por isso sai sem calibracao.
+
+O 1X2 vai direto das odds: a tabela de placares, com os gols de um lado sem
+olhar os do outro, da ao empate 1,6 ponto a menos (23,5% contra 25,1% das odds e
+25,6% do que saiu, nos 5.694 jogos) e erra mais.
 """
 
 import math
@@ -78,6 +82,13 @@ def placares_mais_provaveis(gols_casa, gols_fora, quantos=PLACARES):
     todos = sorted(((p, i, j) for i, linha in enumerate(grade)
                     for j, p in enumerate(linha)), reverse=True)
     return [{"casa": i, "fora": j, "p": p} for p, i, j in todos[:quantos]]
+
+
+def resultado_do_jogo(casa, empate, fora):
+    """As chances do 1X2 e da dupla chance, direto das odds."""
+    return {"home_win": casa, "draw": empate, "away_win": fora,
+            "home_or_draw": casa + empate, "no_draw": casa + fora,
+            "draw_or_away": empate + fora}
 
 
 def _margem_possivel(*odds):

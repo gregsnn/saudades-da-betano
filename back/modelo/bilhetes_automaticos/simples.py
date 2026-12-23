@@ -64,7 +64,9 @@ BORDA = 0.35  # uma linha e "da ponta" com esta chance ou menos
 # 75% de chance, a linha de gol que esta 4+ pontos ACIMA da taxa da liga
 # entregou 3 a 4 pontos a menos do que prometia (e a 4+ abaixo, 3 a mais);
 # acima de 75% o efeito some. Essas linhas ficam fora das simples. So as
-# familias medidas: mais/menos de gols, ambas marcam e quem nao marca.
+# familias medidas: mais/menos de gols, ambas marcam e quem nao marca. A
+# previsao que sai das odds nao exagera: 4+ pontos acima da liga, entregou
+# 0,4 ponto a mais do que prometia, com erro de 0,6 (6.594 linhas, 23/12/2026).
 EXAGERO = (0.45, 0.75, 0.04)
 MEDIDOS_NO_NORMAL = frozenset({
     "over_0_5", "over_1_5", "over_2_5", "over_3_5", "over_4_5", "under_1_5",
@@ -97,6 +99,8 @@ def _base_da_liga(jogo):
 
 def _exagerada(jogo, chave, chance):
     """A linha promete mais do que entrega: fora do normal para cima, no meio."""
+    if jogo.get("mercado"):
+        return False
     base = _base_da_liga(jogo).get(chave)
     minima, maxima, desvio = EXAGERO
     return (chave in MEDIDOS_NO_NORMAL and base is not None

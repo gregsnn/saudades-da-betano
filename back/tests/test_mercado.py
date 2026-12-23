@@ -18,6 +18,7 @@ from fontes.fonte_bsd import odds as fonte_odds
 from fontes.fonte_bsd import rede
 from modelo import ao_vivo, mercado, regua
 from modelo import modelo_de_gols as previsao
+from modelo.bilhetes_automaticos import simples
 
 AGORA = datetime.now(UTC)
 
@@ -82,6 +83,9 @@ def test_com_odds_a_previsao_sai_delas_sem_calibracao():
     assert p["versao"] == mercado.VERSAO
     assert (p["lambda_home"], p["lambda_away"]) == pytest.approx((1.9, 0.8), abs=0.01)
     assert p["over_2_5"] == pytest.approx(p["mercado"]["over_2_5"], abs=1e-4)
+    # O 1X2 e o das odds, nao o da tabela de placares, que tira do empate.
+    assert p["draw"] == p["mercado"]["draw"]
+    assert p["home_or_draw"] == pytest.approx(1 - p["away_win"])
     assert p["confidence"] == "alta" and "12 casas" in p["confidence_text"]
     # O calculo do app fica ao lado, para comparar.
     do_app = mercado.placares_mais_provaveis(1.2, 1.2)
@@ -212,6 +216,27 @@ def test_no_ao_vivo_so_o_calculo_do_app_encolhe_para_a_liga():
     do_app = {"liga": "L", "versao": previsao.MODEL_VERSION}
     assert ao_vivo.media_para_encolher(das_odds, medias) is None
     assert ao_vivo.media_para_encolher(do_app, medias) == 2.6
+
+
+def test_linha_longe_do_normal_so_sai_do_bilhete_no_calculo_do_app():
+    jogo = {"base_completa": {"over_2_5": 0.5}}
+    assert simples._exagerada(jogo, "over_2_5", 0.6)
+    assert not simples._exagerada({**jogo, "mercado": {"casas": 9}}, "over_2_5", 0.6)
+
+
+def test_o_acerto_separa_as_odds_do_calculo_do_app(tmp_path):
+    db = tmp_path / "h.db"
+    conn = banco._abrir(db)
+    with conn:
+        for fid, versao in ((1, mercado.VERSAO), (2, "v9"), (3, None)):
+            conn.execute(
+                "INSERT INTO previsoes (fixture_id, criado_em, atualizado_em, "
+                "data_jogo, versao, p_over_2_5, gols_casa, gols_fora) "
+                "VALUES (?, 'x', 'x', 'x', ?, 0.6, 2, 1)", (fid, versao))
+
+    def jogos(das_odds=None):
+        return [m["jogos"] for m in banco.acerto_do_modelo(db, das_odds)]
+    assert (jogos(), jogos(True), jogos(False)) == ([3], [1], [2])
 
 
 def test_a_regua_nao_mede_o_mercado_contra_ele_mesmo():
