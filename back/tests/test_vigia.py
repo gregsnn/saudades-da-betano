@@ -31,7 +31,7 @@ def pasta(tmp_path):
     return tmp_path
 
 
-def _previsao(pasta, fixture_id, inicio, placar=None, liga="L"):
+def _previsao(pasta, fixture_id, inicio, placar=None, liga="Bundesliga"):
     conn = banco._abrir(pasta / "historico.db")
     conn.execute(
         "INSERT INTO previsoes (fixture_id, criado_em, atualizado_em, data_jogo, liga, "
@@ -93,6 +93,8 @@ def test_dia_sem_jogo_sem_bilhete_e_normal(pasta):
 
 
 def test_jogo_sem_placar(pasta):
+    _previsao(pasta, 5, _iso(timedelta(days=-9)), liga="Campeonato Ganês")
+    assert _niveis(vigia.conferir(pasta, AGORA))["sem-placar"] == vigia.OK
     _previsao(pasta, 1, _iso(timedelta(hours=-30)))
     _previsao(pasta, 2, _iso(timedelta(hours=-3)))  # acabou agora: ainda nao
     achados = vigia.conferir(pasta, AGORA)

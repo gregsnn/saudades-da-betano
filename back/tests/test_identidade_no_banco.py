@@ -276,6 +276,16 @@ def test_jogo_fora_de_jogo_nao_e_aberto(tmp_path):
                                   AGORA.isoformat())[0]["aberta"] is False
 
 
+def test_adiado_que_ganhou_horario_novo_volta_a_ser_aberto(tmp_path):
+    db = tmp_path / "h.db"
+    quando = AGORA - timedelta(hours=20)
+    _previsao(db, ORG, "Primera Division", "Getafe", "Levante", quando)
+    banco.guardar_fora_de_jogo(
+        db, [(ORG, "POSTPONED", (quando - timedelta(hours=17)).isoformat())])
+    assert banco.previsoes_vistas(db, (AGORA - timedelta(days=3)).isoformat(),
+                                  AGORA.isoformat())[0]["aberta"] is True
+
+
 def test_ids_do_mesmo_jogo_acha_o_irmao_da_bsd(tmp_path):
     db = tmp_path / "h.db"
     quando = AGORA - timedelta(hours=20)

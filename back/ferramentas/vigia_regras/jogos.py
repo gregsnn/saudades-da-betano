@@ -8,6 +8,7 @@ from ferramentas.vigia_regras import (
     OK,
     Achado,
 )
+from nucleo.foco import em_foco
 
 # Jogo sem placar 26 horas depois do inicio: a fonte nao mandou (ou foi
 # adiado). Uns poucos sao normais; muitos, a fonte parou.
@@ -34,6 +35,8 @@ def jogos_sem_placar(conn, agora):
         f"AND substr(data_jogo, 1, 19) < ?{sem_os_fora} ORDER BY data_jogo DESC",
         (limite,),
     ).fetchall()
+    # Liga que saiu do painel nao e mais lida: o jogo velho dela fica assim.
+    linhas = [linha for linha in linhas if em_foco(linha[0])]
     if not linhas:
         return [Achado(OK, "sem-placar", "Todo jogo que já acabou tem placar")]
     nivel = ALERTA if len(linhas) >= SEM_PLACAR_ALERTA else AVISO
