@@ -150,5 +150,5 @@ def test_adiado_de_liga_fora_do_foco_ainda_anula_o_bilhete():
     def jogo(liga, status):
         return {"competition": {"name": liga}, "status": status}
 
-    fica = [jogo("Premier League", "TIMED"), jogo("Championship", "POSTPONED")]
-    assert coleta.so_do_foco([*fica, jogo("Championship", "TIMED")]) == fica
+    fica = [jogo("Premier League", "TIMED"), jogo("Campeonato Colombiano", "POSTPONED")]
+    assert coleta.so_do_foco([*fica, jogo("Campeonato Colombiano", "TIMED")]) == fica

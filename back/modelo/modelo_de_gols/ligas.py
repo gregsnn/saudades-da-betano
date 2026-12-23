@@ -46,6 +46,9 @@ COMPETICOES_CONTINENTAIS = frozenset({
     "Copa da Itália",
     "Copa da Alemanha",
     "Copa da França",
+    "Copa da Turquia",
+    "Taça de Portugal",
+    "Taça da Liga",
 })
 
 

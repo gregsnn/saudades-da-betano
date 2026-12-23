@@ -211,7 +211,7 @@ Portugal 0,85. Na América do Sul, Brasil 1,28 e Argentina 1,20.
 
 Entra nas competições que juntam ligas diferentes
 (`COMPETICOES_CONTINENTAIS`: Champions, Europa League, Conference League,
-Libertadores, Sul-Americana, Copa do Brasil), quando as duas ligas têm
+Libertadores, Sul-Americana e as copas nacionais), quando as duas ligas têm
 fator. Jogo assim entra com a confiança um degrau abaixo, e o card avisa.
 
 Mais três regras das copas, todas medidas:
@@ -558,8 +558,8 @@ para ali, com aviso.
 | fonte | o que traz | ligas |
 |---|---|---|
 | **football-data.org** (API, plano gratuito) | placares, calendário, intervalo | 13: Premier League, Championship, LaLiga, Serie A, Bundesliga, Ligue 1, Eredivisie, Primeira Liga, Brasileirão, Champions, Libertadores, Copa, Eurocopa (`config/ligas_football_data.txt`) |
-| **football-data.co.uk** (planilhas) | escanteios, cartões, chutes, faltas, árbitro antes do jogo, odd de fechamento | 22 divisões europeias; 14 só daqui (Bélgica, Grécia, Turquia, Escócia, 2ªs divisões, 3ª a 5ª da Inglaterra); não viram previsão: servem de apoio à força dos times nas copas |
-| **BSD** (API de sports.bzzoiro.com, grátis, 7.500 pedidos por dia) | calendário, placares, números, lances, árbitro, estádio, desfalques, escalação, ao vivo | as grandes ligas (pelo par), as copas nacionais e continentais, as seleções, e as ligas de apoio (`config/ligas_bsd.txt`) |
+| **football-data.co.uk** (planilhas) | escanteios, cartões, chutes, faltas, árbitro antes do jogo, odd de fechamento | 22 divisões europeias; 14 só daqui (Bélgica, Grécia, Turquia, Escócia, 2ªs divisões, 3ª a 5ª da Inglaterra); Bélgica, Grécia, Turquia e Escócia viram previsão, com os jogos marcados da BSD; as outras só dão a força dos times nas copas |
+| **BSD** (API de sports.bzzoiro.com, grátis, 7.500 pedidos por dia) | calendário, placares, números, lances, árbitro, estádio, desfalques, escalação, ao vivo | as grandes ligas (pelo par), as copas nacionais e continentais, as seleções, Argentina, México, MLS, Arábia Saudita, o calendário das quatro ligas das planilhas, e as ligas de apoio (`config/ligas_bsd.txt`) |
 | **Flashscore** (não oficial, reserva) | placar e números que faltarem | as de `RESERVA` em `fontes/fonte_flashscore.py` |
 | **Understat** | xG, deep completions | 6 ligas |
 | **eloratings.net** | Elo das seleções | todas |
@@ -579,7 +579,8 @@ Detalhes que importam:
   ou com o arquivo de ligas vazio, a fonte fica desligada, com aviso. Erro
   vira aviso; temporadas encerradas ficam em cache. O código da linha diz o tipo: número, liga; `C`, copa
   (o nome de cada time vira o da liga nacional dele, pelo id, para levar a
-  força de lá); `S`, seleções. Uma liga nova baixa o histórico de números
+  força de lá); `S`, seleções; `K`, só o calendário e o placar recente de
+  uma liga cujo histórico é o das planilhas. Uma liga nova baixa o histórico de números
   aos poucos, 250 jogos por execução (`HISTORICO_POR_EXECUCAO`).
 - **BSD como reserva da football-data.org:** se ela cair, a mesma
   temporada vem da BSD, com os nomes da football-data.org pelo par de

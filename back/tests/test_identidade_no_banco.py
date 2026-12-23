@@ -11,8 +11,9 @@ import pytest
 
 import banco
 from banco import conexao, migracoes
-from casos import identidade
+from casos import identidade, resultados_recentes
 from coleta import do_flashscore
+from fontes import fonte_bsd as bsd
 from fontes import identidade_do_jogo as idj
 
 AGORA = datetime(2026, 10, 12, 12, 0, tzinfo=UTC)
@@ -294,6 +295,16 @@ def test_ids_do_mesmo_jogo_acha_o_irmao_da_bsd(tmp_path):
                                         "Goztep", quando, (0, 4))], agora=AGORA)
     assert banco.ids_do_mesmo_jogo(db, [PLANILHA, 1], idj.FOTMOB) == {
         PLANILHA: str(FOTMOB)}
+
+
+def test_resultado_da_planilha_acha_a_previsao_feita_com_o_id_da_bsd(tmp_path):
+    db = tmp_path / "h.db"
+    quando = AGORA - timedelta(hours=20)
+    da_bsd = bsd.BASE_ID + 7
+    _previsao(db, da_bsd, "Campeonato Turco", "Eyupspor", "Goztep", quando)
+    identidade.unificar(db, [_resultado(PLANILHA, "Campeonato Turco", "Eyupspor",
+                                        "Goztep", quando, (0, 4))], agora=AGORA)
+    assert set(resultados_recentes._previsto(db, [PLANILHA, 1])) == {PLANILHA}
 
 
 def test_linha_igual_nao_e_reescrita(tmp_path):

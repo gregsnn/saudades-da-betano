@@ -37,7 +37,7 @@ export function nomeCurto(liga: string, curtoDaFonte?: string) {
 }
 
 const REGRAS: [RegExp, Regiao][] = [
-  [/selec|nacoes|eliminatorias|amistosos|world cup|european championship/, "Seleções"],
+  [/selec|nacoes|eliminatorias|amistosos|copa america|world cup|european championship/, "Seleções"],
   [
     /\bafc champions|saudit|catarian|emirados|iranian|uzbeque|iraquian|chines|japones|sul-coreano|tailandes|vietnamit|malaio|indonesi|indian|singapur|kuwait/,
     "Ásia e Golfo",
@@ -59,7 +59,7 @@ const REGRAS: [RegExp, Regiao][] = [
     "América do Norte",
   ],
   [
-    /premier|championship|divisao|primera|serie a|bundesliga|ligue|eredivisie|primeira|belga|escoces|grego|turco|dinamarques|tcheco|norueg|austriac|suico|polones|croata|ucranian|servio|romeno|hungaro|israel|sueco|eslovac|esloven|cipriot|bulgar|azerbaij|armeni|finland|georgian|cazaque|letao|lituan|albanes|bosnio/,
+    /premier|championship|divisao|primera|serie a|bundesliga|ligue|eredivisie|primeira|belga|escoces|grego|turco|dinamarques|tcheco|norueg|austriac|suico|polones|croata|ucranian|servio|romeno|hungaro|israel|sueco|eslovac|esloven|cipriot|bulgar|azerbaij|armeni|finland|georgian|cazaque|letao|lituan|albanes|bosnio|copa da|copa do rei|taca d/,
     "Europa",
   ],
 ];

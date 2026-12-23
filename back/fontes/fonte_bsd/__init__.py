@@ -33,6 +33,7 @@ from fontes.fonte_bsd.jogos import (  # noqa: F401
 )
 from fontes.fonte_bsd.ligas import (  # noqa: F401
     ids_de_copas,
+    ler_calendarios,
     ler_competicoes_de_selecoes,
     ler_ligas_escolhidas,
 )

@@ -117,7 +117,7 @@ def _da_bsd(acompanhamento, agora):
     previu jogo dessas ligas, e para de perguntar quando todos eles
     acabaram: cada leitura gasta da cota do dia.
     """
-    ligas = bsd.ler_ligas_escolhidas()
+    ligas = bsd.ler_ligas_escolhidas() + bsd.ler_calendarios()
     de_selecoes = bsd.ler_competicoes_de_selecoes()
     if not bsd.ligada() or not (ligas or de_selecoes):
         return []

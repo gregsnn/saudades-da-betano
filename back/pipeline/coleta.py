@@ -9,6 +9,7 @@ from datetime import datetime, timedelta
 
 import banco
 from coleta.da_bsd import (
+    coletar_calendarios,
     coletar_da_bsd,
     coletar_selecoes_da_bsd,
     escalar_arbitros_da_football_data,
@@ -95,6 +96,21 @@ def separar_fora_de_jogo(marcados):
     return [p for p in marcados if p.get("status") not in api.FORA_DE_JOGO]
 
 
+def _calendarios_da_bsd(nomes_por_liga, marcados):
+    """
+    (marcados, encerrados so para conferir), com o calendario da BSD nas ligas
+    das planilhas (K em config/ligas_bsd.txt). Liga que a BSD deu nao fica
+    tambem com os marcados da planilha: seria o mesmo jogo duas vezes.
+    """
+    try:
+        da_bsd, encerrados, lidas = coletar_calendarios(nomes_por_liga)
+    except Exception as erro:
+        log.warning(f"  [AVISO] calendário da BSD fora desta execução: {erro}")
+        return marcados, []
+    return [p for p in marcados if p["competition"]["name"] not in lidas
+            ] + da_bsd, encerrados
+
+
 def coletar_tudo():
     """As tres fontes juntas, prontas para virar tabela."""
     jogos, resultados, marcados = coletar_da_api()
@@ -126,6 +142,9 @@ def coletar_tudo():
         log.info("")
         log.warning(f"  [AVISO] ligas da BSD fora desta execução: {erro}")
 
+    marcados, resultados_so_para_conferir = _calendarios_da_bsd(
+        nomes_por_liga, marcados)
+
     # Depois da BSD: quem ja tem liga de la (com o nome continental) fica
     # de fora, e sobra so quem joga liga das planilhas.
     try:
@@ -147,10 +166,9 @@ def coletar_tudo():
 
     # Selecoes: marcados entram na previsao; encerrados, so na conferencia -
     # fora das medias de liga, que calibram os clubes.
-    resultados_so_para_conferir: list = []
     try:
-        marcados_de_selecoes, resultados_so_para_conferir = (
-            coletar_selecoes_da_bsd())
+        marcados_de_selecoes, resultados_de_selecoes = coletar_selecoes_da_bsd()
+        resultados_so_para_conferir += resultados_de_selecoes
         marcados += marcados_de_selecoes
     except Exception as erro:
         log.info("")

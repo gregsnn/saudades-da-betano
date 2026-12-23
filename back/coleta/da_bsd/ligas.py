@@ -5,6 +5,7 @@ e o arbitro escalado.
 """
 
 import logging
+from datetime import UTC, datetime, timedelta
 
 from coleta.principais import linha_de_resultado
 from fontes import fonte_bsd as bsd
@@ -16,6 +17,10 @@ from nucleo import opcoes
 from nucleo.foco import em_foco
 
 log = logging.getLogger(__name__)
+
+# Os encerrados que o calendario traz: a planilha publica o placar com dias de
+# atraso, e depois disto ela ja o tem.
+DIAS_DE_ENCERRADOS = 14
 
 
 def anotar_antes_do_jogo(partida, id_bsd):
@@ -158,6 +163,7 @@ def coletar_da_bsd(nomes_por_liga=None):
 
     log.info("")
     log.info("Ligas e copas da terceira fonte (BSD)")
+    codigos: dict = {}
     for liga, nome in ligas:
         try:
             temporadas = _temporadas(liga)
@@ -166,12 +172,60 @@ def coletar_da_bsd(nomes_por_liga=None):
             continue
         tradutor = para_copas if liga in copas else para_ligas
         for i, (dados, qual) in enumerate(temporadas):
-            _juntar(dados, qual, bsd.codigo(liga), nome, i == 0, tradutor, coletado)
+            # Dois ids com o mesmo nome (o Mexicano) sao uma liga so.
+            codigo = codigos.setdefault(nome, bsd.codigo(liga))
+            _juntar(dados, qual, codigo, nome, i == 0, tradutor, coletado)
     marcados = coletado[2]
     if marcados:
         log.info(f"  ({len(marcados)} jogos marcados nos próximos "
               f"{opcoes.DIAS_A_FRENTE} dias)")
     return coletado
+
+
+def _quando(partida):
+    return datetime.fromisoformat(str(partida["utcDate"]).replace("Z", "+00:00"))
+
+
+def coletar_calendarios(nomes_por_liga):
+    """
+    Os jogos das ligas com K em config/ligas_bsd.txt, com os times pelo nome
+    da planilha (e por ele que o modelo acha a forca de cada um). Devolve
+    (marcados, encerrados dos ultimos dias, ligas com jogo marcado). Os
+    encerrados so servem para conferir a previsao: o historico continua sendo o da
+    planilha, e contar os dois dobraria o jogo.
+    """
+    marcados: list = []
+    encerrados: list = []
+    lidas: set = set()
+    if not bsd.ligada():
+        return marcados, encerrados, lidas
+    desde = datetime.now(UTC) - timedelta(days=DIAS_DE_ENCERRADOS)
+    for liga, nome in bsd.ler_calendarios():
+        if not nomes_por_liga.get(nome):
+            log.warning(f"  [AVISO] {nome}: sem histórico da planilha, ficou de fora")
+            continue
+        try:
+            dados = bsd.temporada(liga)
+            tradutor = pares_bsd.nossos_por_id({nome: nomes_por_liga[nome]})
+        except bsd.ErroDaBsd as erro:
+            log.warning(f"  [AVISO] calendário de {nome}: {erro}")
+            continue
+        todas = bsd.partidas(dados, bsd.codigo(liga), nome)
+        _traduzir_times(todas, tradutor)
+        a_jogar = [p for p in todas if p["status"] == "TIMED"
+                   and api.esta_dentro_da_janela(p, opcoes.DIAS_A_FRENTE)]
+        escalar_arbitros(a_jogar)
+        marcados += a_jogar + [p for p in todas if api.fora_de_jogo_recente(p)]
+        recentes = [linha_de_resultado(p, nome, "", int(dados["temporada"]))
+                    for p in todas if p["status"] == "FINISHED" and _quando(p) >= desde]
+        encerrados += recentes
+        if a_jogar:     # sem rodada nova na BSD, valem os marcados da planilha
+            lidas.add(nome)
+        sem_par = {p[lado]["name"] for p in a_jogar for lado in ("homeTeam", "awayTeam")
+                   if p[lado]["id"] - bsd.BASE_ID not in tradutor}
+        log.info(f"  {nome}: {len(a_jogar)} jogos marcados, {len(recentes)} encerrados"
+                 + (f" (sem par: {', '.join(sorted(sem_par))})" if sem_par else ""))
+    return marcados, encerrados, lidas
 
 
 def escalar_arbitros_da_football_data(marcados, dias=3, teto=30):

@@ -44,7 +44,7 @@ DA_FOOTBALL_DATA = {
     1: "Premier League", 3: "Primera Division", 4: "Serie A", 5: "Bundesliga",
     6: "Ligue 1", 10: "Eredivisie", 2: "Primeira Liga",
     9: "Campeonato Brasileiro Série A", 7: "UEFA Champions League",
-    32: "Copa Libertadores",
+    32: "Copa Libertadores", 12: "Championship",
 }
 FORMATO = "%Y-%m-%dT%H:%M:%S"
 TAMANHO_DA_PALAVRA = 4

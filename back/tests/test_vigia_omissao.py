@@ -43,7 +43,9 @@ def test_so_se_cobra_o_que_o_painel_mostra():
     assert ligas[8] == ("Europa League", "C")
     assert ligas[64][1] == "S"
     assert ligas[1] == ("Premier League", "")
-    assert 85 not in ligas                     # o Argentino e so apoio
+    assert 80 not in ligas                     # o Colombiano e so apoio
+    assert ligas[11] == ("Campeonato Turco", "K")
+    assert ligas[12] == ("Championship", "")
     assert all(pares_bsd.LIGAS[nome] == id_
                for id_, nome in omissao.DA_FOOTBALL_DATA.items())
 

@@ -79,6 +79,21 @@ describe("ligas no menu", () => {
     expect(regiao("UEFA Champions League")).toBe("Copas europeias");
   });
 
+  it("as copas nacionais da Europa e a Copa América (23/12/2026)", () => {
+    for (const liga of [
+      "Copa da Inglaterra",
+      "Copa do Rei",
+      "Copa da Turquia",
+      "Taça de Portugal",
+      "Taça da Liga",
+    ]) {
+      expect(regiao(liga)).toBe("Europa");
+    }
+    expect(regiao("Copa América")).toBe("Seleções");
+    expect(regiao("Eliminatórias Europeias da Copa")).toBe("Seleções");
+    expect(regiao("Copa do Brasil")).toBe("Brasil");
+  });
+
   it("nome curto e endereco", () => {
     expect(nomeCurto("FIFA World Cup")).toBe("Copa do Mundo");
     expect(nomeCurto("Bundesliga", "Bundesliga")).toBe("Bundesliga");

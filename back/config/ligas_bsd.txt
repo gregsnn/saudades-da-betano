@@ -24,6 +24,9 @@ C41     Copa do Rei
 C42     Copa da Itália
 C43     Copa da Alemanha
 C44     Copa da França
+C110    Copa da Turquia
+C92     Taça de Portugal
+C93     Taça da Liga
 
 # --- Selecoes: S na frente do ID ---
 # Os gols esperados delas vem do Elo (eloratings.net), nao da forca de clube.
@@ -33,11 +36,27 @@ S58     Eliminatórias Europeias da Copa
 S59     Eliminatórias Sul-Americanas da Copa
 S67     Copa América
 
+# --- Ligas do painel que so a BSD tem ---
+85      Campeonato Argentino
+18      MLS
+17      Campeonato Saudita
+# O Mexicano sao dois torneios por ano na BSD, com o mesmo nome aqui: uma liga so.
+19      Campeonato Mexicano
+20      Campeonato Mexicano
+
+# --- Calendario: K na frente do ID ---
+# O historico destas vem das planilhas (o nome tem que ser o de NOVAS_LIGAS em
+# fonte_football_data_uk.py), que nao trazem a rodada a tempo. Daqui saem so os
+# jogos marcados e o placar dos ultimos dias.
+K11     Campeonato Turco
+K14     Campeonato Belga
+K13     Campeonato Escocês
+K24     Campeonato Grego
+
 # --- Apoio: as ligas dos times das copas ---
 # Libertadores e Sul-Americana. A BSD nao tem Uruguai, Paraguai, Bolivia nem
 # Venezuela: os times de la jogam so com a campanha nas copas.
 34      Brasileirão Série B
-85      Campeonato Argentino
 111     Campeonato Chileno
 80      Campeonato Colombiano
 112     Campeonato Equatoriano
