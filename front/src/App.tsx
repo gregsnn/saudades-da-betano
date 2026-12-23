@@ -11,6 +11,7 @@ import { Menu, useCampeonatos } from "./casca/Menu";
 import { ModalDoJogo } from "./casca/ModalDoJogo";
 import { SeletorDeCampeonato } from "./casca/SeletorDeCampeonato";
 import { BotaoDoTema } from "./casca/Tema";
+import { Vistas } from "./casca/Vistas";
 import { Barreira } from "./componentes/Barreira";
 import {
   EsqueletoAoVivo,
@@ -139,6 +140,7 @@ export function App() {
               <SeletorDeCampeonato aba={aba.id} itens={porAba[aba.id] ?? []} atual={campeonato} />
             )}
           </div>
+          <Vistas rota={rota} porAba={porAba} />
         </header>
         <Barreira onde={`aba ${rota.aba}`} recomeco={`${rota.aba}|${campeonato}`}>
           <Suspense fallback={ESPERANDO_A_ABA[rota.aba] ?? <EsqueletoDeTabela />}>

@@ -5,7 +5,9 @@
 import { type KeyboardEvent, useEffect, useState } from "react";
 
 // `descricao`: a linha sob o titulo da aba; a de Jogos vem do meta.json
-// (casca/App.tsx, Subtitulo), com a contagem do dia.
+// (casca/App.tsx, Subtitulo), com a contagem do dia. `vista`: as tres telas do
+// que ja aconteceu sao uma aba so no menu, trocadas por botoes no cabecalho
+// (23/12/2026); o endereco de cada uma continua valendo.
 export const ABAS = [
   { id: "jogos", nome: "Jogos", titulo: "Próximos jogos", porCampeonato: true },
   {
@@ -18,22 +20,25 @@ export const ABAS = [
   {
     id: "resultados",
     nome: "Já aconteceram",
+    vista: "Placares",
     titulo: "Já aconteceram",
     descricao: "O que o modelo previu contra o placar de cada jogo encerrado.",
     porCampeonato: true,
   },
   {
     id: "revisao",
-    nome: "Revisão",
-    titulo: "Revisão",
+    nome: "Já aconteceram",
+    vista: "Errou ou deu azar?",
+    titulo: "Já aconteceram",
     descricao:
       "Previsto contra o que aconteceu, por campeonato e rodada, contando a variação normal do sorteio.",
     porCampeonato: true,
   },
   {
     id: "desempenho",
-    nome: "Desempenho",
-    titulo: "Desempenho",
+    nome: "Já aconteceram",
+    vista: "Acerto do modelo",
+    titulo: "Já aconteceram",
     descricao: "Quanto o modelo acerta, medido contra o que de fato aconteceu.",
     porCampeonato: false,
   },
@@ -47,6 +52,13 @@ export const ABAS = [
 ] as const;
 
 export type IdDaAba = (typeof ABAS)[number]["id"];
+
+export const VISTAS = ABAS.filter(a => "vista" in a);
+
+// O item do menu a que a aba pertence: o dela, ou o da primeira vista.
+export function noMenu(aba: IdDaAba): IdDaAba {
+  return VISTAS.some(v => v.id === aba) ? "resultados" : aba;
+}
 
 export interface Rota {
   aba: IdDaAba;

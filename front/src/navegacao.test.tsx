@@ -1,7 +1,15 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { useMidia } from "./componentes/midia";
-import { abrirJogo, EVENTO_ABRIR_JOGO, endereco, irPara, propsDeAbrir, useRota } from "./navegacao";
+import {
+  abrirJogo,
+  EVENTO_ABRIR_JOGO,
+  endereco,
+  irPara,
+  noMenu,
+  propsDeAbrir,
+  useRota,
+} from "./navegacao";
 
 afterEach(() => {
   location.hash = "";
@@ -18,6 +26,12 @@ test("o endereco leva a aba e, se tiver, o campeonato", () => {
   expect(endereco("jogos")).toBe("#jogos");
   expect(endereco("resultados", "premier-league")).toBe("#resultados/premier-league");
   expect(endereco("revisao", null)).toBe("#revisao");
+});
+
+test("as tres telas do que ja aconteceu sao uma aba so no menu", () => {
+  expect(noMenu("revisao")).toBe("resultados");
+  expect(noMenu("desempenho")).toBe("resultados");
+  expect(noMenu("bilhetes")).toBe("bilhetes");
 });
 
 test("a rota sai do endereco e acompanha a troca", () => {

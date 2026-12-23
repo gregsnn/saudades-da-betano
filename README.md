@@ -81,6 +81,11 @@ eventos. Com os números da BSD: escanteios, cartões e chutes ao vivo. O cálcu
 
 ### Já aconteceram
 
+Uma aba com três vistas, nos botões do cabeçalho: **Placares**, **Errou ou deu
+azar?** e **Acerto do modelo**.
+
+#### Placares
+
 As duas últimas rodadas de cada campeonato: gols por jogo, 3 gols ou mais,
 os dois marcam e vitórias do mandante, cada um contra a média da própria
 temporada, e os placares, com **previmos** nos jogos que tinham previsão.
@@ -90,9 +95,9 @@ O número da rodada vem da football-data.org. Nas fontes que não o têm, a
 rodada é inferida pela data (fecha quando completa uma rodada de times), e
 a tela avisa. Nas fases de copa, o nome da fase (quartas de final...).
 
-### Revisão
+#### Errou ou deu azar?
 
-**Errou ou deu azar?** Cada número da rodada contra o que o próprio modelo
+Cada número da rodada contra o que o próprio modelo
 esperava, contando a variação natural: gols (desvio de Poisson), cada
 mercado (soma de moedas viciadas) e quem venceu (surpresa contra a
 surpresa esperada). Três vereditos: dentro do esperado, fora do esperado
@@ -102,7 +107,7 @@ placares sorteados das chances do modelo (tem que sair "dentro") e com um
 modelo que subestima gols de propósito (tem que virar "sistemático").
 Código em `modelo/revisao.py`.
 
-### Desempenho
+#### Acerto do modelo
 
 Se o modelo presta, com as previsões de verdade:
 
@@ -135,8 +140,7 @@ imagem.
 
 ### O jogo encerrado
 
-Um jogo previsto abre um modal (em Já aconteceram, Revisão, Ao vivo e
-Bilhetes): o placar ao lado do esperado, cada mercado com ✓ ou ✗, números,
+Um jogo previsto abre um modal (em Já aconteceram, Ao vivo e Bilhetes): o placar ao lado do esperado, cada mercado com ✓ ou ✗, números,
 lances, escalação e desfalques. Vem do banco (`/api/jogo/<id>`,
 `servidor/jogo.py`), então continua lá depois que o jogo sai do ao vivo.
 
@@ -388,12 +392,15 @@ ao vivo parte dos gols esperados da previsão. Medido nos mesmos jogos (5.694,
 de 06/2024 a 12/2026, oito ligas): o vencedor certo em 53% contra 50% do
 cálculo do app, mais ou menos de 2,5 em 59% contra 56%, o placar entre os três
 mais prováveis em 34% contra 32%. A versão gravada é `mercado-v1`, para não se
-misturar com a recalibração.
+misturar com a recalibração. A BSD reparte as casas de um jogo em até quatro
+médias; o app junta todas, cada uma com o peso das casas que tem
+(`fontes/fonte_bsd/odds.py`). Uma casa só já vale: nos 5.242 jogos desde
+07/2025 ela errou quase o mesmo que a média, e menos que o cálculo do app.
 
 **A régua** (`ferramentas/backtest_mercado.py`, 5.675 jogos): a odd de
 fechamento sem a margem é o melhor palpite público. O modelo erra +3,6% a
 mais que ela no 1X2 [+3,1%, +4,2%] e +2,7% no mais de 2.5; misturar o
-modelo ao preço piora o preço. É o número a baixar. A aba Desempenho faz a
+modelo ao preço piora o preço. É o número a baixar. A vista Acerto do modelo faz a
 mesma conta com as previsões de verdade (`modelo/regua.py`).
 
 ### O exagero do desvio
@@ -903,7 +910,7 @@ O que cada checagem cobre (as do back e do front rodam antes de cada push,
   reprova);
 - **ensaio com os dados de produção** (`ferramentas/ensaio.py`): o código
   novo sobre uma cópia do banco e das abas, sem internet. Migrações e
-  integridade, leituras do Desempenho e do modal, as 6 abas no contrato,
+  integridade, leituras do Desempenho e do modal, os 6 arquivos das abas no contrato,
   os bilhetes do dia montados de novo e lidos iguais, o `bilhetes.json`
   remontado, cada rota do servidor (o ao vivo com o estado de todo bilhete
   recente) e o vigia. Existe porque bugs que só aparecem com os dados de

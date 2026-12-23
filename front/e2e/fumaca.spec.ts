@@ -22,7 +22,7 @@ const ABAS: [string, RegExp][] = [
   ["ao-vivo", /Rolando agora/],
   ["bilhetes", /Banca/],
   ["resultados", /^gols por jogo$/],
-  ["revisao", /Revis|revis/],
+  ["revisao", /jogos? conferidos?/],
   ["desempenho", /calibra/i],
 ];
 
@@ -35,6 +35,18 @@ for (const [aba, texto] of ABAS) {
     expect(erros).toEqual([]);
   });
 }
+
+test("as tres vistas do que ja aconteceu trocam pelos botoes", async ({ page }) => {
+  const erros = vigiarErros(page);
+  await page.goto("/#resultados");
+  const vistas = page.getByRole("navigation", { name: "O que ver" });
+  await vistas.getByRole("link", { name: "Acerto do modelo" }).click();
+  await expect(page).toHaveURL(/#desempenho$/);
+  await expect(page.getByText(/calibra/i).first()).toBeVisible();
+  await vistas.getByRole("link", { name: "Placares" }).click();
+  await expect(page).toHaveURL(/#resultados$/);
+  expect(erros).toEqual([]);
+});
 
 test("escolher um jogo abre o painel com o corpo", async ({ page }) => {
   const erros = vigiarErros(page);

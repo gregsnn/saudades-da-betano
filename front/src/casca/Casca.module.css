@@ -156,6 +156,15 @@
     background: var(--linha-forte);
   }
 
+  /* Os botoes que trocam de vista dentro da aba (Vistas.tsx). */
+  .vistas {
+    margin-top: var(--esp-3);
+  }
+
+  .vistas a {
+    text-decoration: none;
+  }
+
   .sub {
     margin-top: var(--esp-2);
     color: var(--ink-2);

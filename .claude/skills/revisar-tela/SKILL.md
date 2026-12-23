@@ -37,7 +37,7 @@ Saída: agrupada por arquivo, `arquivo:linha - problema`, curta.
    - **Jogos**: qual jogo tem chance alta, de quê, e a que horas?
    - **Ao vivo**: o que está rolando e como estão os bilhetes agora?
    - **Bilhetes**: bateu ou caiu, quanto falta, e como vai o dia?
-   - **Já aconteceram / Revisão / Desempenho**: o modelo acertou o que prometeu?
+   - **Já aconteceram** (Placares, Errou ou deu azar?, Acerto do modelo): o modelo acertou o que prometeu?
 3. Olhe cada foto contra a pergunta: o que chama o olho primeiro, o que sobra
    (ruído, repetição, enfeite), o que falta, o que confunde (cor que não quer
    dizer nada, rótulo ambíguo), e se o bilhete lembra o "criar aposta" das casas.

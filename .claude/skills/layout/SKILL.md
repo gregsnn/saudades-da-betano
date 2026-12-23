@@ -19,7 +19,7 @@ Medida passa com tela feia; o e2e só prova que a aba abre.
    (da raiz, com a central parada ou entre duas atualizações)
 3. De `front/`: `npm run build` e
    `node scripts/fotos.mjs <pasta> <saida> [abas] [larguras]`
-   (tudo por padrão: 6 abas × 390, 1440, 1920 e 2560 px; Jogos também com um
+   (tudo por padrão: 6 telas × 390, 1440, 1920 e 2560 px; Jogos também com um
    jogo escolhido, que abre o painel). O app tem **dois temas** (escuro e claro,
    `light-dark()` em `estilos/tokens.css`): rode também com `TEMA=claro` e olhe
    as fotos `-claro` — cor nova entra sempre como token com os dois valores. Ele serve o app com os dados de verdade, tira as fotos

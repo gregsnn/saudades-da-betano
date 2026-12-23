@@ -1,4 +1,4 @@
-// O menu lateral: as seis abas, com um icone cada. Os campeonatos de cada
+// O menu lateral: as quatro abas, com um icone cada. Os campeonatos de cada
 // aba ficam no seletor do cabecalho (SeletorDeCampeonato.tsx).
 //
 // Os campeonatos de cada aba vem prontos no meta.json (poucos KB), e os do
@@ -10,7 +10,7 @@
 import { useMemo } from "react";
 import { useMeta } from "../api/consultas";
 import type { AoVivo } from "../api/tipos";
-import { ABAS, endereco, type IdDaAba, type Rota } from "../navegacao";
+import { ABAS, endereco, type IdDaAba, noMenu, type Rota } from "../navegacao";
 import { cx } from "../ui/cx";
 import { type ItemDoMenu, nomeCurto } from "../util/ligas";
 import css from "./Menu.module.css";
@@ -58,12 +58,10 @@ export function useCampeonatos(aoVivo?: AoVivo) {
 
 // Um icone por aba, a traco, na cor do texto: ajuda o olho a achar a aba
 // sem ler, e marca a coluna de onde sai a linha-guia dos campeonatos.
-const ICONES: Record<IdDaAba, string> = {
+const ICONES: Partial<Record<IdDaAba, string>> = {
   jogos: "M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM8 4.6l2.3 1.7-.9 2.7H6.6l-.9-2.7L8 4.6Z",
   "ao-vivo": "M8 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM4.3 3.8a6 6 0 0 0 0 8.4M11.7 3.8a6 6 0 0 1 0 8.4",
   resultados: "M3 8.5l3 3 7-7",
-  revisao: "M7 2.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9Zm3.3 7.8L14 14",
-  desempenho: "M2.5 13.5h11M4.5 11V8M8 11V4.5M11.5 11V6.5",
   // Um bilhete com o picote no meio.
   bilhetes: "M2.5 4.5h11v2a1.5 1.5 0 0 0 0 3v2h-11v-2a1.5 1.5 0 0 0 0-3v-2ZM9.5 4.5v7",
 };
@@ -91,8 +89,8 @@ export function Menu({
   return (
     <nav className={css.menu} aria-label="Seções do painel">
       <ul className={css.menuAbas}>
-        {ABAS.map(aba => {
-          const atual = rota.aba === aba.id;
+        {ABAS.filter(a => noMenu(a.id) === a.id).map(aba => {
+          const atual = noMenu(rota.aba) === aba.id;
           return (
             <li key={aba.id}>
               <a
