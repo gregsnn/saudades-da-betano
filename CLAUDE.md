@@ -10,6 +10,8 @@ combinados de como mexer nele.
   ofício. Responder em **português**, direto, com números e leitura de jogo.
 - Bilhetes e banca são **pontos**, para medir o modelo — nunca conselho de
   aposta (apostas estão proibidas no Brasil).
+- Só as **grandes ligas, copas e seleções** (`back/nucleo/foco.py`); as outras
+  ligas são coletadas só como apoio (a força dos times que jogam as copas).
 - Só mercados que as casas vendem, com o nome da casa ("Total de Gols",
   "Chance Dupla"); mercado exótico fica só na conferência.
 
@@ -19,7 +21,8 @@ combinados de como mexer nele.
   `back/central.py`, que serve o painel (http://127.0.0.1:8000), atualiza de
   2 em 2 h, roda o ao vivo de 30 em 30 min, guarda o backup do dia e passa o
   vigia. Sem GitHub Actions, cron-job.org nem Render: não recriar.
-- O GitHub guarda só o código. O estado (`historico.db`, `dados/`, `cache/`,
+- Desde 23/12/2026 o trabalho é **direto na pasta do PC**, sem depender do
+  GitHub (decisão do dono); o repositório fica como arquivo. O estado (`historico.db`, `dados/`, `cache/`,
   `backups/`, `logs/`) mora na raiz da pasta do dono, fora do Git: **nunca
   apagar nem sobrescrever sem backup**.
 - Os ramos `dados` (histórico até 16/12/2026) e `relatorios` são arquivo:
@@ -42,8 +45,8 @@ combinados de como mexer nele.
   passo que já rodou nunca muda. Campo novo no bilhete pede coluna nova.
 - **Conferência por jogo, não por id** (`fontes/identidade_do_jogo.py`,
   `casos/identidade.py`, tabela `jogos_fontes`): placar = football-data.org,
-  FotMob, planilha, Flashscore (nessa ordem); estatísticas = FotMob,
-  Flashscore, planilha. Fonte nova entra na lista de precedência e no
+  BSD, FotMob (só os jogos até 12/2026), planilha, Flashscore (nessa ordem);
+  estatísticas = BSD, FotMob, Flashscore, planilha. Fonte nova entra na lista de precedência e no
   `fonte_do_id`; fontes que discordam no placar viram aviso do vigia.
 - Contrato back × tela: `saida/contrato/` (pydantic) → `ferramentas/contrato.py`
   → `npm run contrato` (TS + zod). Mudou campo, roda os dois.
@@ -68,8 +71,8 @@ combinados de como mexer nele.
    uma cópia do historico.db e do dados/>`. Não é só a peça mexida: o app inteiro com dados de verdade.
    Coisa nova (aba, rota, arquivo, tabela) ganha etapa no ensaio e regra no
    vigia (`ferramentas/vigia.py`).
-4. Commit em português, explicando o porquê; push no `master` (o dono
-   autorizou commit e push nas sessões com ele). Não usar `git stash`; não há
+4. Commit em português, explicando o porquê; só no Git
+   local da pasta do dono (não precisa de push). Não usar `git stash`; não há
    `gh` CLI.
 
 ## Jeito de trabalhar

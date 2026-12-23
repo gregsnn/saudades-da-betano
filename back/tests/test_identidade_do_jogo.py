@@ -6,8 +6,8 @@ quem tem razao no placar e o que nunca pode ser juntado.
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
+from fontes import fonte_bsd as bsd
 from fontes import fonte_football_data_uk as planilhas
-from fontes import fonte_fotmob as fotmob
 from fontes import identidade_do_jogo as idj
 from nucleo import nomes_de_times as nomes
 
@@ -170,7 +170,7 @@ def test_nada_fica_ligado_de_uma_vez_para_outra():
 def test_apelido_escrito_a_mao_liga_os_times():
     assert len(_grupos([
         obs(idj.FOOTBALL_DATA_ORG, "1", "CA Mineiro", "Santos FC"),
-        obs(idj.FOTMOB, "3000000001", "Atlético-MG", "Santos")])) == 1
+        obs(idj.FOTMOB, "3000000001", "Atlético Mineiro", "Santos")])) == 1
 
 
 nomes_de_time = st.sampled_from([
@@ -204,9 +204,9 @@ def test_agrupar_e_igual_nas_duas_vezes_e_respeita_uma_fonte_por_grupo(linhas):
 
 def test_a_precedencia_do_placar_esta_escrita():
     assert idj.PRECEDENCIA_DO_PLACAR == (
-        idj.FOOTBALL_DATA_ORG, idj.FOTMOB, idj.PLANILHA, idj.FLASHSCORE)
+        idj.FOOTBALL_DATA_ORG, idj.BSD, idj.FOTMOB, idj.PLANILHA, idj.FLASHSCORE)
     assert idj.PRECEDENCIA_DAS_ESTATISTICAS == (
-        idj.FOTMOB, idj.FLASHSCORE, idj.PLANILHA)
+        idj.BSD, idj.FOTMOB, idj.FLASHSCORE, idj.PLANILHA)
 
 
 def test_placar_vem_da_fonte_de_maior_precedencia_com_placar():
@@ -221,7 +221,7 @@ def test_placar_vem_da_fonte_de_maior_precedencia_com_placar():
     assert escolha["divergencias"] == [(idj.FLASHSCORE, (1, 1))]
 
 
-def test_org_ganha_do_fotmob_que_ganha_da_planilha_que_ganha_do_flashscore():
+def test_org_ganha_da_bsd_que_ganha_da_planilha_que_ganha_do_flashscore():
     ordem = [idj.FOOTBALL_DATA_ORG, idj.FOTMOB, idj.PLANILHA, idj.FLASHSCORE]
     ids = {idj.FOOTBALL_DATA_ORG: "1", idj.FOTMOB: "3000000001",
            idj.PLANILHA: "900000001", idj.FLASHSCORE: "f"}
@@ -251,10 +251,10 @@ def test_intervalo_e_o_da_primeira_fonte_que_tem():
     assert escolha["gols_ht"] == (1, 0)
 
 
-def test_estatisticas_o_fotmob_primeiro_depois_flashscore_depois_planilha():
-    todas = {idj.PLANILHA: (3, 4), idj.FLASHSCORE: (5, 6), idj.FOTMOB: (7, 8)}
-    assert idj.por_precedencia(todas) == (idj.FOTMOB, (7, 8))
-    del todas[idj.FOTMOB]
+def test_estatisticas_a_bsd_primeiro_depois_flashscore_depois_planilha():
+    todas = {idj.PLANILHA: (3, 4), idj.FLASHSCORE: (5, 6), idj.BSD: (7, 8)}
+    assert idj.por_precedencia(todas) == (idj.BSD, (7, 8))
+    del todas[idj.BSD]
     assert idj.por_precedencia(todas) == (idj.FLASHSCORE, (5, 6))
     del todas[idj.FLASHSCORE]
     assert idj.por_precedencia(todas) == (idj.PLANILHA, (3, 4))
@@ -270,9 +270,9 @@ def test_zero_e_um_valor_nao_e_falta():
 
 def test_a_fonte_de_um_id_pela_faixa_dele():
     assert idj.fonte_do_id(564698) == idj.FOOTBALL_DATA_ORG
-    assert idj.fonte_do_id(planilhas.id_do_jogo("T1", "2026-10-10", "A", "B")) == (
+    assert idj.fonte_do_id(planilhas._identificador("T1", "2026-10-10", "A", "B")) == (
         idj.PLANILHA)
-    assert idj.fonte_do_id(fotmob.BASE_ID + 55) == idj.FOTMOB
+    assert idj.fonte_do_id(bsd.BASE_ID + 55) == idj.BSD
     assert idj.fonte_do_id(4_000_013_237) == idj.FOTMOB
 
 
@@ -289,7 +289,7 @@ def test_contagens_dos_jogos_seguem_a_precedencia_das_estatisticas(monkeypatch):
 
     monkeypatch.setattr(banco, "jogos_com_extra_pendente", lambda _db: [
         {"fixture_id": 1}])
-    monkeypatch.setattr(banco, "contagens_do_fotmob", lambda _db, _ids: {
+    monkeypatch.setattr(banco, "contagens_da_bsd", lambda _db, _ids: {
         1: {"escanteios": (9, 1)}})
     linha = {"HC": 5, "AC": 4, "HY": 2, "AY": 3}
     monkeypatch.setattr(extras.planilhas_publicas, "casar_com_previsoes",

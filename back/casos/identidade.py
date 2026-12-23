@@ -71,8 +71,8 @@ def _linha(previsao: Dado, escolha: Dado) -> Dado:
         "home_goals": gols[0], "away_goals": gols[1],
         "home_goals_ht": ht[0] if ht else None, "away_goals_ht": ht[1] if ht else None,
         "referee": None, "fonte_do_placar": escolha["fonte"],
-        # O id do jogo na fonte do placar: o FotMob acha o intervalo e o
-        # arbitro por ele (coleta/do_fotmob/historico.py).
+        # O id do jogo na fonte do placar: a BSD acha o intervalo e o
+        # arbitro por ele (coleta/da_bsd/historico.py).
         "id_de_origem": escolha["id"],
     }
 
@@ -169,7 +169,7 @@ def unificar(db_path: Caminho, resultados: Iterable[Dado],
     Os `resultados` prontos para a conferencia, olhando o jogo e nao o id: o
     que cada fonte viu entra na tabela jogos_fontes, o mesmo jogo e ligado, e
     a previsao aberta ganha o placar de quem tem precedencia (football-data.
-    org, FotMob, planilha, Flashscore). `reserva` e chamada, so se sobrar
+    org, BSD, FotMob, planilha, Flashscore). `reserva` e chamada, so se sobrar
     previsao aberta sem placar nenhum, com essas previsoes: devolve
     observacoes do Flashscore (coleta/do_flashscore.py). Devolve (resultados,
     resumo): o resumo diz quantas previsoes abertas ganharam placar de outra

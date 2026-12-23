@@ -1,5 +1,5 @@
 """
-O FotMob como reserva da football-data.org.
+A BSD como reserva da football-data.org.
 
 O que mais importa testar aqui:
 
@@ -13,37 +13,31 @@ import json
 import pytest
 
 from coleta import principais
-from fontes import fonte_fotmob as fotmob
-from fontes import reserva_fotmob
+from fontes import fonte_bsd as bsd
+from fontes import reserva_bsd
 
 
-def _dados_fotmob():
-    return {
-        "details": {"selectedSeason": "2026", "country": "BRA"},
-        "allAvailableSeasons": ["2026", "2025"],
-        "fixtures": {"allMatches": [
-            {"id": "7", "round": "1",
-             "home": {"name": "Atlético-MG", "id": "10"},
-             "away": {"name": "Flamengo", "id": "12"},
-             "status": {"utcTime": "2026-05-01T20:00:00Z", "finished": True,
-                        "started": True, "scoreStr": "2 - 1"}},
-        ]},
-    }
+def _dados_da_bsd():
+    return {"temporada": "2026", "temporadas": ["2026", "2025"], "jogos": [
+        {"id": 7, "event_date": "2026-05-01T20:00:00Z", "status": "finished",
+         "home_team": "Atlético Mineiro", "home_team_id": 10,
+         "away_team": "Flamengo", "away_team_id": 12,
+         "home_score": 2, "away_score": 1, "round_number": 1}]}
 
 
 @pytest.fixture
 def cache_da_org(tmp_path, monkeypatch):
-    monkeypatch.setattr(reserva_fotmob.opcoes, "CACHE_DA_API", tmp_path)
+    monkeypatch.setattr(reserva_bsd.opcoes, "CACHE_DA_API", tmp_path)
     (tmp_path / "BSA_2025.json").write_text(json.dumps({"matches": [
         {"homeTeam": {"name": "CA Mineiro"}, "awayTeam": {"name": "CR Flamengo"}},
     ]}), encoding="utf-8")
-    monkeypatch.setattr(fotmob, "temporada", lambda *_a, **_k: _dados_fotmob())
+    monkeypatch.setattr(bsd, "temporada", lambda *_a, **_k: _dados_da_bsd())
     return tmp_path
 
 
 @pytest.mark.usefixtures("cache_da_org")
 def test_reserva_traduz_os_nomes_para_os_da_football_data():
-    resposta = reserva_fotmob.temporada("BSA", 2026)
+    resposta = reserva_bsd.temporada("BSA", 2026)
     partida = resposta["matches"][0]
     assert partida["homeTeam"]["name"] == "CA Mineiro"
     assert partida["awayTeam"]["name"] == "CR Flamengo"
@@ -52,9 +46,9 @@ def test_reserva_traduz_os_nomes_para_os_da_football_data():
 
 
 @pytest.mark.usefixtures("cache_da_org")
-def test_temporada_que_nao_existe_no_fotmob_e_erro():
-    with pytest.raises(fotmob.ErroDoFotmob):
-        reserva_fotmob.temporada("BSA", 1999)
+def test_temporada_que_nao_existe_na_bsd_e_erro():
+    with pytest.raises(bsd.ErroDaBsd):
+        reserva_bsd.temporada("BSA", 1999)
 
 
 @pytest.mark.usefixtures("cache_da_org")
@@ -74,23 +68,23 @@ def test_pipeline_usa_a_reserva_so_quando_a_org_falha(monkeypatch):
     resposta, _ = principais._temporada_com_reserva("BSA", 2026, False)
     assert resposta is da_org
     # Resposta boa da temporada atual: os nomes ficam guardados para a reserva.
-    assert "Remo FC" in reserva_fotmob.nossos_nomes("BSA")
+    assert "Remo FC" in reserva_bsd.nossos_nomes("BSA")
 
 
 def test_se_a_reserva_tambem_falha_segue_o_erro_original(monkeypatch):
     def org_fora(*_a):
         raise RuntimeError("503 do servidor")
 
-    def fotmob_fora(*_a, **_k):
-        raise fotmob.ErroDoFotmob("FotMob fora")
+    def bsd_fora(*_a, **_k):
+        raise bsd.ErroDaBsd("BSD fora")
 
     monkeypatch.setattr(principais.api, "buscar_temporada", org_fora)
-    monkeypatch.setattr(reserva_fotmob, "temporada", fotmob_fora)
+    monkeypatch.setattr(reserva_bsd, "temporada", bsd_fora)
     with pytest.raises(RuntimeError, match="503"):
         principais._temporada_com_reserva("BSA", 2026, False)
 
 
-def test_competicao_sem_par_no_fotmob_nao_tem_reserva(monkeypatch):
+def test_competicao_sem_par_na_bsd_nao_tem_reserva(monkeypatch):
     def org_fora(*_a):
         raise RuntimeError("404")
 
@@ -100,8 +94,8 @@ def test_competicao_sem_par_no_fotmob_nao_tem_reserva(monkeypatch):
 
 
 def test_nomes_da_temporada_atual_ficam_guardados_para_a_reserva(cache_da_org):
-    reserva_fotmob.lembrar_nomes("BSA", {"matches": [
+    reserva_bsd.lembrar_nomes("BSA", {"matches": [
         {"homeTeam": {"name": "Chapecoense AF"}, "awayTeam": {"name": "CR Flamengo"}},
     ]})
-    assert "Chapecoense AF" in reserva_fotmob.nossos_nomes("BSA")
+    assert "Chapecoense AF" in reserva_bsd.nossos_nomes("BSA")
     assert (cache_da_org / "nomes_BSA.json").exists()

@@ -1,16 +1,18 @@
 """Fonte que nao responde: a execucao segue, com o ultimo dado bom."""
 
 import json
+import os
+import time
 from datetime import UTC, datetime, timedelta
 
 import pytest
 
 from coleta import principais
+from fontes import fonte_bsd as bsd
 from fontes import fonte_football_data_org as api
-from fontes import fonte_fotmob as fotmob
 from fontes import fonte_understat as understat
-from fontes import reserva_fotmob
-from fontes.fonte_fotmob import rede, temporadas
+from fontes import reserva_bsd
+from fontes.fonte_bsd import rede, temporadas
 from nucleo import opcoes
 from servidor import ao_vivo
 
@@ -86,10 +88,10 @@ def _sem_ninguem(monkeypatch, erro):
         raise erro
 
     def fotmob_fora(*_a, **_k):
-        raise fotmob.ErroDoFotmob("401")
+        raise bsd.ErroDaBsd("401")
 
     monkeypatch.setattr(principais.api, "buscar_temporada", org_fora)
-    monkeypatch.setattr(reserva_fotmob, "temporada", fotmob_fora)
+    monkeypatch.setattr(reserva_bsd, "temporada", fotmob_fora)
 
 
 def test_sem_ninguem_vale_a_ultima_copia(tmp_path, monkeypatch):
@@ -111,23 +113,29 @@ def test_chave_invalida_continua_parando_tudo(monkeypatch):
         principais._temporada_com_reserva("PL", 2026, False)
 
 
-def test_fotmob_barrado_serve_a_ultima_copia(tmp_path, monkeypatch):
-    monkeypatch.setattr(opcoes, "CACHE_DO_FOTMOB", tmp_path)
+def test_bsd_barrada_serve_a_ultima_copia(tmp_path, monkeypatch):
+    monkeypatch.setattr(opcoes, "CACHE_DA_BSD", tmp_path)
     monkeypatch.setattr(temporadas, "copias_antigas", [])
-    monkeypatch.setattr(temporadas, "_nesta_execucao", {})
+    monkeypatch.setattr(temporadas, "_na_memoria", {})
     monkeypatch.setattr(rede, "PAUSA", 0)
     monkeypatch.setattr(rede, "_parado_ate", 0.0)
     pedidos = []
     monkeypatch.setattr(rede.sessao, "get",
                         lambda *a, **_k: pedidos.append(a) or Resposta(401))
-    (tmp_path / "268_atual.json").write_text(json.dumps({"fixtures": {"allMatches": [
-        {"id": 1, "status": {"utcTime": _daqui_a(-300), "finished": True}},
-        {"id": 2, "status": {"utcTime": _daqui_a(-50)}},
-        {"id": 3, "status": {"utcTime": _daqui_a(50)}}]}}), encoding="utf-8")
-    dados = temporadas.temporada(268)
-    assert [p["id"] for p in dados["fixtures"]["allMatches"]] == [1, 3]
-    assert temporadas.copias_antigas == [268]
-    with pytest.raises(rede.ErroDoFotmob):
+    monkeypatch.setattr(rede, "_restam", None)
+    monkeypatch.setattr(opcoes, "CHAVE_DA_BSD", "x")
+    copia = tmp_path / "9_atual.json"
+    copia.write_text(json.dumps({"temporada": "2026", "temporadas": [], "jogos": [
+        {"id": 1, "event_date": _daqui_a(-300), "status": "finished"},
+        {"id": 2, "event_date": _daqui_a(-50), "status": "notstarted"},
+        {"id": 3, "event_date": _daqui_a(50), "status": "notstarted"}]}),
+        encoding="utf-8")
+    ontem = time.time() - 30 * 3600
+    os.utime(copia, (ontem, ontem))
+    dados = temporadas.temporada(9)
+    assert [p["id"] for p in dados["jogos"]] == [1, 3]
+    assert temporadas.copias_antigas == [9]
+    with pytest.raises(rede.ErroDaBsd):
         temporadas.temporada(999)           # sem copia, o erro segue
     assert len(pedidos) == 1                # o 401 tambem para de insistir
 

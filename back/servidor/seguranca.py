@@ -4,7 +4,7 @@ entende como regra, e o limite de tentativas de senha.
 
 Cabecalhos (em toda resposta):
   * Content-Security-Policy: a pagina so roda script e so conversa com o
-    proprio servidor; imagem pode vir de fora (os escudos: FotMob,
+    proprio servidor; imagem pode vir de fora (os escudos: BSD,
     football-data); ninguem pode abrir o painel dentro de outro site;
   * X-Content-Type-Options: o navegador nao "adivinha" tipo de arquivo;
   * Referrer-Policy: o endereco do painel nao vaza para os sites dos

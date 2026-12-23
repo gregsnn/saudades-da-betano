@@ -7,8 +7,8 @@ import logging
 
 import pandas as pd
 
-from coleta.do_fotmob import (
-    xg_do_fotmob,
+from coleta.da_bsd import (
+    xg_da_bsd,
 )
 from fontes import fonte_understat
 from modelo import (
@@ -63,19 +63,19 @@ def montar_os_times(jogos_por_time, resultados):
         log.warning(f"  (sem xG nem ajuste de profundidade desta vez: {erro})")
         partidas_da_understat = []
 
-    # O xG do FotMob nas ligas que o Understat nao cobre (Brasileirao A e B,
+    # O xG da BSD nas ligas que o Understat nao cobre (Brasileirao A e B,
     # Argentino, Colombiano, Eredivisie, Portugal, Championship, Belgica):
-    # mesma mistura, mesmo peso - medido em ferramentas/backtest_xg_fotmob.py.
+    # mesma mistura, mesmo peso - medido em ferramentas/backtest_xg_bsd.py.
     try:
-        partidas_do_fotmob = xg_do_fotmob(resultados)
+        partidas_da_bsd = xg_da_bsd(resultados)
     except Exception as erro:
         log.info("")
-        log.warning(f"  (sem o xG do FotMob desta vez: {erro})")
-        partidas_do_fotmob = []
+        log.warning(f"  (sem o xG da BSD desta vez: {erro})")
+        partidas_da_bsd = []
 
     try:
         quadro, com_xg = tabela_de_times.misturar_xg_nos_jogos(
-            quadro, list(partidas_da_understat) + partidas_do_fotmob
+            quadro, list(partidas_da_understat) + partidas_da_bsd
         )
         if com_xg:
             log.info("")

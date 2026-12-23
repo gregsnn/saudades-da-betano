@@ -218,8 +218,8 @@ def chances_dos_extras(medias, minuto, contagens):
 
 def contagens(detalhe):
     """
-    familia -> (casa, fora) do que ja saiu, do detalhe do FotMob
-    (fonte_fotmob.ao_vivo). Amarelos pelos lances, como a conferencia.
+    familia -> (casa, fora) do que ja saiu, do detalhe da BSD
+    (fonte_bsd.ao_vivo). Amarelos pelos lances, como a conferencia.
     """
     numeros = detalhe.get("estatisticas") or {}
     contagens = {

@@ -53,9 +53,8 @@ from ferramentas.vigia_regras.jogos import (  # noqa: E402
     mercados_parados,
 )
 from ferramentas.vigia_regras.omissao import (  # noqa: E402
-    copas_sem_liga,
     jogos_ausentes,
-    jogos_do_fotmob,
+    jogos_da_bsd,
     jogos_duplicados,
     liga_muda,
     planilha_parada,
@@ -76,11 +75,11 @@ def _ler_json(caminho):
 
 
 def conferir(pasta, agora=None, tem_backup=None, antes=None,
-             fotmob=None, planilha=None):
+             bsd=None, planilha=None):
     """
     Todas as regras sobre a pasta com o banco e os dados das abas. antes: o
     bilhetes.json do comeco da execucao, para ver se algum decidido mudou.
-    fotmob: os jogos de amanha do FotMob (omissao.jogos_do_fotmob), o texto do
+    bsd: os jogos de amanha da BSD (omissao.jogos_da_bsd), o texto do
     erro se nao deu para buscar, ou None para nao comparar (testes, ensaio).
     planilha: a data da ultima linha da planilha da football-data.co.uk, o texto
     do erro, ou None.
@@ -104,8 +103,8 @@ def conferir(pasta, agora=None, tem_backup=None, antes=None,
     try:
         achados += saude_do_banco(conn, banco)
         for regra in (bilhetes_do_dia, jogos_sem_placar, mercados_parados,
-                      limites_dos_bilhetes, liga_muda, copas_sem_liga,
-                      jogos_duplicados, validacao_cruzada, *REGRAS_DAS_FONTES):
+                      limites_dos_bilhetes, liga_muda, jogos_duplicados,
+                      validacao_cruzada, *REGRAS_DAS_FONTES):
             try:
                 achados += regra(conn, agora)
             except sqlite3.OperationalError as erro:
@@ -113,8 +112,8 @@ def conferir(pasta, agora=None, tem_backup=None, antes=None,
                 achados.append(Achado(AVISO, regra.__name__,
                                       f"Não deu para conferir {regra.__name__}",
                                       [str(erro)]))
-        if fotmob is not None:
-            achados += jogos_ausentes(conn, fotmob)
+        if bsd is not None:
+            achados += jogos_ausentes(conn, bsd)
         if planilha is not None:
             achados += planilha_parada(conn, agora, planilha)
         try:
@@ -156,10 +155,10 @@ def relatorio(achados, agora):
     return "\n".join(linhas)
 
 
-def _jogos_de_amanha_no_fotmob(agora, buscar=None):
-    """Os jogos de amanha e depois no FotMob, ou o texto do que falhou."""
+def _jogos_de_amanha_na_bsd(agora, buscar=None):
+    """Os jogos de amanha e depois na BSD, ou o texto do que falhou."""
     try:
-        return jogos_do_fotmob(agora, buscar)
+        return jogos_da_bsd(agora, buscar)
     except (OSError, ValueError, KeyError) as erro:
         return f"{type(erro).__name__}: {erro}"
 
@@ -177,14 +176,14 @@ def main(argv):
     agora = datetime.now(UTC)
     # As duas comparacoes que pedem internet.
     com_fontes = "--fontes" in argv
-    fotmob = _jogos_de_amanha_no_fotmob(agora) if com_fontes else None
+    bsd = _jogos_de_amanha_na_bsd(agora) if com_fontes else None
     planilha = _ultima_linha_da_planilha(agora) if com_fontes else None
     dia = agora_em_brasilia(agora).date().isoformat()
     tem_backup = (Path(pasta) / "backups" / f"banco-{dia}.zip").exists()
     antes = None
     if "--antes" in argv:
         antes = _ler_json(argv[argv.index("--antes") + 1])
-    achados = conferir(pasta, agora, tem_backup, antes, fotmob, planilha)
+    achados = conferir(pasta, agora, tem_backup, antes, bsd, planilha)
     texto = relatorio(achados, agora)
     print(texto)
     return 0

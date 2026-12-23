@@ -33,16 +33,19 @@ MIN_AMOSTRA_PROPRIA = 8
 COMPETICOES_CONTINENTAIS = frozenset({
     "UEFA Champions League",
     "Copa Libertadores",
-    # As do FotMob (C em config/ligas_fotmob.txt): o nome tem que ser este la.
+    # As da BSD (C em config/ligas_bsd.txt): o nome tem que ser este la.
     "Europa League",
     "Conference League",
     "Copa Sul-Americana",
-    "AFC Champions League Elite",
-    "CAF Champions League",
-    "CONCACAF Champions Cup",
-    "OFC Pro League",
-    # Nao e continental, mas e o mesmo caso: Serie A contra Serie B e C.
+    # Nao sao continentais, mas e o mesmo caso: a primeira divisao contra a
+    # segunda e a terceira.
     "Copa do Brasil",
+    "Copa da Inglaterra",
+    "Copa da Liga Inglesa",
+    "Copa do Rei",
+    "Copa da Itália",
+    "Copa da Alemanha",
+    "Copa da França",
 })
 
 

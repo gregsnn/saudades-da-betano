@@ -27,7 +27,7 @@ class _Contrato(BaseModel):
 
 
 # --------------------------------------------------------------------------
-# Partidas no formato da football-data.org (ela e o FotMob, traduzido)
+# Partidas no formato da football-data.org (ela e a BSD, traduzido)
 # --------------------------------------------------------------------------
 
 

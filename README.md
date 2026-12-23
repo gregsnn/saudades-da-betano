@@ -65,9 +65,9 @@ caixa) e ordem.
   cortam na virada de temporada. Passar o mouse num resultado mostra o
   jogo e a colocação do adversário. Contexto puro: não entra na conta
   (`modelo/classificacao.py`).
-- **Desfalques e escalação** (FotMob): quem está fora e a escalação
+- **Desfalques e escalação** (BSD): quem está fora e a escalação
   provável ou confirmada, relida nas 3 horas antes do jogo. O modelo ainda
-  não usa: o FotMob apaga os desfalques depois do apito, então o banco
+  não usa: a fonte só mostra os desfalques antes do apito, então o banco
   guarda a última leitura de antes de cada jogo (`desfalques`,
   `escalacoes`) para medir quando houver meses de jogos.
 
@@ -75,8 +75,7 @@ caixa) e ordem.
 
 Os jogos de hoje com placar, minuto, quantos gols ainda devem sair, cada
 mercado com a chance de antes e a de agora, e a linha do tempo dos
-eventos. Nas ligas com números (FotMob, ou Flashscore onde o FotMob não
-tem), escanteios, cartões e chutes ao vivo. O cálculo está em
+eventos. Com os números da BSD: escanteios, cartões e chutes ao vivo. O cálculo está em
 [O jogo rolando](#o-jogo-rolando).
 
 ### Já aconteceram
@@ -129,8 +128,8 @@ celular abre o compartilhar do sistema; no computador, copia a imagem (ou
 baixa, se o navegador não deixar copiar). A imagem é desenhada no próprio
 navegador (`componentes/bilhetes/FotoDoBilhete.tsx`, com o html-to-image
 baixado só no primeiro clique), e os escudos vêm pelo servidor
-(`/api/escudo`, `servidor/escudos.py`: só dos sites de escudo do FotMob e
-da football-data.org), porque o site deles não deixa outra página copiar a
+(`/api/escudo`, `servidor/escudos.py`: só dos sites de escudo da BSD e
+da football-data.org, e do FotMob nos bilhetes antigos), porque o site deles não deixa outra página copiar a
 imagem.
 
 ### O jogo encerrado
@@ -253,7 +252,7 @@ pontos de Elo multiplicam os gols por 2,03; casa, por 1,20; amistoso, por
 | 2025 | 1.035 | 0,820 | 1,049 | +21,8% |
 | 2026 | 551 | 0,858 | 1,050 | +18,3% |
 
-O local sai do país do estádio (página do jogo no FotMob): no país do
+O local sai do país do estádio (BSD): no país do
 mandante, casa; do visitante, fora; em outro, **campo neutro**. Sem o
 estádio, Copa e Eurocopa em campo neutro, menos os anfitriões. A faixa de
 incerteza usa o erro medido do Elo (fator 0,23). Código em
@@ -310,8 +309,8 @@ no tempo, as seis famílias batem com o que saiu a 1-3 pontos por faixa
   jogos): **+0,50%** no log loss das linhas de 3.5 e 4.5 [+0,26%, +0,72%];
   na Série B, mesma direção. O card mostra quem apita e quanto mexeu.
 
-O árbitro chega antes do jogo pelas planilhas e pelo FotMob (Série A pelo
-par de cada jogo no FotMob); a football-data.org só o publica depois.
+O árbitro chega antes do jogo pelas planilhas e pela BSD (pelo par de cada
+jogo); a football-data.org só o publica depois.
 
 ### Calibração
 
@@ -395,11 +394,12 @@ atraso para ~20 s típicos e ~40 s no máximo):
 - **retrato velho espera o novo:** se o que o servidor tem passou de dois
   intervalos (aba voltando do segundo plano, servidor acordando), o pedido
   espera a leitura nova em vez de levar o placar de minutos atrás;
-- lances e números do FotMob: **a cada 60 s por jogo**, todos juntos dentro
-  de uma **cota de 20 pedidos por minuto** (`servidor/cota_do_fotmob.py`),
+- lances e números da BSD: **a cada 60 s por jogo**, todos juntos dentro
+  de uma **cota de 16 pedidos por minuto** (`servidor/cota_da_bsd.py`),
   o jogo de dado mais velho primeiro, e o relógio do placar com prioridade.
-  Se o FotMob responder **403 ou 429**, nenhum pedido sai por 15 minutos
-  (`fontes/fonte_fotmob/rede.py`): insistir é o caminho do bloqueio;
+  Cada jogo custa 2 pedidos, e 1.500 dos 7.500 do dia ficam guardados para
+  a coleta. Se a BSD responder **401, 403 ou 429**, nenhum pedido sai por 15 minutos
+  (`fontes/fonte_bsd/rede.py`): insistir é o caminho do bloqueio;
 - a aba mostra "atualizado há X s".
 
 ### O que o modelo não faz
@@ -488,7 +488,7 @@ marcada como aproximada.
 86') — e até 2 de vários jogos por leitura, nos quatro níveis, até 80 por
 dia. Com a chance daquele minuto e daquele placar, e as estatísticas que
 já saíram mais as que ainda devem sair. O empate só entra depois dos 60'.
-Entram todas as ligas com par no FotMob.
+Entram as grandes ligas, copas e seleções (`nucleo/foco.py`).
 
 ### A conferência
 
@@ -558,9 +558,9 @@ para ali, com aviso.
 | fonte | o que traz | ligas |
 |---|---|---|
 | **football-data.org** (API, plano gratuito) | placares, calendário, intervalo | 13: Premier League, Championship, LaLiga, Serie A, Bundesliga, Ligue 1, Eredivisie, Primeira Liga, Brasileirão, Champions, Libertadores, Copa, Eurocopa (`config/ligas_football_data.txt`) |
-| **football-data.co.uk** (planilhas) | escanteios, cartões, chutes, faltas, árbitro antes do jogo, odd de fechamento | 22 divisões europeias; 14 só daqui (Bélgica, Grécia, Turquia, Escócia, 2ªs divisões, 3ª a 5ª da Inglaterra); o arquivo de próximos jogos dela não traz a rodada a tempo, então 7 delas (Turquia, Bélgica, Grécia, Escócia e as 2ªs da Alemanha, França e Itália) têm o calendário pelo FotMob (`K` em `config/ligas_fotmob.txt`) |
-| **FotMob** (não oficial) | calendário, placares, números, lances, árbitro, estádio, desfalques, escalação, ao vivo | 40 ligas (Série B e C, sul-americanas, europeias das copas, MLS, Campeonato Mexicano), 4 copas e 6 de seleções (`config/ligas_fotmob.txt`) |
-| **Flashscore** (não oficial, reserva) | os números que o FotMob não tem, inclusive ao vivo | Uruguai, Série C e nove europeias só com placar no FotMob |
+| **football-data.co.uk** (planilhas) | escanteios, cartões, chutes, faltas, árbitro antes do jogo, odd de fechamento | 22 divisões europeias; 14 só daqui (Bélgica, Grécia, Turquia, Escócia, 2ªs divisões, 3ª a 5ª da Inglaterra); não viram previsão: servem de apoio à força dos times nas copas |
+| **BSD** (API de sports.bzzoiro.com, grátis, 7.500 pedidos por dia) | calendário, placares, números, lances, árbitro, estádio, desfalques, escalação, ao vivo | as grandes ligas (pelo par), as copas nacionais e continentais, as seleções, e as ligas de apoio (`config/ligas_bsd.txt`) |
+| **Flashscore** (não oficial, reserva) | placar e números que faltarem | as de `RESERVA` em `fontes/fonte_flashscore.py` |
 | **Understat** | xG, deep completions | 6 ligas |
 | **eloratings.net** | Elo das seleções | todas |
 
@@ -574,24 +574,25 @@ Detalhes que importam:
   encerradas (e os 404 de torneio que não houve) ficam em cache.
 - **Temporada:** sempre explícita em `config/` (`PL:2026`): europeias pelo
   ano de início, as de ano civil pelo ano corrente.
-- **FotMob:** a API é a que o site usa, sem promessa. Arquivo de ligas
-  vazio desliga a fonte; qualquer erro vira aviso; temporadas encerradas
-  ficam em cache. O código da linha diz o tipo: número, liga; `C`, copa
+- **BSD:** entrou em 23/12/2026 no lugar do FotMob, que fechou a porta para
+  programas (desafio do Cloudflare). Pede a `BSD_API_KEY` no `.env`; sem ela,
+  ou com o arquivo de ligas vazio, a fonte fica desligada, com aviso. Erro
+  vira aviso; temporadas encerradas ficam em cache. O código da linha diz o tipo: número, liga; `C`, copa
   (o nome de cada time vira o da liga nacional dele, pelo id, para levar a
   força de lá); `S`, seleções. Uma liga nova baixa o histórico de números
-  aos poucos, 400 jogos por execução (`HISTORICO_POR_EXECUCAO`).
-- **FotMob como reserva da football-data.org:** se ela cair, a mesma
-  temporada vem do FotMob, com os nomes da football-data.org pelo par de
-  cada time (Premier League 2025/26: 380 de 380 placares iguais). O id do
-  jogo é o do FotMob: se a football-data.org voltar, o log avisa
-  `[RESERVA]` (`fontes/reserva_fotmob.py`).
-- **Quem é quem** (`fontes/pares_fotmob.py`): cada time nosso tem o par no
-  FotMob, pelo nome dentro da liga e apelidos escritos à mão ("CA
+  aos poucos, 250 jogos por execução (`HISTORICO_POR_EXECUCAO`).
+- **BSD como reserva da football-data.org:** se ela cair, a mesma
+  temporada vem da BSD, com os nomes da football-data.org pelo par de
+  cada time. O id do
+  jogo é o da BSD: se a football-data.org voltar, o log avisa
+  `[RESERVA]` (`fontes/reserva_bsd.py`).
+- **Quem é quem** (`fontes/pares_bsd.py`): cada time nosso tem o par na
+  BSD, pelo nome dentro da liga e apelidos escritos à mão ("CA
   Mineiro" = "Atlético-MG"). O que não casa fica sem par em vez de casar
-  errado. Daí os escudos e, no Brasileirão, os números e o árbitro do
-  FotMob (`LIGAS_COM_DETALHES_DO_FOTMOB`).
-- **Flashscore:** para cada jogo dessas ligas sem números no resumo do
-  FotMob, acha o mesmo jogo (placar, horário, nomes parecidos) e grava os
+  errado. Daí os escudos e, no Brasileirão, os números e o árbitro da
+  BSD.
+- **Flashscore:** para cada jogo dessas ligas sem números no resumo da
+  BSD, acha o mesmo jogo (placar, horário, nomes parecidos) e grava os
   números no resumo; até 150 jogos por execução. Ao vivo, completa o card
   e o bilhete pela página da liga (`completar_ao_vivo`). Usa a assinatura
   fixa do feed do site e os termos proíbem raspagem: quando mudar, essas
@@ -620,7 +621,7 @@ que saíram e os mercados fora do esperado.
 Mudou o código (`git pull`): rode o `instalar.bat` de novo.
 
 **Fonte que não responde não derruba a execução:** a football-data.org com a
-cota estourada espera o tempo que ela pede; se nem assim, e também no FotMob e
+cota estourada espera o tempo que ela pede; se nem assim, e também na BSD e
 no Understat, vale a última cópia guardada, sem os jogos que já deviam ter
 acabado. Só chave inválida para tudo.
 
@@ -668,6 +669,7 @@ O `.env` da raiz, fora do Git:
 | variável | o quê |
 |---|---|
 | `FOOTBALL_DATA_API_KEY` | a chave da football-data.org (obrigatória) |
+| `BSD_API_KEY` | a chave da sports.bzzoiro.com: copas, seleções, escalações, números e o ao vivo |
 | `SENHA_DO_PAINEL` | opcional: libera o painel para a rede de casa, com senha |
 
 ---
@@ -717,9 +719,9 @@ nucleo/        opcoes (toda configuração), poisson, forca_dos_times (o
                acumulador com peso no tempo), forca_mle, forca_entre_ligas,
                nomes_de_times, registro (o log)
 fontes/        contratos, fonte_football_data_org, fonte_football_data_uk,
-               fonte_fotmob/ (rede, ids, ligas, temporadas, jogos,
+               fonte_bsd/ (rede, ids, ligas, temporadas, jogos,
                jogo_rolando, antes_do_jogo, pagina_do_jogo), fonte_flashscore,
-               fonte_understat, fonte_eloratings, pares_fotmob, reserva_fotmob
+               fonte_understat, fonte_eloratings, pares_bsd, reserva_bsd
 modelo/        tabela_de_times, modelo_de_gols/ (ligas, força, leitura,
                previsões), gols/ (probabilidades, tempos, combinadas,
                incerteza, conferência, calibração, árbitros, do_placar),
@@ -734,7 +736,7 @@ banco/         conexao, migracoes, previsoes, mercados, jogos (o antes e o
                bilhetes_do_dia
 casos/         bilhetes, bilhetes_automaticos, ao_vivo, resultados_recentes,
                recalibracao, identidade (o mesmo jogo em várias fontes)
-coleta/        principais (football-data.org e planilhas), do_fotmob/,
+coleta/        principais (football-data.org e planilhas), da_bsd/,
                do_flashscore (placar de reserva)
 saida/         dados_json (um JSON por aba), contrato/ (o formato de cada um)
 pipeline/      coleta, times, extras, prever, relatorio
@@ -791,14 +793,14 @@ SQLite (`historico.db`), uma tabela por assunto: `previsoes`, `mercados`
 `escalacao_titulares`, `desfalques` e `previsao_extras`, os bilhetes
 (`bilhetes`, `bilhete_selecoes`, `bilhete_partes`) e
 `jogos_fora_de_jogo`, mais `jogos_fontes`: o mesmo jogo visto por cada fonte
-(football-data.org, FotMob, planilha, Flashscore), com o placar de cada uma.
+(football-data.org, BSD, planilha, Flashscore; FotMob até 12/2026), com o placar de cada uma.
 
 **Um jogo, várias fontes, um placar** (`fontes/identidade_do_jogo.py`,
 `casos/identidade.py`): a previsão nasce com o id da fonte que listou o jogo,
 mas é conferida pelo *jogo* — liga, dia em Brasília (±1) e nomes (nome igual
 vence nome que só contém o outro). O placar vale pela precedência
-football-data.org, FotMob, planilha, Flashscore (o Flashscore só entra onde
-nenhuma outra tem, `coleta/do_flashscore.py`); as estatísticas, FotMob,
+football-data.org, BSD, FotMob, planilha, Flashscore (o Flashscore só entra onde
+nenhuma outra tem, `coleta/do_flashscore.py`); as estatísticas, BSD, FotMob,
 Flashscore, planilha. Cada placar guarda a fonte (`previsoes.fonte_do_placar`),
 e fontes que discordam não escolhem calado: log e aviso do vigia
 (`vigia_regras/fontes.py`).
@@ -919,8 +921,8 @@ servidor na 8000).
 - **Desfalques no modelo**, quando houver meses de jogos com a leitura de
   antes guardada.
 
-**Para acompanhar:** o histórico das ligas novas (o log diz "histórico do
-FotMob: ... ainda faltam"), o selo "ao vivo · bingo" acima do esperado (a
+**Para acompanhar:** o histórico das ligas novas (o log diz "histórico da
+BSD: ... ainda faltam"), o selo "ao vivo · bingo" acima do esperado (a
 amostra ainda é pequena) e os minutos do Actions (Settings → Billing).
 
 **Para depois:** ClubElo como segunda régua do fator entre ligas;

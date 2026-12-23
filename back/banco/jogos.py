@@ -1,7 +1,7 @@
 """
 O antes e o depois de cada jogo (escalacao, desfalques, lances,
 estatisticas) e a conferencia dos mercados de cartao, escanteio, chute,
-falta e defesa com os numeros do FotMob. Cada coisa na sua tabela (o de
+falta e defesa com os numeros da BSD. Cada coisa na sua tabela (o de
 ida e volta em detalhes_do_jogo.py); antes_do_jogo e depois_do_jogo ficam
 com quando foi visto e o que havia.
 """
@@ -61,10 +61,10 @@ def encerrados_sem_detalhe(db_path: Caminho, versao_do_resumo: int, dias: int = 
     """
     Jogos previstos, ja com placar, dos ultimos `dias`, ainda sem detalhe -
     e os dos ultimos `dias_para_nome` com lance sem nome de jogador: o
-    FotMob manda "<TBD>" e as vezes preenche horas depois - e os guardados
+    BSD manda "<TBD>" e as vezes preenche horas depois - e os guardados
     com uma versao de resumo diferente de `versao_do_resumo` (campo novo) - e
     os dos ultimos dias com menos estatisticas do que a pagina completa traz
-    (o FotMob publica os numeros horas depois do apito).
+    (a BSD publica os numeros horas depois do apito).
     """
     desde = (datetime.now(UTC) - timedelta(days=dias)).isoformat()[:19]
     desde_nome = (datetime.now(UTC) - timedelta(days=dias_para_nome)).isoformat()[:19]
@@ -169,11 +169,11 @@ def _soma_dos_tempos(estatisticas: Dado, familia: str) -> tuple[Any, ...] | None
     return (partes[0][0] + partes[1][0], partes[0][1] + partes[1][1])
 
 
-def contagens_do_fotmob(db_path: Caminho, fixture_ids: Iterable[int]
+def contagens_da_bsd(db_path: Caminho, fixture_ids: Iterable[int]
                         ) -> dict[int, dict[str, tuple[Any, ...]]]:
     """
     fixture_id -> {"cartoes": (casa, fora), "escanteios": (casa, fora)}, do
-    que o FotMob contou (depois_do_jogo). Os amarelos saem dos lances, e so
+    que a BSD contou (depois_do_jogo). Os amarelos saem dos lances, e so
     quando os lances conferem com o placar (os gols todos la) - senao a
     lista pode estar incompleta. Escanteios, chutes, chutes no gol, faltas e
     defesas, das estatisticas.
@@ -317,7 +317,7 @@ def escudos_dos_jogos(db_path: Caminho,
 
 def placar_e_xg(db_path: Caminho, fixture_ids: Iterable[int]
                 ) -> dict[int, tuple[Any, list[Any] | None]]:
-    """fixture_id -> ((gols_casa, gols_fora) ou None, xg do FotMob ou None)."""
+    """fixture_id -> ((gols_casa, gols_fora) ou None, xg da BSD ou None)."""
     if not fixture_ids or not Path(db_path).exists():
         return {}
     conn = sqlite3.connect(db_path)

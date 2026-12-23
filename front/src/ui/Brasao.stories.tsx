@@ -12,10 +12,7 @@ export default meta;
 export const Escudos: StoryObj = {
   render: () => (
     <div style={{ display: "flex", gap: 12 }}>
-      <Brasao
-        url="https://images.fotmob.com/image_resources/logo/teamlogo/8455_small.png"
-        nome="Chelsea"
-      />
+      <Brasao url="https://sports.bzzoiro.com/img/team/44/" nome="Chelsea" />
       <Brasao url={null} nome="Avaí" />
       <Brasao url="https://endereco.invalido/escudo.png" nome="Criciúma" />
     </div>

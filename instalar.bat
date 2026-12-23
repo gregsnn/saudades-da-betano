@@ -22,8 +22,13 @@ popd
 
 if not exist ".env" (
   echo FOOTBALL_DATA_API_KEY=> .env
+)
+findstr /b "BSD_API_KEY=" .env >nul || (
+  echo.>> .env
+  echo BSD_API_KEY=>> .env
   echo.
-  echo Abri o arquivo .env: cole a sua chave da football-data.org depois do = e salve.
+  echo Abri o arquivo .env: cole cada chave depois do = da linha dela e salve.
+  echo FOOTBALL_DATA_API_KEY e a da football-data.org; BSD_API_KEY, a da sports.bzzoiro.com.
   notepad .env
 )
 echo.

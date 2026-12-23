@@ -1,5 +1,5 @@
 """
-O par de cada time nosso no FotMob, e os escudos que saem dele.
+O par de cada time nosso na BSD, e os escudos que saem dele.
 
 O que mais importa testar aqui:
 
@@ -10,10 +10,10 @@ O que mais importa testar aqui:
 """
 import pytest
 
-from fontes import fonte_fotmob as fotmob
-from fontes import pares_fotmob as pares
+from fontes import fonte_bsd as bsd
+from fontes import pares_bsd as pares
 
-TIMES_BRA = {"Atlético-MG": 10, "Atlético-GO": 11, "Flamengo": 12,
+TIMES_BRA = {"Atlético Mineiro": 10, "Atlético Goianiense": 11, "Flamengo": 12,
              "São Paulo": 13, "Palmeiras": 14}
 
 
@@ -22,8 +22,8 @@ def test_casa_automatico_e_por_apelido():
         {"CR Flamengo", "CA Mineiro", "AC Goianiense", "São Paulo FC"}, TIMES_BRA
     )
     assert achados["CR Flamengo"] == ("Flamengo", 12)
-    assert achados["CA Mineiro"] == ("Atlético-MG", 10)
-    assert achados["AC Goianiense"] == ("Atlético-GO", 11)
+    assert achados["CA Mineiro"] == ("Atlético Mineiro", 10)
+    assert achados["AC Goianiense"] == ("Atlético Goianiense", 11)
     assert achados["São Paulo FC"] == ("São Paulo", 13)
     assert sobraram == []
 
@@ -36,23 +36,21 @@ def test_time_que_nao_existe_la_sobra_em_vez_de_casar_errado():
     assert sobraram == ["CA Peñarol"]
 
 
+def test_sporting_nao_vira_o_braga():
+    # 23/12/2026: o automatico dava "Sporting Braga" para os dois.
+    achados, _ = pares.casar_times(
+        {"Sporting Clube de Portugal", "Sporting Clube de Braga"},
+        {"Sporting Braga": 1, "FC Porto": 2, "Sporting CP": 3})
+    assert achados == {"Sporting Clube de Portugal": ("Sporting CP", 3),
+                       "Sporting Clube de Braga": ("Sporting Braga", 1)}
+
+
 def test_escudo_pelo_id():
-    assert fotmob.escudo(8256).endswith("/teamlogo/8256.png")
-
-
-def test_partida_do_fotmob_ja_vem_com_escudo():
-    p = fotmob.como_partida(
-        {"id": "1", "home": {"name": "Náutico", "id": "2369"},
-         "away": {"name": "Sport Recife", "id": "6305"},
-         "status": {"utcTime": "2026-09-26T19:30:00Z", "started": False}},
-        "FM8814", "Série B", "BRA",
-    )
-    assert p["homeTeam"]["crest"] == fotmob.escudo(2369)
-    assert p["awayTeam"]["crest"] == fotmob.escudo(6305)
+    assert bsd.escudo(8256).endswith("/img/team/8256/")
 
 
 def test_pipeline_completa_so_quem_esta_sem_escudo(monkeypatch):
-    from coleta import do_fotmob
+    from coleta import da_bsd
 
     monkeypatch.setattr(pares, "times_da_liga",
                         lambda _id: {"Hearts FC": 5, "Celtic": 6})
@@ -63,8 +61,8 @@ def test_pipeline_completa_so_quem_esta_sem_escudo(monkeypatch):
         {"league": "Liga Sem Par", "home": "X", "away": "Y",
          "home_crest": "", "away_crest": ""},
     ]
-    do_fotmob.completar_escudos(previsoes)
-    assert previsoes[0]["home_crest"] == fotmob.escudo(5)
+    da_bsd.completar_escudos(previsoes)
+    assert previsoes[0]["home_crest"] == bsd.escudo(5)
     assert previsoes[0]["away_crest"] == "ja-tinha.png"
     assert previsoes[1]["home_crest"] == ""
 
@@ -75,26 +73,21 @@ def test_ligas_principais_tem_par(liga):
     assert liga in pares.LIGAS
 
 
-def _temporada_fotmob():
-    return {
-        "details": {"selectedSeason": "2026"}, "allAvailableSeasons": ["2026"],
-        "fixtures": {"allMatches": [
-            {"id": "900", "status": {"utcTime": "2026-05-02T00:30:00Z"},
-             "home": {"name": "Atlético-MG", "id": "10"},
-             "away": {"name": "Flamengo", "id": "12"}},
-            {"id": "901", "status": {"utcTime": "2026-05-09T19:00:00Z"},
-             "home": {"name": "Flamengo", "id": "12"},
-             "away": {"name": "Atlético-MG", "id": "10"}},
-        ]},
-    }
+def _temporada_da_bsd():
+    def jogo(id_, quando, casa, fora):
+        return {"id": id_, "event_date": quando, "home_team": casa, "home_team_id": 1,
+                "away_team": fora, "away_team_id": 2}
+    return {"temporada": "2026", "temporadas": ["2026"], "jogos": [
+        jogo(900, "2026-05-02T00:30:00Z", "Atlético Mineiro", "Flamengo"),
+        jogo(901, "2026-05-09T19:00:00Z", "Flamengo", "Atlético Mineiro")]}
 
 
-def test_liga_o_jogo_da_football_data_ao_do_fotmob_com_folga_de_fuso(monkeypatch):
-    monkeypatch.setattr(fotmob, "temporada", lambda *_a, **_k: _temporada_fotmob())
+def test_liga_o_jogo_da_football_data_ao_da_bsd_com_folga_de_fuso(monkeypatch):
+    monkeypatch.setattr(bsd, "temporada", lambda *_a, **_k: _temporada_da_bsd())
     monkeypatch.setattr(pares, "times_da_liga",
-                        lambda _id: {"Atlético-MG": 10, "Flamengo": 12})
+                        lambda _id: {"Atlético Mineiro": 10, "Flamengo": 12})
     jogos = [
-        # 21h30 de Brasilia do dia 1 = 00h30 UTC do dia 2 no FotMob.
+        # 21h30 de Brasilia do dia 1 = 00h30 UTC do dia 2 na BSD.
         {"fixture_id": 1, "date": "2026-05-01T23:59:00Z",
          "home": "CA Mineiro", "away": "CR Flamengo"},
         {"fixture_id": 2, "date": "2026-05-09T19:00:00Z",
@@ -107,5 +100,5 @@ def test_liga_o_jogo_da_football_data_ao_do_fotmob_com_folga_de_fuso(monkeypatch
     assert ids == {1: 900, 2: 901}
 
 
-def test_liga_sem_par_no_fotmob_nao_liga_nada():
+def test_liga_sem_par_na_bsd_nao_liga_nada():
     assert pares.ids_dos_jogos([{"fixture_id": 1}], "Liga Inexistente") == {}

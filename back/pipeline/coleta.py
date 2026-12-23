@@ -1,6 +1,6 @@
 """
 A coleta: tres fontes, um formato so (o detalhe de cada uma fica em
-coleta/): os jogos encerrados, os marcados e o que vem de fora (FotMob,
+coleta/): os jogos encerrados, os marcados e o que vem de fora (BSD,
 planilhas, Understat, selecoes).
 """
 
@@ -8,12 +8,10 @@ import logging
 from datetime import datetime, timedelta
 
 import banco
-from coleta.do_fotmob import (
-    coletar_calendarios,
-    coletar_do_fotmob,
-    coletar_selecoes_do_fotmob,
+from coleta.da_bsd import (
+    coletar_da_bsd,
+    coletar_selecoes_da_bsd,
     escalar_arbitros_da_football_data,
-    resumir_calendarios,
 )
 from coleta.principais import (
     coletar_da_api,
@@ -22,6 +20,7 @@ from coleta.principais import (
 )
 from fontes import fonte_football_data_org as api
 from nucleo import opcoes
+from nucleo.foco import em_foco
 
 log = logging.getLogger(__name__)
 
@@ -46,7 +45,7 @@ def _instante(texto):
 def _remarcados(marcados):
     """
     Os marcados com a data mudada desde a ultima execucao: [(partida, data
-    de antes)]. Desde 02/10/2026: o FotMob nao marca "adiado", so muda a
+    de antes)]. Desde 02/10/2026: o FotMob nao marcava "adiado", so mudava a
     data (Internacional de Bogota x Once Caldas, de 01 para 04/10), e os
     bilhetes de antes ficavam esperando um placar de outro dia.
     """
@@ -87,24 +86,6 @@ def separar_fora_de_jogo(marcados):
     return [p for p in marcados if p.get("status") not in api.FORA_DE_JOGO]
 
 
-def _calendarios_das_ligas_k(nomes_por_liga, marcados, resultados):
-    """
-    Ligas das planilhas cujo calendario vem do FotMob (K no arquivo): os
-    marcados novos e o placar dos encerrados, enquanto a planilha nao o
-    publica (os que `resultados` ja tem, da planilha, ficam de fora). Fora do
-    ar, devolve vazio e o log diz.
-    """
-    try:
-        novos, encerrados = coletar_calendarios(nomes_por_liga, marcados)
-        resumir_calendarios(marcados + novos)
-    except Exception as erro:
-        log.info("")
-        log.warning(f"  [AVISO] calendário pelo FotMob fora desta execução: {erro}")
-        return [], []
-    ja = {r["fixture_id"] for r in resultados}
-    return novos, [e for e in encerrados if e["fixture_id"] not in ja]
-
-
 def coletar_tudo():
     """As tres fontes juntas, prontas para virar tabela."""
     jogos, resultados, marcados = coletar_da_api()
@@ -121,12 +102,12 @@ def coletar_tudo():
         log.warning(f"  [AVISO] divisões da segunda fonte fora desta execução: {erro}")
 
     # Os nomes de cada liga ate aqui: e para eles que os times das copas do
-    # FotMob sao traduzidos.
+    # BSD sao traduzidos.
     nomes_por_liga: dict = {}
     for linha in jogos:
         nomes_por_liga.setdefault(linha["league"], set()).add(linha["team"])
     try:
-        outros_jogos, outros_resultados, outros_marcados = coletar_do_fotmob(
+        outros_jogos, outros_resultados, outros_marcados = coletar_da_bsd(
             nomes_por_liga
         )
         jogos += outros_jogos
@@ -134,13 +115,9 @@ def coletar_tudo():
         marcados += outros_marcados
     except Exception as erro:
         log.info("")
-        log.warning(f"  [AVISO] ligas do FotMob fora desta execução: {erro}")
+        log.warning(f"  [AVISO] ligas da BSD fora desta execução: {erro}")
 
-    novos, resultados_so_para_conferir = _calendarios_das_ligas_k(
-        nomes_por_liga, marcados, resultados)
-    marcados += novos
-
-    # Depois do FotMob: quem ja tem liga de la (com o nome continental) fica
+    # Depois da BSD: quem ja tem liga de la (com o nome continental) fica
     # de fora, e sobra so quem joga liga das planilhas.
     try:
         traduzidos = traduzir_times_da_champions(jogos, resultados, marcados)
@@ -152,16 +129,20 @@ def coletar_tudo():
     except Exception as erro:
         log.warning(f"  [AVISO] nomes da Champions sem tradução desta vez: {erro}")
 
+    # As ligas de apoio param aqui: ja deram a forca dos times.
+    marcados = [p for p in marcados if em_foco(p["competition"]["name"])]
+
     try:
         escalar_arbitros_da_football_data(marcados)
     except Exception as erro:
-        log.warning(f"  [AVISO] árbitros da football-data.org fora desta vez: {erro}")
+        log.warning(f"  [AVISO] escalações da football-data.org fora desta vez: {erro}")
 
     # Selecoes: marcados entram na previsao; encerrados, so na conferencia -
     # fora das medias de liga, que calibram os clubes.
+    resultados_so_para_conferir: list = []
     try:
-        marcados_de_selecoes, resultados_de_selecoes = coletar_selecoes_do_fotmob()
-        resultados_so_para_conferir += resultados_de_selecoes
+        marcados_de_selecoes, resultados_so_para_conferir = (
+            coletar_selecoes_da_bsd())
         marcados += marcados_de_selecoes
     except Exception as erro:
         log.info("")

@@ -24,7 +24,7 @@ import { quando } from "../util/numeros";
 import css from "./ModalDoJogo.module.css";
 
 // Os cartoes contados pelos lances, quando ha lances: em algumas ligas a
-// estatistica do FotMob vem zerada com cartao na linha do tempo.
+// estatistica vem zerada com cartao na linha do tempo.
 function comCartoesDosLances(j: JogoDetalhado): EstatisticasAoVivo | null | undefined {
   if (!j.lances?.length) return j.estatisticas;
   const conta = (tipo: Lance["tipo"]): [number, number] => [
@@ -79,7 +79,7 @@ function Conteudo({ id }: { id: number }) {
       ) : (
         !estatisticas && (
           <p className={cx(cartaoCss.btJogo, css.mjAviso)}>
-            Sem lances e números deste jogo: a liga não tem a página no FotMob, ou o pipeline ainda
+            Sem lances e números deste jogo: a fonte (BSD) não os publicou, ou a atualização ainda
             não passou por ele.
           </p>
         )

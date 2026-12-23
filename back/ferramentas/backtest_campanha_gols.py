@@ -4,7 +4,7 @@ A campanha do time na Champions ajuda a prever o TOTAL de gols?
 No 1X2 a resposta já foi medida e é não: a força da liga nacional, com o
 fator entre ligas, ganhou de toda mistura com a campanha (README, "Liga
 nacional, não a campanha na competição"). Mas nos gols ficou um sinal fraco,
-com só duas temporadas. Esta ferramenta refaz a conta com cinco, do FotMob
+com só duas temporadas. Esta ferramenta refaz a conta com cinco, da BSD
 - onde o nome de cada time é o mesmo na liga e na Champions, sem casamento
 de nomes no meio.
 
@@ -28,14 +28,14 @@ import numpy as np
 
 from ferramentas.backtest import Base, _quando
 from ferramentas.backtest_entre_ligas import _forca_na_liga, _liga_nacional
-from fontes import fonte_fotmob as fotmob
+from fontes import fonte_bsd as bsd
 from modelo import modelo_de_gols as previsao
 from nucleo.forca_entre_ligas import ForcaEntreLigas
 
-CHAMPIONS = (42, "UEFA Champions League")
-LIGAS = [(47, "Premier League"), (87, "Primera Division"), (55, "Serie A"),
-         (54, "Bundesliga"), (53, "Ligue 1"), (57, "Eredivisie"),
-         (61, "Primeira Liga")]
+CHAMPIONS = (7, "UEFA Champions League")
+LIGAS = [(1, "Premier League"), (3, "Primera Division"), (4, "Serie A"),
+         (5, "Bundesliga"), (6, "Ligue 1"), (10, "Eredivisie"),
+         (2, "Primeira Liga")]
 TEMPORADAS = 5
 KS = (4, 8, 16, 32)
 EPS = 1e-9
@@ -45,13 +45,13 @@ def carregar():
     """Jogos encerrados das cinco temporadas, no formato do backtest."""
     jogos = []
     for liga, nome in [CHAMPIONS, *LIGAS]:
-        atual = fotmob.temporada(liga)
+        atual = bsd.temporada(liga)
         todas = [atual] + [
-            fotmob.temporada(liga, qual, encerrada=True)
-            for qual in fotmob.temporadas_disponiveis(atual)[1:TEMPORADAS]
+            bsd.temporada(liga, qual, encerrada=True)
+            for qual in bsd.temporadas_disponiveis(atual)[1:TEMPORADAS]
         ]
         for dados in todas:
-            for p in fotmob.partidas(dados, fotmob.codigo(liga), nome):
+            for p in bsd.partidas(dados, bsd.codigo(liga), nome):
                 if p["status"] != "FINISHED":
                     continue
                 jogos.append({

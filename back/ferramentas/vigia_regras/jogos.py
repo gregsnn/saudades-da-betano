@@ -13,7 +13,7 @@ from ferramentas.vigia_regras import (
 # adiado). Uns poucos sao normais; muitos, a fonte parou.
 SEM_PLACAR_DEPOIS = timedelta(hours=26)
 SEM_PLACAR_ALERTA = 10
-# Mercado sem conferir 3 dias depois de um jogo com placar: o FotMob nao
+# Mercado sem conferir 3 dias depois de um jogo com placar: a BSD nao
 # mandou os numeros (cartao, escanteio...).
 MERCADO_PARADO_DEPOIS = timedelta(days=3)
 
@@ -64,4 +64,4 @@ def mercados_parados(conn, agora):
                    f"{total} mercado(s) sem conferir 3 dias depois do jogo",
                    [f"{familia}: {n} mercados em {jogos} jogos"
                     for familia, n, jogos in linhas[:8]]
-                   + ["Normalmente é o FotMob sem os números daquele jogo."])]
+                   + ["Normalmente é a BSD sem os números daquele jogo."])]

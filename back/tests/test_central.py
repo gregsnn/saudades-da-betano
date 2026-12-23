@@ -1,7 +1,6 @@
 """A central: o que roda quando, o backup do dia e a vinda do historico."""
 
 import sqlite3
-import tarfile
 import zipfile
 from datetime import UTC, datetime, timedelta
 
@@ -106,15 +105,10 @@ def test_historico_mais_novo_entra_e_o_de_antes_fica_guardado(tmp_path):
     raiz.mkdir()
     _banco(ramo / "historico.db", "2026-12-16")
     _banco(raiz / "historico.db", "2026-10-12")
-    (ramo / "detalhes").mkdir()
-    (ramo / "detalhes" / "1.json").write_text("{}", encoding="utf-8")
-    with tarfile.open(ramo / "detalhes_fotmob.tar.gz", "w:gz") as tar:
-        tar.add(ramo / "detalhes", "detalhes")
     assert trazer_historico.instalar(ramo, raiz)
     assert trazer_historico.mais_recente(raiz / "historico.db") == "2026-12-16"
     (guardado,) = (raiz / "backups").glob("*/historico.db")
     assert trazer_historico.mais_recente(guardado) == "2026-10-12"
-    assert (raiz / "cache" / "fotmob" / "detalhes" / "1.json").exists()
 
 
 def test_historico_daqui_mais_novo_nao_e_trocado(tmp_path):

@@ -1,18 +1,19 @@
 """
-Um jogo, quatro fontes: quem e quem, e qual placar vale.
+Um jogo, cinco fontes: quem e quem, e qual placar vale.
 
 Cada fonte da um id ao mesmo jogo (football-data.org: centenas de milhares;
-planilha da football-data.co.uk: 900 milhoes e o hash; FotMob: 3 bilhoes e o
-id de la; Flashscore: texto). A previsao nasce com o id da fonte que listou o
-jogo, e o placar pode chegar por outra - a planilha parou em 20/09/2026 e 36
-horas de jogos ficaram sem placar que o FotMob ja tinha. Aqui mora o que liga
-as fontes (o casamento por liga, dia e nomes) e a regra de quem tem razao
+planilha da football-data.co.uk: 900 milhoes e o hash; FotMob, ate 12/2026: 3
+bilhoes e o id de la; BSD: 8 bilhoes e o id de la; Flashscore: texto). A
+previsao nasce com o id da fonte que listou o jogo, e o placar pode
+chegar por outra - a planilha parou em 20/09/2026 e 36 horas de jogos
+ficaram sem placar que o FotMob ja tinha. Aqui mora o que liga as fontes (o
+casamento por liga, dia e nomes) e a regra de quem tem razao
 quando duas fontes tem o mesmo jogo (a precedencia). So calcula: quem le e
 grava no banco e banco/identidade.py.
 
 Uma observacao e um dict:
 
-    fonte        a fonte do ID (football-data.org, planilha, fotmob, flashscore)
+    fonte        a fonte do ID (football-data.org, planilha, bsd, fotmob, flashscore)
     id           o id nessa fonte (texto)
     liga         o nome da liga no projeto (igual em todas as fontes)
     casa, fora   os nomes como a fonte escreve
@@ -20,7 +21,7 @@ Uma observacao e um dict:
     gols         (casa, fora) no fim do jogo, ou None se a fonte nao tem placar
     gols_ht      (casa, fora) no intervalo, ou None
     placar_de    quem de fato deu o placar, se nao for a fonte do id (o
-                 calendario K traz placar do FotMob com id de planilha)
+                 calendario do FotMob dava placar com id de planilha)
 
 Os grupos saem sempre dos dados de agora (nada de "ja estava ligado"): um
 casamento errado se desfaz sozinho quando os dados mudam.
@@ -28,26 +29,31 @@ casamento errado se desfaz sozinho quando os dados mudam.
 
 from datetime import UTC, date, datetime, timedelta
 
+from fontes import fonte_bsd as bsd
 from fontes import fonte_football_data_uk as planilhas
-from fontes import fonte_fotmob as fotmob
-from fontes import pares_fotmob
+from fontes import pares_bsd
 from nucleo.nomes_de_times import limpar, semelhanca
 
 FOOTBALL_DATA_ORG = "football-data.org"
+BSD = "bsd"
 FOTMOB = "fotmob"
 PLANILHA = "planilha"
 FLASHSCORE = "flashscore"
 
+# Os jogos que vieram do FotMob (ate 12/2026) seguem no banco com este id.
+BASE_DO_FOTMOB = 3_000_000_000
+
 # Quem tem razao no placar, do primeiro ao ultimo: a football-data.org e a
-# fonte oficial; o FotMob traz o mesmo jogo horas depois do apito; a planilha
-# chega dias depois; o Flashscore so entra quando as outras nao tem nada.
-PRECEDENCIA_DO_PLACAR = (FOOTBALL_DATA_ORG, FOTMOB, PLANILHA, FLASHSCORE)
-# Chutes, escanteios, cartoes, faltas e defesas: o FotMob tem a pagina do
-# jogo; o Flashscore completa onde o FotMob so tem o placar; a planilha e a
-# ultima (so as ligas europeias, e chega atrasada). O Flashscore chega dentro
-# do resumo do FotMob (coleta/do_fotmob/historico.completar_com_flashscore, que
-# so completa o que o FotMob nao tem): na hora de conferir ele ja e "o FotMob".
-PRECEDENCIA_DAS_ESTATISTICAS = (FOTMOB, FLASHSCORE, PLANILHA)
+# fonte oficial; a BSD traz o mesmo jogo minutos depois do apito, e o FotMob so
+# aparece nos jogos de ate 12/2026; a planilha chega dias depois; o
+# Flashscore so entra quando as outras nao tem nada.
+PRECEDENCIA_DO_PLACAR = (FOOTBALL_DATA_ORG, BSD, FOTMOB, PLANILHA, FLASHSCORE)
+# Chutes, escanteios, cartoes, faltas e defesas: a BSD tem o jogo inteiro; o
+# Flashscore completa onde ela so tem o placar; a planilha e a ultima (so as
+# ligas europeias, e chega atrasada). O Flashscore chega dentro do resumo da
+# BSD (coleta/da_bsd/historico.completar_com_flashscore, que so completa o que
+# ela nao tem): na hora de conferir ele ja e "a BSD".
+PRECEDENCIA_DAS_ESTATISTICAS = (BSD, FOTMOB, FLASHSCORE, PLANILHA)
 
 # Duas observacoes sao o mesmo jogo se cada time de uma tem esta semelhanca
 # (nucleo.nomes_de_times.semelhanca) com o da outra; e, se os placares
@@ -55,7 +61,7 @@ PRECEDENCIA_DAS_ESTATISTICAS = (FOTMOB, FLASHSCORE, PLANILHA)
 # depois reclamar que discordam).
 NOTA_MINIMA = 0.5
 NOTA_MINIMA_SE_OS_PLACARES_DIFEREM = 0.85
-# Apelido conferido a mao (o Atletico-MG do FotMob e o CA Mineiro): quase
+# Apelido conferido a mao (o Atletico Mineiro da BSD e o CA Mineiro): quase
 # certeza, abaixo do nome igual.
 APELIDO_VALE = 0.95
 # Nota a partir da qual um time conta como o mesmo (nome igual ou um dentro do
@@ -74,7 +80,9 @@ BRASILIA = timedelta(hours=-3)
 def fonte_do_id(fixture_id):
     """A fonte de um id do projeto, pela faixa dele."""
     numero = int(fixture_id)
-    if numero >= fotmob.BASE_ID:
+    if numero >= bsd.BASE_ID:
+        return BSD
+    if numero >= BASE_DO_FOTMOB:
         return FOTMOB
     if numero >= planilhas.BASE_ID:
         return PLANILHA
@@ -150,11 +158,11 @@ def _palavra_parecida(x, y):
 
 
 def _nota_do_time(x, y):
-    """A semelhanca dos nomes, ou o apelido escrito a mao (pares_fotmob.APELIDOS)."""
+    """A semelhanca dos nomes, ou o apelido escrito a mao (pares_bsd.APELIDOS)."""
     nota = semelhanca(x, y)
     if nota < APELIDO_VALE and (
-            semelhanca(pares_fotmob.APELIDOS.get(x, ""), y) == 1.0
-            or semelhanca(pares_fotmob.APELIDOS.get(y, ""), x) == 1.0):
+            semelhanca(pares_bsd.APELIDOS.get(x, ""), y) == 1.0
+            or semelhanca(pares_bsd.APELIDOS.get(y, ""), x) == 1.0):
         return APELIDO_VALE
     return nota
 

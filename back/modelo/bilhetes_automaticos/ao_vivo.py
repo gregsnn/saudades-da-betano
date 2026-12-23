@@ -306,13 +306,13 @@ class _LeituraAoVivo:
         self.novos: list[dict] = []
 
     def _detalhe_de(self, partida):
-        """O detalhe ao vivo do FotMob, lido uma vez por jogo nesta leitura."""
+        """O detalhe ao vivo da BSD, lido uma vez por jogo nesta leitura."""
         if partida["id"] not in self._detalhes:
             self._detalhes[partida["id"]] = None
             if self.detalhar:
                 try:
                     self._detalhes[partida["id"]] = self.detalhar(partida)
-                except Exception as erro:  # FotMob fora: segue so com gols
+                except Exception as erro:  # BSD fora: segue so com gols
                     log.warning(f"  (sem detalhe ao vivo de {partida['id']}: {erro})")
         return self._detalhes[partida["id"]]
 
@@ -394,7 +394,7 @@ def montar_ao_vivo_do_dia(do_dia, janela, previstos, medias, agora, detalhar=Non
     `do_dia`: os bilhetes que o dia ja tem (os do banco e os feitos a mao);
     `janela`: na_janela(partidas); `previstos`: fixture_id -> previsao;
     `medias`: liga -> media de gols. `detalhar(partida)`: o detalhe ao vivo
-    do FotMob (lances e estatisticas) - sem ele, so mercados de gol.
+    da BSD (lances e estatisticas) - sem ele, so mercados de gol.
     Devolve a lista dos montados; gravar e com quem chama.
     """
     leitura = _LeituraAoVivo(do_dia, janela, previstos, medias, agora, detalhar)

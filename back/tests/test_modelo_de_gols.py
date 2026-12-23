@@ -1205,7 +1205,7 @@ def test_antes_do_jogo_guarda_ate_o_inicio_e_congela(tmp_path):
 def test_jogo_com_lance_sem_nome_volta_para_a_fila(tmp_path):
     from datetime import UTC, datetime, timedelta
 
-    from fontes import fonte_fotmob as fotmob
+    from fontes import fonte_bsd as bsd
 
     db = tmp_path / "h.db"
     ontem = (datetime.now(UTC) - timedelta(days=1)).isoformat()[:19] + "Z"
@@ -1221,15 +1221,15 @@ def test_jogo_com_lance_sem_nome_volta_para_a_fila(tmp_path):
         1: {"lances": [{**lance, "jogador": ""}]},
         2: {"lances": [{**lance, "jogador": "Tony Kaltack"}],
             "estatisticas": {**_estatisticas_completas(),
-                             "versao": fotmob.VERSAO_DO_RESUMO}},
+                             "versao": bsd.VERSAO_DO_RESUMO}},
     })
-    assert banco.encerrados_sem_detalhe(db, fotmob.VERSAO_DO_RESUMO) == [1]
+    assert banco.encerrados_sem_detalhe(db, bsd.VERSAO_DO_RESUMO) == [1]
 
 
 def test_resumo_de_versao_velha_volta_para_a_fila(tmp_path):
     from datetime import UTC, datetime, timedelta
 
-    from fontes import fonte_fotmob as fotmob
+    from fontes import fonte_bsd as bsd
 
     db = tmp_path / "h.db"
     ontem = (datetime.now(UTC) - timedelta(days=1)).isoformat()[:19] + "Z"
@@ -1243,15 +1243,15 @@ def test_resumo_de_versao_velha_volta_para_a_fila(tmp_path):
     banco.guardar_depois_do_jogo(db, {
         1: {"lances": [], "estatisticas": {"versao": 1}},
         2: {"lances": [], "estatisticas": {**_estatisticas_completas(),
-                                           "versao": fotmob.VERSAO_DO_RESUMO}},
+                                           "versao": bsd.VERSAO_DO_RESUMO}},
     })
-    assert banco.encerrados_sem_detalhe(db, fotmob.VERSAO_DO_RESUMO) == [1]
+    assert banco.encerrados_sem_detalhe(db, bsd.VERSAO_DO_RESUMO) == [1]
 
 
 def test_pagina_baixada_cedo_sem_os_numeros_volta_para_a_fila(tmp_path):
     from datetime import UTC, datetime, timedelta
 
-    from fontes import fonte_fotmob as fotmob
+    from fontes import fonte_bsd as bsd
 
     db = tmp_path / "h.db"
     ontem = (datetime.now(UTC) - timedelta(days=1)).isoformat()[:19] + "Z"
@@ -1263,14 +1263,14 @@ def test_pagina_baixada_cedo_sem_os_numeros_volta_para_a_fila(tmp_path):
             " gols_casa, gols_fora) VALUES (?, 'x', 'x', ?, 0, 0)", (fid, data))
     conexao.commit()
     conexao.close()
-    versao = {"versao": fotmob.VERSAO_DO_RESUMO}
+    versao = {"versao": bsd.VERSAO_DO_RESUMO}
     banco.guardar_depois_do_jogo(db, {
         1: {"lances": [], "estatisticas": {"chutes": [3, 4], **versao}},
         2: {"lances": [], "estatisticas": {**_estatisticas_completas(), **versao}},
         3: {"lances": [], "estatisticas": versao},
     })
     # 1: pela metade e de ontem; 2: completo; 3: vazio, mas de 5 dias atras.
-    assert banco.encerrados_sem_detalhe(db, fotmob.VERSAO_DO_RESUMO) == [1]
+    assert banco.encerrados_sem_detalhe(db, bsd.VERSAO_DO_RESUMO) == [1]
 
 
 def _estatisticas_completas():

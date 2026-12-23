@@ -99,7 +99,7 @@ def test_mapa_de_nomes_usa_o_nome_inteiro():
     ("Brazil", "BR"), ("Korea Republic", "KR"), ("USA", "US"),
     ("Türkiye", "TR"), ("Selecao Inexistente", None),
 ])
-def test_nome_do_fotmob_casa_com_a_selecao_certa(nome, codigo):
+def test_nome_da_bsd_casa_com_a_selecao_certa(nome, codigo):
     por_nome = {"Brazil": "BR", "South Korea": "KR", "North Korea": "KP",
                 "United States": "US", "Turkey": "TR"}
     assert selecoes.codigo_da_selecao(nome, por_nome) == codigo
@@ -162,7 +162,7 @@ def test_copa_e_em_campo_neutro_menos_para_o_anfitriao(codigo, casa, fora, esper
 
 
 def test_copa_da_football_data_vai_pelo_elo(monkeypatch):
-    from coleta import do_fotmob
+    from coleta import da_bsd
 
     class Modelo:
         def ajustar(self, _jogos):
@@ -183,7 +183,7 @@ def test_copa_da_football_data_vai_pelo_elo(monkeypatch):
             "homeTeam": {"name": "Brazil"}, "awayTeam": {"name": "Morocco"}}
     clube = {"id": 100, "competition": {"code": "PL"},
              "homeTeam": {"name": "Arsenal"}, "awayTeam": {"name": "Chelsea"}}
-    assert set(do_fotmob.gols_esperados_das_selecoes([copa, clube])) == {99}
+    assert set(da_bsd.gols_esperados_das_selecoes([copa, clube])) == {99}
 
 
 @pytest.mark.parametrize("pais, esperado", [

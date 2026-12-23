@@ -262,7 +262,7 @@ def _como_previsao(match, gols, versao, arbitros, chances):
         "versao": versao,
         "referee": arbitro,
         "referee_stats": arbitros.get(arbitro) if arbitro else None,
-        # Da pagina do jogo no FotMob, quando ha (coleta.do_fotmob.
+        # Da pagina do jogo na BSD, quando ha (coleta.da_bsd.
         # anotar_antes_do_jogo). So para mostrar e guardar: o modelo nao
         # usa, porque nao ha historico de desfalques para medir o efeito.
         "desfalques": match.get("desfalques"),

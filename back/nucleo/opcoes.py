@@ -58,9 +58,15 @@ CHAVE_DA_API = (
     _texto("FOOTBALL_DATA_API_KEY") or _texto("API_FOOTBALL_KEY") or ""
 ).strip().strip("\"'") or None
 
+# A chave da BSD (sports.bzzoiro.com). Quem colou o "Token " da pagina dela
+# junto nao precisa consertar. Sem chave, a fonte fica desligada.
+CHAVE_DA_BSD = (
+    (_texto("BSD_API_KEY") or "").strip().strip("\"'").removeprefix("Token ").strip()
+) or None
+
 # De quanto em quanto tempo o pipeline roda (back/central.py).
 # E dele que sai a validade do cache do que muda durante a temporada: a
-# temporada em andamento do FotMob, das planilhas e do Understat, e o
+# temporada em andamento da BSD, das planilhas e do Understat, e o
 # ranking Elo. Com 80% do intervalo, cada execucao encontra o cache da
 # anterior ja vencido e baixa de novo - senao rodar de 3 em 3 horas
 # reaproveitaria o dado de 20 horas atras e nao adiantaria nada.
@@ -120,7 +126,7 @@ PESO_DO_XG = _numero("PESO_XG", 0.5)
 # Chance minima para uma opcao virar entrada destacada no painel.
 CHANCE_MINIMA_DA_ENTRADA = _numero("ENTRY_MIN_PROB", 0.70)
 
-# Estatisticas do jogo que o FotMob manda quando a pagina esta completa (a
+# Estatisticas do jogo que a BSD manda quando a pagina esta completa (a
 # conta da coleta; uma pagina baixada cedo demais traz 0 a 8). Jogo encerrado
 # ha menos de DIAS_PARA_NOVA_TENTATIVA com menos do que isso e baixado de novo:
 # em 12/10/2026 eram 157 jogos sem nenhum numero e ~110 pela metade (faltas,
@@ -141,15 +147,16 @@ JOGOS_MINIMOS_POR_MANDO = _inteiro("MIN_SPLIT_GAMES", 1)
 # --------------------------------------------------------------------------
 
 # As ligas de cada fonte moram em config/: as da football-data.org e as do
-# FotMob (as que as outras duas nao cobrem).
+# BSD (as que as outras duas nao cobrem).
 ARQUIVO_DE_LIGAS = _caminho("LEAGUES_FILE", "config/ligas_football_data.txt", BACK)
-ARQUIVO_LIGAS_FOTMOB = _caminho("FOTMOB_LEAGUES_FILE", "config/ligas_fotmob.txt", BACK)
+ARQUIVO_LIGAS_BSD = _caminho("BSD_LEAGUES_FILE", "config/ligas_bsd.txt", BACK)
 BANCO = _caminho("HISTORICO_DB", "historico.db")
 
 # O que se baixa uma vez e se reaproveita: tudo dentro de cache/, uma pasta
 # por fonte (ate 27/09/2026 eram cinco pastas cache_* na raiz).
 CACHE_DA_API = _caminho("CACHE_DIR", "cache/football_data")
-CACHE_DO_FOTMOB = _caminho("CACHE_FOTMOB", "cache/fotmob")
+CACHE_DA_BSD = _caminho("CACHE_BSD", "cache/bsd")
+CACHE_DO_FLASHSCORE = _caminho("CACHE_FLASHSCORE", "cache/flashscore")
 CACHE_DO_ELO = _caminho("CACHE_ELO", "cache/elo")
 CACHE_DO_MERCADO = _caminho("CACHE_MERCADO", "cache/mercado")
 CACHE_DO_XG = _caminho("CACHE_XG", "cache/xg")

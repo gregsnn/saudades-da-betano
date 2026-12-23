@@ -8,7 +8,7 @@ omit =
     tests/*
     ferramentas/backtest*.py
     ferramentas/medir_*.py
-    ferramentas/baixar_detalhes_fotmob.py
+    ferramentas/baixar_detalhes_bsd.py
     ferramentas/bilhete.py
     ferramentas/auditoria_bilhetes.py
     ferramentas/icones.py

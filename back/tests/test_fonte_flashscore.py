@@ -83,15 +83,15 @@ def test_par_so_dentro_de_tres_horas_e_com_nomes_parecidos():
 
 
 def _reserva_falsa(monkeypatch, par, numeros):
-    from coleta.do_fotmob import historico
-    from fontes import fonte_flashscore, fonte_fotmob
+    from coleta.da_bsd import historico
+    from fontes import fonte_bsd, fonte_flashscore
 
     idas = []
     monkeypatch.setattr(fonte_flashscore, "jogos_da_temporada",
                         lambda liga, _ano: idas.append(liga) or [])
     monkeypatch.setattr(fonte_flashscore, "par_do_jogo", lambda *_a: par)
     monkeypatch.setattr(fonte_flashscore, "numeros_do_jogo", lambda _id: numeros)
-    monkeypatch.setattr(fonte_fotmob, "guardar_resumo", lambda *_a: None)
+    monkeypatch.setattr(fonte_bsd, "guardar_resumo", lambda *_a: None)
     return historico, idas
 
 
@@ -216,7 +216,7 @@ def _flashscore_de_mentira(monkeypatch):
     return pedidos
 
 
-def test_ao_vivo_sem_numero_no_fotmob_ganha_os_do_flashscore(monkeypatch):
+def test_ao_vivo_sem_numero_na_bsd_ganha_os_do_flashscore(monkeypatch):
     pedidos = _flashscore_de_mentira(monkeypatch)
     # 1790690400 = 2026-09-29T13:20:00Z; o horario do FotMob bate com folga.
     detalhe = flashscore.completar_ao_vivo(
@@ -231,7 +231,7 @@ def test_ao_vivo_sem_numero_no_fotmob_ganha_os_do_flashscore(monkeypatch):
     assert sum(p.startswith("/football/") for p in pedidos) == 1
 
 
-def test_ao_vivo_com_numero_do_fotmob_ou_liga_sem_reserva_fica_como_veio(monkeypatch):
+def test_ao_vivo_com_numero_da_bsd_ou_liga_sem_reserva_fica_como_veio(monkeypatch):
     pedidos = _flashscore_de_mentira(monkeypatch)
     com = {"estatisticas": {"escanteios": [3, 2]}}
     uruguaio = ("Campeonato Uruguaio", "2026-09-29T13:30:00Z", "Wanderers", "Albion")

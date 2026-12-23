@@ -84,7 +84,7 @@ export interface Avaliacao {
   texto: string;
 }
 /**
- * [casa, fora] de cada numero do jogo agora; so os que o FotMob tem.
+ * [casa, fora] de cada numero do jogo agora; so os que a BSD tem.
  */
 export interface EstatisticasAoVivo {
   amarelos?: [number, number] | null;
@@ -114,7 +114,7 @@ export interface EventoAoVivo {
   tipo: string;
 }
 /**
- * Um gol ou cartao do jogo, do FotMob (servidor/ao_vivo.py).
+ * Um gol ou cartao do jogo, da BSD (servidor/ao_vivo.py).
  */
 export interface Lance {
   jogador: string;
@@ -422,7 +422,7 @@ export interface Desfalque {
   volta?: string | null;
 }
 /**
- * A do FotMob: provavel (prevista), ultima (a do jogo anterior) ou confirmada.
+ * A da BSD: provavel (prevista), ultima (a do jogo anterior) ou confirmada.
  */
 export interface Escalacao {
   casa: TimeEscalado;

@@ -1,17 +1,17 @@
 """
 As duas fontes principais de jogos, no formato que o resto do projeto usa.
 
-A football-data.org (as treze competicoes da API, com reserva no FotMob se
+A football-data.org (as treze competicoes da API, com reserva na BSD se
 ela falhar) e as planilhas da football-data.co.uk (as divisoes que a API nao
 cobre).
 """
 
 import logging
 
+from fontes import fonte_bsd as bsd
 from fontes import fonte_football_data_org as api
 from fontes import fonte_football_data_uk as planilhas_publicas
-from fontes import fonte_fotmob as fotmob
-from fontes import reserva_fotmob
+from fontes import reserva_bsd
 from modelo import modelo_de_gols as previsao
 from modelo import tabela_de_times
 from nucleo import nomes_de_times, opcoes
@@ -46,8 +46,8 @@ def linha_de_resultado(partida, liga, pais, temporada):
 
 def _temporada_com_reserva(codigo, temporada, pode_ficar_em_cache):
     """
-    A temporada pela football-data.org; se ela falhar, pelo FotMob, com os
-    nomes de time de la (fontes/reserva_fotmob.py); se os dois falharem, pela
+    A temporada pela football-data.org; se ela falhar, pela BSD, com os
+    nomes de time de la (fontes/reserva_bsd.py); se os dois falharem, pela
     ultima copia guardada aqui. So sem copia nenhuma o erro original segue.
     Chave invalida nao tem reserva: e para aparecer e ser consertada.
     """
@@ -58,11 +58,11 @@ def _temporada_com_reserva(codigo, temporada, pode_ficar_em_cache):
     except api.ErroQueInterrompeTudo:
         raise
     except Exception as erro:
-        if codigo not in reserva_fotmob.CODIGOS:
+        if codigo not in reserva_bsd.CODIGOS:
             raise
         try:
-            resposta = reserva_fotmob.temporada(codigo, temporada)
-        except fotmob.ErroDoFotmob:
+            resposta = reserva_bsd.temporada(codigo, temporada)
+        except bsd.ErroDaBsd:
             guardada = (None if pode_ficar_em_cache
                         else api.temporada_guardada(codigo, temporada))
             if guardada is None:
@@ -72,11 +72,11 @@ def _temporada_com_reserva(codigo, temporada, pode_ficar_em_cache):
             return guardada, True
         log.warning(
             f"  [RESERVA] football-data.org falhou em {codigo} {temporada} "
-            f"({erro}); temporada veio do FotMob"
+            f"({erro}); temporada veio da BSD"
         )
         return resposta, False
     if not pode_ficar_em_cache:
-        reserva_fotmob.lembrar_nomes(codigo, resposta)
+        reserva_bsd.lembrar_nomes(codigo, resposta)
     return resposta, do_disco
 
 
@@ -220,8 +220,8 @@ def traduzir_times_da_champions(jogos, resultados, marcados):
     a forca da liga e sem o fator entre ligas.
 
     So entre ligas europeias, e um nome de liga para um time da copa so. As
-    ligas do FotMob nao precisam: elas ja vem com o nome continental
-    (coleta.do_fotmob). Devolve o mapa, para o log.
+    ligas da BSD nao precisam: elas ja vem com o nome continental
+    (coleta.da_bsd). Devolve o mapa, para o log.
     """
     mapa = _nomes_da_liga_dos_times_da_copa(jogos)
     if mapa:
@@ -268,7 +268,7 @@ def _nomes_da_liga_dos_times_da_copa(jogos):
 
 def _renomear_nas_copas(mapa, jogos, resultados, marcados):
     """
-    Em todas as copas: o FotMob pode ter traduzido o time da Europa League
+    Em todas as copas: a BSD pode ter traduzido o time da Europa League
     para o nome que ele tinha na Champions ("Celtic FC"), e ele precisa
     seguir o nome novo, senao fica sem liga la.
     """

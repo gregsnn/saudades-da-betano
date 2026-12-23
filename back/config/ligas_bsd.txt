@@ -1,0 +1,57 @@
+# O que se le da BSD (sports.bzzoiro.com). Uma por linha: ID  Nome
+# Linhas iniciadas com # sao ignoradas. O ID e o de /api/v2/leagues/.
+#
+# Sao as competicoes que a football-data.org gratuita
+# (config/ligas_football_data.txt) e as planilhas da football-data.co.uk nao
+# cobrem. So as que estao em back/nucleo/foco.py aparecem no painel; as outras
+# sao de apoio: dao a forca dos times que jogam as copas.
+#
+# Cada uma custa 2 ou 3 pedidos quando tem jogo, da cota de 7.500 por dia, mais
+# as temporadas antigas na primeira vez (depois ficam em cache/bsd/).
+
+# --- Copas de clube: C na frente do ID ---
+# Juntam times de ligas diferentes; os nomes dos times viram os das nossas
+# ligas, para cada um levar a forca da liga nacional dele, e os jogos
+# alimentam o fator entre ligas. O nome tem que ser exatamente este
+# (COMPETICOES_CONTINENTAIS em modelo_de_gols e EM_FOCO em nucleo/foco.py).
+C8      Europa League
+C83     Conference League
+C33     Copa Sul-Americana
+C35     Copa do Brasil
+C39     Copa da Inglaterra
+C40     Copa da Liga Inglesa
+C41     Copa do Rei
+C42     Copa da Itália
+C43     Copa da Alemanha
+C44     Copa da França
+
+# --- Selecoes: S na frente do ID ---
+# Os gols esperados delas vem do Elo (eloratings.net), nao da forca de clube.
+# Copa do Mundo e Eurocopa vem da football-data.org.
+S64     Liga das Nações UEFA
+S58     Eliminatórias Europeias da Copa
+S59     Eliminatórias Sul-Americanas da Copa
+S67     Copa América
+
+# --- Apoio: as ligas dos times das copas ---
+# Libertadores e Sul-Americana. A BSD nao tem Uruguai, Paraguai, Bolivia nem
+# Venezuela: os times de la jogam so com a campanha nas copas.
+34      Brasileirão Série B
+85      Campeonato Argentino
+111     Campeonato Chileno
+80      Campeonato Colombiano
+112     Campeonato Equatoriano
+113     Campeonato Peruano
+# Copas europeias (Belgica, Turquia, Grecia e Escocia vem das planilhas).
+96      Campeonato Austríaco
+84      Campeonato Dinamarquês
+15      Campeonato Suíço
+25      Campeonato Polonês
+99      Campeonato Tcheco
+54      Campeonato Norueguês
+26      Campeonato Sueco
+23      Campeonato Romeno
+22      Campeonato Búlgaro
+55      Campeonato Finlandês
+109     Campeonato Eslovaco
+88      Segunda Divisão Portuguesa

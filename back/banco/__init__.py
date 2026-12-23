@@ -45,7 +45,7 @@ from banco.identidade import (  # noqa: F401
 )
 from banco.jogos import (  # noqa: F401
     conferir_extras,
-    contagens_do_fotmob,
+    contagens_da_bsd,
     encerrados_sem_detalhe,
     escudos_dos_jogos,
     fora_de_jogo,

@@ -352,7 +352,7 @@ def temporada_guardada(codigo, temporada, agora=None):
 
 # Jogo que nao vai acontecer (ou nao terminou) na data marcada: cancelado,
 # adiado, suspenso. Os mesmos status de modelo.acompanhamento.FORA_DE_JOGO
-# (o FotMob chega nesses nomes por fonte_fotmob.jogos._status).
+# (o FotMob chega nesses nomes por fonte_bsd.jogos._status).
 FORA_DE_JOGO = frozenset({"POSTPONED", "SUSPENDED", "CANCELLED"})
 # Ate quantos dias depois da data marcada um jogo fora de jogo ainda
 # interessa: o bilhete dele e do dia, e a conferencia olha poucos dias.
