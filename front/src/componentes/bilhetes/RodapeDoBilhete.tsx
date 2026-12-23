@@ -26,14 +26,12 @@ export function RodapeDoBilhete({
   b,
   jogos,
   classe,
-  situacao,
   movimento,
   paga,
 }: {
   b: Bilhete;
   jogos: JogosAoVivo;
   classe: string;
-  situacao: string;
   movimento: string;
   paga: number | null;
 }) {
@@ -51,12 +49,12 @@ export function RodapeDoBilhete({
         <Barra cheia={total ? feitos / total : 0} classe={classe} />
       </div>
       <div className={cx(cartaoCss.btSituacao, cartaoCss[classe])}>
-        <span>{situacao}</span>
+        <span>Saldo</span>
         <b>{movimento}</b>
         <span>
           aposta {b.aposta != null ? num(b.aposta, 2) : "–"} ·{" "}
           <span className="junto">
-            paga {paga && b.aposta != null ? num(b.aposta * paga, 2) : "–"}
+            volta {paga && b.aposta != null ? num(b.aposta * paga, 2) : "–"}
           </span>
         </span>
       </div>

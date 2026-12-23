@@ -272,7 +272,6 @@ export function CartaoDoBilhete({
           b={b}
           jogos={jogos}
           classe={classe}
-          situacao={situacao}
           movimento={movimentoNaTela(b, provisorio, paga)}
           paga={paga}
         />

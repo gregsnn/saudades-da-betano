@@ -81,6 +81,7 @@
   .jogo {
     all: unset;
     cursor: pointer;
+    min-height: 24px;
     color: var(--ink-2);
     font-size: var(--t-p);
   }

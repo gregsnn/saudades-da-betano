@@ -12,7 +12,12 @@ import css from "./Lista.module.css";
 
 const DIAS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 
-const ETIQUETA_DA_LEITURA: Record<string, string> = { gols: "Muitos gols", poucos: "Poucos gols" };
+// A regua e a do campeonato (back/modelo/modelo_de_gols/leitura.py): 3,6 gols
+// e muito numa liga e normal em outra.
+const ETIQUETA_DA_LEITURA: Record<string, string> = {
+  gols: "Mais gols que o normal",
+  poucos: "Menos gols que o normal",
+};
 
 export function LinhaDoJogo({
   j,

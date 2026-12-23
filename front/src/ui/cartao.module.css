@@ -34,11 +34,8 @@
     padding: 12px 14px;
     background: var(--sup-2);
   }
-  .bt-bola {
-    font-size: 14px;
-  }
   .bt-nome {
-    color: var(--alerta);
+    color: var(--ink);
     font-size: 15px;
     font-weight: 700;
   }
@@ -111,7 +108,7 @@
     flex-direction: column;
     gap: 4px;
     font-weight: 700;
-    color: var(--casa);
+    color: var(--ink);
     font-variant-numeric: tabular-nums;
     text-align: right;
   }

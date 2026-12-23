@@ -54,6 +54,8 @@ export function LinhaDoBilhete({
       </span>
       <span className={css.nome}>
         <b>{b.titulo ?? b.estrategia ?? b.nome}</b>
+        {/* Dois bilhetes podem ter o mesmo nome e o mesmo jogo: o mercado os separa. */}
+        {nJogos === 1 && <i className={css.mercado}>{b.selecoes[0]!.mercado}</i>}
         <i>{nJogos === 1 ? b.selecoes[0]!.jogo : `${nJogos} jogos`}</i>
       </span>
       {b.chance != null && (
@@ -62,8 +64,14 @@ export function LinhaDoBilhete({
         </span>
       )}
       <span className={css.paga}>
-        <b>{paga ? num(paga, 2) : "–"}</b>
-        {b.chance != null && <i>{pct(b.chance)}</i>}
+        <span>
+          <i>chance</i>
+          <b>{b.chance != null ? pct(b.chance) : "–"}</b>
+        </span>
+        <span>
+          <i>cotação</i>
+          <b>{paga ? num(paga, 2) : "–"}</b>
+        </span>
       </span>
     </button>
   );

@@ -11,7 +11,6 @@ import { Lado } from "./Lado";
 import { FaixaResultado } from "./Resultado";
 
 export function CabecaDoJogo({ j }: { j: JogoDaLista }) {
-  const quente = j.gols_normais != null && j.expected_total - j.gols_normais >= 0.4;
   return (
     <div className={css.cabeca}>
       <div className={css.cardTopo}>
@@ -26,9 +25,7 @@ export function CabecaDoJogo({ j }: { j: JogoDaLista }) {
       <div className={css.confronto}>
         <Lado j={j} lado="home" />
         <div className={css.megaBloco}>
-          <div className={cx(css.mega, quente ? css.quente : undefined)}>
-            {num(j.expected_total, 2)}
-          </div>
+          <div className={css.mega}>{num(j.expected_total, 2)}</div>
           <span className={css.megaRotulo}>gols esperados</span>
           {j.gols_normais != null && (
             <span className={css.megaNormal}>média do campeonato {num(j.gols_normais, 1)}</span>

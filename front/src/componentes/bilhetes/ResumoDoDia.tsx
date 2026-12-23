@@ -67,9 +67,9 @@ export function ResumoDoDia({
           <span>Conferindo com o ao vivo…</span>
         ) : decididos ? (
           <>
-            <b>{num(resumo.voltou)}</b>
+            <b>{num(resumo.voltou, 2)}</b>
             <span>
-              de volta de {num(resumo.colocado, 2)} apostados ·{" "}
+              pontos de volta de {num(resumo.colocado, 2)} apostados ·{" "}
               {Math.round((resumo.bateu / decididos) * 100)}% dos decididos bateram
             </span>
           </>

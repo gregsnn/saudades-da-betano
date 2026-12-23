@@ -13,6 +13,8 @@ const NIVEIS = ["barbada", "equilibrada", "zebra", "bingo"];
 beforeEach(semObservadores);
 afterEach(() => {
   cleanup();
+  sessionStorage.clear();
+  localStorage.clear();
   vi.unstubAllGlobals();
 });
 
@@ -95,7 +97,8 @@ test("escolher o bilhete abre o card dele; jogo que ja saiu do ao vivo mostra Fi
 
 test("o topo diz o prometido contra o que aconteceu", async () => {
   abrir();
-  const [agora, antes] = await screen.findAllByRole("region", { name: /Prometido e aconteceu/ });
+  // O que ja tem numero vem primeiro; o vazio e uma linha.
+  const [antes, agora] = await screen.findAllByRole("region", { name: /Prometido e aconteceu/ });
   // Sem bilhete conferido no calculo novo: diz isso, em vez de 0 de 0.
   expect(agora!.textContent).toContain("0 conferidos");
   expect(agora!.textContent).not.toContain("Prometido0");

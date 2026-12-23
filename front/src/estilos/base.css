@@ -110,8 +110,19 @@
 
   select:focus {
     border-color: var(--acento);
-    background: var(--sup-3);
+    background-color: var(--sup-3);
     outline: none;
+  }
+
+  /* No toque, altura para o dedo. */
+  @media (pointer: coarse) {
+    select,
+    summary,
+    [role="tab"],
+    [role="toolbar"] button,
+    section[tabindex] button {
+      min-height: 44px;
+    }
   }
 
   table {

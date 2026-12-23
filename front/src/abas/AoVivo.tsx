@@ -5,30 +5,20 @@
 // Os jogos de hoje numa lista (os que rolam primeiro) e, ao lado, o painel do
 // jogo escolhido - o mesmo desenho da aba Jogos.
 
-import { useEffect, useState } from "react";
 import type { AoVivo, JogoAoVivo } from "../api/tipos";
 import { LinhaAoVivo } from "../componentes/aovivo/LinhaAoVivo";
 import { PainelAoVivo } from "../componentes/aovivo/PainelAoVivo";
 import { ComoLer } from "../componentes/basicos";
 import { EsqueletoAoVivo } from "../componentes/Esqueletos";
 import listaCss from "../componentes/jogo/Lista.module.css";
+import { Lista } from "../componentes/Lista";
+import { useAgora, useAtrasada } from "../componentes/useAtrasada";
 import { useEscolhido } from "../componentes/useEscolhido";
 import basicosCss from "../ui/basicos.module.css";
 import { cx } from "../ui/cx";
 import { slug } from "../util/ligas";
 import { hora } from "../util/numeros";
 import css from "./AoVivo.module.css";
-
-// O relogio da tela, para o "atualizado ha X s" andar entre uma resposta e
-// outra.
-function useAgora(aCada: number) {
-  const [agora, setAgora] = useState(() => Date.now());
-  useEffect(() => {
-    const id = setInterval(() => setAgora(Date.now()), aCada);
-    return () => clearInterval(id);
-  }, [aCada]);
-  return agora;
-}
 
 // "ha 12 s", "ha 3 min": quanto tempo tem o placar que esta na tela.
 function haQuanto(iso: string, agora: number) {
@@ -41,9 +31,12 @@ function haQuanto(iso: string, agora: number) {
 
 function Situacao({ dados, erro }: { dados?: AoVivo; erro?: Error | null }) {
   const agora = useAgora(1000);
+  const atrasada = useAtrasada(dados);
   if (erro)
     return (
-      <div className={cx(css.avStatus, css.alerta)}>O ao vivo não respondeu: {erro.message}</div>
+      <div className={cx(css.avStatus, css.alerta)}>
+        O ao vivo não respondeu; a tela tenta de novo sozinha. ({erro.message})
+      </div>
     );
   if (!dados) return <div className={css.avStatus}>Procurando os jogos de hoje...</div>;
   if (!dados.atualizado_em) {
@@ -58,7 +51,7 @@ function Situacao({ dados, erro }: { dados?: AoVivo; erro?: Error | null }) {
   const atualizado = `Atualizado ${haQuanto(dados.atualizado_em, agora)} (às ${hora(dados.atualizado_em)})`;
   if (dados.encerrado)
     return <div className={css.avStatus}>{atualizado}. Os jogos do dia terminaram.</div>;
-  if (dados.proxima_leitura && agora > new Date(dados.proxima_leitura).getTime() + 3 * 60_000) {
+  if (atrasada) {
     return (
       <div className={cx(css.avStatus, css.alerta)}>
         {atualizado}. A próxima leitura já devia ter chegado.
@@ -88,6 +81,8 @@ export function TelaAoVivo({
   erro?: Error | null;
   campeonato: string | null;
 }) {
+  // Com a leitura vencida nao se diz "agora", e o relogio perde a cor.
+  const parada = useAtrasada(dados);
   const doEscolhido = (dados?.jogos ?? []).filter(j => !campeonato || slug(j.liga) === campeonato);
   const grupos = dados
     ? GRUPOS.map(([titulo, filtro]) => [titulo, doEscolhido.filter(filtro)] as const).filter(
@@ -96,7 +91,7 @@ export function TelaAoVivo({
     : [];
   const todos = grupos.flatMap(([, lista]) => lista);
 
-  const { ativo, emTelaCheia, escolher, fechar } = useEscolhido(todos, j => j.id);
+  const { ativo, emTelaCheia, painel, escolher, fechar } = useEscolhido(todos, j => j.id);
 
   return (
     <section>
@@ -114,12 +109,14 @@ export function TelaAoVivo({
       {!dados && !erro && <EsqueletoAoVivo />}
       {dados?.atualizado_em &&
         (todos.length ? (
-          <div className={cx(listaCss.tela, listaCss.semFiltros)}>
-            <div className={listaCss.lista}>
+          <div className={cx(listaCss.tela, listaCss.semFiltros, parada ? css.parada : undefined)}>
+            <Lista>
               {grupos.map(([titulo, lista]) => (
                 <details key={titulo} className={listaCss.grupo} open>
                   <summary>
-                    <span className={listaCss.grupoNome}>{titulo}</span>
+                    <span className={listaCss.grupoNome}>
+                      {parada && titulo === "Rolando agora" ? "Rolando na última leitura" : titulo}
+                    </span>
                     <span className={listaCss.grupoN}>{lista.length}</span>
                   </summary>
                   {lista.map(j => (
@@ -132,8 +129,9 @@ export function TelaAoVivo({
                   ))}
                 </details>
               ))}
-            </div>
+            </Lista>
             <section
+              ref={painel}
               aria-label="Detalhes do jogo"
               // biome-ignore lint/a11y/noNoninteractiveTabindex: regiao rolavel, o teclado precisa chegar nela
               tabIndex={0}

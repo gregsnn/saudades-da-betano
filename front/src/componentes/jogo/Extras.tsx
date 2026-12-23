@@ -40,10 +40,10 @@ export function Extras({ j }: { j: Jogo }) {
   if (!j.extras) return null;
   return (
     <>
-      <div className={painelCss.painelTitulo}>
+      <h2 className={painelCss.painelTitulo}>
         Escanteios e cartões
         <i>estimativa mais fraca que a de gols — leia como ordem de grandeza</i>
-      </div>
+      </h2>
       <div className={css.extras}>
         <ParteExtra j={j} dados={j.extras.escanteios} titulo="escanteios" />
         <ParteExtra j={j} dados={j.extras.cartoes} titulo="cartões amarelos" />

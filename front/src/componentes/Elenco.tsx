@@ -30,6 +30,10 @@ function ListaDeDesfalques({ lista }: { lista: Desfalque[] }) {
   );
 }
 
+const temDesfalques = (d?: Desfalques | null) => !!d && d.casa.length + d.fora.length > 0;
+
+export const temElenco = (j: Jogo) => !!j.escalacao || temDesfalques(j.desfalques);
+
 export function Elenco({ j }: { j: Jogo }) {
   return (
     <ElencoDoJogo
@@ -54,18 +58,17 @@ export function ElencoDoJogo({
   escalacao?: Escalacao | null;
   nota?: string;
 }) {
-  const temDesfalque = !!desfalques && desfalques.casa.length + desfalques.fora.length > 0;
-  if (!temDesfalque && !escalacao) return null;
+  if (!temDesfalques(desfalques) && !escalacao) return null;
   const lados = [
     { nome: casa, fora: desfalques?.casa ?? [], time: escalacao?.casa },
     { nome: fora, fora: desfalques?.fora ?? [], time: escalacao?.fora },
   ];
   return (
     <>
-      <div className={painelCss.painelTitulo}>
+      <h2 className={painelCss.painelTitulo}>
         {escalacao ? NOME_DA_ESCALACAO[escalacao.tipo] : "Desfalques"}
         <i>da BSD{nota ? ` · ${nota}` : ""}</i>
-      </div>
+      </h2>
       <div className={css.elenco}>
         {lados.map(l => (
           <div key={l.nome} className={css.elencoLado}>

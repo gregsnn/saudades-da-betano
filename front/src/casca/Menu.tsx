@@ -10,6 +10,7 @@
 import { useMemo } from "react";
 import { useMeta } from "../api/consultas";
 import type { AoVivo } from "../api/tipos";
+import { useAtrasada } from "../componentes/useAtrasada";
 import { ABAS, endereco, type IdDaAba, noMenu, type Rota } from "../navegacao";
 import { cx } from "../ui/cx";
 import { type ItemDoMenu, nomeCurto } from "../util/ligas";
@@ -84,7 +85,8 @@ export function Menu({
   aoEscolher: () => void;
 }) {
   const { porAba } = useCampeonatos(aoVivo);
-  const rolando = (porAba["ao-vivo"] ?? []).some(i => i.aoVivo);
+  const atrasada = useAtrasada(aoVivo);
+  const rolando = !atrasada && (porAba["ao-vivo"] ?? []).some(i => i.aoVivo);
 
   return (
     <nav className={css.menu} aria-label="Seções do painel">

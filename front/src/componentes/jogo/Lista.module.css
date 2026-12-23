@@ -47,6 +47,13 @@
     }
   }
 
+  /* No monitor grande, a sobra vai para o painel, e nao para o meio da linha. */
+  @media (width >= 1700px) {
+    .tela.sem-filtros {
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    }
+  }
+
   /* Painel mais largo (Ja aconteceram e Revisao: o painel tem tabelas e
      placares, e a lista so precisa do nome e de um numero). */
   .tela.largo {
@@ -67,7 +74,7 @@
     grid-area: filtros;
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
+    align-items: end;
     gap: var(--esp-3);
     padding: var(--esp-3);
     background: var(--sup-1);
@@ -100,6 +107,13 @@
       flex-direction: column;
       align-items: stretch;
     }
+  }
+
+  .ordem {
+    display: grid;
+    gap: 4px;
+    color: var(--ink-3);
+    font-size: var(--t-p);
   }
 
   .filtros > .total {
@@ -200,6 +214,12 @@
 
   .destaque b {
     color: var(--ink);
+  }
+
+  .destaque i {
+    display: block;
+    color: var(--ink-3);
+    font-style: normal;
   }
 
   .times {

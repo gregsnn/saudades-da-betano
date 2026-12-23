@@ -65,6 +65,7 @@ export function ChipsDia({
           type="button"
           key={v}
           className={cx(css.chip, v === atual ? css.on : undefined)}
+          aria-current={v === atual ? "true" : undefined}
           onClick={() => aoTrocar(v)}
         >
           {r}

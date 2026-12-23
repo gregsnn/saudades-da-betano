@@ -64,7 +64,7 @@
 
   .busca:focus {
     border-color: var(--acento);
-    background: var(--sup-3);
+    background-color: var(--sup-3);
     outline: none;
   }
   .busca::placeholder {
@@ -78,7 +78,7 @@
   @media (pointer: coarse) {
     .chip,
     .busca {
-      min-height: 40px;
+      min-height: 44px;
     }
   }
 }

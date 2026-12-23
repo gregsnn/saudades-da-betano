@@ -43,14 +43,15 @@ function ResumoDeForma({
   saldo?: number | null;
 }) {
   if (!sequencia || saldo === undefined || saldo === null) return null;
-  const jogos = sequencia.contagem === 1 ? "jogo" : "jogos";
   const texto =
     sequencia.tipo === "invicto"
-      ? `Invicto há ${sequencia.contagem} ${jogos}`
-      : `${sequencia.contagem} ${jogos} sem vencer`;
+      ? `Invicto há ${sequencia.contagem} jogos`
+      : `${sequencia.contagem} jogos sem vencer`;
   return (
     <span className={css.resumoForma}>
-      {texto} · <span className="junto">saldo {sinal(saldo)}</span>
+      {/* Um jogo so nao e sequencia. */}
+      {sequencia.contagem > 1 && `${texto} · `}
+      <span className="junto">saldo {sinal(saldo)}</span>
     </span>
   );
 }

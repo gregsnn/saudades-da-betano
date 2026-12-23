@@ -26,6 +26,9 @@
 
   .ativa,
   .ativa:hover {
-    background: color-mix(in srgb, var(--acento) 13%, transparent);
+    background: color-mix(in srgb, var(--acento) 9%, transparent);
+
+    /* O texto apagado sobe um tom: sobre o fundo da linha, perdia contraste. */
+    --ink-3: var(--ink-2);
   }
 }

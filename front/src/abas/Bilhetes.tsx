@@ -32,8 +32,10 @@ import { RolandoAgora } from "../componentes/bilhetes/RolandoAgora";
 import { Estrategias, Familias } from "../componentes/bilhetes/Tabelas";
 import { EsqueletoDeBilhetes } from "../componentes/Esqueletos";
 import listaCss from "../componentes/jogo/Lista.module.css";
+import { Lista } from "../componentes/Lista";
 import { Mosaico } from "../componentes/Mosaico";
 import { useEscolhido } from "../componentes/useEscolhido";
+import { useGuardado } from "../componentes/useGuardado";
 import basicosCss from "../ui/basicos.module.css";
 import controlesCss from "../ui/controles.module.css";
 import { cx } from "../ui/cx";
@@ -81,8 +83,9 @@ export function TelaBilhetes() {
   const leituraAoVivo = useAoVivo();
   const aoVivo = leituraAoVivo.data;
   const listaDeJogos = useJogos().data;
-  const [escolhas, setEscolhas] = useState<Omit<Filtro, "dia"> & { dia: string }>({
-    dia: "",
+  // O dia nao fica guardado: recarregou amanha, abre no dia novo.
+  const [diaEscolhido, setDia] = useState("");
+  const [escolhas, setEscolhas] = useGuardado<Omit<Filtro, "dia">>("bilhetes-filtros", {
     forma: "todas",
     nivel: "todos",
     resultado: "todos",
@@ -105,8 +108,8 @@ export function TelaBilhetes() {
   );
   // Sem escolha, o dia mais novo (o de hoje, quando ja tem bilhete).
   const filtro: Filtro = useMemo(
-    () => ({ ...escolhas, dia: escolhas.dia || dias[0] || "" }),
-    [escolhas, dias],
+    () => ({ ...escolhas, dia: diaEscolhido || dias[0] || "" }),
+    [escolhas, diaEscolhido, dias],
   );
 
   const doDia = useMemo(
@@ -138,11 +141,15 @@ export function TelaBilhetes() {
         .sort(ordemDaSecao(fase, estados)),
     })).filter(s => s.lista.length);
   }, [doDia, estados, filtro]);
-  const [vista, setVista] = useState<Vista>("dia");
+  const [vista, setVista] = useGuardado<Vista>("bilhetes-vista", "dia");
   // O que foi digitado em cada bilhete: trocar de bilhete e voltar nao apaga.
-  const [cotacoes, setCotacoes] = useState<Record<string, string>>({});
+  const [cotacoes, setCotacoes] = useGuardado<Record<string, string>>("bilhetes-cotacoes", {});
   const todos = secoes.flatMap(s => s.lista);
-  const { ativo, emTelaCheia, escolher, fechar } = useEscolhido(todos, b => b.id, vista === "dia");
+  const { ativo, emTelaCheia, painel, escolher, fechar } = useEscolhido(
+    todos,
+    b => b.id,
+    vista === "dia",
+  );
 
   if (!data)
     return (
@@ -161,7 +168,10 @@ export function TelaBilhetes() {
     })),
     { id: "familias", painel: <Familias lista={data.familias} /> },
   ];
-  const mudar = (mudanca: Partial<Filtro>) => setEscolhas(atual => ({ ...atual, ...mudanca }));
+  const mudar = ({ dia, ...mudanca }: Partial<Filtro>) => {
+    if (dia !== undefined) setDia(dia);
+    setEscolhas({ ...escolhas, ...mudanca });
+  };
 
   return (
     <section className={bilhetesCss.bl}>
@@ -195,9 +205,12 @@ export function TelaBilhetes() {
       ) : (
         <>
           <div className={bilhetesCss.blTopo}>
-            {data.fases?.map(f => (
-              <Prometido key={f.titulo} f={f} />
-            ))}
+            {/* O que ja tem numero primeiro; o vazio e uma linha so. */}
+            {data.fases
+              ?.toSorted((a, b) => Number(!a.conferidos) - Number(!b.conferidos))
+              .map(f => (
+                <Prometido key={f.titulo} f={f} />
+              ))}
           </div>
           <RolandoAgora bilhetes={doDia} jogos={jogos} />
           <div className={bilhetesCss.blTopo}>
@@ -211,7 +224,7 @@ export function TelaBilhetes() {
           <Filtros filtro={filtro} dias={dias} quantos={quantos} aoMudar={mudar} />
           {quantos ? (
             <div className={cx(listaCss.tela, listaCss.semFiltros)}>
-              <div className={listaCss.lista}>
+              <Lista>
                 {secoes.map(({ fase, titulo, lista }) => (
                   <details key={fase} className={listaCss.grupo} open>
                     <summary>
@@ -230,8 +243,9 @@ export function TelaBilhetes() {
                     ))}
                   </details>
                 ))}
-              </div>
+              </Lista>
               <section
+                ref={painel}
                 aria-label="Detalhes do bilhete"
                 // biome-ignore lint/a11y/noNoninteractiveTabindex: regiao rolavel, o teclado precisa chegar nela
                 tabIndex={0}
@@ -257,7 +271,7 @@ export function TelaBilhetes() {
                           <ContraACasa
                             id={ativo.id}
                             texto={cotacoes[ativo.id] ?? ""}
-                            aoMudar={texto => setCotacoes(c => ({ ...c, [ativo.id]: texto }))}
+                            aoMudar={texto => setCotacoes({ ...cotacoes, [ativo.id]: texto })}
                           />
                         )
                       }

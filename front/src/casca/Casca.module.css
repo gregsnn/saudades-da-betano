@@ -139,10 +139,16 @@
       z-index: 40;
       width: min(300px, 86vw);
       transform: translateX(-100%);
-      transition: transform var(--transicao);
+
+      /* Fechada, nao recebe foco. */
+      visibility: hidden;
+      transition:
+        transform var(--transicao),
+        visibility var(--transicao);
       box-shadow: var(--sombra);
     }
     .lateral.aberta {
+      visibility: visible;
       transform: none;
     }
     .lateral-fundo {

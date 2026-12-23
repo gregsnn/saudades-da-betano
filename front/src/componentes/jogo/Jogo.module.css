@@ -131,7 +131,7 @@
   }
 
   .forma-ponto.ruim {
-    background: rgb(var(--ruim-rgb) / 18%);
+    background: rgb(var(--ruim-rgb) / 12%);
     color: var(--ruim);
   }
 
@@ -157,11 +157,6 @@
     line-height: 0.95;
     letter-spacing: -0.02em;
     color: var(--ink);
-  }
-
-  /* Jogo bem acima da media do campeonato: o numero esquenta. */
-  .mega.quente {
-    color: var(--fora-tinta);
   }
 
   .mega-rotulo {

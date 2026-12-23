@@ -19,7 +19,8 @@ function vigiarErros(pagina: Page) {
 
 const ABAS: [string, RegExp][] = [
   ["jogos", /^gols$/],
-  ["ao-vivo", /Rolando agora/],
+  // A amostra e antiga: a tela diz que a leitura venceu, em vez de "agora".
+  ["ao-vivo", /Rolando na última leitura/],
   ["bilhetes", /Prometido × aconteceu/],
   ["resultados", /^gols por jogo$/],
   ["revisao", /jogos? conferidos?/],
@@ -102,4 +103,20 @@ test("a foto do bilhete sai e vai para a area de transferencia", async ({ page }
   );
   expect(tamanho).toBeGreaterThan(10_000);
   expect(erros).toEqual([]);
+});
+
+test("o Voltar do navegador fecha o jogo aberto, sem sair da aba", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "so no celular o painel abre por cima da lista");
+  await page.goto("/#jogos");
+  await page.locator("button[aria-pressed]").first().click();
+  const voltar = page.getByRole("button", { name: "Voltar à lista" });
+  await expect(voltar).toBeVisible();
+  await page.goBack();
+  await expect(voltar).toBeHidden();
+  await expect(page).toHaveURL(/#jogos$/);
+  // E o botao da tela nao deixa historico sobrando.
+  await page.locator("button[aria-pressed]").first().click();
+  await voltar.click();
+  await expect(voltar).toBeHidden();
+  await expect(page).toHaveURL(/#jogos$/);
 });

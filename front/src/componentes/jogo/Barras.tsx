@@ -13,7 +13,7 @@ function Delta({ delta }: { delta?: number | null }) {
 }
 
 // Barras finas: azul quando e sobre o mandante, laranja sobre o visitante,
-// neutra quando e sobre o jogo inteiro.
+// neutra (a do CSS) quando e sobre o jogo inteiro.
 export function Barra({
   rotulo,
   valor,

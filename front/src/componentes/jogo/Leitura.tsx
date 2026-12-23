@@ -33,15 +33,21 @@ export function temDestaque(j: JogoDaLista) {
   return d !== null && d !== undefined && Math.abs(Math.round(d * 100)) >= 3;
 }
 
-// O card fechado diz so a chance, em frase; "quantos pontos acima do normal"
-// fica para o card aberto (Leitura), onde quem abriu foi procurar isso.
+// Na lista: o mercado, a chance e para que lado ele foge do normal. Sem o lado,
+// "Mais de 4.5 gols tem 19%" (destaque por ser pouco) parecia uma indicacao.
 export function ResumoDestaque({ j }: { j: JogoDaLista }) {
   const h = j.highlight;
   if (!h || h.delta === null || h.delta === undefined) return null;
   if (!temDestaque(j)) return <span>nada foge do normal</span>;
+  const pontos = Math.round(h.delta * 100);
   return (
-    <span>
-      <b>{h.market}</b> <span className="junto">tem {pct(h.prob)} de chance</span>
-    </span>
+    <>
+      <span>
+        <b>{h.market}</b> <b className="junto">{pct(h.prob)}</b>
+      </span>
+      <i>
+        {Math.abs(pontos)} pontos {pontos > 0 ? "acima" : "abaixo"} do normal
+      </i>
+    </>
   );
 }

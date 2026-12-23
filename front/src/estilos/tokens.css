@@ -57,7 +57,7 @@
     --ink-2: light-dark(#4a505b, #b3bac7);
     --ink-3: light-dark(#5c6370, #949bab);
     --branco: #fff;
-    --tinta-sobre-azul: #0e1015;
+    --tinta-sobre-azul: #000;
 
     /* O acento da interface (09/10/2026): o que esta selecionado ou com foco -
        menu, chip ligado, anel de foco. Neutro de proposito: o azul quer dizer

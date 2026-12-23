@@ -7,7 +7,7 @@
 
 import type { JogoAoVivo } from "../../api/tipos";
 import { cx } from "../../ui/cx";
-import { BarraDaLinha, contagemDoPasso, LinhaDoPasso } from "../../ui/Passo";
+import { BarraDaLinha, contagemDoPasso, LinhaDoPasso, NOME_DO_ESTADO } from "../../ui/Passo";
 import { hora, pct } from "../../util/numeros";
 import css from "./CartaoAoVivo.module.css";
 
@@ -59,7 +59,11 @@ export function MercadoAoVivo({ jogo, chave }: { jogo: JogoAoVivo; chave: string
     <LinhaDoPasso
       estado={estado}
       linha={p.linha}
-      mercado={p.mercado}
+      mercado={
+        jogo.rolando && NOME_DO_ESTADO[estado]
+          ? `${p.mercado} · ${NOME_DO_ESTADO[estado]}`
+          : p.mercado
+      }
       direita={
         <span className={css.av2Chance}>
           {agora === undefined ? (

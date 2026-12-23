@@ -4,7 +4,7 @@ import { num } from "../../util/numeros";
 
 import type { Jogo } from "../../api/tipos";
 import painelCss from "../../ui/painel.module.css";
-import { Elenco } from "../Elenco";
+import { Elenco, temElenco } from "../Elenco";
 import { Barra } from "./Barras";
 import css from "./CardAberto.module.css";
 import { Extras } from "./Extras";
@@ -14,89 +14,70 @@ import { DistribuicaoGols, MatrizPlacar } from "./Placar";
 
 export function Corpo({ j }: { j: Jogo }) {
   const d = j.deltas ?? {};
+  const grupos: [string, [string, number, (number | null)?, string?][]][] = [
+    [
+      "Total de gols",
+      [
+        ["Mais de 0.5 gols", j.over_0_5, d.over_0_5],
+        ["Mais de 1.5 gols", j.over_1_5, d.over_1_5],
+        ["Mais de 2.5 gols", j.over_2_5, d.over_2_5],
+        ["Mais de 3.5 gols", j.over_3_5, d.over_3_5],
+        ["Mais de 4.5 gols", j.over_4_5, d.over_4_5],
+      ],
+    ],
+    [
+      "Quem marca",
+      [
+        ["Ambas equipes marcam", j.btts, d.btts],
+        [`${j.home_short} marca`, j.home_scores, d.home_scores, "var(--casa)"],
+        [`${j.away_short} marca`, j.away_scores, d.away_scores, "var(--fora)"],
+        [`${j.home_short} não leva gol`, j.home_clean_sheet, null, "var(--casa)"],
+        [`${j.away_short} não leva gol`, j.away_clean_sheet, null, "var(--fora)"],
+      ],
+    ],
+    [
+      "Por tempo",
+      [
+        ["Mais de 0.5 gols no 1º tempo", j.ht_over_0_5, d.ht_over_0_5],
+        ["Sai gol nos dois tempos", j.gol_nos_dois_tempos],
+      ],
+    ],
+  ];
   return (
     <div className={css.corpo}>
       <div className={painelCss.painel}>
-        <div className={painelCss.painelTitulo}>Leitura do jogo</div>
+        <h2 className={painelCss.painelTitulo}>Leitura do jogo</h2>
         <Leitura j={j} />
-        <ul className={css.porques}>
-          {(j.why ?? []).map((t, i) => (
-            <li key={i}>{t}</li>
-          ))}
-        </ul>
+        {!!j.why?.length && (
+          <>
+            <h3 className={css.subtitulo}>O que destoa nos números dos times</h3>
+            <ul className={css.porques}>
+              {j.why.map((t, i) => (
+                <li key={i}>{t}</li>
+              ))}
+            </ul>
+          </>
+        )}
+        <p className={css.origem}>
+          {j.mercado
+            ? "As chances vêm das odds das casas; os números dos times são contexto, não a conta."
+            : "Sem odds das casas: as chances vêm dos números dos times, pelo nosso cálculo."}
+        </p>
       </div>
 
       <div className={painelCss.painel}>
-        <div className={painelCss.painelTitulo}>
+        <h2 className={painelCss.painelTitulo}>
           Chance de cada coisa acontecer
           <i>o número à direita compara com o normal do campeonato</i>
-        </div>
-        <div className={css.barras}>
-          <Barra
-            rotulo="Mais de 0.5 gols"
-            valor={j.over_0_5}
-            cor="var(--ink-2)"
-            delta={d.over_0_5}
-          />
-          <Barra
-            rotulo="Mais de 1.5 gols"
-            valor={j.over_1_5}
-            cor="var(--ink-2)"
-            delta={d.over_1_5}
-          />
-          <Barra
-            rotulo="Mais de 2.5 gols"
-            valor={j.over_2_5}
-            cor="var(--ink-2)"
-            delta={d.over_2_5}
-          />
-          <Barra
-            rotulo="Mais de 3.5 gols"
-            valor={j.over_3_5}
-            cor="var(--ink-2)"
-            delta={d.over_3_5}
-          />
-          <Barra
-            rotulo="Mais de 4.5 gols"
-            valor={j.over_4_5}
-            cor="var(--ink-2)"
-            delta={d.over_4_5}
-          />
-          <Barra rotulo="Ambas equipes marcam" valor={j.btts} cor="var(--ink-2)" delta={d.btts} />
-          <Barra
-            rotulo={`${j.home_short} marca`}
-            valor={j.home_scores}
-            cor="var(--casa)"
-            delta={d.home_scores}
-          />
-          <Barra
-            rotulo={`${j.home_short} não leva gol`}
-            valor={j.home_clean_sheet}
-            cor="var(--casa-fraca)"
-          />
-          <Barra
-            rotulo={`${j.away_short} marca`}
-            valor={j.away_scores}
-            cor="var(--fora)"
-            delta={d.away_scores}
-          />
-          <Barra
-            rotulo={`${j.away_short} não leva gol`}
-            valor={j.away_clean_sheet}
-            cor="var(--fora-fraca)"
-          />
-          <Barra
-            rotulo="Mais de 0.5 gols no 1º tempo"
-            valor={j.ht_over_0_5}
-            cor="var(--alerta)"
-            delta={d.ht_over_0_5}
-          />
-          <Barra
-            rotulo="Sai gol nos dois tempos"
-            valor={j.gol_nos_dois_tempos}
-            cor="var(--alerta)"
-          />
-        </div>
+        </h2>
+        {grupos.map(([titulo, barras]) => (
+          <section key={titulo} className={css.barras} aria-label={titulo}>
+            <h3 className={css.subtitulo}>{titulo}</h3>
+            {barras.map(([rotulo, valor, delta, cor]) => (
+              <Barra key={rotulo} rotulo={rotulo} valor={valor} delta={delta} cor={cor} />
+            ))}
+          </section>
+        ))}
       </div>
 
       <div className={painelCss.painel}>
@@ -111,13 +92,15 @@ export function Corpo({ j }: { j: Jogo }) {
         )}
       </div>
 
-      <div className={painelCss.painel}>
-        <Extras j={j} />
-        <Elenco j={j} />
-      </div>
+      {(j.extras || temElenco(j)) && (
+        <div className={painelCss.painel}>
+          <Extras j={j} />
+          <Elenco j={j} />
+        </div>
+      )}
 
       <div className={painelCss.painel}>
-        <div className={painelCss.painelTitulo}>Como foi calculado</div>
+        <h2 className={painelCss.painelTitulo}>Como foi calculado</h2>
         <div className={css.amostra}>
           {j.mercado
             ? `${j.mercado.casas > 1 ? `Pela média das odds de ${j.mercado.casas} casas` : "Pelas odds de 1 casa"}, sem a margem: `
@@ -128,7 +111,8 @@ export function Corpo({ j }: { j: Jogo }) {
           <br />
           {j.mercado ? "Para comparar, o nosso cálculo usa" : "Calculado com"} {j.home_games} jogos
           do {j.home_short} em casa e {j.away_games} do {j.away_short} fora. Jogos antigos contam
-          menos, então valem como {j.home_games_eff} e {j.away_games_eff} jogos recentes.
+          menos, então valem como {num(j.home_games_eff, 0)} e {num(j.away_games_eff, 0)} jogos
+          recentes.
         </div>
       </div>
     </div>

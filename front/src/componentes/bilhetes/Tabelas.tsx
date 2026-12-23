@@ -32,22 +32,22 @@ export function Familias({ lista }: { lista?: FamiliaDeMercado[] }) {
         <thead>
           <tr>
             <th>Família de mercado</th>
-            <th>Mercados</th>
+            <th>Situação</th>
             <th>Previsto</th>
             <th>Aconteceu</th>
-            <th>Situação</th>
+            <th>Mercados</th>
           </tr>
         </thead>
         <tbody>
           {lista.map(f => (
             <tr key={f.familia}>
               <td>{f.familia}</td>
-              <td className={"num"}>{f.mercados}</td>
-              <td className={"num"}>{pct(f.previsto)}</td>
-              <td className={"num"}>{pct(f.aconteceu)}</td>
               <td>
                 <Veredito v={f.veredito} />
               </td>
+              <td className={"num"}>{pct(f.previsto)}</td>
+              <td className={"num"}>{pct(f.aconteceu)}</td>
+              <td className={"num"}>{f.mercados}</td>
             </tr>
           ))}
         </tbody>
@@ -66,17 +66,20 @@ export function Estrategias({ titulo, lista }: { titulo: string; lista: PlacarDa
         <thead>
           <tr>
             <th>Selo</th>
+            <th>Situação</th>
             <th>Bilhetes</th>
             <th>Bateram</th>
             <th>Apostado</th>
             <th>Voltou</th>
-            <th>Situação</th>
           </tr>
         </thead>
         <tbody>
           {fechadas.map(e => (
             <tr key={e.estrategia}>
               <td>{e.estrategia}</td>
+              <td>
+                <Veredito v={e.veredito} />
+              </td>
               <td className={"num"}>{e.conferidos}</td>
               <td className={"num"}>
                 {e.bateram} <i>de {num(e.bateram_esperado)} esperados</i>
@@ -97,9 +100,6 @@ export function Estrategias({ titulo, lista }: { titulo: string; lista: PlacarDa
                 )}
               >
                 {e.voltou == null ? "–" : num(e.voltou, 2)}
-              </td>
-              <td>
-                <Veredito v={e.veredito} />
               </td>
             </tr>
           ))}

@@ -53,11 +53,37 @@
     gap: 9px;
   }
 
+  .barras + .barras {
+    margin-top: var(--esp-4);
+  }
+
+  .subtitulo {
+    margin: 0;
+    font-size: var(--t-p);
+    font-weight: 700;
+    color: var(--ink-2);
+  }
+
+  .leitura + .subtitulo {
+    margin-top: var(--esp-4);
+  }
+
   .linha-barra {
     display: grid;
     grid-template-columns: 1fr auto auto;
     align-items: center;
     gap: var(--esp-2);
+  }
+
+  /* Com largura, a barra fica na linha do nome: as chances numa olhada so. */
+  @container card (width >= 460px) {
+    .linha-barra {
+      grid-template-columns: minmax(0, 15em) minmax(0, 1fr) 2.8em 2.4em;
+    }
+
+    .linha-barra .trilho {
+      grid-area: 1 / 2;
+    }
   }
 
   .linha-barra .rotulo {
@@ -85,7 +111,7 @@
   /* --parte (de 0 a 1) e --cor vem do componente. */
   .preenche {
     width: calc(var(--parte) * 100%);
-    background: var(--cor, var(--ink-3));
+    background: var(--cor, var(--ink-2));
     height: 100%;
     border-radius: 999px; /* pontas arredondadas, ancoradas na base */
     transition: width var(--transicao);
@@ -129,6 +155,8 @@
   }
 
   .matriz .eixo {
+    aspect-ratio: auto;
+    min-width: 1.6em;
     background: none;
     color: var(--ink-3);
     font-weight: 700;
@@ -137,9 +165,8 @@
   /* A cor da celula pela forca (--forca, de 0 a 1): o azul do mandante. */
   .matriz .celula {
     background: rgb(var(--casa-rgb) / calc(var(--forca) * 0.92));
-    color: var(--ink-3);
+    color: var(--ink-2);
     cursor: default;
-    transition: transform var(--transicao);
   }
 
   /* O numero sobre o azul: claro no escuro, escuro no claro; e escuro nos dois
@@ -150,10 +177,6 @@
 
   .matriz .celula.fortissima {
     color: var(--tinta-sobre-azul);
-  }
-
-  .matriz .celula:hover {
-    transform: scale(1.12);
   }
 
   .matriz .celula.top {
@@ -187,15 +210,15 @@
     grid-template-columns: repeat(6, 1fr);
     gap: 3px;
     align-items: end;
-    height: 74px;
     margin-top: var(--esp-2);
   }
 
+  /* O numero em cima e, embaixo, a area da barra com altura fixa: dividindo o
+     mesmo espaco, as maiores encolhiam e 17, 18 e 22 saiam iguais. */
   .dist-col {
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    height: 100%;
+    display: grid;
+    grid-template-rows: auto 64px;
+    align-items: end;
     gap: 3px;
   }
 
@@ -231,6 +254,7 @@
 
   /* --- leitura --- */
   .leitura {
+    max-width: 60ch;
     text-wrap: pretty;
     font-size: var(--t-base);
     line-height: 1.6;
@@ -242,7 +266,7 @@
   }
 
   .porques {
-    margin: var(--esp-3) 0 0;
+    margin: var(--esp-2) 0 0;
     padding: 0;
     list-style: none;
     display: flex;
@@ -268,12 +292,19 @@
     background: var(--acento);
   }
 
+  .origem {
+    margin: var(--esp-4) 0 0;
+    font-size: var(--t-p);
+    color: var(--ink-3);
+  }
+
   /* Um bloco depois de outro, no mesmo painel. */
   .depois {
     margin-top: var(--esp-4);
   }
 
   .amostra {
+    max-width: 68ch;
     text-wrap: pretty;
     font-size: var(--t-p);
     color: var(--ink-2);

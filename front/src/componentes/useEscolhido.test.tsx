@@ -103,3 +103,37 @@ test("itens com chave de texto tambem servem", () => {
   act(() => result.current.escolher("b"));
   expect(result.current.ativo?.k).toBe("b");
 });
+
+test("no celular o Voltar do aparelho fecha o painel, em vez de sair do app", () => {
+  largo = false;
+  const antes = history.length;
+  const { result } = renderHook(() => useEscolhido(itens(1, 2), chave));
+  act(() => result.current.escolher(2));
+  expect(history.length).toBe(antes + 1);
+  act(() => {
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  });
+  expect(result.current.emTelaCheia).toBe(false);
+});
+
+test("painel em tela cheia: o foco entra nele, a tela de tras fica inerte e tudo volta", () => {
+  largo = false;
+  document.body.innerHTML =
+    '<div id="menu"></div><main><button id="linha"></button><section id="p" tabindex="0"></section><dialog></dialog></main>';
+  const em = (id: string) => document.getElementById(id)!;
+  em("linha").focus();
+  const { result } = renderHook(() => {
+    const r = useEscolhido(itens(1, 2), chave);
+    r.painel.current = em("p");
+    return r;
+  });
+  act(() => result.current.escolher(1));
+  expect(document.activeElement).toBe(em("p"));
+  expect(em("menu").hasAttribute("inert")).toBe(true);
+  expect(em("linha").hasAttribute("inert")).toBe(true);
+  expect(document.querySelector("dialog")!.hasAttribute("inert")).toBe(false);
+  act(() => result.current.fechar());
+  expect(document.querySelectorAll("[inert]")).toHaveLength(0);
+  expect(document.activeElement).toBe(em("linha"));
+  document.body.innerHTML = "";
+});

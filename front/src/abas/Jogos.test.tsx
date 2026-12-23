@@ -16,6 +16,8 @@ const [primeiro, segundo] = lista;
 beforeEach(semObservadores);
 afterEach(() => {
   cleanup();
+  sessionStorage.clear();
+  localStorage.clear();
   vi.unstubAllGlobals();
 });
 
@@ -103,4 +105,29 @@ test("o jogo aberto diz se a previsao veio das odds ou do nosso calculo", async 
   fireEvent.click(linhaDe(container, outros[0]!));
   await waitFor(() => expect(container.textContent).toContain("Sem odds das casas"));
   expect(screen.queryByRole("columnheader", { name: "Nosso cálculo" })).toBeNull();
+});
+
+test("busca sem resultado diz o termo e deixa limpar", async () => {
+  servidorComOsJogos();
+  const { container } = desenhar(<TelaJogos campeonato={null} />);
+  await waitFor(() => expect(linhas(container)).toHaveLength(3));
+  fireEvent.change(screen.getByPlaceholderText("Buscar time…"), { target: { value: "zzzz" } });
+  await waitFor(() => expect(container.textContent).toContain("Nenhum jogo de zzzz"));
+  fireEvent.click(screen.getByRole("button", { name: "Limpar a busca" }));
+  await waitFor(() => expect(linhas(container)).toHaveLength(3));
+});
+
+test("recarregar a tela mantem a ordem e a busca; a seta desce na lista", async () => {
+  servidorComOsJogos();
+  const { container, unmount } = desenhar(<TelaJogos campeonato={null} />);
+  await waitFor(() => expect(linhas(container)).toHaveLength(3));
+  const primeira = linhas(container)[0] as HTMLElement;
+  primeira.focus();
+  fireEvent.keyDown(primeira, { key: "ArrowDown" });
+  expect(document.activeElement).toBe(linhas(container)[1]);
+  fireEvent.change(screen.getByLabelText("Ordenar por"), { target: { value: "gols" } });
+  unmount();
+  desenhar(<TelaJogos campeonato={null} />);
+  const ordem = (await screen.findByLabelText("Ordenar por")) as HTMLSelectElement;
+  expect(ordem.value).toBe("gols");
 });

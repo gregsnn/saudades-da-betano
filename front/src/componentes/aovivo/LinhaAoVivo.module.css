@@ -4,7 +4,8 @@
 
 @layer componentes {
   .linha {
-    grid-template-columns: 84px minmax(0, 340px) minmax(150px, 1fr);
+    grid-template-columns: 84px minmax(0, 340px) minmax(220px, 1fr);
+    column-gap: var(--esp-5);
   }
 
   /* O relogio: o minuto do jogo rolando (em vermelho), "Intervalo", "Fim" ou
@@ -53,8 +54,7 @@
   .mercado {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: var(--esp-2);
+    gap: var(--esp-3);
     min-width: 0;
   }
 
@@ -77,8 +77,12 @@
     font-style: normal;
   }
 
+  /* A chance antes do nome, em coluna: na lista larga ela ficava no outro lado
+     da tela, longe do mercado. */
   .mercado-chance {
     display: flex;
+    flex: none;
+    min-width: 5.4em;
     align-items: baseline;
     gap: 6px;
     font-size: var(--t-m);
@@ -87,8 +91,12 @@
     white-space: nowrap;
   }
 
-  /* Telas estreitas: o mercado desce para baixo dos times. */
-  @media (width <= 700px) {
+  .bateu {
+    color: var(--bom);
+  }
+
+  /* Lista estreita (celular, ou dividida com o painel): o mercado desce para baixo dos times. */
+  @media (width <= 700px), (1100px <= width <= 1350px) {
     .linha {
       grid-template-columns: 64px minmax(0, 1fr);
       row-gap: var(--esp-2);

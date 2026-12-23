@@ -21,9 +21,18 @@ export function Escudo({ url, pequeno }: { url?: string | null; pequeno?: boolea
 }
 
 // Enquanto carrega, o esqueleto da aba (componentes/Esqueletos.tsx); se deu
-// erro, o motivo.
+// erro, o que fazer, com o motivo tecnico embaixo.
 export function Carregando({ erro, esqueleto }: { erro?: Error | null; esqueleto?: ReactNode }) {
-  if (erro) return <div className={css.empty}>Não deu para carregar os dados: {erro.message}</div>;
+  if (erro)
+    return (
+      <div className={css.empty}>
+        <p>Não deu para carregar os dados. O painel do PC está aberto?</p>
+        <button type="button" className={controlesCss.chip} onClick={() => location.reload()}>
+          Tentar de novo
+        </button>
+        <p>{erro.message}</p>
+      </div>
+    );
   return esqueleto ?? <div className={css.empty}>Carregando…</div>;
 }
 

@@ -55,9 +55,6 @@ function Conteudo({ id }: { id: number }) {
   return (
     <>
       <header className={cx(cartaoCss.btTopo, css.mj2Topo)}>
-        <span className={cartaoCss.btBola} aria-hidden="true">
-          ⚽
-        </span>
         <b className={cartaoCss.btNome}>{j.liga}</b>
         <span className={css.mj2Quando}>
           {quando(j.data)}
@@ -121,6 +118,7 @@ export function ModalDoJogo() {
     // biome-ignore lint/a11y/useKeyWithClickEvents: clicar fora da caixa e atalho do mouse; o dialog fecha com Esc sozinho.
     <dialog
       ref={dialogo}
+      aria-label="Jogo completo"
       className={css.modalJogo}
       onClose={() => setId(null)}
       onClick={e => {

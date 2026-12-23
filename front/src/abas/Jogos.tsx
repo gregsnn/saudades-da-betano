@@ -18,7 +18,9 @@ import css from "../componentes/jogo/Lista.module.css";
 import { ListaDeJogos } from "../componentes/jogo/ListaDeJogos";
 import { PainelDoJogo } from "../componentes/jogo/PainelDoJogo";
 import { useEscolhido } from "../componentes/useEscolhido";
+import { useGuardado } from "../componentes/useGuardado";
 import basicosCss from "../ui/basicos.module.css";
+import controlesCss from "../ui/controles.module.css";
 import { cx } from "../ui/cx";
 import { nomeCurto, REGIOES, regiao } from "../util/ligas";
 import { normalizar } from "../util/numeros";
@@ -42,20 +44,21 @@ const ORDENS: Record<string, (j: JogoDaLista) => number | string> = {
 };
 
 const OPCOES_DE_ORDEM = [
-  ["campeonato", "Por campeonato"],
-  ["leitura", "Jogos que mais fogem do normal primeiro"],
-  ["data", "Por horário do jogo"],
-  ["gols", "Mais gols esperados primeiro"],
-  ["over", "Maior chance de sair 3 gols ou mais"],
-  ["btts", "Maior chance de os dois times marcarem"],
-  ["under", "Maior chance de sair no máximo 2 gols"],
+  ["campeonato", "Campeonato"],
+  ["leitura", "Mais fora do normal"],
+  ["data", "Horário"],
+  ["gols", "Mais gols esperados"],
+  ["over", "Chance de 3 gols ou mais"],
+  ["btts", "Chance de ambos marcarem"],
+  ["under", "Chance de até 2 gols"],
 ] as const;
 
 export function TelaJogos({ campeonato }: { campeonato: string | null }) {
   const { data: jogos, error } = useJogos();
-  const [dia, setDia] = useState<string | null>(null);
-  const [ordem, setOrdem] = useState<string>("campeonato");
-  const [busca, setBusca] = useState("");
+  const [dia, setDia] = useGuardado<string | null>("jogos-dia", null);
+  const [ordemGuardada, setOrdem] = useGuardado<string>("jogos-ordem", "campeonato", true);
+  const ordem = ordemGuardada in ORDENS ? ordemGuardada : "campeonato";
+  const [busca, setBusca] = useGuardado<string>("jogos-busca", "");
   // A lista segue a busca um instante depois: a letra aparece no campo na
   // hora, e o filtro dos jogos roda sem segurar a digitacao.
   const buscaDaLista = useDeferredValue(busca);
@@ -74,7 +77,8 @@ export function TelaJogos({ campeonato }: { campeonato: string | null }) {
     setDia(null);
   }
   const dias = useMemo(() => opcoesDeDia(doEscolhido), [doEscolhido]);
-  const diaAtivo = dia ?? dias[0]?.[0] ?? "todos";
+  // O dia guardado pode nao ter mais jogo.
+  const diaAtivo = (dias.find(([d]) => d === dia) ?? dias[0])?.[0] ?? "todos";
 
   const lista = useMemo(() => {
     const chave = ORDENS[ordem]!;
@@ -89,7 +93,7 @@ export function TelaJogos({ campeonato }: { campeonato: string | null }) {
     60,
   );
 
-  const { ativo, emTelaCheia, escolher, fechar } = useEscolhido(lista, j => j.fixture_id);
+  const { ativo, emTelaCheia, painel, escolher, fechar } = useEscolhido(lista, j => j.fixture_id);
   const detalhe = useJogoInteiro(ativo?.fixture_id ?? null);
 
   if (!jogos) return <Carregando erro={error} esqueleto={<EsqueletoDeJogos />} />;
@@ -99,7 +103,15 @@ export function TelaJogos({ campeonato }: { campeonato: string | null }) {
       <section className={css.filtros} aria-label="Filtros">
         <ChipsDia opcoes={dias} atual={diaAtivo} aoTrocar={setDia} classe={css.chipsDia} />
         <Busca valor={busca} aoTrocar={setBusca} />
-        <Escolha valor={ordem} opcoes={OPCOES_DE_ORDEM} aoTrocar={setOrdem} rotulo="Ordem" />
+        <div className={css.ordem}>
+          <span aria-hidden="true">Ordenar por</span>
+          <Escolha
+            valor={ordem}
+            opcoes={OPCOES_DE_ORDEM}
+            aoTrocar={setOrdem}
+            rotulo="Ordenar por"
+          />
+        </div>
         <p className={css.total}>
           {lista.length} {lista.length === 1 ? "jogo" : "jogos"}
         </p>
@@ -114,6 +126,7 @@ export function TelaJogos({ campeonato }: { campeonato: string | null }) {
             rodape={fimDaLista}
           />
           <section
+            ref={painel}
             aria-label="Detalhes do jogo"
             // biome-ignore lint/a11y/noNoninteractiveTabindex: regiao rolavel, o teclado precisa chegar nela
             tabIndex={0}
@@ -132,9 +145,29 @@ export function TelaJogos({ campeonato }: { campeonato: string | null }) {
         </>
       ) : (
         <div className={basicosCss.empty} style={{ gridArea: "lista" }}>
-          {jogos.length
-            ? "Nenhum jogo nesse dia. Tente outro filtro."
-            : "Nenhum jogo marcado para os próximos dias."}
+          {!jogos.length ? (
+            "Nenhum jogo marcado para os próximos dias."
+          ) : (
+            <>
+              <p>
+                Nenhum jogo de <b>{buscaDaLista}</b> em “{dias.find(([d]) => d === diaAtivo)?.[1]}”.
+              </p>
+              <div className={controlesCss.chips}>
+                <button type="button" className={controlesCss.chip} onClick={() => setBusca("")}>
+                  Limpar a busca
+                </button>
+                {diaAtivo !== dias.at(-1)?.[0] && (
+                  <button
+                    type="button"
+                    className={controlesCss.chip}
+                    onClick={() => setDia(dias.at(-1)![0])}
+                  >
+                    Procurar em “{dias.at(-1)![1]}”
+                  </button>
+                )}
+              </div>
+            </>
+          )}
         </div>
       )}
     </section>

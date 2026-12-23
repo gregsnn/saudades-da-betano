@@ -19,15 +19,17 @@ function MercadoEmDestaque({ jogo }: { jogo: JogoAoVivo }) {
   const fim = jogo.fase === "fim";
   return (
     <>
-      <span className={css.mercadoNome}>
-        <b>{p?.linha ?? chave}</b>
-        <i>{p?.mercado}</i>
-      </span>
       <span className={css.mercadoChance}>
-        <b>{agora === undefined ? "–" : fim ? (agora ? "bateu" : "não") : pct(agora)}</b>
+        <b className={fim && agora ? css.bateu : undefined}>
+          {agora === undefined ? "–" : fim ? (agora ? "bateu" : "não") : pct(agora)}
+        </b>
         {!fim && agora !== undefined && jogo.fase !== "antes" && (
           <Andou antes={antes} agora={agora} />
         )}
+      </span>
+      <span className={css.mercadoNome}>
+        <b>{p?.linha ?? chave}</b>
+        <i>{p?.mercado}</i>
       </span>
     </>
   );

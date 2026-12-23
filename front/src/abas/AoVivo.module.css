@@ -10,4 +10,9 @@
   .av-status.alerta {
     color: var(--alerta);
   }
+
+  /* A leitura venceu: o relogio dos jogos nao vale como "agora". */
+  .parada {
+    --alerta: var(--ink-3);
+  }
 }

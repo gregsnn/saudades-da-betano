@@ -16,10 +16,10 @@ export function MatrizPlacar({ j }: { j: Jogo }) {
   const eixo = Array.from({ length: teto + 1 }, (_, i) => i);
   return (
     <>
-      <div className={painelCss.painelTitulo}>
+      <h2 className={painelCss.painelTitulo}>
         Placar mais provável
-        <i>quanto mais claro, mais provável — passe o mouse para o número</i>
-      </div>
+        <i>a chance de cada placar, em %; em branco, menos de 1%</i>
+      </h2>
       <div className={css.matriz}>
         <div className={css.eixo} />
         {eixo.map(f => (
@@ -41,13 +41,13 @@ export function MatrizPlacar({ j }: { j: Jogo }) {
                 className={cx(
                   css.celula,
                   p === maior && css.top,
-                  forca > 0.55 && css.forte,
-                  forca > 0.8 && css.fortissima,
+                  forca > 0.3 && css.forte,
+                  forca > 0.7 && css.fortissima,
                 )}
                 title={`${c}-${f}: ${num(p * 100, 1)}%`}
                 style={{ "--forca": forca.toFixed(3) } as CSSProperties}
               >
-                {p >= 0.04 ? Math.round(p * 100) : ""}
+                {p >= 0.01 ? Math.round(p * 100) : ""}
               </div>
             );
           }),
@@ -72,13 +72,19 @@ export function DistribuicaoGols({ j }: { j: Jogo }) {
   const rotulos = ["0", "1", "2", "3", "4", "5+"];
   return (
     <>
-      <div className={painelCss.painelTitulo}>
+      <h2 className={painelCss.painelTitulo}>
         Quantos gols saem
         <i>a chance de cada total, do 0 ao 5 ou mais</i>
-      </div>
+      </h2>
       <div className={css.dist}>
         {d.map((p, i) => (
-          <div key={i} className={cx(css.distCol, p === maior ? css.pico : undefined)}>
+          <div
+            key={i}
+            className={cx(
+              css.distCol,
+              Math.round(p * 100) === Math.round(maior * 100) ? css.pico : undefined,
+            )}
+          >
             <span>{Math.round(p * 100)}</span>
             <div
               className={css.distBarra}

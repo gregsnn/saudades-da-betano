@@ -24,6 +24,7 @@ const AVISO = "Sem odd de mercado para conferir: a chance é só cálculo do app
 beforeEach(semObservadores);
 afterEach(() => {
   cleanup();
+  sessionStorage.clear();
   vi.unstubAllGlobals();
 });
 
@@ -99,6 +100,7 @@ test("com jogo rolando, so o aviso; decidido, nada", async () => {
   await screen.findByText("Com jogo rolando.");
   expect(screen.queryByRole("textbox")).toBeNull();
   cleanup();
+  sessionStorage.clear();
   const decididos = structuredClone(dados);
   for (const b of decididos.bilhetes) b.estado.fase = "decidido";
   const { pedidos } = await abrir(conferido, {}, decididos);

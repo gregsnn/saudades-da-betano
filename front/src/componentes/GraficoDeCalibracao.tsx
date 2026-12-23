@@ -21,7 +21,7 @@ export interface PontoDeCalibracao {
 }
 
 const LADO = 320;
-const MARGEM = { esquerda: 40, direita: 12, topo: 12, baixo: 36 };
+const MARGEM = { esquerda: 52, direita: 12, topo: 12, baixo: 36 };
 const AREA = LADO - MARGEM.esquerda - MARGEM.direita;
 const ALTURA = LADO - MARGEM.topo - MARGEM.baixo + 24;
 const MARCAS = [0, 0.25, 0.5, 0.75, 1];
@@ -49,9 +49,10 @@ export function GraficoDeCalibracao({
     <figure className={css.calibracao}>
       <figcaption className={css.calibracaoTitulo}>{titulo}</figcaption>
       <div className={css.calibracaoArea}>
+        {/* biome-ignore lint/a11y/useSemanticElements: grupo de pontos de um svg; nao ha elemento proprio. */}
         <svg
           viewBox={`0 0 ${LADO} ${MARGEM.topo + ALTURA + MARGEM.baixo}`}
-          role="img"
+          role="group"
           aria-label={`${titulo}. A tabela abaixo tem os mesmos números.`}
           onMouseLeave={() => setAtivo(null)}
         >
@@ -84,10 +85,12 @@ export function GraficoDeCalibracao({
           </text>
 
           {pontos.map((p, i) => (
-            // biome-ignore lint/a11y/noStaticElementInteractions: o ponto recebe foco (tabIndex) e a dica abre no foco; o mouse e atalho.
+            // biome-ignore lint/a11y/noInteractiveElementToNoninteractiveRole: a dica do ponto abre no foco; o mouse e atalho.
             <g
               key={p.rotulo}
               tabIndex={0}
+              role="img"
+              aria-label={`${p.rotulo}: disse ${pct(p.previsto)}, aconteceu ${pct(p.aconteceu)}, ${p.jogos} conferidos`}
               className={css.calibracaoPonto}
               onMouseEnter={() => setAtivo(i)}
               onFocus={() => setAtivo(i)}
@@ -97,7 +100,7 @@ export function GraficoDeCalibracao({
               <circle
                 cx={x(p.previsto)}
                 cy={y(p.aconteceu)}
-                r={14}
+                r={20}
                 className={css.calibracaoAlvo}
               />
               <circle

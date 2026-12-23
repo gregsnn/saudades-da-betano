@@ -10,7 +10,16 @@ import type { JogoAoVivo, Passo } from "../api/tipos";
 import { cx } from "./cx";
 import css from "./Passo.module.css";
 
-// A lista dos passos: a linha do tempo entre os pontos.
+// O estado em palavra: o que a cor do ponto quer dizer.
+export const NOME_DO_ESTADO: Record<string, string> = {
+  bateu: "bateu",
+  caiu: "caiu",
+  batendo: "batendo agora",
+  faltando: "ainda falta",
+  esperando: "a começar",
+  anulada: "anulada",
+};
+
 export function Passos({ children }: { children: ReactNode }) {
   return <ol className={css.btPassos}>{children}</ol>;
 }
@@ -32,7 +41,7 @@ export function LinhaDoPasso({
 }) {
   return (
     <li className={cx(css.btPasso, css[estado])}>
-      <span className={css.btPonto} role="img" aria-label={estado} />
+      <span className={css.btPonto} role="img" aria-label={NOME_DO_ESTADO[estado] ?? "sem dado"} />
       <div className={css.btPassoTexto}>
         <b>{linha}</b>
         <span>{mercado}</span>

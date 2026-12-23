@@ -11,10 +11,10 @@ export function Mercado({ j }: { j: Jogo }) {
   if (!m) return null;
   return (
     <>
-      <div className={painelCss.painelTitulo}>
+      <h2 className={painelCss.painelTitulo}>
         Placares mais prováveis
         <i>a previsão usa a média das odds; o nosso cálculo fica para comparar</i>
-      </div>
+      </h2>
       <table className={css.placares}>
         <thead>
           <tr>
@@ -47,7 +47,8 @@ export function Mercado({ j }: { j: Jogo }) {
       <p className={css.resumo}>
         Pelas odds: {j.home_short} {pct(m.home_win)}, empate {pct(m.draw)}, {j.away_short}{" "}
         {pct(m.away_win)}; mais de 2.5 gols {pct(m.over_2_5)}. Gols esperados: {num(m.gols_casa, 2)}{" "}
-        a {num(m.gols_fora, 2)}.
+        a {num(m.gols_fora, 2)}. As barras de cima saem desses gols, por isso podem dar 1 ponto de
+        diferença.
       </p>
     </>
   );

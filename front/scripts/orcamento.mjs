@@ -21,7 +21,9 @@ const LIMITES_KB = {
   // (Jogo + CardAberto), e cada um comprime por si: 17,8 -> 18,4 KB medidos.
   // Juntar regras repetidas nao adianta (medido em 11/10/2026): mesmo que todo corpo
   // repetido sumisse, o gzip total cairia 28 bytes, porque ele ja comprime a repeticao.
-  total: { ".js": 140, ".css": 19 },
+  // JS 142 KB desde 23/12/2026: a cotacao da casa (+1,0) e as correcoes da avaliacao
+  // do Impeccable (+1,5: Voltar do celular, foco, setas, o que fica guardado).
+  total: { ".js": 142, ".css": 19 },
 };
 const PASTA = new URL("../dist/assets/", import.meta.url);
 

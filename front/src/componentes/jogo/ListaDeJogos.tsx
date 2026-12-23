@@ -4,6 +4,7 @@
 
 import { type ReactNode, useMemo } from "react";
 import type { JogoDaLista } from "../../api/tipos";
+import { Lista } from "../Lista";
 import { LinhaDoJogo } from "./LinhaDoJogo";
 import css from "./Lista.module.css";
 
@@ -31,7 +32,7 @@ export function ListaDeJogos({
 
   if (!agrupar) {
     return (
-      <div className={css.lista}>
+      <Lista>
         <div className={css.grupo}>
           {jogos.map(j => (
             <LinhaDoJogo
@@ -44,11 +45,11 @@ export function ListaDeJogos({
           ))}
         </div>
         {rodape}
-      </div>
+      </Lista>
     );
   }
   return (
-    <div className={css.lista}>
+    <Lista>
       {grupos.map(g => (
         <details key={g[0]!.league} className={css.grupo} open>
           <summary>
@@ -67,6 +68,6 @@ export function ListaDeJogos({
         </details>
       ))}
       {rodape}
-    </div>
+    </Lista>
   );
 }
