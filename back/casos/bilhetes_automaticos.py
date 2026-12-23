@@ -3,8 +3,9 @@ Os bilhetes que o pipeline monta sozinho: le o que o dia ja tem (banco e
 bilhetes/), monta (modelo/bilhetes_automaticos) e grava no banco.
 """
 
+import logging
 from collections import Counter
-from datetime import datetime
+from datetime import date, datetime, timedelta
 
 import banco
 from banco.conexao import Caminho, Dado
@@ -12,17 +13,42 @@ from casos import bilhetes
 from modelo import bilhetes_automaticos as automaticos
 from modelo.bilhetes import por_estrategia, tag_de
 
+log = logging.getLogger(__name__)
+
 
 def montar_se_for_a_hora(previsoes: list[Dado], db_path: Caminho, agora: datetime,
                          pasta: Caminho = bilhetes.PASTA) -> list[Dado]:
     """
-    Monta e grava os bilhetes do dia, se ja passou das 6h e o dia ainda nao
-    tem os automaticos (os ao vivo e os feitos a mao nao contam). Devolve os
-    montados.
+    Monta e grava os bilhetes de amanha, se ja passou das 6h: um dia antes dos
+    jogos, como o dono aposta (23/12/2026). Os de hoje so saem agora se nao
+    sairam ontem (o PC ficou desligado). Devolve os montados. O erro num dia
+    nao segura o outro, e so sobe se nada saiu.
     """
     local = agora.astimezone(automaticos.BRASILIA)
-    dia = local.date().isoformat()
     if local.hour < automaticos.HORA_DE_MONTAR:
+        return []
+    hoje = local.date()
+    novos: list[Dado] = []
+    falha: Exception | None = None
+    for dia in (hoje, hoje + timedelta(days=1)):
+        try:
+            novos += _montar_o_dia(previsoes, db_path, agora, dia, pasta)
+        except Exception as erro:
+            log.warning(f"  (sem os bilhetes de {dia} desta vez: {erro})")
+            falha = erro
+    if falha and not novos:
+        raise falha
+    return novos
+
+
+def _montar_o_dia(previsoes: list[Dado], db_path: Caminho, agora: datetime,
+                  data: date, pasta: Caminho) -> list[Dado]:
+    """
+    Os bilhetes de um dia, se ele tem jogo e ainda nao tem os automaticos (os
+    ao vivo e os feitos a mao nao contam).
+    """
+    dia = data.isoformat()
+    if not automaticos.tem_jogo(previsoes, data, agora):
         return []
     do_dia = bilhetes.ler_do_banco(db_path, dia)
     if any(b.get("tipo") != "ao_vivo" for b in do_dia):
@@ -36,7 +62,8 @@ def montar_se_for_a_hora(previsoes: list[Dado], db_path: Caminho, agora: datetim
     # Quantos cada selo ja tem (os conferidos e os que aguardam): a cota do
     # dia (bilhetes_automaticos.comum.cota_do_selo).
     contagem = Counter(tag_de(b) for b in feitos if b["situacao"] != "anulado")
-    novos = automaticos.montar(previsoes, agora, vereditos, ja_no_dia, contagem)
+    novos = automaticos.montar(previsoes, agora, vereditos, ja_no_dia, contagem,
+                               dia=data)
     bilhetes.gravar_no_banco(db_path, dia, novos, acrescentar=True)
     return novos
 

@@ -199,7 +199,7 @@ def _compactar_o_banco():
 
 def _montar_os_bilhetes(previsoes):
     """
-    Os bilhetes do dia, uma vez por dia depois das 6h, e os ao vivo dos
+    Os bilhetes de amanha, uma vez por dia depois das 6h, e os ao vivo dos
     jogos rolando agora (modelo.bilhetes_automaticos). Falha aqui nao
     derruba a previsao.
     """
@@ -208,10 +208,10 @@ def _montar_os_bilhetes(previsoes):
             previsoes, opcoes.BANCO, datetime.now(UTC)
         )
         if novos:
-            log.info("Bilhetes do dia:")
+            log.info("Bilhetes montados:")
             log.info(bilhetes_automaticos.resumo_para_o_log(novos))
     except Exception as erro:
-        log.warning(f"  (sem os bilhetes do dia desta vez: {erro})")
+        log.warning(f"  (sem montar bilhetes desta vez: {erro})")
     # Separado: ate 01/10/2026 um erro nos do dia levava junto os ao vivo.
     try:
         agora = datetime.now(UTC)

@@ -1,8 +1,9 @@
 """
 Os bilhetes do dia, montados sozinhos pelo pipeline.
 
-Uma vez por dia, na primeira execucao depois das 6h de Brasilia (e mesmo
-que o dia ja tenha bilhetes feitos a mao), saem:
+Na primeira execucao depois das 6h de Brasilia saem os de AMANHA, um dia antes
+dos jogos, como o dono aposta (23/12/2026; ate ali saiam na manha do proprio
+dia). Uma vez por dia, mesmo que ele ja tenha bilhetes feitos a mao:
 
   * UMA SIMPLES POR JOGO do dia (simples.py): um mercado so, nos quatro
     niveis da escada;
@@ -67,17 +68,22 @@ from modelo.bilhetes_automaticos.simples import montar_simples
 
 # O que o pipeline usa daqui (atualizar.py, atualizar_ao_vivo.py).
 __all__ = ["BRASILIA", "HORA_DE_MONTAR", "STATUS_RODANDO", "montar",
-           "montar_ao_vivo_do_dia", "na_janela", "resumo_para_o_log"]
+           "montar_ao_vivo_do_dia", "na_janela", "resumo_para_o_log", "tem_jogo"]
 
 
-def montar(previsoes, agora, vereditos=None, ja_no_dia=(), contagem=None):
+def tem_jogo(previsoes, dia, agora):
+    """Se o dia tem jogo que ainda da para por num bilhete."""
+    return bool(_jogos_do_dia(previsoes, dia, agora, confiancas=None))
+
+
+def montar(previsoes, agora, vereditos=None, ja_no_dia=(), contagem=None, dia=None):
     """
-    Os bilhetes do dia de `agora` (Brasilia), sem gravar nada: as multiplas
+    Os bilhetes de `dia` (sem ele, o de `agora`), sem gravar nada: as multiplas
     (a cota de cada nivel) e uma simples por jogo. `ja_no_dia`: as selecoes
     que o dia ja tem (os bilhetes feitos a mao), para nada contradizer nem
     repetir. `contagem`: selo -> bilhetes que ele ja tem (a cota do dia).
     """
-    dia = agora.astimezone(BRASILIA).date()
+    dia = dia or agora.astimezone(BRASILIA).date()
     jogos = _jogos_do_dia(previsoes, dia, agora)
     todos = _jogos_do_dia(previsoes, dia, agora, confiancas=None)
     # As multiplas usam ate MAXIMO_POR_JOGO - 1 vagas de cada jogo: a ultima
@@ -96,4 +102,4 @@ def resumo_para_o_log(novos):
         chance = b.get("chance") or math.prod(s["prob"] for s in b["selecoes"])
         linhas.append(f"  {b['nome']} ({b['tipo']}): {len(b['selecoes'])} seleções, "
                       f"{chance:.1%} ({1 / chance:.1f}x)")
-    return "\n".join(linhas) or "  nenhum bilhete coube na faixa hoje"
+    return "\n".join(linhas) or "  nenhum bilhete coube na faixa"

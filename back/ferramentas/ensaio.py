@@ -136,24 +136,26 @@ def bilhetes_do_dia(pasta):
     from modelo import bilhetes_automaticos as automaticos
     from nucleo import opcoes
     agora = _agora_para_montar()
-    dia = agora.astimezone(automaticos.BRASILIA).date().isoformat()
-    # Os de antes do jogo de hoje saem, para o gerador montar de novo.
+    hoje = agora.astimezone(automaticos.BRASILIA).date()
+    dias = [hoje.isoformat(), (hoje + timedelta(days=1)).isoformat()]
+    # Os de antes do jogo de hoje e de amanha saem, para o gerador montar de novo.
     conn = banco._abrir(opcoes.BANCO)
     with conn:
-        apagar = [o for (o,) in conn.execute(
-            "SELECT ordem FROM bilhetes WHERE dia = ? AND tipo != 'ao_vivo'", (dia,))]
+        apagar = conn.execute("SELECT dia, ordem FROM bilhetes WHERE dia IN (?, ?) "
+                              "AND tipo != 'ao_vivo'", dias).fetchall()
         for tabela, coluna in (("bilhetes", "ordem"), ("bilhete_selecoes", "bilhete"),
                                ("bilhete_partes", "bilhete")):
             conn.executemany(f"DELETE FROM {tabela} WHERE dia = ? AND {coluna} = ?",
-                             [(dia, o) for o in apagar])
+                             apagar)
+    antes = {d: len(banco.bilhetes_gravados(opcoes.BANCO, d)) for d in dias}
     conn.close()
     previsoes = json.loads((pasta / "dados" / "jogos.json").read_text(encoding="utf-8"))
     novos = casos_automaticos.montar_se_for_a_hora(
         previsoes, opcoes.BANCO, agora, pasta=pasta / "sem_bilhetes_a_mao")
-    lidos = [b for _, b in banco.bilhetes_gravados(opcoes.BANCO, dia)][-len(novos):]
-    if novos:
-        esperado = json.dumps(novos, ensure_ascii=False, sort_keys=True)
-        assert json.dumps(lidos, ensure_ascii=False, sort_keys=True) == esperado, (
+    lidos = [b for d in dias
+             for _, b in banco.bilhetes_gravados(opcoes.BANCO, d)[antes[d]:]]
+    assert json.dumps(lidos, ensure_ascii=False, sort_keys=True) == json.dumps(
+        novos, ensure_ascii=False, sort_keys=True), (
             "o bilhete lido do banco nao e o que o gerador montou")
     roteiros = sum(1 for b in novos for s in b["selecoes"] if s.get("roteiro"))
     return f"{len(novos)} montados e lidos iguais ({roteiros} selecoes com roteiro)"

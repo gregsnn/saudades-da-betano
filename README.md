@@ -520,9 +520,13 @@ pela chance de verdade:
 O selo do card é forma + nível ("simples · zebra"), e cada selo mira 5
 bilhetes no dia.
 
-### Os do dia (6h de Brasília)
+### Os do dia (na véspera, 6h de Brasília)
 
-`modelo/bilhetes_automaticos/` (`multiplas.py`, `simples.py`, `comum.py`):
+`modelo/bilhetes_automaticos/` (`multiplas.py`, `simples.py`, `comum.py`).
+Desde 23/12/2026 saem **um dia antes dos jogos**, como o dono aposta: na
+primeira execução depois das 6h, os de amanhã. Os de hoje só saem no próprio
+dia se não saíram na véspera (o PC ficou desligado). A chance gravada é a da
+hora em que o bilhete saiu.
 
 **Só quatro mercados** (`modelo/mercados_do_app.py`), decisão do dono em
 23/12/2026 porque a casa paga mal nos outros: **total de gols** e
@@ -531,7 +535,7 @@ as chances fecharem 100%, mas não vira bilhete. Os outros mercados seguem
 calculados e conferidos no banco, porque bilhetes antigos dependem deles.
 
 - **uma simples por jogo**, com um mercado só, perto da chance do nível;
-  mercado com odd das casas (vitória e 2.5 gols) leva vantagem, e o que já
+  mercado com odd das casas (vitória e 1.5, 2.5 e 3.5 gols) leva vantagem, e o que já
   saiu no dia perde a vez;
 - **múltiplas** nos quatro níveis, as três primeiras montadas antes só com
   mercados que têm odd das casas: barbada (2-3 seleções de 78% a 93%),

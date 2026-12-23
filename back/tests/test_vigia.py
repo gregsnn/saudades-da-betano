@@ -88,6 +88,17 @@ def test_bilhetes_do_dia_que_nao_sairam(pasta):
     assert _niveis(vigia.conferir(pasta, AGORA))["bilhetes-do-dia"] == vigia.OK
 
 
+def test_bilhetes_de_amanha_que_nao_sairam(pasta):
+    for i in range(3):
+        _previsao(pasta, i, _iso(timedelta(days=1)))
+    achado = next(a for a in vigia.conferir(pasta, AGORA)
+                  if a.regra == "bilhetes-do-dia")
+    assert achado.nivel == vigia.ALERTA and "amanhã" in achado.detalhes[0]
+    banco.gravar_bilhetes(pasta / "historico.db", "2026-10-01",
+                          [{"tipo": "simples", "selecoes": []}])
+    assert _niveis(vigia.conferir(pasta, AGORA))["bilhetes-do-dia"] == vigia.OK
+
+
 def test_dia_sem_jogo_sem_bilhete_e_normal(pasta):
     assert _niveis(vigia.conferir(pasta, AGORA))["bilhetes-do-dia"] == vigia.OK
 

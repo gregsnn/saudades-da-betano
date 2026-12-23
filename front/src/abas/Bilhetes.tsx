@@ -31,6 +31,7 @@ import { ResumoDoDia } from "../componentes/bilhetes/ResumoDoDia";
 import { RolandoAgora } from "../componentes/bilhetes/RolandoAgora";
 import { Estrategias, Familias } from "../componentes/bilhetes/Tabelas";
 import { EsqueletoDeBilhetes } from "../componentes/Esqueletos";
+import { ChipsDia } from "../componentes/filtros";
 import listaCss from "../componentes/jogo/Lista.module.css";
 import { Lista } from "../componentes/Lista";
 import { Mosaico } from "../componentes/Mosaico";
@@ -40,6 +41,8 @@ import basicosCss from "../ui/basicos.module.css";
 import controlesCss from "../ui/controles.module.css";
 import { cx } from "../ui/cx";
 import {
+  diaDeAbertura,
+  diaEmBrasilia,
   type EstadosAoVivo,
   estadoDe,
   type FaseDoBilhete,
@@ -106,9 +109,8 @@ export function TelaBilhetes() {
     () => [...new Set((data?.bilhetes ?? []).map(b => b.dia))].sort().reverse(),
     [data],
   );
-  // Sem escolha, o dia mais novo (o de hoje, quando ja tem bilhete).
   const filtro: Filtro = useMemo(
-    () => ({ ...escolhas, dia: diaEscolhido || dias[0] || "" }),
+    () => ({ ...escolhas, dia: diaEscolhido || diaDeAbertura(dias) }),
     [escolhas, diaEscolhido, dias],
   );
 
@@ -158,6 +160,8 @@ export function TelaBilhetes() {
       </section>
     );
   const quantos = todos.length;
+  const hoje = diaEmBrasilia();
+  const amanha = diaEmBrasilia(1);
   const paineis = [
     { id: "placar", painel: <Placar r={data.resumo} /> },
     { id: "falhas", painel: <Falhas f={data.resumo.falhas} /> },
@@ -204,6 +208,16 @@ export function TelaBilhetes() {
         />
       ) : (
         <>
+          {dias.includes(hoje) && dias.includes(amanha) && (
+            <ChipsDia
+              opcoes={[
+                [hoje, "Jogos de hoje"],
+                [amanha, "Jogos de amanhã"],
+              ]}
+              atual={filtro.dia}
+              aoTrocar={setDia}
+            />
+          )}
           <div className={bilhetesCss.blTopo}>
             {/* O que ja tem numero primeiro; o vazio e uma linha so. */}
             {data.fases

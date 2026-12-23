@@ -606,6 +606,40 @@ def test_monta_uma_vez_por_dia_e_convive_com_os_feitos_a_mao(tmp_path):
         assert not comum._contradiz(["home_win"], chave)
 
 
+def test_os_bilhetes_saem_um_dia_antes_dos_jogos(tmp_path):
+    db = tmp_path / "h.db"
+    jogos = _dia_de_jogos()  # os jogos sao de 27/09
+    vespera = datetime(2026, 9, 26, 6, 10, tzinfo=BRASILIA)
+    assert casos_auto.montar_se_for_a_hora(
+        jogos, db, vespera.replace(hour=5), pasta=tmp_path) == []
+    novos = casos_auto.montar_se_for_a_hora(jogos, db, vespera, pasta=tmp_path)
+    assert novos
+    assert len(guardados.ler_do_banco(db, "2026-09-27")) == len(novos)
+    assert guardados.ler_do_banco(db, "2026-09-26") == []
+    # No dia do jogo ja estao prontos: nao monta de novo.
+    no_dia = vespera.replace(day=27)
+    assert casos_auto.montar_se_for_a_hora(jogos, db, no_dia, pasta=tmp_path) == []
+
+
+def test_o_erro_num_dia_nao_segura_os_bilhetes_do_outro(tmp_path, monkeypatch):
+    montar = auto.montar
+
+    def cai_hoje(*args, dia, **mais):
+        if dia.day == 26:
+            raise ValueError("campo novo")
+        return montar(*args, dia=dia, **mais)
+    monkeypatch.setattr(auto, "montar", cai_hoje)
+    de_27 = _dia_de_jogos()
+    de_26 = [{**j, "fixture_id": 900 + i, "utc_date": "2026-09-26T20:00:00Z"}
+             for i, j in enumerate(de_27[:4])]
+    vespera = datetime(2026, 9, 26, 6, 10, tzinfo=BRASILIA)
+    assert casos_auto.montar_se_for_a_hora(
+        de_26 + de_27, tmp_path / "h.db", vespera, pasta=tmp_path)
+    with pytest.raises(ValueError, match="campo novo"):
+        casos_auto.montar_se_for_a_hora(de_26, tmp_path / "h.db", vespera,
+                                        pasta=tmp_path)
+
+
 def _com_previsao(db, fixture_ids, extras=None):
     """extras: {familia: [media da casa, do visitante, dispersao]}."""
     from banco import detalhes_do_jogo

@@ -3,7 +3,7 @@
 // escolhe no placar do dia (ResumoDoDia). Ate 28/09/2026 era um "tipo" so,
 // que misturava forma com estrategia.
 
-import { type Filtro, NIVEIS } from "../../util/bilhetes";
+import { type Filtro, NIVEIS, rotuloDoDia } from "../../util/bilhetes";
 import { Escolha } from "../basicos";
 import css from "./bilhetes.module.css";
 
@@ -18,11 +18,6 @@ const DOS_NIVEIS: [Filtro["nivel"], string][] = [
   ["todos", "Todos os níveis"],
   ...NIVEIS.map(n => [n, n[0]!.toUpperCase() + n.slice(1)] as [Filtro["nivel"], string]),
 ];
-
-function rotuloDoDia(dia: string) {
-  const [ano, mes, d] = dia.split("-");
-  return `${d}/${mes}/${ano}`;
-}
 
 export function Filtros({
   filtro,

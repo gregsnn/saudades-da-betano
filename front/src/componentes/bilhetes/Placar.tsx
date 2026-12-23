@@ -11,7 +11,7 @@ export function Placar({ r }: { r: Bilhetes["resumo"] }) {
         <p>
           {r.bilhetes
             ? `${r.bilhetes} ${r.bilhetes === 1 ? "bilhete esperando" : "bilhetes esperando"} os jogos.`
-            : "Nenhum bilhete ainda. O pipeline monta os do dia sozinho depois das 6h."}
+            : "Nenhum bilhete ainda. Os de cada dia saem na véspera, depois das 6h."}
         </p>
       </div>
     );

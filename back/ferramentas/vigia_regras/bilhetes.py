@@ -18,7 +18,7 @@ from ferramentas.vigia_regras import (
 MAXIMO_POR_JOGO = 4
 MAXIMO_AO_VIVO = 80
 HORA_DE_MONTAR = 6
-# Os bilhetes do dia saem as 6h; ate as 7h, e a primeira execucao chegando.
+# Os bilhetes de amanha saem as 6h; ate as 7h, e a primeira execucao chegando.
 BILHETES_ATE = 7
 
 # Os bilhetes de ponta a ponta (01/10/2026): o que a tela conta tem que bater
@@ -29,29 +29,35 @@ DECIDIDO = {"bateu": "bateu", "nao_bateu": "caiu", "anulado": "anulado"}
 HORAS_PRESO = 8
 
 
-
 def bilhetes_do_dia(conn, agora):
+    """Os de hoje e os de amanha, que saem na vespera."""
     local = agora_em_brasilia(agora)
     if local.hour < BILHETES_ATE:
         return []
-    dia = local.date().isoformat()
-    inicio = (datetime.fromisoformat(dia) - BRASILIA).isoformat()
-    fim = (datetime.fromisoformat(dia) + timedelta(days=1) - BRASILIA).isoformat()
-    jogos = conn.execute(
-        "SELECT COUNT(*) FROM previsoes WHERE substr(data_jogo, 1, 19) >= ? "
-        "AND substr(data_jogo, 1, 19) < ?", (inicio[:19], fim[:19])).fetchone()[0]
-    feitos = conn.execute("SELECT COUNT(*) FROM bilhetes WHERE dia = ? AND tipo != "
-                          "'ao_vivo'", (dia,)).fetchone()[0]
-    if feitos:
-        return [Achado(OK, "bilhetes-do-dia",
-                       f"{feitos} bilhetes de antes do jogo hoje")]
-    if jogos < 3:
-        return [Achado(OK, "bilhetes-do-dia",
-                       f"Sem bilhetes hoje, e só {jogos} jogo(s) previsto(s): normal")]
-    return [Achado(ALERTA, "bilhetes-do-dia",
-                   f"Passou das {BILHETES_ATE}h e os bilhetes do dia não saíram",
-                   [f"{jogos} jogos previstos para hoje ({dia}). Eles saem na primeira "
-                    f"execução depois das {HORA_DE_MONTAR}h."])]
+    tem, faltam = [], []
+    for nome, data_do_dia in (("hoje", local.date()),
+                              ("amanhã", local.date() + timedelta(days=1))):
+        dia = data_do_dia.isoformat()
+        inicio = datetime.fromisoformat(dia) - BRASILIA
+        fim = inicio + timedelta(days=1)
+        jogos = conn.execute(
+            "SELECT COUNT(*) FROM previsoes WHERE substr(data_jogo, 1, 19) >= ? "
+            "AND substr(data_jogo, 1, 19) < ?",
+            (inicio.isoformat()[:19], fim.isoformat()[:19])).fetchone()[0]
+        feitos = conn.execute("SELECT COUNT(*) FROM bilhetes WHERE dia = ? AND "
+                              "tipo != 'ao_vivo'", (dia,)).fetchone()[0]
+        if feitos or jogos < 3:
+            tem.append(f"{feitos} para {nome}" + (
+                "" if feitos else f" (só {jogos} jogo(s): normal)"))
+        else:
+            faltam.append(f"{jogos} jogos previstos para {nome} ({dia}) e nenhum "
+                          f"bilhete. Eles saem na véspera, na primeira execução "
+                          f"depois das {HORA_DE_MONTAR}h.")
+    if faltam:
+        return [Achado(ALERTA, "bilhetes-do-dia",
+                       f"Passou das {BILHETES_ATE}h e faltam bilhetes", faltam)]
+    return [Achado(OK, "bilhetes-do-dia",
+                   f"Bilhetes de antes do jogo: {', '.join(tem)}")]
 
 
 def limites_dos_bilhetes(conn, agora):

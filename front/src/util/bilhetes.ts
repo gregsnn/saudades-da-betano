@@ -113,6 +113,25 @@ export function passaNoFiltro(b: Bilhete, f: Filtro, aoVivo: EstadosAoVivo) {
   return f.resultado === "todos" || estadoDe(b, aoVivo).resultado === f.resultado;
 }
 
+// O dia do bilhete e o de Brasilia ("2026-12-24"), onde quer que a tela abra.
+export function diaEmBrasilia(daquiA = 0, agora = new Date()) {
+  const quando = new Date(agora.getTime() + daquiA * 86_400_000);
+  return quando.toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
+}
+
+// Os bilhetes saem na vespera: a aba abre nos de hoje; sem eles, nos de amanha
+// e, sem nenhum, no ultimo dia que teve. `dias`: do mais novo para o mais velho.
+export function diaDeAbertura(dias: string[], hoje = diaEmBrasilia()) {
+  return dias.findLast(d => d >= hoje) ?? dias[0] ?? "";
+}
+
+export function rotuloDoDia(dia: string, agora = new Date()) {
+  const [ano, mes, d] = dia.split("-");
+  const data = `${d}/${mes}/${ano}`;
+  if (dia === diaEmBrasilia(0, agora)) return `Hoje, ${data}`;
+  return dia === diaEmBrasilia(1, agora) ? `Amanhã, ${data}` : data;
+}
+
 // O placar do dia: quantos bateram, cairam, estao em jogo e a comecar, e o
 // dinheiro da banca dos que ja se decidiram (apostado e voltou, oficial ou
 // provisorio). A conta de cada bilhete vem pronta do servidor

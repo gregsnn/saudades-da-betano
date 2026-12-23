@@ -13,7 +13,7 @@ de cada jogo - 1o tempo, 2o tempo, reta final -, com cartoes, escanteios e
 chutes do detalhe ao vivo) e reescreve dados/bilhetes.json.
 Conferir e o resto ficam com o pipeline completo.
 
-E a rede de seguranca dos bilhetes do dia: se ja passou das 6h e o
+E a rede de seguranca dos bilhetes de amanha: se ja passou das 6h e o
 pipeline completo ainda nao os montou, monta aqui, com as previsoes da
 ultima execucao dele (dados/jogos.json) - basta um dos dois rodar depois das 6h.
 """

@@ -1,6 +1,15 @@
 import { expect, test } from "vitest";
 import type { Avaliacao, Bilhete, EstadoDoBilhete, JogoAoVivo } from "../api/tipos";
-import { andamento, type Filtro, ordemDaSecao, passaNoFiltro, resumoDoDia } from "./bilhetes";
+import {
+  andamento,
+  diaDeAbertura,
+  diaEmBrasilia,
+  type Filtro,
+  ordemDaSecao,
+  passaNoFiltro,
+  resumoDoDia,
+  rotuloDoDia,
+} from "./bilhetes";
 
 // O selo, o resultado e a fase vem prontos do servidor (tests/test_bilhete_
 // agora.py confere a conta); aqui, o que a tela faz com eles.
@@ -132,4 +141,20 @@ test("andamento: com um passo so, a conta ao vivo do servidor e o relogio do jog
     conta: "1 até agora, falta 2",
     relogio: "67' · 1x0",
   });
+});
+
+test("os bilhetes saem na vespera: a aba abre nos de hoje e, sem eles, nos de amanha", () => {
+  const hoje = "2026-12-24";
+  expect(diaDeAbertura(["2026-12-25", "2026-12-24", "2026-12-23"], hoje)).toBe("2026-12-24");
+  expect(diaDeAbertura(["2026-12-25", "2026-12-23"], hoje)).toBe("2026-12-25");
+  expect(diaDeAbertura(["2026-12-23", "2026-12-22"], hoje)).toBe("2026-12-23");
+  expect(diaDeAbertura([], hoje)).toBe("");
+});
+
+test("hoje e amanha sao os de Brasilia", () => {
+  const agora = new Date("2026-12-24T01:30:00Z"); // 22h30 do dia 23
+  expect(diaEmBrasilia(0, agora)).toBe("2026-12-23");
+  expect(rotuloDoDia("2026-12-23", agora)).toBe("Hoje, 23/12/2026");
+  expect(rotuloDoDia("2026-12-24", agora)).toBe("Amanhã, 24/12/2026");
+  expect(rotuloDoDia("2026-12-20", agora)).toBe("20/12/2026");
 });
