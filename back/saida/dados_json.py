@@ -14,6 +14,8 @@ abas.
 """
 
 import json
+import os
+import time
 from datetime import datetime
 from pathlib import Path
 
@@ -67,6 +69,9 @@ class ForaDoContrato(RuntimeError):
     """Um arquivo do painel saiu diferente do que a tela espera."""
 
 
+TENTATIVAS_DE_TROCA = 25
+
+
 def _escrever(pasta, nome, conteudo):
     """
     Grava um arquivo do painel - depois de conferir contra o contrato
@@ -84,7 +89,18 @@ def _escrever(pasta, nome, conteudo):
             f"{nome} fora do contrato (saida/contrato.py):\n{erro}"
         ) from erro
     arquivo = pasta / nome
-    arquivo.write_text(texto, encoding="utf-8")
+    # De uma vez so: o servidor le esta mesma pasta, e nao pode pegar o arquivo
+    # pela metade. No Windows a troca falha enquanto alguem o esta lendo.
+    novo = arquivo.with_suffix(".novo")
+    novo.write_text(texto, encoding="utf-8")
+    for tentativa in range(TENTATIVAS_DE_TROCA):
+        try:
+            os.replace(novo, arquivo)
+            break
+        except PermissionError:
+            if tentativa == TENTATIVAS_DE_TROCA - 1:
+                raise
+            time.sleep(0.2)
     return arquivo
 
 
@@ -150,7 +166,7 @@ def escrever(pasta, resultado):
         "regua": resultado.get("regua"),
     })
     # O arquivo de uma aba que saiu (destaques.json, 27/09/2026): fora daqui,
-    # senao o ramo dados o carrega para sempre - cada execucao comeca dele.
+    # senao ele fica na pasta para sempre.
     for velho in pasta.glob("*.json"):
         if velho.stem not in ARQUIVOS:
             velho.unlink()

@@ -3,8 +3,8 @@ O que a tela conta ao servidor (painel/src/util/telemetria.ts): os erros
 que a pessoa viu e as medidas de como a tela anda (Core Web Vitals).
 
 Guarda os ultimos em memoria (o resumo sai em GET /api/telemetria) e
-escreve cada um numa linha do log - no Render, o log e o que sobrevive: o
-servidor gratuito dorme e, ao acordar, comeca com a memoria vazia.
+escreve cada um numa linha do log, que e o que
+sobrevive: ao reabrir, o servidor comeca com a memoria vazia.
 """
 
 import logging

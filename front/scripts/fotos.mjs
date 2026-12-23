@@ -9,7 +9,7 @@
 //   TEMA=claro node scripts/fotos.mjs ...   (padrao: escuro; as fotos ganham -claro)
 //
 // A pasta do ramo dados vem de:
-//   git fetch origin dados && git archive origin/dados historico.db dados | tar -x -C <pasta>
+//   cp -r historico.db dados <pasta>/
 //
 // A conferencia automatica ajuda, mas nao substitui OLHAR cada imagem: o que
 // ela nao acha (alinhamento, hierarquia, "esta feio") so o olho acha.

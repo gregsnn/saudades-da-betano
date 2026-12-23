@@ -1,4 +1,4 @@
-"""As regras do banco: integro, na migracao esperada e longe do limite do GitHub."""
+"""As regras do banco: integro, na migracao esperada e de tamanho razoavel."""
 
 import importlib.util
 import sys
@@ -11,12 +11,10 @@ from ferramentas.vigia_regras import (
     Achado,
 )
 
-# O arquivo que sobe para o GitHub a cada 2 horas, e o GitHub recusa
-# arquivo de mais de 100 MB: ai o pipeline para de gravar. Aviso aos 40 (hora
-# de medir o que engorda e compactar), alerta aos 80 (hora de tirar o banco
-# do Git). Em 07/10/2026 eram 10,7 MB, crescendo ~0,6 MB por dia.
-BANCO_GRANDE_MB = 40
-BANCO_NO_LIMITE_MB = 80
+# Aviso aos 200 (hora de medir o que engorda e compactar), alerta aos 1000.
+# Em 16/12/2026 eram 47 MB.
+BANCO_GRANDE_MB = 200
+BANCO_NO_LIMITE_MB = 1000
 
 
 
@@ -50,13 +48,11 @@ def saude_do_banco(conn, caminho):
     megas = Path(caminho).stat().st_size / 1e6
     if megas > BANCO_NO_LIMITE_MB:
         achados.append(Achado(ALERTA, "banco-tamanho", f"Banco com {megas:.1f} MB",
-                              ["O GitHub recusa arquivo de mais de 100 MB, e o "
-                               "pipeline para de gravar: hora de tirar o banco do "
-                               "Git (Postgres hospedado ou armazenamento)."]))
+                              ["As abas ficam lentas e cada backup pesa: "
+                               "compactar o que engordou."]))
     elif megas > BANCO_GRANDE_MB:
         achados.append(Achado(AVISO, "banco-tamanho", f"Banco com {megas:.1f} MB",
-                              ["Ele sobe para o GitHub a cada 2 horas, e o limite é "
-                               "100 MB: medir que tabela engorda e compactar."]))
+                              ["Medir que tabela engorda e compactar."]))
     if not achados:
         achados.append(Achado(OK, "banco", f"Banco íntegro, migração {versao}, "
                               f"{megas:.1f} MB"))

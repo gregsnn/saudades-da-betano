@@ -22,8 +22,10 @@ from coleta.do_fotmob import (
     linhas_de_mercado_do_fotmob,
     partidas_ao_vivo,
 )
+from fontes import fonte_football_data_org as fonte_da_api
 from fontes import fonte_football_data_uk as planilhas_publicas
 from fontes import fonte_fotmob as fotmob
+from fontes.fonte_fotmob import temporadas as temporadas_do_fotmob
 from modelo import (
     bilhetes_automaticos,
     recalibracao,
@@ -140,8 +142,12 @@ def _conferir_o_que_terminou(todos_os_resultados, historico_das_planilhas):
 def _remover_previsoes_orfas():
     """
     O jogo que a fonte deixou de listar (banco.orfas) sai do banco: ficava
-    para sempre como "sem placar". Falhar aqui nao derruba nada.
+    para sempre como "sem placar". Falhar aqui nao derruba nada. Com alguma
+    fonte servida de copia antiga nao se apaga nada: o jogo pode so estar sem
+    noticia.
     """
+    if fonte_da_api.copias_antigas or temporadas_do_fotmob.copias_antigas:
+        return
     try:
         for orfa in banco.remover_previsoes_orfas(opcoes.BANCO):
             log.info(f"  previsão órfã removida: {orfa['league']}, {orfa['home']} x "

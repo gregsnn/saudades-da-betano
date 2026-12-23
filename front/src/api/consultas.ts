@@ -41,8 +41,8 @@ function conferir<T>(caminho: string, esquema: z.ZodMiniType, dados: unknown): T
 
 // Quanto um pedido pode demorar: passou disso, desiste e o TanStack tenta de
 // novo (retry, main.tsx). Sem prazo, um pedido que o servidor segurou
-// deixava o esqueleto na tela para sempre. 20 s cobre o Render acordando
-// devagar sem deixar ninguem esperando o infinito.
+// deixava o esqueleto na tela para sempre. 20 s cobre o ao vivo
+// demorado sem deixar ninguem esperando o infinito.
 const PRAZO = 20_000;
 
 async function buscar<T>(

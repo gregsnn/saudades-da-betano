@@ -7,8 +7,8 @@ Mudou algum modelo em saida/contrato.py? Rode os dois:
     .venv\Scripts\python.exe back\ferramentas\contrato.py
     cd front && npm run contrato
 
-Com --conferir, so confere se o arquivo gravado esta em dia (e o que o
-GitHub roda a cada envio) e sai com erro se nao estiver.
+Com --conferir, so confere se o arquivo gravado esta em dia e sai com
+erro se nao estiver.
 """
 
 import json

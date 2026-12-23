@@ -14,8 +14,9 @@ Medida passa com tela feia; o e2e só prova que a aba abre.
 
 1. **Ramo à parte**: `git checkout -b layout-<assunto>`. Mudança visual só vai
    para o `master` depois do ok do dono, que vê as imagens antes.
-2. Cópia do ramo `dados` (de qualquer pasta temporária):
-   `git fetch -q origin dados && mkdir -p <pasta> && git archive origin/dados historico.db dados | tar -x -C <pasta>`
+2. Cópia do banco e das abas (em qualquer pasta temporária):
+   `mkdir -p <pasta> && cp -r historico.db dados <pasta>/`
+   (da raiz, com a central parada ou entre duas atualizações)
 3. De `front/`: `npm run build` e
    `node scripts/fotos.mjs <pasta> <saida> [abas] [larguras]`
    (tudo por padrão: 6 abas × 390, 1440, 1920 e 2560 px; Jogos também com um

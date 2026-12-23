@@ -1,7 +1,7 @@
 # Futebol Gols — como trabalhar neste projeto
 
 Lido por toda sessão do Claude Code neste repositório (inclusive a rotina do
-relatório diário na nuvem). O README explica o projeto; aqui ficam os
+relatório diário na nuvem, hoje parada). O README explica o projeto; aqui ficam os
 combinados de como mexer nele.
 
 ## O dono e a conversa
@@ -15,18 +15,16 @@ combinados de como mexer nele.
 
 ## Onde roda
 
-- **Nada roda no PC.** Pipeline no GitHub Actions (Atualizar 2 em 2 h, Ao vivo
-  30 em 30 min, disparados pelo cron-job.org), estado no ramo `dados`
-  (`historico.db` + `dados/*.json`), servidor e tela no Render
-  (https://futebol-gols.onrender.com, `/saude` público).
-- A cópia de trabalho na raiz (`dados/`, `historico.db`, `cache/`) é só para
-  analisar: `git fetch origin dados && git archive origin/dados ... | tar -x`.
-- **A rotina do relatório diário só lê**: nunca commit/push em `master` nem em
-  `dados`; a única escrita é `relatorios/AAAA-MM-DD.md` no ramo `relatorios`.
-- **As outras rotinas na nuvem** (desde 07/10/2026) seguem a mesma regra e
-  gravam no ramo `relatorios`: Pesquisador (`pesquisas/`, só propõe), Triagem
-  (`triagem/`; pode consertar só no ramo `dependabot/*` do próprio PR) e
-  Mecânico (`diagnosticos/`; fase 1, só diagnostica).
+- **Tudo roda no PC do dono** (desde 23/12/2026): `iniciar.bat` abre a
+  `back/central.py`, que serve o painel (http://127.0.0.1:8000), atualiza de
+  2 em 2 h, roda o ao vivo de 30 em 30 min, guarda o backup do dia e passa o
+  vigia. Sem GitHub Actions, cron-job.org nem Render: não recriar.
+- O GitHub guarda só o código. O estado (`historico.db`, `dados/`, `cache/`,
+  `backups/`, `logs/`) mora na raiz da pasta do dono, fora do Git: **nunca
+  apagar nem sobrescrever sem backup**.
+- Os ramos `dados` (histórico até 16/12/2026) e `relatorios` são arquivo:
+  não escrever neles. As rotinas na nuvem que os liam estão sem função.
+- Para analisar, trabalhar sobre uma cópia do `historico.db` e do `dados/`.
 
 ## Combinados de código
 
@@ -51,14 +49,13 @@ combinados de como mexer nele.
   → `npm run contrato` (TS + zod). Mudou campo, roda os dois.
 - Tela: CSS modules com `@layer`, toda cor é token, sem `!important`;
   componentes não buscam dados; `util/` sem React.
-- **Travas de tamanho** (reprovam no push e na CI): arquivo com mais de 500
+- **Travas de tamanho** (reprovam no push): arquivo com mais de 500
   linhas (`back/tests/test_tamanho_dos_arquivos.py`, `front/scripts/tamanho-dos-arquivos.mjs`;
   os que já passavam ficam numa lista e não podem crescer), função com
   complexidade acima de 15 no back (ruff C901/PLR0915) e de 20 no front
   (Biome), duplicação acima de 0,5% (jscpd, `front/.jscpd.json`) e as
   camadas do front (`front/biome.jsonc`: `abas > componentes > ui > util`).
-- **Enxugar sempre**: ao acrescentar, tirar o que ficou sem uso; o banco sobe
-  para o GitHub a cada 2 h (o GitHub recusa arquivo de mais de 100 MB).
+- **Enxugar sempre**: ao acrescentar, tirar o que ficou sem uso.
 
 ## Antes de subir (sessões interativas)
 
@@ -68,7 +65,7 @@ combinados de como mexer nele.
 2. **Front** (de `front/`): `npm run lint`, `npm run orfaos` (knip + CSS sem uso), `npm run limites` (arquivo >500 linhas, duplicação), `npm test`, `npm run build`; se
    mexeu em tela, `npm run e2e` (e `npm run lighthouse`/`orcamento` se pesou).
 3. **Ensaio com os dados de produção**: `python ferramentas/ensaio.py <pasta com
-   o ramo dados>`. Não é só a peça mexida: o app inteiro com dados de verdade.
+   uma cópia do historico.db e do dados/>`. Não é só a peça mexida: o app inteiro com dados de verdade.
    Coisa nova (aba, rota, arquivo, tabela) ganha etapa no ensaio e regra no
    vigia (`ferramentas/vigia.py`).
 4. Commit em português, explicando o porquê; push no `master` (o dono
@@ -103,7 +100,7 @@ combinados de como mexer nele.
 - "Pronto" só com a saída da checagem na mão (teste, build, Lighthouse,
   ensaio), nunca de memória.
 - Segredos (chaves, tokens, senhas) **nunca** passam pela conversa nem pelo
-  código: ficam nos secrets do GitHub, no Render ou no cron-job.org. O `.env`
+  código: ficam só no `.env` do PC. O `.env`
   não se lê nem se versiona.
 
 ## Lições que já custaram caro
@@ -128,7 +125,7 @@ combinados de como mexer nele.
 - `/relatorio` — traz e resume o relatório diário do ramo `relatorios`.
 - `/bilhete` — monta um bilhete à mão (candidatos, chances, grava no dia do
   primeiro jogo, sobe).
-- `/ensaio` — roda o ensaio sobre uma cópia nova do ramo `dados`.
+- `/ensaio` — roda o ensaio sobre uma cópia nova do banco e das abas.
 - `/auditoria` — refaz do zero as contas dos bilhetes (chance, conferência,
   banca, selos) com os dados de produção.
 - `/layout` — fotos da tela com dados de produção, nos dois temas, antes de

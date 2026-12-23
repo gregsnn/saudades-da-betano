@@ -11,7 +11,7 @@ Tres coisas saem daqui:
   * os tipos da tela (painel/src/api/contrato.ts) sao gerados daqui:
     ferramentas/contrato.py grava o JSON Schema em painel/src/api/, e o
     `npm run contrato` transforma em TypeScript;
-  * o GitHub confere se os dois estao em dia a cada envio.
+  * `contrato.py --conferir` diz se os dois estao em dia.
 
 Os nomes das classes sao os nomes dos tipos na tela. Campo novo que a tela
 nao usa pode existir no JSON sem estar aqui (extra="ignore"); campo que a

@@ -673,23 +673,6 @@ def test_ao_vivo_com_estatisticas_do_detalhe(tmp_path):
                                                      abs=1e-4)
 
 
-def test_ja_tem_ao_vivo_so_quando_o_dia_encheu(tmp_path):
-    from ferramentas import ja_tem_ao_vivo
-
-    db = tmp_path / "h.db"
-    agora = datetime(2026, 9, 27, 16, 0, tzinfo=BRASILIA)
-    assert not ja_tem_ao_vivo.ja_tem(db, agora)
-    um = [{"tipo": "ao_vivo", "selecoes": []}]
-    quase = um * (gerador_ao_vivo.MAXIMO_AO_VIVO - 1)
-    guardados.gravar_no_banco(db, "2026-09-27", quase)
-    assert not ja_tem_ao_vivo.ja_tem(db, agora)
-    guardados.gravar_no_banco(db, "2026-09-27", um, acrescentar=True)
-    assert ja_tem_ao_vivo.ja_tem(db, agora)
-    assert ja_tem_ao_vivo.MAXIMO == gerador_ao_vivo.MAXIMO_AO_VIVO
-    # 23h de Brasilia ja e o dia seguinte em UTC: o dia continua o de Brasilia.
-    assert ja_tem_ao_vivo.ja_tem(db, datetime(2026, 9, 28, 2, 0, tzinfo=UTC))
-
-
 def test_simples_nao_tem_parte_redundante():
     jogo = {"lambda_home": 1.4, "lambda_away": 1.1}
     assert simples._redundante(jogo, ["under_2_5", "under_3_5"],
@@ -710,21 +693,6 @@ def test_simples_deixa_de_fora_a_linha_exagerada_acima_do_normal():
     assert not simples._exagerada(jogo, "home_win", 0.62)      # familia nao medida
     partes = [c for lista in simples._partes_do_jogo(jogo).values() for c, _ in lista]
     assert "over_2_5" not in partes and "btts" in partes
-
-
-def test_workflow_leve_sabe_quando_faltam_os_bilhetes_do_dia(tmp_path):
-    from ferramentas import ja_tem_ao_vivo
-
-    db = tmp_path / "h.db"
-    cedo = datetime(2026, 9, 28, 5, 0, tzinfo=BRASILIA)
-    depois = datetime(2026, 9, 28, 6, 20, tzinfo=BRASILIA)
-    assert not ja_tem_ao_vivo.faltam_os_do_dia(db, cedo)     # antes das 6h
-    assert ja_tem_ao_vivo.faltam_os_do_dia(db, depois)       # 6h20, nada montado
-    guardados.gravar_no_banco(db, "2026-09-28", [{"tipo": "ao_vivo", "selecoes": []}])
-    assert ja_tem_ao_vivo.faltam_os_do_dia(db, depois)       # ao vivo nao conta
-    guardados.gravar_no_banco(db, "2026-09-28", [{"tipo": "simples", "selecoes": []}],
-                             acrescentar=True)
-    assert not ja_tem_ao_vivo.faltam_os_do_dia(db, depois)
 
 
 def test_exagero_tambem_com_a_base_resumida_do_jogos_json():

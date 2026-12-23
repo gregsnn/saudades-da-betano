@@ -5,10 +5,9 @@ monta bilhetes com essas chances e confere, jogo a jogo, se o modelo
 acertou o que prometeu. Sem dinheiro: os bilhetes e a banca existem para
 medir o modelo.
 
-- **Painel:** https://futebol-gols.onrender.com (pede senha; `/saude` é
-  público e diz qual versão está no ar)
-- **Código:** `back/` (Python), `front/` (a tela), `.github/` (o que roda
-  sozinho)
+- **Instalar (uma vez):** `instalar.bat`
+- **Abrir:** `iniciar.bat`; o painel fica em http://127.0.0.1:8000
+- **Código:** `back/` (Python), `front/` (a tela)
 
 **Sumário:** [Como funciona](#como-funciona) ·
 [As abas](#as-abas) · [O modelo](#o-modelo) · [Bilhetes](#bilhetes) ·
@@ -20,26 +19,27 @@ medir o modelo.
 ## Como funciona
 
 ```
-cron-job.org ──► GitHub Actions ──────────────► ramo `dados` ──► Render
-                 Atualizar (de 2 em 2 h)         historico.db     servidor + tela
-                 Ao vivo (de 30 em 30 min)       dados/*.json     (lê o ramo a cada 5 min,
-                 Vigia (de 6 em 6 h)             log              calcula o ao vivo)
-                 Testes + ensaio (a cada envio)
+iniciar.bat ──► back/central.py ──┬─► atualizar.py          de 2 em 2 h
+                                  ├─► atualizar_ao_vivo.py  de 30 em 30 min, das 11h à meia-noite
+                                  ├─► backup do dia e vigia
+                                  └─► servidor + tela em http://127.0.0.1:8000
 ```
 
-**Nada roda no PC.** O pipeline roda no GitHub Actions: coleta os jogos,
-refaz as previsões, confere o que terminou, monta os bilhetes e grava tudo
-no ramo `dados` (o banco SQLite e um JSON por aba). O servidor no Render lê
-de lá, calcula o ao vivo quando alguém abre a aba e entrega a tela.
+**Tudo roda no PC** (desde 23/12/2026; antes era GitHub Actions, cron-job.org
+e Render). A central coleta os jogos, refaz as previsões, confere o que
+terminou, monta os bilhetes e serve a tela. Só trabalha com a janela aberta;
+ao abrir com os dados velhos, atualiza na hora. O GitHub guarda só o código.
 
-O que a máquina guarda entre uma execução e outra:
-
-| onde | o quê |
+| onde (na raiz, fora do Git) | o quê |
 |---|---|
-| ramo `dados` | `historico.db`, `dados/*.json`, o log da última execução, a calibração ajustada e os resumos de jogo do FotMob. Um commit só, substituído a cada execução: o histórico mora dentro do banco |
-| artefatos do Actions | o backup diário do ramo `dados` (`banco-AAAA-MM-DD`, 30 dias) |
-| cache do Actions | os downloads das fontes. Se sumir, a execução seguinte baixa de novo |
-| ramo `relatorios` | o relatório diário da rotina na nuvem (`relatorios/AAAA-MM-DD.md`) e o que as outras rotinas deixam (`pesquisas/`, `triagem/`, `diagnosticos/`) |
+| `historico.db` | o histórico inteiro: previsões, conferências e bilhetes |
+| `dados/*.json` | o que cada aba mostra |
+| `cache/` | os downloads das fontes. Se sumir, a execução seguinte baixa de novo |
+| `backups/` | uma cópia por dia (`banco-AAAA-MM-DD.zip`), as últimas 30 |
+| `log_atualizar.txt`, `logs/` | o log da última atualização, o do ao vivo e o do vigia |
+
+O histórico de antes ficou no ramo `dados` do GitHub, parado em 16/12/2026. O
+`instalar.bat` o traz uma vez (`back/ferramentas/trazer_historico.py`).
 
 ---
 
@@ -609,99 +609,66 @@ futuros), ClubElo (502 em 25 e 26/09/2026).
 
 ## Operação
 
-### Os workflows
+### O dia a dia
 
-| workflow | quando | o que faz |
-|---|---|---|
-| **Atualizar** (`atualizar.yml`) | de 2 em 2 horas (cron-job.org, minuto 17), reserva às 6h37 | o pipeline completo; grava o ramo `dados`, o backup do dia e roda o vigia |
-| **Ao vivo** (`ao_vivo.yml`) | de 30 em 30 min das 11h às 23h30, e 6h20/7h20 | os bilhetes ao vivo (e os do dia, se o completo ainda não montou). Termina em segundos quando não há o que fazer |
-| **Vigia** (`vigia.yml`) | de 6 em 6 horas | as regras do vigia, para pegar o pipeline que nem começou |
-| **Testes** (`testes.yml`) | a cada envio | back, front e o ensaio com os dados de produção |
-| **Restaurar backup** | à mão | volta o ramo `dados` a um dia |
-| **Teste de acesso às fontes** | à mão | confere se cada fonte responde do GitHub |
-
-Os dois primeiros dividem a fila (`concurrency: atualizar`): nunca dois
-escrevendo o banco ao mesmo tempo. O GitHub agenda com atraso e pula, por
-isso o disparo vem do cron-job.org, com um token só de Actions que mora
-lá. Horários de Brasília (`TZ: America/Sao_Paulo`).
-
-Cada execução do Atualizar leva de 5 a 15 minutos (mais enquanto houver
-histórico de liga nova para baixar), dentro dos 3.000 minutos por mês do
-GitHub Pro. O cache das fontes que mudam vale 80% do intervalo
-(`HORAS_ENTRE_EXECUCOES`), para cada execução baixar o que é novo. O log
-termina com o **balanço da rodada**: por liga, gols previstos contra os
+`iniciar.bat` abre a central e o navegador; fechar a janela para tudo. Uma
+tarefa roda por vez: nunca dois escrevendo o banco. A atualização que falha
+tenta de novo em 20 minutos, e o motivo fica no fim do `log_atualizar.txt`,
+que também traz o **balanço da rodada**: por liga, gols previstos contra os
 que saíram e os mercados fora do esperado.
 
-Para rodar fora de hora: **Actions → Atualizar → Run workflow**. O
-"Re-run" repete o código daquela execução; a primeira linha do log diz a
-versão.
+Mudou o código (`git pull`): rode o `instalar.bat` de novo.
+
+**Fonte que não responde não derruba a execução:** a football-data.org com a
+cota estourada espera o tempo que ela pede; se nem assim, e também no FotMob e
+no Understat, vale a última cópia guardada, sem os jogos que já deviam ter
+acabado. Só chave inválida para tudo.
+
+Para abrir no celular, na mesma rede: ponha `SENHA_DO_PAINEL` no `.env`. Sem
+senha, o painel só atende o próprio PC.
 
 ### Backup
 
-A primeira execução de cada dia guarda o ramo `dados` como artefato
-(`banco-AAAA-MM-DD`, 30 dias). Para voltar: **Actions → Restaurar backup
-→ Run workflow**, com a data; o Atualizar seguinte continua dali.
+Antes da primeira atualização de cada dia, em `backups/`. Para voltar: feche a
+central, abra o `.zip` do dia e copie o `historico.db` e a pasta `dados/` por
+cima dos da raiz.
 
 ### O vigia
 
-`back/ferramentas/vigia.py` (só biblioteca padrão) confere o que deveria
-ter acontecido e não aconteceu, e o contrário. Com **alerta**, abre a
-issue "Vigia: algo fora do lugar no pipeline" (chega por e-mail), que muda
-quando os alertas mudam e fecha sozinha:
+`back/ferramentas/vigia.py` confere, depois de cada atualização, o que deveria
+ter acontecido e não aconteceu, e o contrário. O relatório fica em
+`logs/vigia.md`, e os **alertas** aparecem na janela da central:
 
-- pipeline sem rodar há mais de 2h50; Atualizar ou Ao vivo com falha;
-  erro no log; o gerador de bilhetes que falhou;
+- pipeline sem rodar há mais de 2h50; atualização com falha; erro no log; o
+  gerador de bilhetes que falhou;
 - os bilhetes do dia sem sair até as 7h; o backup sem sair até as 10h;
-- 10+ jogos sem placar 26h depois do início; banco com defeito; banco
-  com mais de 80 MB (o GitHub recusa arquivo de mais de 100 MB);
+- 10+ jogos sem placar 26h depois do início; banco com defeito ou grande demais;
 - o que o gerador promete nunca fazer: um jogo em mais de 4 bilhetes, o
   mesmo mercado duas vezes, mais de 80 ao vivo, bilhete de antes do jogo
   montado depois do apito;
 - os bilhetes de ponta a ponta: a cor de cada um bate com a conferência,
   o `bilhetes.json` tem os bilhetes do banco, e **nenhum bilhete decidido
-  muda ou some** entre uma execução e outra (o Atualizar passa o
-  `bilhetes.json` de antes com `--antes`).
+  muda ou some** entre uma execução e outra.
 
-**Avisos** (só no relatório, no resumo de cada execução): falha antiga,
-jogo sem placar, mercado parado 3 dias, aviso de fonte, execução lenta,
-selo ou família fora do esperado, bilhete aguardando com os jogos
-acabados há 8h, banco com mais de 40 MB.
+**Avisos** (só no relatório): jogo sem placar, mercado parado 3 dias, aviso de
+fonte, execução lenta, selo ou família fora do esperado, bilhete aguardando
+com os jogos acabados há 8h.
 
-### O relatório diário
+### Relatórios antigos
 
-Uma rotina agendada do Claude Code na nuvem, às 8h: lê o ramo `dados`,
-roda o vigia, analisa as últimas 24h (acerto do modelo, bilhetes, selos,
-cancelados, coleta) e grava `relatorios/AAAA-MM-DD.md` no ramo
-`relatorios`. Só lê `master` e `dados`. Precisa do aplicativo do Claude no
-GitHub com acesso a este repositório.
-
-Desde 07/10/2026, mais três rotinas escrevem no mesmo ramo, e o relatório
-diário cita o que elas deixaram. Nenhuma mexe em `master` nem em `dados`.
-
-| rotina | quando | o que faz | onde grava |
-|---|---|---|---|
-| Pesquisador | domingo, 21h | testa uma hipótese do modelo com os dados de produção, fora da amostra; só propõe | `pesquisas/AAAA-MM-DD.md` |
-| Triagem | segunda, 10h | roda as checagens nos PRs do Dependabot; conserta só no ramo `dependabot/*` do PR | `triagem/AAAA-MM-DD.md` |
-| Mecânico | quando o vigia abre/atualiza a issue de alerta | diagnostica a causa (fase 1: não muda código) | `diagnosticos/AAAA-MM-DD-HHMM.md` |
+O ramo `relatorios` guarda os relatórios diários das rotinas na nuvem até
+dezembro de 2026. Elas liam o ramo `dados`, que não é mais atualizado.
 
 ### Segredos
 
 Nada disso fica no código:
 
-| onde | o quê |
+O `.env` da raiz, fora do Git:
+
+| variável | o quê |
 |---|---|
-| secrets do GitHub | `FOOTBALL_DATA_API_KEY` |
-| painel do Render | `FOOTBALL_DATA_API_KEY`, `GITHUB_TOKEN` (fine-grained, só leitura do conteúdo deste repositório), `SENHA_DO_PAINEL` |
-| cron-job.org | o token que dispara os workflows (só Actions) |
-| `.env` local | a chave da football-data.org, quando algo precisa dela fora da nuvem (fora do Git) |
-
-### Na nuvem (Render)
-
-`render.yaml`, plano gratuito: cada envio para o `master` publica. O
-servidor confere o ramo `dados` a cada 5 minutos numa thread à parte
-(`servidor/nuvem.py`) e baixa a versão nova quando muda. Com
-`SENHA_DO_PAINEL`, tudo menos `/saude` pede senha. Dorme depois de 15
-minutos sem visita e leva uns 30-60 segundos para acordar.
+| `FOOTBALL_DATA_API_KEY` | a chave da football-data.org (obrigatória) |
+| `SENHA_DO_PAINEL` | opcional: libera o painel para a rede de casa, com senha |
 
 ---
 
@@ -723,7 +690,8 @@ cópia fixa das regras de interface da Vercel (`regras-vercel.md`, commit
 ### Onde fica cada coisa
 
 ```
-back/                    o Python (GitHub Actions e Render)
+back/                    o Python
+  central.py             o programa do PC: servidor, agenda, backup e vigia
   atualizar.py           o pipeline: chama as fases na ordem
   atualizar_ao_vivo.py   o pipeline leve dos bilhetes ao vivo
   pipeline/  servidor/   quem roda: as fases / o FastAPI
@@ -737,8 +705,8 @@ back/                    o Python (GitHub Actions e Render)
   config/                as ligas de cada fonte
   bilhetes/              os bilhetes feitos à mão
 front/                   a tela: React + TypeScript + Vite
-.github/workflows/       o que roda sozinho
-render.yaml              o servidor publicado
+instalar.bat             prepara o PC (uma vez, e quando o código muda)
+iniciar.bat              abre a central
 ```
 
 As camadas do `back/`: cada uma só usa as de baixo, e o `lint-imports`
@@ -771,7 +739,7 @@ coleta/        principais (football-data.org e planilhas), do_fotmob/,
 saida/         dados_json (um JSON por aba), contrato/ (o formato de cada um)
 pipeline/      coleta, times, extras, prever, relatorio
 servidor/      app (rotas, compressão), ao_vivo e leitura_ao_vivo, jogo,
-               nuvem, seguranca, telemetria, observabilidade
+               seguranca, telemetria, observabilidade
 ```
 
 ```
@@ -801,8 +769,8 @@ front/src/
   do servidor; a tela só desenha.
 - **O modelo só calcula:** não abre banco nem arquivo e não olha o relógio.
   Quem lê, chama o modelo e grava são os casos de uso (`casos/`).
-- **O SQLite só passa por `banco/`** (exceção: `ferramentas/ja_tem_ao_vivo.py`,
-  que roda sem dependência). Tipos completos (mypy estrito) em `banco/` e
+- **O SQLite só passa por `banco/`** (a central só o copia no
+  backup). Tipos completos (mypy estrito) em `banco/` e
   `casos/`.
 - **Sem `print` nas camadas:** `logging`, configurado por quem roda
   (`nucleo/registro.configurar()`); o ruff reprova.
@@ -851,7 +819,7 @@ O pipeline confere cada arquivo antes de gravar (fora do formato, a
 execução para e o painel fica com os dados anteriores);
 `ferramentas/contrato.py` grava o JSON Schema em `front/src/api/`; `npm
 run contrato` gera os tipos TypeScript e o zod, que confere cada resposta
-ao chegar na tela. O GitHub confere se os dois lados estão em dia. Mudou
+ao chegar na tela. `contrato.py --conferir` diz se os dois lados estão em dia. Mudou
 um campo:
 
 ```
@@ -868,7 +836,7 @@ python -m pytest -q --cov        # testes e cobertura (piso 87%)
 python -m ruff check .
 python -m mypy
 lint-imports
-python ferramentas/ensaio.py <pasta com o ramo dados>
+python ferramentas/ensaio.py <pasta com historico.db e dados/>
 
 cd front
 npm ci
@@ -877,14 +845,15 @@ npm run e2e && npm run lighthouse && npm run orcamento
 npm run storybook
 ```
 
-O que o GitHub confere a cada envio (`testes.yml`):
+O que cada checagem cobre (as do back e do front rodam antes de cada push,
+`.claude/conferir_antes_do_push.sh`):
 
 - **back:** ruff, mypy, camadas e os testes com cobertura. A cobertura mede
   só o código de produção (`back/.coveragerc`) e reprova abaixo do piso; e
   `pip-audit` nas dependências do pipeline e do servidor (falha conhecida
   reprova);
 - **ensaio com os dados de produção** (`ferramentas/ensaio.py`): o código
-  novo sobre uma cópia do ramo `dados`, sem internet. Migrações e
+  novo sobre uma cópia do banco e das abas, sem internet. Migrações e
   integridade, leituras do Desempenho e do modal, as 6 abas no contrato,
   os bilhetes do dia montados de novo e lidos iguais, o `bilhetes.json`
   remontado, cada rota do servidor (o ao vivo com o estado de todo bilhete

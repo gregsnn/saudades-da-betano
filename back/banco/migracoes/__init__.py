@@ -4,7 +4,7 @@ fica dentro do proprio arquivo (PRAGMA user_version); ao abrir, `migrar`
 faz so os que faltam, em ordem, cada um numa transacao.
 
 Mudar a estrutura = acrescentar um passo no fim de MIGRACOES. Passo que ja
-rodou no banco do GitHub nunca muda: o banco de la ja esta depois dele.
+rodou no banco de producao nunca muda: ele ja esta depois do passo.
 
 O passo 1 e o banco como estava em 30/09/2026, antes daqui: cada modulo
 criava a sua tabela ao abrir e acrescentava coluna quando faltava. Por isso

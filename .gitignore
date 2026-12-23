@@ -29,3 +29,7 @@ ao_vivo.log
 
 # O arquivo da cobertura dos testes (pytest --cov)
 .coverage
+
+# Da central (back/central.py)
+logs/
+backups/

@@ -1,7 +1,6 @@
 // O orcamento de peso da tela: depois do `npm run build`, confere o tamanho
 // comprimido (o que a pessoa baixa) do JavaScript e do CSS. Passou do
-// limite, o GitHub acusa no envio - antes de chegar ao Render e ao celular
-// de alguem. Subir o limite pode, mas de proposito, aqui, com o motivo.
+// limite, acusa antes de subir. Subir o limite pode, mas de proposito, aqui, com o motivo.
 //
 // Duas contas desde 30/09/2026, quando cada aba passou a ser baixada so
 // quando e aberta (App.tsx): a ENTRADA (o index-*.js e o index-*.css, o que

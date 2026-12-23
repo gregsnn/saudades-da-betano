@@ -29,7 +29,6 @@ from fontes import fonte_football_data_org as api
 from modelo import modelo_de_gols as previsao
 from nucleo import opcoes, registro
 from pipeline import (
-    avisar_se_o_principal_e_o_github,
     coletar_tudo,
     contar_o_que_aconteceu,
     montar_os_times,
@@ -44,7 +43,6 @@ if hasattr(sys.stdout, "reconfigure"):
 
 def main():
     inicio = time.monotonic()
-    avisar_se_o_principal_e_o_github()
     api.exigir_chave()
 
     jogos_por_time, resultados, marcados, resultados_so_para_conferir = coletar_tudo()
@@ -64,7 +62,6 @@ def main():
         opcoes.PASTA_DADOS, resultado
     )
     contar_o_que_aconteceu(resultado)
-    # Os minutos do GitHub Actions saem daqui: cada execucao conta.
     print(f"Tempo desta execução: {(time.monotonic() - inicio) / 60:.1f} min")
 
 

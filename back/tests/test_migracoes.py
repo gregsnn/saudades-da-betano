@@ -195,22 +195,6 @@ def test_bilhete_em_json_com_campo_desconhecido_nao_migra(tmp_path, monkeypatch)
     conn.close()
 
 
-def test_ja_tem_ao_vivo_le_o_banco_de_antes_da_migracao(tmp_path, monkeypatch):
-    from datetime import UTC, datetime
-
-    from ferramentas import ja_tem_ao_vivo
-
-    db = tmp_path / "h.db"
-    monkeypatch.setattr(migracoes, "MIGRACOES", migracoes.MIGRACOES[:3])
-    conn = conexao._abrir(db)
-    conn.execute("INSERT INTO bilhetes_automaticos VALUES (?, ?, ?)",
-                 ("2026-09-30", 0, json.dumps(AO_VIVO)))
-    conn.commit()
-    conn.close()
-    agora = datetime(2026, 9, 30, 19, 0, tzinfo=UTC)
-    assert ja_tem_ao_vivo._tipos_do_dia(db, agora) == ["ao_vivo"]
-
-
 # --------------------------------------------------------------------------
 # O antes e o depois dos jogos e os extras em tabelas (passo 5)
 # --------------------------------------------------------------------------

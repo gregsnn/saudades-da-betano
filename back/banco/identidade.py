@@ -45,7 +45,7 @@ def guardar_observacoes(db_path: Caminho, observacoes: Iterable[Dado]) -> list[D
     Guarda o que as fontes disseram do jogo (ver fontes/identidade_do_jogo.py
     para o formato). Uma observacao nova ganha um jogo_id so dela; uma que ja
     estava mantem o jogo em que esta, e so troca o que mudou - linha igual
-    nao e reescrita (o banco sobe para o GitHub a cada 2 h). Devolve as
+    nao e reescrita (o banco e copiado todo dia). Devolve as
     observacoes cujo placar entrou ou mudou: quem chama avisa das que
     discordam.
     """

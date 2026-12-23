@@ -13,16 +13,14 @@ O servidor do painel: entrega os dados e a tela nova.
     /api/ao-vivo      os jogos de hoje com a chance de agora (servidor/ao_vivo.py)
     /saude            se o servidor esta de pe e de onde le os dados
 
-Na nuvem (Render, GITHUB_TOKEN definido), le o ramo dados direto do GitHub
-(servidor/nuvem.py); sem o token, le a pasta dados/ da raiz do projeto (os
-testes e quem roda localmente para conferir uma mudanca).
+Le a pasta dados/ da raiz do projeto, que o atualizar.py grava.
 
 O ao vivo e calculado aqui mesmo, quando alguem abre a aba. Com
 SENHA_DO_PAINEL definida, tudo (menos /saude) pede senha: e o que protege o
-painel publicado na internet.
+painel aberto para a rede de casa.
 
-Rodar, da raiz do projeto (o Render faz isto):
-    uvicorn servidor.app:app --app-dir back --host 0.0.0.0 --port 8000
+Quem sobe e a central (back/central.py). So o servidor, da raiz do projeto:
+    uvicorn servidor.app:app --app-dir back --port 8000
 """
 
 import base64
@@ -49,7 +47,7 @@ from casos.ao_vivo import para_a_tela
 from modelo.bilhetes import pronto_para_a_tela
 from nucleo import opcoes, registro
 from saida.contrato import CAMPOS_DA_LISTA
-from servidor import escudos, nuvem, observabilidade, seguranca, telemetria
+from servidor import escudos, observabilidade, seguranca, telemetria
 from servidor import jogo as jogo_encerrado
 from servidor.ao_vivo import (
     AoVivoSobDemanda,
@@ -59,7 +57,7 @@ from servidor.ao_vivo import (
 # Sem isto o manifesto sairia como texto, e o navegador nao o reconhece.
 mimetypes.add_type("application/manifest+json", ".webmanifest")
 
-# A tela compilada (cd front && npm run build). No Render, o build faz isso.
+# A tela compilada (cd front && npm run build). O instalar.bat faz isso.
 TELA = opcoes.RAIZ / "front" / "dist"
 
 # So estes nomes viram arquivo: nada de /api/../../.env.
@@ -72,7 +70,7 @@ ABAS = (
 # ETag faz a resposta ser vazia (304) quando nada mudou.
 SEM_GUARDAR = {"Cache-Control": "no-cache"}
 
-# O log das camadas (ao vivo, nuvem, telemetria) no log do Render.
+# O log das camadas (ao vivo, telemetria) no terminal.
 registro.configurar()
 
 log = logging.getLogger(__name__)
@@ -88,7 +86,7 @@ app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=6)
 ao_vivo_sob_demanda = AoVivoSobDemanda()
 detalhes_do_fotmob = DetalhesDoFotmob()
 
-# Sem senha nenhuma: a saude (o Render confere se o servidor esta de pe) e
+# Sem senha nenhuma: a saude e
 # o que o navegador busca sozinho para instalar o painel no celular - ele
 # nao manda a senha nesses pedidos. Nenhum deles tem dado.
 LIVRES = {
@@ -139,10 +137,6 @@ async def porteiro(request: Request, seguir):
     senha = os.getenv("SENHA_DO_PAINEL")
     recusa = (_barrar(request, senha)
               if senha and request.url.path not in LIVRES else None)
-    if recusa is None:
-        # Na nuvem, confere se o GitHub tem dados novos (no maximo a cada 5
-        # min), sem segurar o pedido (nuvem.sincronizar_sem_esperar).
-        nuvem.sincronizar_sem_esperar()
     resposta = recusa or await seguir(request)
     seguranca.proteger(request.url.path, resposta.headers)
     return resposta
@@ -150,12 +144,17 @@ async def porteiro(request: Request, seguir):
 
 @app.get("/saude")
 def saude():
-    # "tela": a tela compilada existe (o build do Render deu certo).
-    # "codigo": o commit do codigo no ar (o Render poe em RENDER_GIT_COMMIT):
-    # e o que diz se o ultimo envio foi publicado - "commit" e o dos dados.
+    # "tela": a tela compilada existe. "dados": quando foram feitos.
     return {"ok": True, "tela": (TELA / "index.html").exists(),
-            "codigo": (os.getenv("RENDER_GIT_COMMIT") or "")[:7] or None,
-            **nuvem.situacao()}
+            "dados": _dados_de()}
+
+
+def _dados_de():
+    try:
+        meta = json.loads((_pasta_dados() / "meta.json").read_text(encoding="utf-8"))
+        return meta.get("atualizado_em")
+    except (OSError, ValueError, AttributeError):
+        return None
 
 
 def _pasta_dados():
@@ -247,8 +246,8 @@ def jogo(fixture_id: IdDoJogo):
 
 
 # Cada arquivo de aba, comprimido uma vez por versao (caminho, data, tamanho)
-# e guardado: o jogos.json tem 6 MB, e comprimir a cada pedido gastaria a CPU
-# pequena do Render. A etiqueta (ETag) e o hash do conteudo: o navegador
+# e guardado: o jogos.json tem 6 MB, e comprimir a cada pedido gastaria CPU
+# a toa. A etiqueta (ETag) e o hash do conteudo: o navegador
 # pergunta "mudou?" e, se nao, recebe 304 sem corpo.
 _comprimidos: dict[tuple, tuple[bytes, str]] = {}
 _trava_compressao = threading.Lock()
@@ -285,7 +284,7 @@ def _arquivo_da_aba(aba):
         raise HTTPException(
             404,
             f"{arquivo.name} ainda não existe: o pipeline ainda não rodou "
-            "(no GitHub, a aba Actions)",
+            "(veja log_atualizar.txt)",
         )
     return arquivo
 
@@ -326,17 +325,6 @@ def _jogos_da_versao():
                 por_id={j["fixture_id"]: em_bytes(j) for j in jogos},
             )
         return _jogos
-
-
-def _aquecer():
-    """A lista de jogos e cada aba prontas antes do primeiro pedido."""
-    _jogos_da_versao()
-    for aba in ABAS:
-        if (_pasta_dados() / f"{aba}.json").exists():
-            _comprimido(_arquivo_da_aba(aba))
-
-
-nuvem.DEPOIS_DE_BAIXAR.append(_aquecer)
 
 
 @app.get("/api/jogos")
@@ -394,8 +382,8 @@ class Tela(StaticFiles):
     """
 
     async def __call__(self, scope, receive, send):
-        # Sem a tela compilada (nos testes do Python no GitHub, que nao rodam
-        # o build do Node), o Starlette levantaria erro no primeiro pedido.
+        # Sem a tela compilada (o front/dist nao existe antes do
+        # npm run build), o Starlette levantaria erro no primeiro pedido.
         # A API segue de pe; o resto responde "nao encontrado".
         if self.directory is None or not Path(self.directory).is_dir():
             await Response("Tela não compilada", status_code=404)(scope, receive, send)
