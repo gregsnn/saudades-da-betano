@@ -92,7 +92,7 @@ ritmo = ControleDeRitmo(opcoes.REQUISICOES_POR_MINUTO)
 
 
 class ErroQueInterrompeTudo(RuntimeError):
-    """Invalida a execucao inteira: a chave ou a permissao."""
+    """Invalida a execucao inteira: a chave."""
 
 
 class ErroDeCota(RuntimeError):
@@ -129,7 +129,7 @@ def buscar(caminho, filtros=None, repeticoes=1):
     Uma requisicao a API, ja respeitando o ritmo e traduzindo os erros.
 
     Os erros vem separados de proposito: o que derruba a execucao inteira
-    (a chave) e o que so afeta uma competicao (404, cota). Assim uma liga
+    (a chave) e o que so afeta uma competicao (403, 404, cota). Assim uma liga
     fora do plano nao leva as outras doze junto.
     """
     ritmo.aguardar_a_vez()
@@ -142,11 +142,17 @@ def buscar(caminho, filtros=None, repeticoes=1):
             time.sleep(espera + 0.5)
             return buscar(caminho, filtros, repeticoes - 1)
         raise ErroDeCota("429: a API segue pedindo para esperar")
-    if resposta.status_code in (401, 403):
+    # A chave errada volta 400 com "Your API token is invalid".
+    if resposta.status_code == 401 or (
+        resposta.status_code == 400 and "token" in resposta.text.lower()
+    ):
         raise ErroQueInterrompeTudo(
-            "Chave ausente, invalida ou sem acesso a este recurso. Confira "
-            "FOOTBALL_DATA_API_KEY no .env. Temporadas passadas e competicoes "
-            "fora do plano Free exigem assinatura."
+            "Chave ausente ou invalida. Confira FOOTBALL_DATA_API_KEY no .env."
+        )
+    if resposta.status_code == 403:
+        raise ErroDeUmaCompeticao(
+            "403: fora do plano desta chave. Temporadas passadas e algumas "
+            "competicoes exigem assinatura."
         )
     if resposta.status_code == 404:
         raise ErroDeUmaCompeticao(

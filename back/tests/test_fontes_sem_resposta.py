@@ -12,6 +12,7 @@ from fontes import fonte_understat as understat
 from fontes import reserva_fotmob
 from fontes.fonte_fotmob import rede, temporadas
 from nucleo import opcoes
+from servidor import ao_vivo
 
 
 def _daqui_a(horas):
@@ -19,7 +20,8 @@ def _daqui_a(horas):
 
 
 class Resposta:
-    def __init__(self, codigo, corpo=None, cabecalhos=None):
+    def __init__(self, codigo, corpo=None, cabecalhos=None, texto=""):
+        self.text = texto
         self.status_code, self.corpo = codigo, corpo
         self.headers = cabecalhos or {}
 
@@ -54,6 +56,29 @@ def test_429_sem_fim_nao_derruba_a_execucao(respostas):
     with pytest.raises(api.ErroDeCota):
         api.buscar("/x")
     assert not issubclass(api.ErroDeCota, api.ErroQueInterrompeTudo)
+
+
+def test_so_a_chave_errada_para_tudo(respostas):
+    fila, _ = respostas
+    fila += [Resposta(403), Resposta(400, texto="Your API token is invalid.")]
+    with pytest.raises(api.ErroDeUmaCompeticao):
+        api.buscar("/x")                    # fora do plano: so esta liga
+    with pytest.raises(api.ErroQueInterrompeTudo):
+        api.buscar("/x")
+
+
+def test_ao_vivo_com_a_cota_cheia_segue_com_o_ultimo_retrato(monkeypatch):
+    painel = ao_vivo.AoVivoSobDemanda()
+
+    def cota_cheia(*_a):
+        raise api.ErroDeCota("429")
+
+    monkeypatch.setattr(opcoes, "CHAVE_DA_API", "x")
+    monkeypatch.setattr(ao_vivo.leitura_ao_vivo, "uma_leitura", cota_cheia)
+    monkeypatch.setattr(ao_vivo.leitura_ao_vivo, "gravar_estado", lambda *_a: None)
+    agora = datetime.now(UTC)
+    assert painel._ler(agora)["jogos"] == []
+    assert painel._proxima > agora
 
 
 def _sem_ninguem(monkeypatch, erro):

@@ -2,7 +2,8 @@ r"""
 Confere se cada fonte de dados responde a partir desta máquina.
 
 Para separar "a fonte caiu" de "o código quebrou". Cada fonte é
-pedida do mesmo jeito que o pipeline pede - mesmos endereços, mesmos cabeçalhos -, uma vez só, sem gravar nada em cache.
+pedida do mesmo jeito que o pipeline pede - mesmos endereços, mesmos
+cabeçalhos -, uma vez só, sem gravar nada em cache.
 
 Rodar:
     .venv\Scripts\python.exe ferramentas\teste_de_acesso.py

@@ -36,12 +36,25 @@ def mais_recente(banco):
         conn.close()
 
 
+def _completar(origem, raiz):
+    """O que falta em `raiz`, sem tocar no que ja esta la."""
+    for nome in ("calibracao_ajustada.json", "dados"):
+        if (origem / nome).exists() and not (raiz / nome).exists():
+            shutil.move(origem / nome, raiz / nome)
+    detalhes, cache = origem / "detalhes_fotmob.tar.gz", raiz / "cache" / "fotmob"
+    if detalhes.exists() and not (cache / "detalhes").exists():
+        cache.mkdir(parents=True, exist_ok=True)
+        with tarfile.open(detalhes) as tar:
+            tar.extractall(cache, filter="data")
+
+
 def instalar(origem, raiz, agora=None):
-    """Poe em `raiz` o que ha em `origem` (o ramo aberto). Trocou?"""
+    """Poe em `raiz` o que ha em `origem` (o ramo aberto). Trocou o banco?"""
     origem, raiz = Path(origem), Path(raiz)
     daqui, de_la = mais_recente(raiz / "historico.db"), mais_recente(
         origem / "historico.db")
     if daqui and daqui >= de_la:
+        _completar(origem, raiz)
         return False
     marca = (agora or datetime.now()).strftime("%Y-%m-%d-%H%M%S")
     guardados = raiz / "backups" / f"antes-de-trazer-{marca}"
@@ -49,14 +62,9 @@ def instalar(origem, raiz, agora=None):
         if (raiz / nome).exists():
             guardados.mkdir(parents=True, exist_ok=True)
             shutil.move(raiz / nome, guardados / nome)
-        if (origem / nome).exists():
-            shutil.move(origem / nome, raiz / nome)
-    detalhes = origem / "detalhes_fotmob.tar.gz"
-    if detalhes.exists():
-        destino = raiz / "cache" / "fotmob"
-        destino.mkdir(parents=True, exist_ok=True)
-        with tarfile.open(detalhes) as tar:
-            tar.extractall(destino, filter="data")
+    _completar(origem, raiz)
+    # O banco por ultimo: se parar no meio, rodar de novo termina o servico.
+    shutil.move(origem / "historico.db", raiz / "historico.db")
     return True
 
 
@@ -71,7 +79,7 @@ def main():
             tar.extractall(temporaria, filter="data")
         trocou = instalar(temporaria, RAIZ)
     print("Histórico no lugar." if trocou
-          else "O histórico daqui já é o mais novo: nada mudou.")
+          else "O banco daqui já é o mais novo: ficou como estava.")
     return 0
 
 

@@ -55,7 +55,7 @@ def _temporada_com_reserva(codigo, temporada, pode_ficar_em_cache):
         resposta, do_disco = api.buscar_temporada(
             codigo, temporada, pode_ficar_em_cache
         )
-    except (api.ErroQueInterrompeTudo, api.ErroDeUmaCompeticao):
+    except api.ErroQueInterrompeTudo:
         raise
     except Exception as erro:
         if codigo not in reserva_fotmob.CODIGOS:

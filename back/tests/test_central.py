@@ -123,5 +123,21 @@ def test_historico_daqui_mais_novo_nao_e_trocado(tmp_path):
     raiz.mkdir()
     _banco(ramo / "historico.db", "2026-12-16")
     _banco(raiz / "historico.db", "2026-12-24")
+    (ramo / "calibracao_ajustada.json").write_text("{}", encoding="utf-8")
     assert not trazer_historico.instalar(ramo, raiz)
     assert not (raiz / "backups").exists()
+    # O que faltava aqui vem, mesmo com o banco no lugar.
+    assert (raiz / "calibracao_ajustada.json").exists()
+
+
+def test_vigia_que_estoura_nao_faz_repetir_a_atualizacao(tmp_path, monkeypatch):
+    monkeypatch.setattr(opcoes, "RAIZ", tmp_path)
+    monkeypatch.setattr(opcoes, "BANCO", tmp_path / "historico.db")
+    monkeypatch.setattr(opcoes, "PASTA_DADOS", tmp_path / "dados")
+    monkeypatch.setattr(central, "rodar_script", lambda *_a: True)
+
+    def demora(*_a):
+        raise central.subprocess.TimeoutExpired("vigia", 600)
+
+    monkeypatch.setattr(central, "rodar_script_com", demora)
+    assert central.executar("completa")

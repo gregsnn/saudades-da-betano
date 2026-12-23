@@ -10,7 +10,8 @@ Monta os bilhetes (modelo/bilhetes.py) a partir das chances do painel.
         --comentario "por que" 3005181827:over_1_5 543210:btts
 
 As chances vem de dados/jogos.json, as da ultima atualizacao. A chance fica
-gravada no bilhete como estava na hora de montar, junto com a hora - e e ela que vale nos pontos.
+gravada no bilhete como estava na hora de montar, junto com a hora - e e ela
+que vale nos pontos.
 O arquivo vai para bilhetes/AAAA-MM-DD.json, o dia (de Brasilia) do primeiro
 jogo do bilhete, e entra na aba na atualizacao seguinte.
 """

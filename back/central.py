@@ -175,7 +175,11 @@ def executar(tarefa):
     log.info(f"{agora:%d/%m %H:%M}  atualização: "
              + ("ok" if certo else "falhou, tenta de novo em 20 min "
                                    "(o motivo está no fim de log_atualizar.txt)"))
-    _conferir_com_o_vigia(antes)
+    try:
+        _conferir_com_o_vigia(antes)
+    except (OSError, subprocess.SubprocessError):
+        # A atualizacao ja terminou: o vigia nao muda se ela deu certo.
+        log.exception("  o vigia falhou")
     return certo
 
 
