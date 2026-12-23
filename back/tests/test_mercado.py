@@ -19,6 +19,7 @@ from fontes.fonte_bsd import rede
 from modelo import ao_vivo, mercado, regua
 from modelo import modelo_de_gols as previsao
 from modelo.bilhetes_automaticos import simples
+from nucleo.poisson import chance_de_passar
 
 AGORA = datetime.now(UTC)
 
@@ -61,6 +62,37 @@ def test_placares_em_ordem_e_prontos_para_o_json():
     _odds(mais_2_5=-9.4), _odds(margem=1.6), _odds(margem=0.8)])
 def test_odds_que_nao_servem_deixam_o_jogo_com_o_app(odds):
     assert mercado.comparar(odds, (1.0, 1.0)) is None
+
+
+def _linhas(gols=(1.9, 0.8), margem=1.08, longe=0.0):
+    """As odds de 1.5 e 3.5 do mesmo jogo, com a chance `longe` da tabela."""
+    precos = {}
+    for nome, linha in mercado.LINHAS_DE_FORA.items():
+        passa = chance_de_passar(sum(gols), linha) + longe
+        precos |= {f"mais_{nome}": 1 / (passa * margem),
+                   f"menos_{nome}": 1 / ((1 - passa) * margem)}
+    return precos
+
+
+def test_linhas_de_1_5_e_3_5_so_comparam_nao_mudam_a_previsao():
+    sem = mercado.comparar(_odds(), (1.0, 1.0))
+    com = mercado.comparar(_odds(**_linhas()), (1.0, 1.0))
+    assert sem["over_1_5"] is None and not mercado.tem_odd(sem, "under_1_5")
+    assert com["over_1_5"] == pytest.approx(chance_de_passar(2.7, 1.5), abs=0.04)
+    assert mercado.chance_nas_odds(com, "under_3_5") == pytest.approx(
+        1 - com["over_3_5"])
+    assert {**com, "over_1_5": None, "over_3_5": None} == sem
+    assert not mercado.tem_odd(com, "over_0_5")
+    assert not mercado.tem_odd(com, "ht_over_1_5")
+
+
+@pytest.mark.parametrize("linhas", [
+    _linhas(margem=0.9), _linhas(longe=-0.12),
+    {**_linhas(), "menos_1_5": None, "mais_3_5": 1.0}])
+def test_odd_de_linha_que_nao_conversa_com_as_outras_fica_de_fora(linhas):
+    # 656674, 23/12/2026: mais de 3.5 a 1,16 e menos a 6,53, 11 pontos longe.
+    lido = mercado.comparar(_odds(**linhas), (1.0, 1.0))
+    assert lido["over_1_5"] is None and lido["over_3_5"] is None
 
 
 # ---------------------------------------------------------------- a previsao
@@ -112,11 +144,14 @@ def test_as_linhas_da_bsd_viram_um_jogo(monkeypatch):
                 _linha(5, "1x2", "AWAY", 3.9)],
         "over_under_25": [_linha(5, "over_under_25", "over", 1.8),
                           _linha(5, "over_under_25", "under", 2.0)]}
+    respostas |= {"over_under_15": [], "over_under_35": [
+        _linha(5, "over_under_35", "over", 3.0)]}
     monkeypatch.setattr(rede, "buscar_tudo", lambda _c, f: respostas[f["market"]])
     jogo = fonte_odds.medias_das_casas()[5]
     assert jogo["casas"] == 9
     assert jogo["atual"] == pytest.approx({"casa": 2.0, "empate": 3.3, "fora": 3.9,
-                                           "mais_2_5": 1.8, "menos_2_5": 2.0})
+                                           "mais_2_5": 1.8, "menos_2_5": 2.0,
+                                           "mais_3_5": 3.0})
     assert jogo["abertura"]["casa"] == pytest.approx(2.1)
     assert jogo["fechamento"] == pytest.approx({"casa": 1.9})
 
@@ -214,6 +249,42 @@ def test_leitura_parcial_nao_apaga_preco_bom(tmp_path):
     banco.guardar_odds(db, jogo, {10: {**_media(), "atual": so_1x2}}, {1: 10})
     lida = banco.odds_dos_proximos(db)[1]
     assert lida["casa"] == 1.5 and lida["mais_2_5"] == antes
+
+
+def test_leitura_so_de_gols_nao_renova_a_hora_do_vencedor(tmp_path):
+    db = tmp_path / "h.db"
+    jogo = [{"fixture_id": 1, "utc_date": _iso(timedelta(hours=5))}]
+    so_gols = {"mais_2_5": 1.8, "menos_2_5": 2.0, **_linhas()}
+    assert banco.guardar_odds(db, jogo, {10: {**_media(), "atual": so_gols}},
+                              {1: 10}) == 0
+    assert banco.odds_dos_proximos(db) == {}
+    assert banco.guardar_odds(db, jogo, {10: _media(**_linhas())}, {1: 10}) == 1
+    assert banco.odds_dos_proximos(db)[1]["menos_3_5"] == _linhas()["menos_3_5"]
+
+
+def test_linha_que_nao_veio_sai_em_vez_de_envelhecer(tmp_path):
+    db = tmp_path / "h.db"
+    jogo = [{"fixture_id": 1, "utc_date": _iso(timedelta(hours=5))}]
+    banco.guardar_odds(db, jogo, {10: _media(**_linhas())}, {1: 10})
+    banco.guardar_odds(db, jogo, {10: _media()}, {1: 10})
+    lida = banco.odds_dos_proximos(db)[1]
+    assert lida["mais_1_5"] is None and lida["mais_2_5"] is not None
+
+
+@pytest.mark.parametrize(("fora_do_ar", "cai"), [
+    ("over_under_35", False), ("over_under_25", True)])
+def test_so_a_falha_no_mercado_principal_derruba_a_leitura(
+        monkeypatch, fora_do_ar, cai):
+    def buscar(_caminho, filtros):
+        if filtros["market"] == fora_do_ar:
+            raise bsd.ErroDaBsd("fora")
+        return [_linha(5, "1x2", "HOME", 2.0)] if filtros["market"] == "1x2" else []
+    monkeypatch.setattr(rede, "buscar_tudo", buscar)
+    if cai:
+        with pytest.raises(bsd.ErroDaBsd):
+            fonte_odds.medias_das_casas()
+    else:
+        assert fonte_odds.medias_das_casas()[5]["atual"] == {"casa": 2.0}
 
 
 def test_falha_na_leitura_nova_usa_as_odds_guardadas(tmp_path, monkeypatch):

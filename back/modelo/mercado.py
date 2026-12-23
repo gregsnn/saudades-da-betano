@@ -25,7 +25,7 @@ olhar os do outro, da ao empate 1,6 ponto a menos (23,5% contra 25,1% das odds e
 import math
 
 import numpy as np
-from scipy.optimize import least_squares
+from scipy.optimize import brentq, least_squares
 
 from nucleo import poisson
 
@@ -49,12 +49,31 @@ PLACARES = 5
 MERCADOS_COM_ODD = frozenset({
     "home_win", "draw", "away_win", "home_or_draw", "no_draw", "draw_or_away",
     "over_2_5", "under_2_5"})
+# As outras linhas de gols com odd das casas (23/12/2026), quando a BSD as tem
+# (uns 5 em cada 6 jogos): so para comparar com o preco. A chance do jogo segue
+# a da tabela de placares, conferida em 12.000 jogos (preve 75,7% e 30,4% de
+# mais de 1.5 e 3.5; saiu 77,1% e 30,7%).
+LINHAS_DE_FORA = {"1_5": 1.5, "3_5": 3.5}
+# Mais longe que isto da tabela, a odd da linha esta errada: a BSD ja deu mais
+# e menos de grupos de casas diferentes, com os dois precos sem conversar.
+DIFERENCA_DA_LINHA = 0.05
 
 
 def sem_margem(*odds):
     """As chances de resultados que se excluem, somando 1."""
     inversas = [1 / odd for odd in odds]
     return [i / sum(inversas) for i in inversas]
+
+
+def _sem_margem_na_ponta(odd, contraria):
+    """
+    A chance de `odd` numa linha longe do meio: a margem sai por um expoente
+    (1/odd elevado a k, somando 1), que tira menos do lado provavel. Dividir
+    pela soma daria 36,0% de mais de 3.5 onde a tabela da 33,4% e este jeito,
+    33,8%; nas pontas do 2.5 (18.794 jogos) este tambem errou menos.
+    """
+    k = brentq(lambda k: odd ** -k + contraria ** -k - 1, 0.2, 50)
+    return odd ** -k
 
 
 def _resumo_da_grade(grade):
@@ -98,23 +117,53 @@ def resultado_do_jogo(casa, empate, fora):
             "draw_or_away": empate + fora}
 
 
+def _linha_de_fora(chave):
+    """"over_1_5" e "under_1_5" -> "1_5"; None no que nao e linha de fora."""
+    lado, _, linha = chave.partition("_")
+    return linha if lado in ("over", "under") and linha in LINHAS_DE_FORA else None
+
+
+def tem_odd(mercado, chave):
+    """Se a media das odds deste jogo (`mercado`) da a chance de `chave`."""
+    linha = _linha_de_fora(chave)
+    if linha:
+        return mercado.get(f"over_{linha}") is not None
+    return chave in MERCADOS_COM_ODD
+
+
 def chance_nas_odds(mercado, chave):
     """
     A chance de `chave` direto das odds (`mercado`: o que `comparar` devolve),
     ou None se elas nao a dao. O 2.5 gols sai do preco dele, nao da tabela de
     placares, que so chega perto (ate 1 ponto de diferenca).
     """
-    if chave not in MERCADOS_COM_ODD:
+    if not tem_odd(mercado, chave):
         return None
-    if chave in ("over_2_5", "under_2_5"):
-        mais = mercado["over_2_5"]
-        return mais if chave == "over_2_5" else 1 - mais
+    lado, _, linha = chave.partition("_")
+    if lado in ("over", "under"):
+        mais = mercado[f"over_{linha}"]
+        return mais if lado == "over" else 1 - mais
     return resultado_do_jogo(
         mercado["home_win"], mercado["draw"], mercado["away_win"])[chave]
 
 
 def _margem_possivel(*odds):
     return MARGEM_POSSIVEL[0] <= sum(1 / odd for odd in odds) <= MARGEM_POSSIVEL[1]
+
+
+def _linhas_de_fora(odds, gols):
+    """{"over_1_5", "over_3_5"}: a chance pelas odds, ou None sem odd que sirva."""
+    saida = {}
+    for nome, linha in LINHAS_DE_FORA.items():
+        precos = [odds.get(f"{lado}_{nome}") for lado in ("mais", "menos")]
+        chance = None
+        if all(p and p > 1 for p in precos) and _margem_possivel(*precos):
+            chance = _sem_margem_na_ponta(*precos)
+            da_tabela = poisson.chance_de_passar(sum(gols), linha)
+            if abs(chance - da_tabela) > DIFERENCA_DA_LINHA:
+                chance = None
+        saida[f"over_{nome}"] = chance
+    return saida
 
 
 def comparar(odds, gols_do_modelo):
@@ -139,6 +188,7 @@ def comparar(odds, gols_do_modelo):
         "visto_em": odds["visto_em"],
         "home_win": casa, "draw": empate, "away_win": fora,
         "over_2_5": mais_de_2_5,
+        **_linhas_de_fora(odds, gols),
         "gols_casa": gols[0], "gols_fora": gols[1],
         "placares": placares_mais_provaveis(*gols),
         "placares_do_modelo": placares_mais_provaveis(*gols_do_modelo),

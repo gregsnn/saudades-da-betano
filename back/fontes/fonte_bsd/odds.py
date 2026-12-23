@@ -4,10 +4,13 @@ lista so para todos os jogos, pelo que mudou nas ultimas horas: uns dez
 pedidos por execucao, e nao um por jogo.
 """
 
+import logging
 from collections import defaultdict
 from datetime import UTC, datetime, timedelta
 
 from fontes.fonte_bsd import rede
+
+log = logging.getLogger(__name__)
 
 # A BSD rele o jogo distante a cada 4 horas e grava o fechamento no apito.
 # Com 30 horas, uma noite de PC desligado nao perde o fechamento de ninguem.
@@ -20,7 +23,13 @@ PRECOS = {
     ("1x2", "AWAY"): "fora",
     ("over_under_25", "over"): "mais_2_5",
     ("over_under_25", "under"): "menos_2_5",
+    ("over_under_15", "over"): "mais_1_5",
+    ("over_under_15", "under"): "menos_1_5",
+    ("over_under_35", "over"): "mais_3_5",
+    ("over_under_35", "under"): "menos_3_5",
 }
+# So servem para comparar com o preco: a falha neles nao derruba a previsao.
+OPCIONAIS = ("over_under_15", "over_under_35")
 MOMENTOS = {"atual": "decimal_odds", "abertura": "opening_decimal_odds",
             "fechamento": "closing_decimal_odds"}
 
@@ -60,7 +69,12 @@ def medias_das_casas(horas=HORAS_PARA_TRAS):
     desde = (datetime.now(UTC) - timedelta(hours=horas)).strftime("%Y-%m-%dT%H:%M:%SZ")
     linhas: list = []
     for mercado in dict.fromkeys(m for m, _ in PRECOS):
-        linhas += rede.buscar_tudo("/odds/", {
-            "market": mercado, "bookmaker_slug": "consensus",
-            "updated_after": desde})
+        try:
+            linhas += rede.buscar_tudo("/odds/", {
+                "market": mercado, "bookmaker_slug": "consensus",
+                "updated_after": desde})
+        except rede.ErroDaBsd as erro:
+            if mercado not in OPCIONAIS:
+                raise
+            log.warning(f"  [AVISO] BSD sem as odds de {mercado}: {erro}")
     return _juntar(linhas)

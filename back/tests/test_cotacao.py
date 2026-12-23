@@ -41,15 +41,18 @@ def test_com_a_media_das_casas_afirma_e_usa_a_chance_de_agora():
 
 @pytest.mark.parametrize(("chave", "chance"), [
     ("home_or_draw", 0.8), ("no_draw", 0.7), ("draw_or_away", 0.5),
-    ("over_2_5", 0.55), ("under_2_5", 0.45)])
+    ("over_2_5", 0.55), ("under_2_5", 0.45),
+    ("over_1_5", 0.78), ("under_3_5", 0.66)])
 def test_os_mercados_que_as_odds_dao_direto(chave, chance):
-    lido = comparar(_bilhete(_selecao(chave=chave)), {1: _jogo()}, AGORA)
+    com_linhas = {**MERCADO, "over_1_5": 0.78, "over_3_5": 0.34}
+    lido = comparar(_bilhete(_selecao(chave=chave)), {1: _jogo(com_linhas)}, AGORA)
     assert lido["conferido"] and lido["chance"] == pytest.approx(chance)
     assert "veredito" not in lido
 
 
 @pytest.mark.parametrize("chave", [
-    "over_1_5", "escanteios_over_9_5", "home_win+over_2_5"])
+    "over_1_5", "under_3_5", "ht_home_win", "escanteios_over_9_5",
+    "home_win+over_2_5"])
 def test_sem_odd_do_mercado_avisa_e_nao_afirma(chave):
     lido = comparar(_bilhete(_selecao(chave=chave)), {1: _jogo()}, AGORA, 50)
     assert not lido["conferido"] and lido["casas"] is None

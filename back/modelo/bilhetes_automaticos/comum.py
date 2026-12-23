@@ -12,7 +12,7 @@ from zoneinfo import ZoneInfo
 
 from modelo import bilhetes
 from modelo.gols.conferencia import VERIFICADORES
-from modelo.mercado import MERCADOS_COM_ODD
+from modelo.mercado import tem_odd
 from nucleo import opcoes
 
 BRASILIA = opcoes.BRASILIA
@@ -81,9 +81,10 @@ def _mercado(chave):
 
 def _parte_com_odd(jogo, chaves):
     """De 0 a 1: quantas das condicoes (chaves de um jogo) tem odd das casas."""
-    if not jogo.get("mercado"):
+    mercado = jogo.get("mercado")
+    if not mercado:
         return 0.0
-    return sum(c in MERCADOS_COM_ODD for c in chaves) / len(chaves)
+    return sum(tem_odd(mercado, c) for c in chaves) / len(chaves)
 
 
 class Usos:

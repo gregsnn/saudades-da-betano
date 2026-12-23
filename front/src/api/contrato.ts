@@ -497,7 +497,9 @@ export interface Mercado {
   gols_casa: number;
   gols_fora: number;
   home_win: number;
+  over_1_5?: number | null;
   over_2_5: number;
+  over_3_5?: number | null;
   placares: PlacarProvavel[];
   placares_do_modelo: PlacarProvavel[];
   visto_em: string;

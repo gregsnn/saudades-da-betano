@@ -279,11 +279,13 @@ def odds_do_mercado(pasta):
     import banco
     from modelo import mercado
     from nucleo import opcoes
+    from nucleo.poisson import chance_de_passar
     # Sem os favoritos quase certos: a odd inventada deles cairia abaixo de 1.
     amanha = (datetime.now(UTC) + timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
     jogos = [{**j, "utc_date": amanha} for j in json.loads(
         (pasta / "dados" / "jogos.json").read_text(encoding="utf-8"))
-        if max(j["home_win"], j["away_win"], j["over_2_5"], j["under_2_5"]) < 0.9]
+        if max(j["home_win"], j["away_win"], j["over_2_5"], j["under_2_5"],
+               j["over_1_5"], j["under_3_5"]) < 0.9]
     chances = {"casa": "home_win", "empate": "draw", "fora": "away_win",
                "mais_2_5": "over_2_5"}
     medias = {}
@@ -292,6 +294,9 @@ def odds_do_mercado(pasta):
         casa, empate, fora, mais = mercado.chances_da_grade(*gols)
         precos = {"casa": casa, "empate": empate, "fora": fora, "mais_2_5": mais,
                   "menos_2_5": 1 - mais}
+        for nome, linha in mercado.LINHAS_DE_FORA.items():
+            passa = chance_de_passar(sum(gols), linha)
+            precos |= {f"mais_{nome}": passa, f"menos_{nome}": 1 - passa}
         medias[n] = {"casas": 10, "abertura": {}, "fechamento": {},
                      "atual": {k: 1 / (p * 1.05) for k, p in precos.items()}}
     ids = {j["fixture_id"]: n for n, j in enumerate(jogos)}
@@ -304,6 +309,8 @@ def odds_do_mercado(pasta):
         assert comparado, f"sem comparacao: {j['home']} x {j['away']}"
         esperado = 1 / medias[n]["atual"]["casa"] / 1.05
         assert abs(comparado["home_win"] - esperado) < 1e-6, j["home"]
+        assert all(mercado.tem_odd(comparado, c)
+                   for c in ("over_1_5", "under_3_5")), j["home"]
     return f"{len(jogos)} jogos com odds guardadas, lidas e comparadas"
 
 

@@ -15,7 +15,7 @@ import pytest
 import banco
 from casos import bilhetes as guardados
 from casos import bilhetes_automaticos as casos_auto
-from modelo import bilhetes
+from modelo import bilhetes, mercado
 
 
 def _selecao(fixture_id, chave, prob, inicio="2026-09-27T16:00:00Z"):
@@ -1089,7 +1089,7 @@ def test_por_fase_separa_antes_e_depois_da_mudanca():
 
 
 def _com_odd(b):
-    return all(s["chave"] in comum.MERCADOS_COM_ODD for s in b["selecoes"])
+    return all(mercado.tem_odd({}, s["chave"]) for s in b["selecoes"])
 
 
 def test_bilhetes_do_dia_preferem_mercado_com_odd_das_casas():

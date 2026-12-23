@@ -21,7 +21,7 @@ from .estrutura_inicial import estrutura_de_30_09_2026
 from .fora_de_jogo_e_roteiro import FORA_DE_JOGO, ROTEIRO
 from .identidade import JOGOS_EM_VARIAS_FONTES
 from .jogos import jogos_em_tabelas
-from .odds import ODDS_DO_MERCADO
+from .odds import ODDS_DE_1_5_E_3_5, ODDS_DO_MERCADO
 from .previsoes import INDICES, PREVISOES_NUMA_FORMA_SO
 
 # (numero, o que muda, como). So acrescentar no fim.
@@ -36,6 +36,7 @@ MIGRACOES: list[tuple[int, str, str | Callable[[sqlite3.Connection], None]]] = [
     (8, "o mesmo jogo em varias fontes e de onde veio o placar",
      JOGOS_EM_VARIAS_FONTES),
     (9, "a media das odds das casas", ODDS_DO_MERCADO),
+    (10, "as odds de 1.5 e 3.5 gols", ODDS_DE_1_5_E_3_5),
 ]
 
 

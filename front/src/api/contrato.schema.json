@@ -2723,8 +2723,30 @@
         "home_win": {
           "type": "number"
         },
+        "over_1_5": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "over_2_5": {
           "type": "number"
+        },
+        "over_3_5": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "placares": {
           "items": {

@@ -414,7 +414,9 @@ mais prováveis em 34% contra 32%. A versão gravada é `mercado-v1`, para não 
 misturar com a recalibração. A BSD reparte as casas de um jogo em até quatro
 médias; o app junta todas, cada uma com o peso das casas que tem
 (`fontes/fonte_bsd/odds.py`). Uma casa só já vale: nos 5.242 jogos desde
-07/2025 ela errou quase o mesmo que a média, e menos que o cálculo do app.
+07/2025 ela errou quase o mesmo que a média, e menos que o cálculo do app. As
+odds de 1.5 e 3.5 gols servem só para comparar com o preço da casa: a chance do
+jogo segue saindo do resultado e do 2.5.
 
 **A régua** (`ferramentas/backtest_mercado.py`, 5.675 jogos): a odd de
 fechamento sem a margem é o melhor palpite público. O modelo erra +3,6% a
@@ -575,8 +577,8 @@ No card do bilhete que ainda não começou, um campo para a cotação da casa.
 O app faz **cotação × chance** e diz se paga bem ou mal e quanto volta, em
 média, a cada R$ 100 (`modelo/bilhetes/cotacao.py`); até R$ 102 é "o justo". A chance é a de agora,
 não a de quando o bilhete foi montado. Só afirma quando **toda** seleção tem a
-média das odds das casas (resultado, dupla chance e 2.5 gols, lida há menos de
-12 horas); sem isso, avisa que é só cálculo do app. A cotação digitada não é
+média das odds das casas (vitória e, quando a BSD tem, 1.5, 2.5 e 3.5 gols, lida
+há menos de 12 horas; o 1º tempo não tem odd); sem isso, avisa que é só cálculo do app. A cotação digitada não é
 gravada e não muda bilhete, banca nem selo.
 
 ### Os ao vivo
@@ -896,7 +898,7 @@ SQLite (`historico.db`), uma tabela por assunto: `previsoes`, `mercados`
 `escalacao_titulares`, `desfalques` e `previsao_extras`, os bilhetes
 (`bilhetes`, `bilhete_selecoes`, `bilhete_partes`) e
 `jogos_fora_de_jogo`, `odds_do_mercado` (a média das odds: abertura, última
-antes do jogo e fechamento), mais `jogos_fontes`: o mesmo jogo visto por cada fonte
+antes do jogo e fechamento, do resultado e de 1.5, 2.5 e 3.5 gols), mais `jogos_fontes`: o mesmo jogo visto por cada fonte
 (football-data.org, BSD, planilha, Flashscore; FotMob até 12/2026), com o placar de cada uma.
 
 **Um jogo, várias fontes, um placar** (`fontes/identidade_do_jogo.py`,

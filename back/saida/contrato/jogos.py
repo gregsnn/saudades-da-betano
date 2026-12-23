@@ -78,6 +78,9 @@ class Mercado(Modelo):
     draw: float
     away_win: float
     over_2_5: float
+    # None: a BSD nao tem a odd da linha neste jogo.
+    over_1_5: float | None = None
+    over_3_5: float | None = None
     gols_casa: float
     gols_fora: float
     placares: list[PlacarProvavel]

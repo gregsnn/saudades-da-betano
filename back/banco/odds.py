@@ -9,7 +9,11 @@ from datetime import UTC, datetime, timedelta
 
 from banco.conexao import Caminho, Dado, _abrir
 
-PRECOS = ("casa", "empate", "fora", "mais_2_5", "menos_2_5")
+VENCEDOR = ("casa", "empate", "fora")
+# As linhas que so comparam com o preco da casa: a que nao veio na leitura sai,
+# para um preco velho nao passar por conferido agora.
+SO_COMPARAM = ("mais_1_5", "menos_1_5", "mais_3_5", "menos_3_5")
+PRECOS = (*VENCEDOR, "mais_2_5", "menos_2_5", *SO_COMPARAM)
 ABERTURA = [f"{p}_abertura" for p in PRECOS]
 FECHAMENTO = [f"{p}_fechamento" for p in PRECOS]
 
@@ -24,11 +28,13 @@ def guardar_odds(db_path: Caminho, previsoes: Iterable[Dado],
     for p in previsoes:
         id_bsd = ids.get(p["fixture_id"])
         media = medias.get(id_bsd) if id_bsd is not None else None
-        if media and len(media["atual"]) >= 3:
+        if media and all(c in media["atual"] for c in VENCEDOR):
             linhas.append([p["fixture_id"], id_bsd, p["utc_date"], agora,
                            media["casas"],
                            *(media["atual"].get(c) for c in PRECOS),
                            *(media["abertura"].get(c) for c in PRECOS)])
+    trocas = [f"{c} = excluded.{c}" if c in SO_COMPARAM
+              else f"{c} = COALESCE(excluded.{c}, {c})" for c in colunas[5:]]
     fechadas = [[*(m["fechamento"].get(c) for c in PRECOS), id_bsd]
                 for id_bsd, m in medias.items() if m["fechamento"]]
     conn = _abrir(db_path)
@@ -46,7 +52,7 @@ def guardar_odds(db_path: Caminho, previsoes: Iterable[Dado],
                 ON CONFLICT(fixture_id) DO UPDATE SET
                 {', '.join(f'{c} = excluded.{c}' for c in colunas[1:4])},
                 casas = MAX(COALESCE(excluded.casas, 0), COALESCE(casas, 0)),
-                {', '.join(f'{c} = COALESCE(excluded.{c}, {c})' for c in colunas[5:])}
+                {', '.join(trocas)}
                 """, linhas)
             colunas_do_fechamento = ", ".join(
                 f"{c} = COALESCE({c}, ?)" for c in FECHAMENTO)
