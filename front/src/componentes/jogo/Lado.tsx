@@ -50,7 +50,7 @@ function ResumoDeForma({
       : `${sequencia.contagem} ${jogos} sem vencer`;
   return (
     <span className={css.resumoForma}>
-      {texto} · saldo {sinal(saldo)}
+      {texto} · <span className="junto">saldo {sinal(saldo)}</span>
     </span>
   );
 }

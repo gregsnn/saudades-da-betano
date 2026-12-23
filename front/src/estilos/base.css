@@ -70,6 +70,13 @@
     text-wrap: balance;
   }
 
+  /* Um so negrito: o padrao do navegador ("bolder") dentro de um texto ja em
+     negrito pula para o peso 900, e os numeros grudam. */
+  b,
+  strong {
+    font-weight: 700;
+  }
+
   /* Etiqueta, numero e seu desvio nunca se separam. */
   .junto {
     white-space: nowrap;
@@ -119,7 +126,7 @@
     padding: 8px 12px;
     color: var(--ink-3);
     font-size: var(--t-pp);
-    font-weight: 800;
+    font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
     border-bottom: 1px solid var(--linha-forte);

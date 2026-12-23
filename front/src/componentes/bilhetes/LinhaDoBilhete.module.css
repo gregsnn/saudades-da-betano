@@ -14,7 +14,7 @@
     align-items: flex-start;
     gap: 2px;
     font-size: var(--t-p);
-    font-weight: 800;
+    font-weight: 700;
   }
 
   .estado i {
@@ -64,13 +64,14 @@
     display: flex;
     flex-direction: column;
     align-items: flex-end;
+    gap: 3px;
     line-height: 1.1;
     font-variant-numeric: tabular-nums;
   }
 
   .paga b {
     font-size: var(--t-m);
-    font-weight: 800;
+    font-weight: 700;
   }
 
   .paga i {

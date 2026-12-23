@@ -1,6 +1,6 @@
 // O resumo de um jogo: quando e onde, os dois times com o numero de gols
-// esperados no meio (e a media do campeonato), a faixa de quem ganha e a
-// frase do destaque. Era a parte fechada do card; agora e o alto do painel do
+// esperados no meio (e a media do campeonato) e a faixa de quem ganha. O que
+// chama atencao vem logo embaixo, na Leitura. Era a parte fechada do card; agora e o alto do painel do
 // jogo (PainelDoJogo).
 
 import type { JogoDaLista } from "../../api/tipos";
@@ -8,7 +8,6 @@ import { cx } from "../../ui/cx";
 import { num, quando } from "../../util/numeros";
 import css from "./Jogo.module.css";
 import { Lado } from "./Lado";
-import { ResumoDestaque } from "./Leitura";
 import { FaixaResultado } from "./Resultado";
 
 export function CabecaDoJogo({ j }: { j: JogoDaLista }) {
@@ -38,9 +37,6 @@ export function CabecaDoJogo({ j }: { j: JogoDaLista }) {
         <Lado j={j} lado="away" />
       </div>
       <FaixaResultado j={j} />
-      <div className={css.destaque}>
-        <ResumoDestaque j={j} />
-      </div>
     </div>
   );
 }

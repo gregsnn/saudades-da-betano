@@ -5,8 +5,7 @@
 @layer ui {
   .aviso {
     background: var(--sup-1);
-    border: 1px solid var(--linha);
-    border-left: 3px solid var(--alerta);
+    border: 1px solid color-mix(in srgb, var(--alerta) 45%, var(--linha));
     border-radius: var(--r-m);
     padding: var(--esp-4);
     margin-bottom: var(--esp-4);

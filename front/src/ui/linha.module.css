@@ -24,8 +24,8 @@
     background: var(--sup-2);
   }
 
-  .ativa {
-    background: color-mix(in srgb, var(--acento) 10%, transparent);
-    box-shadow: inset 3px 0 0 var(--acento);
+  .ativa,
+  .ativa:hover {
+    background: color-mix(in srgb, var(--acento) 13%, transparent);
   }
 }

@@ -6,9 +6,11 @@
      sistema (estilo.css) - e o numero em tinta, nunca na cor. */
   .rd {
     display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--esp-3);
+    flex-wrap: wrap;
+    grid-column: 1 / -1;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--esp-3) var(--esp-5);
   }
 
   .rd-casas {
@@ -50,7 +52,7 @@
   .rd-casa b {
     color: var(--ink);
     font-size: var(--t-m);
-    font-weight: 800;
+    font-weight: 700;
     font-variant-numeric: tabular-nums;
     line-height: 1.1;
   }
@@ -89,9 +91,9 @@
 
   .rd-pontos {
     display: flex;
-    flex-direction: column;
-    gap: 2px;
-    padding: 0 4px;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--esp-2);
     color: var(--ink-3);
     font-size: var(--t-p);
   }
@@ -99,7 +101,7 @@
   .rd-pontos b {
     color: var(--ink);
     font-size: var(--t-g);
-    font-weight: 800;
+    font-weight: 700;
     font-variant-numeric: tabular-nums;
   }
 }

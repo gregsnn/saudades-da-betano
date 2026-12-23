@@ -127,7 +127,10 @@ export function App() {
             aria-expanded={gaveta}
             onClick={() => setGaveta(true)}
           >
-            <span aria-hidden="true">☰</span> Menu
+            <svg viewBox="0 0 18 18" aria-hidden="true">
+              <path d="M2.5 4.5h13M2.5 9h13M2.5 13.5h13" />
+            </svg>
+            Menu
           </button>
           <div className={css.cabeca}>
             <div>

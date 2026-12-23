@@ -20,8 +20,8 @@
     border-radius: 50%;
     background: var(--sup-2);
     color: var(--ink-3);
-    font-size: 10px;
-    font-weight: 800;
+    font-size: 11px;
+    font-weight: 700;
     text-transform: uppercase;
   }
 
@@ -38,8 +38,10 @@
     color: var(--alerta);
     font-variant-numeric: tabular-nums;
   }
-  .bt-vivo i {
-    font-style: normal;
-    margin-right: 3px;
+  .bt-vivo svg {
+    width: 0.6em;
+    height: 0.85em;
+    margin-right: 4px;
+    fill: currentcolor;
   }
 }

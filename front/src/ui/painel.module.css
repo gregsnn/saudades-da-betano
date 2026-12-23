@@ -9,12 +9,10 @@
   }
 
   .painel-titulo {
-    font-size: var(--t-pp);
+    font-size: var(--t-base);
     margin-top: var(--esp-5);
-    font-weight: 800;
-    letter-spacing: 0.09em;
-    text-transform: uppercase;
-    color: var(--ink-3);
+    font-weight: 700;
+    color: var(--ink);
     margin-bottom: var(--esp-3);
     text-wrap: balance;
   }
@@ -27,10 +25,9 @@
 
   .painel-titulo i {
     display: block;
+    font-size: var(--t-pp);
     font-style: normal;
-    font-weight: 500;
-    letter-spacing: 0;
-    text-transform: none;
+    font-weight: 400;
     color: var(--ink-3);
     margin-top: 3px;
   }

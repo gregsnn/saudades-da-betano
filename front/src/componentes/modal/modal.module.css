@@ -62,8 +62,6 @@
   .mj2-titulo > b {
     margin-left: auto;
     color: var(--ink);
-    text-transform: none;
-    letter-spacing: 0;
   }
 
   .mj2-prob {
@@ -112,7 +110,7 @@
   .mj2-grupo li i {
     font-style: normal;
     text-align: center;
-    font-weight: 800;
+    font-weight: 700;
     color: var(--ink-3);
   }
 

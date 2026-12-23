@@ -59,9 +59,6 @@
     --branco: #fff;
     --tinta-sobre-azul: #0e1015;
 
-    /* O topo do degrade do numero grande do card (o fim e a cor do tema). */
-    --mega-topo: light-dark(#16181d, #fff);
-
     /* O acento da interface (09/10/2026): o que esta selecionado ou com foco -
        menu, chip ligado, anel de foco. Neutro de proposito: o azul quer dizer
        so "mandante", e cor so quer dizer alguma coisa. A tinta e o texto sobre ele. */
@@ -121,8 +118,8 @@
     --t-g: clamp(20px, 0.8vw + 17px, 34px);
     --t-m: clamp(15px, 0.35vw + 11.5px, 20px);
     --t-base: clamp(13.5px, 0.35vw + 10px, 18px);
-    --t-p: clamp(11.5px, 0.22vw + 9px, 14.5px);
-    --t-pp: clamp(10px, 0.16vw + 8px, 12.5px);
+    --t-p: clamp(12.5px, 0.22vw + 9.8px, 15px);
+    --t-pp: clamp(11.5px, 0.16vw + 9.3px, 13.5px);
     --fonte:
       -apple-system, blinkmacsystemfont, "Segoe UI", inter, roboto, "Helvetica Neue", arial,
       sans-serif;

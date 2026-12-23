@@ -38,12 +38,7 @@
   }
 
   .menu-pai.atual {
-    background: linear-gradient(
-      90deg,
-      color-mix(in srgb, var(--acento) 14%, transparent),
-      color-mix(in srgb, var(--acento) 4%, transparent)
-    );
-    box-shadow: inset 3px 0 0 var(--acento);
+    background: color-mix(in srgb, var(--acento) 12%, transparent);
     color: var(--ink);
   }
 

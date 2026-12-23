@@ -37,11 +37,6 @@
     background: var(--acento);
     border-color: var(--acento);
     color: var(--tinta-sobre-acento);
-
-    /* Um halo sutil na cor do mandante: o mesmo azul que identifica tudo
-       o mais na pagina, entao o filtro ativo nao parece um elemento
-       novo, so o mesmo sistema aplicado a um botao. */
-    box-shadow: 0 0 0 3px var(--casa-fraca);
   }
 
   /* A busca, com a lupa embutida - sem markup extra, um background-image
@@ -77,5 +72,13 @@
   }
   .busca[type="search"]::-webkit-search-cancel-button {
     cursor: pointer;
+  }
+
+  /* No toque, o botao e o campo tem altura para o dedo. */
+  @media (pointer: coarse) {
+    .chip,
+    .busca {
+      min-height: 40px;
+    }
   }
 }

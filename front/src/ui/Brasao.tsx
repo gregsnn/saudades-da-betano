@@ -63,7 +63,9 @@ export function Relogio({
   if (jogo.fase === "intervalo") return <span className={css.btVivo}>Intervalo</span>;
   return (
     <span className={css.btVivo}>
-      <i aria-hidden="true">⚡</i>
+      <svg viewBox="0 0 10 14" aria-hidden="true">
+        <path d="M6 0L0 8h4l-1 6l7-9H5.5z" />
+      </svg>
       {jogo.minuto}
     </span>
   );

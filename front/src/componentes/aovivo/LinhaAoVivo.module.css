@@ -13,7 +13,7 @@
     color: var(--ink-3);
     font-size: var(--t-p);
     font-variant-numeric: tabular-nums;
-    font-weight: 800;
+    font-weight: 700;
   }
 
   .relogio.rolando {
@@ -47,7 +47,7 @@
   .gol {
     font-size: var(--t-m);
     font-variant-numeric: tabular-nums;
-    font-weight: 800;
+    font-weight: 700;
   }
 
   .mercado {
@@ -83,7 +83,7 @@
     gap: 6px;
     font-size: var(--t-m);
     font-variant-numeric: tabular-nums;
-    font-weight: 800;
+    font-weight: 700;
     white-space: nowrap;
   }
 
@@ -121,7 +121,7 @@
   .relogio-grande {
     color: var(--ruim);
     font-size: var(--t-base);
-    font-weight: 800;
+    font-weight: 700;
   }
 
   .confronto {
@@ -153,7 +153,7 @@
     gap: var(--esp-2);
     font-size: clamp(34px, 1vw + 22px, 48px);
     font-variant-numeric: tabular-nums;
-    font-weight: 800;
+    font-weight: 700;
     letter-spacing: -0.03em;
   }
 

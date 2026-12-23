@@ -10,7 +10,13 @@ type Tema = "auto" | "claro" | "escuro";
 
 const ORDEM: readonly Tema[] = ["auto", "claro", "escuro"];
 const NOMES: Record<Tema, string> = { auto: "Automático", claro: "Claro", escuro: "Escuro" };
-const ICONES: Record<Tema, string> = { auto: "◐", claro: "☀", escuro: "☾" };
+// A traco, como os do menu: meio circulo, sol e lua.
+const ICONES: Record<Tema, string> = {
+  auto: "M9 2.5a6.5 6.5 0 1 0 0 13a6.5 6.5 0 0 0 0-13v13M11.5 4v10M13.8 6v6",
+  claro:
+    "M9 6a3 3 0 1 0 0 6a3 3 0 0 0 0-6M9 1.5v1.8M9 14.7v1.8M1.5 9h1.8M14.7 9h1.8M3.7 3.7L5 5M13 13l1.3 1.3M3.7 14.3L5 13M13 5l1.3-1.3",
+  escuro: "M15 11A6.5 6.5 0 0 1 7 3a6.5 6.5 0 1 0 8 8z",
+};
 
 function lerEscolha(): Tema {
   try {
@@ -55,7 +61,10 @@ export function BotaoDoTema() {
       onClick={trocar}
       aria-label={`Tema: ${NOMES[tema]}. Trocar o tema`}
     >
-      <span aria-hidden="true">{ICONES[tema]}</span> Tema: {NOMES[tema]}
+      <svg viewBox="0 0 18 18" aria-hidden="true">
+        <path d={ICONES[tema]} />
+      </svg>
+      Tema: {NOMES[tema]}
     </button>
   );
 }

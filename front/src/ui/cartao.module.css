@@ -40,11 +40,11 @@
   .bt-nome {
     color: var(--alerta);
     font-size: 15px;
-    font-weight: 800;
+    font-weight: 700;
   }
 
   .bt-tipo {
-    font-size: 10px;
+    font-size: var(--t-pp);
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.05em;
@@ -110,7 +110,7 @@
     display: flex;
     flex-direction: column;
     gap: 4px;
-    font-weight: 800;
+    font-weight: 700;
     color: var(--casa);
     font-variant-numeric: tabular-nums;
     text-align: right;
@@ -141,16 +141,13 @@
   .av2-titulo {
     font-size: var(--t-pp);
     font-weight: 700;
-    color: var(--ink-3);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
+    color: var(--ink-2);
     margin-bottom: 8px;
   }
   .av2-titulo i {
     font-style: normal;
     font-weight: 400;
-    text-transform: none;
-    letter-spacing: 0;
+    color: var(--ink-3);
     margin-left: 8px;
   }
 

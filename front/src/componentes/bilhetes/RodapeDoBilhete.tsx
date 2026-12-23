@@ -54,8 +54,10 @@ export function RodapeDoBilhete({
         <span>{situacao}</span>
         <b>{movimento}</b>
         <span>
-          aposta {b.aposta != null ? num(b.aposta, 2) : "–"} · paga{" "}
-          {paga && b.aposta != null ? num(b.aposta * paga, 2) : "–"}
+          aposta {b.aposta != null ? num(b.aposta, 2) : "–"} ·{" "}
+          <span className="junto">
+            paga {paga && b.aposta != null ? num(b.aposta * paga, 2) : "–"}
+          </span>
         </span>
       </div>
     </footer>

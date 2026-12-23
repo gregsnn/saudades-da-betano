@@ -20,8 +20,8 @@ export function Leitura({ j }: { j: Jogo }) {
   const faixa = iv ? ` (faixa ${Math.round(iv.lo * 100)}–${Math.round(iv.hi * 100)}%)` : "";
   return (
     <div className={css.leitura}>
-      O que mais chama atenção: <b>{h.market}</b> tem <b>{pct(h.prob)}</b> de chance{faixa}. No{" "}
-      {j.league_nome} isso acontece em {pct(h.base)} dos jogos — {Math.abs(pontos)} pontos{" "}
+      O que mais chama atenção: <b>{h.market}</b> tem <b>{pct(h.prob)}</b> de chance{faixa}. Neste
+      campeonato isso acontece em {pct(h.base)} dos jogos: {Math.abs(pontos)} pontos{" "}
       {pontos > 0 ? "acima" : "abaixo"} do normal.
     </div>
   );

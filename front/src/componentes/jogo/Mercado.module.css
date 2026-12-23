@@ -3,6 +3,7 @@
 @layer componentes {
   .placares {
     width: 100%;
+    min-width: 0;
     max-width: 440px;
     margin-top: var(--esp-2);
     border-collapse: collapse;

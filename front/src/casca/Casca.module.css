@@ -43,6 +43,10 @@
 
   /* O botao do tema, no pe da lateral. */
   .tema {
+    display: flex;
+    align-items: center;
+    gap: var(--esp-2);
+    min-height: 40px;
     margin-top: auto;
     padding: var(--esp-2) var(--esp-3);
     border: 1px solid var(--linha);
@@ -78,10 +82,24 @@
     color: var(--acento);
   }
 
+  /* Os icones a traco da casca (o do tema e o do botao Menu). */
+  .tema svg,
+  .abrir-menu svg {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
   .abrir-menu {
     display: none;
     align-items: center;
     gap: 6px;
+    min-height: 40px;
     margin-bottom: var(--esp-3);
     padding: 6px 12px;
     border: 1px solid var(--linha);
@@ -135,6 +153,13 @@
     }
     .abrir-menu {
       display: inline-flex;
+    }
+  }
+
+  /* No celular o seletor ocupa a largura, como os outros campos. */
+  @media (width <= 700px) {
+    .seletor {
+      flex-basis: 100%;
     }
   }
 

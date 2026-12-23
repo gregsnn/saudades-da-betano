@@ -18,20 +18,31 @@
   .corpo {
     padding: 0 clamp(14px, 2vw, 22px) var(--esp-5);
     display: grid;
-    gap: var(--esp-4);
-    grid-template-columns: 1fr;
+    gap: var(--esp-5);
+
+    /* minmax(0): sem ele a tabela dos placares empurrava o painel para fora. */
+    grid-template-columns: minmax(0, 1fr);
     container-type: inline-size;
+  }
+
+  /* As secoes do jogo separadas por um filete, sem caixa dentro da caixa. */
+  .corpo > * {
+    padding: var(--esp-5) 0 0;
+    background: none;
+    border: 0;
+    border-top: 1px solid var(--linha);
+    border-radius: 0;
   }
 
   @container card (width >= 720px) {
     .corpo {
-      grid-template-columns: 1.15fr 1fr;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
     }
   }
 
   @container card (width >= 1500px) {
     .corpo {
-      grid-template-columns: 1.1fr 0.95fr 0.95fr;
+      grid-template-columns: minmax(0, 1.1fr) repeat(2, minmax(0, 0.95fr));
     }
   }
 
@@ -57,7 +68,7 @@
   .linha-barra .valor {
     font-variant-numeric: tabular-nums;
     font-feature-settings: "tnum" 1;
-    font-weight: 800;
+    font-weight: 700;
     font-size: var(--t-p);
     min-width: 34px;
     text-align: right;
@@ -82,7 +93,7 @@
 
   .delta {
     font-size: var(--t-pp);
-    font-weight: 800;
+    font-weight: 700;
     min-width: 30px;
     text-align: right;
   }
@@ -120,7 +131,7 @@
   .matriz .eixo {
     background: none;
     color: var(--ink-3);
-    font-weight: 800;
+    font-weight: 700;
   }
 
   /* A cor da celula pela forca (--forca, de 0 a 1): o azul do mandante. */
@@ -159,7 +170,7 @@
   }
 
   .matriz-eixos b {
-    font-weight: 800;
+    font-weight: 700;
   }
 
   .matriz-eixos .l-casa {
@@ -221,12 +232,7 @@
   /* --- leitura --- */
   .leitura {
     text-wrap: pretty;
-    background: linear-gradient(180deg, var(--sup-2), var(--sup-1));
-    border: 1px solid var(--linha);
-    border-left: 3px solid var(--acento);
-    border-radius: var(--r-p);
-    padding: var(--esp-3);
-    font-size: var(--t-p);
+    font-size: var(--t-base);
     line-height: 1.6;
     color: var(--ink-2);
   }
@@ -269,11 +275,8 @@
 
   .amostra {
     text-wrap: pretty;
-    margin-top: var(--esp-4);
-    padding-top: var(--esp-3);
-    border-top: 1px solid var(--linha);
-    font-size: var(--t-pp);
-    color: var(--ink-3);
+    font-size: var(--t-p);
+    color: var(--ink-2);
     line-height: 1.55;
   }
 
@@ -298,7 +301,7 @@
   .extra-topo b {
     font-size: var(--t-g);
     color: var(--ink);
-    font-weight: 800;
+    font-weight: 700;
     letter-spacing: -0.02em;
   }
 
@@ -316,7 +319,7 @@
     gap: 3px 13px;
     margin-top: 7px;
     font-size: var(--t-p);
-    font-weight: 800;
+    font-weight: 700;
     color: var(--alerta);
   }
 

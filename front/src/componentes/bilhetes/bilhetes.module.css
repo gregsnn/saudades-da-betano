@@ -19,27 +19,31 @@
 
   /* O prometido e o que aconteceu: duas barras, a esperada e a que bateu. */
   .bl-prometido {
-    display: flex;
-    flex-direction: column;
-    gap: var(--esp-3);
+    display: grid;
+    align-content: start;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+    gap: var(--esp-3) var(--esp-5);
     background: var(--sup-1);
     border: 1px solid var(--linha);
     border-radius: var(--r-m);
-    padding: var(--esp-4) var(--esp-5);
+    padding: var(--esp-3) var(--esp-4);
   }
 
+  .bl-prometido h2,
   .bl-prometido p {
+    grid-column: 1 / -1;
     margin: 0;
     font-size: var(--t-p);
     color: var(--ink-2);
   }
 
   .bl-prometido h2 {
-    margin: 0;
-    font-size: var(--t-pp);
-    color: var(--ink-3);
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
+    color: var(--ink);
+    font-size: var(--t-base);
+  }
+
+  .bl-prometido h2 + p {
+    margin-top: calc(-1 * var(--esp-2));
   }
 
   .bl-prometido > div {
@@ -60,7 +64,7 @@
 
   .bl-prometido i {
     grid-column: 1 / -1;
-    height: 10px;
+    height: 6px;
     border-radius: 3px;
     background: var(--neutro);
   }
@@ -138,7 +142,7 @@
     color: var(--fundo);
     font-size: var(--t-pp);
     font-style: normal;
-    font-weight: 800;
+    font-weight: 700;
     animation: bl-gol 1.2s ease-in-out 5;
   }
 
@@ -201,7 +205,7 @@
 
   .bl-numeros b {
     font-size: 28px;
-    font-weight: 800;
+    font-weight: 700;
     letter-spacing: -0.02em;
     font-variant-numeric: tabular-nums;
   }
