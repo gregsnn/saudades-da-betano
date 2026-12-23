@@ -7,7 +7,7 @@ Desligado por padrao. Liga sozinho quando o servico tem
 OTEL_EXPORTER_OTLP_ENDPOINT (a variavel padrao do OpenTelemetry, com o
 endereco de quem guarda os rastros: Grafana Cloud, Honeycomb, um coletor
 proprio...) e, se esse lugar pedir, OTEL_EXPORTER_OTLP_HEADERS com a chave
-- as duas no painel do Render, nunca no codigo. Sem elas, nada e importado
+- as duas no .env, nunca no codigo. Sem elas, nada e importado
 e nada e mandado.
 
 Os erros e as medidas da tela continuam em servidor/telemetria.py; aqui e
@@ -35,8 +35,6 @@ def ligar(app):
 
     recurso = Resource.create({
         "service.name": os.getenv("OTEL_SERVICE_NAME", NOME_DO_SERVICO),
-        # O commit que o Render publicou: o rastro diz de que versao era.
-        "service.version": (os.getenv("RENDER_GIT_COMMIT") or "local")[:7],
     })
     provedor = TracerProvider(resource=recurso)
     provedor.add_span_processor(BatchSpanProcessor(OTLPSpanExporter()))

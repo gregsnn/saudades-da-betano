@@ -1,4 +1,4 @@
-# A cobertura dos testes (pytest --cov, no GitHub a cada envio): quanto do
+# A cobertura dos testes (pytest --cov, antes de cada push): quanto do
 # codigo que roda de verdade - pipeline, servidor, banco, modelo, fontes - os
 # testes exercitam. Fora da conta: os proprios testes e as ferramentas de
 # analise rodadas a mao (backtests, medicoes), que nao vao para producao.
@@ -18,7 +18,7 @@ omit =
     ferramentas/ensaio.py
 
 [report]
-# O piso: abaixo disto o GitHub reprova. Sobe quando a cobertura sobe; nunca
+# O piso: abaixo disto reprova. Sobe quando a cobertura sobe; nunca
 # desce para caber uma mudanca sem teste.
 fail_under = 87
 skip_covered = true

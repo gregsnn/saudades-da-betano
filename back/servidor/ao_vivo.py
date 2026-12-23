@@ -112,7 +112,8 @@ class AoVivoSobDemanda:
                 return {"jogos": [], "erro": "sem chave da football-data.org"}
             try:
                 partidas = leitura_ao_vivo.uma_leitura(acompanhamento, agora)
-            except (api.ErroQueInterrompeTudo, OSError) as erro:
+            except (api.ErroQueInterrompeTudo, api.ErroDeCota,
+                    api.ErroDeUmaCompeticao, OSError) as erro:
                 # Rede ou cota: tenta de novo daqui a dois intervalos, com o
                 # que ja se sabia.
                 partidas = []

@@ -3,7 +3,7 @@ Um jogo encerrado inteiro, para o modal da tela: o que o modelo previu,
 cada mercado conferido, a escalacao e os desfalques de antes, e os lances e
 numeros de depois.
 
-Sai do banco (historico.db), que vem junto do ramo dados: o pipeline grava
+Sai do banco (historico.db): o pipeline grava
 a previsao, confere os mercados e guarda o antes (banco.guardar_antes_do_
 jogo) e o depois (banco.guardar_depois_do_jogo). Nada aqui vai a rede.
 """

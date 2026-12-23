@@ -1,9 +1,8 @@
 """
-O relatorio final no terminal (e no log do GitHub).
+O relatorio final no terminal (e no log_atualizar.txt).
 """
 
 import logging
-import os
 from datetime import date
 
 from fontes import fonte_football_data_org as api
@@ -40,7 +39,7 @@ def contar_o_que_aconteceu(resultado):
             "com o resultado real."
         )
     # O balanco da rodada: o que foi conferido e se ficou dentro do que o
-    # modelo esperava. Vai para o log do GitHub - da para ler sem abrir o
+    # modelo esperava. Vai para o log - da para ler sem abrir o
     # painel.
     if resultado["conferidos"] or resultado["mercados_conferidos"]:
         log.info(
@@ -75,18 +74,3 @@ def contar_o_que_aconteceu(resultado):
     log.info("")
     log.info(f"Dados do painel em: {opcoes.PASTA_DADOS.resolve()}")
     log.info(f"Requisições usadas nesta execução: {api.ritmo.total}")
-
-
-def avisar_se_o_principal_e_o_github():
-    """
-    O pipeline principal roda no GitHub Actions. Rodado fora dele, grava no
-    banco local, que nao vai para o ramo dados. Nao e erro (serve para
-    testar uma mudanca), mas precisa estar dito.
-    """
-    if os.getenv("GITHUB_ACTIONS"):
-        return
-    log.warning(
-        "[AVISO] Rodando no PC. O pipeline principal roda no GitHub, e o "
-        "banco e os dados daqui não vão para o painel na nuvem."
-    )
-    log.info("")

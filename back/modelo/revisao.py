@@ -263,7 +263,7 @@ def _numero_z(z):
 
 def balanco(revisao, acerto_dos_mercados, hoje, dias=3):
     """
-    As linhas do balanço da rodada, para o log do GitHub: por
+    As linhas do balanço da rodada, para o log: por
     liga com jogo conferido nos últimos `dias`, a última rodada (gols, quem
     venceu, e só os mercados que fugiram do esperado); depois, todos os
     mercados por faixa de chance.

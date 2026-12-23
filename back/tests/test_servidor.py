@@ -10,7 +10,6 @@ from fastapi.testclient import TestClient
 
 from nucleo import opcoes
 from servidor import app as modulo_app
-from servidor import nuvem
 from servidor.ao_vivo import AoVivoSobDemanda
 from servidor.app import app
 
@@ -24,7 +23,6 @@ def cliente(tmp_path, monkeypatch):
     monkeypatch.setattr(opcoes, "PASTA_DADOS", dados)
     monkeypatch.setattr(opcoes, "ESTADO_AO_VIVO", tmp_path / "estado.json")
     monkeypatch.delenv("SENHA_DO_PAINEL", raising=False)
-    monkeypatch.delenv("GITHUB_TOKEN", raising=False)
     # Cada teste com o limite de senha zerado (ele guarda os erros).
     from servidor import seguranca
     monkeypatch.setattr(modulo_app, "tentativas", seguranca.LimiteDeTentativas())
@@ -203,87 +201,6 @@ def test_ao_vivo_sob_demanda_sem_chave_nao_le(tmp_path, monkeypatch):
     assert leituras == []
 
 
-def test_nuvem_baixa_o_ramo_quando_o_commit_muda(tmp_path, monkeypatch):
-    import io
-    import tarfile
-
-    monkeypatch.setenv("GITHUB_TOKEN", "token-de-teste")
-    monkeypatch.setattr(nuvem.tempfile, "gettempdir", lambda: str(tmp_path))
-    monkeypatch.setattr(nuvem, "_estado", {"commit": None, "conferido": 0.0,
-                                           "pasta": None, "erro": None})
-    for nome in ("PASTA_DADOS", "BANCO"):
-        monkeypatch.setattr(opcoes, nome, getattr(opcoes, nome))
-
-    def pacote(conteudo):
-        buffer = io.BytesIO()
-        with tarfile.open(fileobj=buffer, mode="w:gz") as tar:
-            dado = conteudo.encode()
-            info = tarfile.TarInfo("dono-repo-abc/dados/meta.json")
-            info.size = len(dado)
-            tar.addfile(info, io.BytesIO(dado))
-        return buffer.getvalue()
-
-    pedidos = []
-
-    class Resposta:
-        status_code = 200
-
-        def __init__(self, corpo):
-            self.corpo = corpo
-            self.content = corpo if isinstance(corpo, bytes) else b""
-
-        def raise_for_status(self):
-            pass
-
-        def json(self):
-            return self.corpo
-
-    commit = {"sha": "a" * 40}
-
-    def get(url, **_k):
-        pedidos.append(url)
-        if url.endswith("commits/dados"):
-            return Resposta(dict(commit))
-        return Resposta(pacote('{"jogos": 1}'))
-
-    monkeypatch.setattr(nuvem.requests, "get", get)
-    nuvem.sincronizar(agora=1000.0)
-    assert (opcoes.PASTA_DADOS / "meta.json").read_text() == '{"jogos": 1}'
-    assert sum("tarball" in u for u in pedidos) == 1
-
-    nuvem.sincronizar(agora=1100.0)   # antes de 5 min: nem pergunta
-    assert len(pedidos) == 2
-    nuvem.sincronizar(agora=1400.0)   # mesmo commit: pergunta, nao baixa
-    assert len(pedidos) == 3
-    commit["sha"] = "b" * 40
-    nuvem.sincronizar(agora=1800.0)   # commit novo: baixa
-    assert sum("tarball" in u for u in pedidos) == 2
-
-    # O pedido de quem navega nao espera o GitHub: a conferida vai para uma
-    # thread, e ele segue com a versao que ja tem.
-    import threading
-    import time as relogio
-
-    solta = threading.Event()
-    lento = get
-
-    def get_lento(url, **k):
-        solta.wait(5)
-        return lento(url, **k)
-
-    monkeypatch.setattr(nuvem.requests, "get", get_lento)
-    monkeypatch.setattr(nuvem.time, "time", lambda: 5000.0)
-    antes = relogio.perf_counter()
-    nuvem.sincronizar_sem_esperar()
-    assert relogio.perf_counter() - antes < 1
-    nuvem.sincronizar_sem_esperar()   # ja tem uma em andamento: nao abre outra
-    solta.set()
-    for thread in threading.enumerate():
-        if thread.name == "sincronizar-dados":
-            thread.join(5)
-    assert sum("commits" in u for u in pedidos) == 4
-
-
 def test_sem_tela_compilada_a_api_segue_de_pe(cliente, monkeypatch):
     # Como nos testes do Python no GitHub, que nao rodam o build do Node: o
     # que nao e /api responde 404 em vez de derrubar o pedido.
@@ -404,9 +321,9 @@ def test_senha_errada_demais_bloqueia_o_endereco(cliente, monkeypatch):
         assert http.get("/api/meta", headers=com("chute")).status_code == 401
     bloqueado = http.get("/api/meta", headers=com("gol-de-placa"))
     assert bloqueado.status_code == 429 and int(bloqueado.headers["retry-after"]) > 0
-    # Outro endereco (atras do proxy do Render) segue podendo.
+    # Dizer que e outro endereco nao fura o bloqueio.
     outro = {**com("gol-de-placa"), "X-Forwarded-For": "200.1.2.3"}
-    assert http.get("/api/meta", headers=outro).status_code == 200
+    assert http.get("/api/meta", headers=outro).status_code == 429
 
 
 def test_toda_resposta_leva_os_cabecalhos_de_seguranca(cliente):
@@ -448,24 +365,6 @@ def test_escudo_pelo_servidor_so_dos_sites_de_escudo(cliente, monkeypatch):
     Resposta.headers = {"content-type": "text/html"}
     outro = "https://crests.football-data.org/1.png"
     assert c.get("/api/escudo", params={"url": outro}).status_code == 400
-
-
-def test_dados_novos_na_nuvem_sao_aquecidos_fora_do_pedido(monkeypatch):
-    """Commit novo -> a lista e as abas montadas na thread da conferencia."""
-    from servidor import nuvem
-
-    chamadas = []
-    monkeypatch.setattr(nuvem, "DEPOIS_DE_BAIXAR", [lambda: chamadas.append("ok")])
-    nuvem._aquecer()
-    assert chamadas == ["ok"]
-
-    def quebra():
-        raise RuntimeError("sem disco")
-
-    monkeypatch.setattr(
-        nuvem, "DEPOIS_DE_BAIXAR", [quebra, lambda: chamadas.append("depois")])
-    nuvem._aquecer()  # a falha de uma tarefa nao impede a outra nem sobe
-    assert chamadas == ["ok", "depois"]
 
 
 def test_bilhetes_gravados_sem_a_banca_sao_completados_na_hora():

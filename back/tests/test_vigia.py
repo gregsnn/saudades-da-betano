@@ -65,18 +65,14 @@ def test_pipeline_parado_e_alerta(pasta):
     assert "4.0h" in next(a.titulo for a in achados if a.regra == "pipeline")
 
 
-def test_ultima_execucao_com_falha_e_alerta_e_falha_antiga_so_aviso():
-    runs = [{"status": "completed", "conclusion": "failure", "created_at": _iso(
-        timedelta(hours=-1)), "html_url": "u"}]
-    assert vigia.execucoes(runs, "Atualizar", AGORA)[0].nivel == vigia.ALERTA
-    runs.insert(0, {"status": "completed", "conclusion": "success",
-                    "created_at": _iso(timedelta(minutes=-10))})
-    assert vigia.execucoes(runs, "Atualizar", AGORA)[0].nivel == vigia.AVISO
-    # Rodando agora nao conta; falha de ontem cedo, fora das 24h, tambem nao.
-    runs = [{"status": "in_progress", "created_at": _iso(timedelta(minutes=-1))},
-            {"status": "completed", "conclusion": "failure",
-             "created_at": _iso(timedelta(hours=-30))}]
-    assert vigia.execucoes(runs, "Atualizar", AGORA)[0].nivel == vigia.OK
+def test_ultima_execucao_com_falha_e_alerta(pasta):
+    (pasta / "log_atualizar.txt").write_text(
+        "Copa Libertadores\nExecução interrompida - chave\n\nEXECUÇÃO FALHOU (1)\n",
+        encoding="utf-8")
+    achado = next(a for a in vigia.conferir(pasta, AGORA)
+                  if a.regra == "execucao-falhou")
+    assert achado.nivel == vigia.ALERTA
+    assert "Execução interrompida - chave" in achado.detalhes
 
 
 def test_bilhetes_do_dia_que_nao_sairam(pasta):
@@ -203,37 +199,6 @@ def test_banco_de_antes_das_migracoes_so_avisa(pasta):
     assert vigia.ALERTA not in niveis.values()
 
 
-class GitHubDeMentira(vigia.GitHub):
-    def __init__(self, issues=()):
-        self.issues = list(issues)
-        self.feito = []
-
-    def pedir(self, metodo, caminho, corpo=None):
-        self.feito.append((metodo, caminho, corpo))
-        if metodo == "GET" and caminho.startswith("/issues"):
-            return [i for i in self.issues if i["state"] == "open"]
-        return {}
-
-
-def test_issue_abre_muda_so_quando_os_alertas_mudam_e_fecha():
-    alerta = [vigia.Achado(vigia.ALERTA, "pipeline", "parado")]
-    github = GitHubDeMentira()
-    assert github.cuidar_da_issue(alerta, "texto", "dono") == "issue aberta"
-    corpo = github.feito[-1][2]["body"]
-    assert "@dono" in corpo
-
-    aberta = {"number": 7, "state": "open", "title": vigia.TITULO_DA_ISSUE,
-              "body": corpo}
-    github = GitHubDeMentira([aberta])
-    assert github.cuidar_da_issue(alerta, "texto", "dono") == \
-        "issue já aberta, alertas iguais"
-    outro = [vigia.Achado(vigia.ALERTA, "backup", "sem backup")]
-    assert github.cuidar_da_issue(outro, "texto", "dono") == "issue atualizada"
-    assert github.cuidar_da_issue(
-        [vigia.Achado(vigia.AVISO, "x", "y")], "texto", "dono") == "issue fechada"
-    assert GitHubDeMentira().cuidar_da_issue([], "texto", "dono") == "sem issue"
-
-
 def _bilhete_do_json(nome, situacao, resultado, inicio=None, dia="2026-09-30"):
     return {"id": nome, "nome": nome, "dia": dia, "origem": "automatico",
             "situacao": situacao, "estado": {"resultado": resultado},
@@ -286,8 +251,7 @@ def test_jogo_remarcado_volta_a_contar_sem_placar(pasta):
     assert len(achado.detalhes) == 1  # so o remarcado
 
 
-def test_banco_grande_e_aviso_e_perto_do_limite_do_github_e_alerta(pasta, monkeypatch):
-    # 07/10/2026: o GitHub recusa arquivo de mais de 100 MB.
+def test_banco_grande_e_aviso_e_enorme_e_alerta(pasta, monkeypatch):
     monkeypatch.setattr(regras_banco, "BANCO_GRANDE_MB", 0.00001)
     assert _niveis(vigia.conferir(pasta, AGORA))["banco-tamanho"] == vigia.AVISO
     monkeypatch.setattr(regras_banco, "BANCO_NO_LIMITE_MB", 0.00002)

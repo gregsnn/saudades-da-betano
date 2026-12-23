@@ -34,7 +34,7 @@ def enxugar_arquivo(db_path: Caminho, fracao_vazia: float = 0.2) -> bool:
     guarda as paginas vazias para reusar, e o arquivo nao encolhe sozinho:
     em 27/09/2026, depois de converter mercados para o formato enxuto, eram
     1.891 de 2.621 paginas vazias - 10,7 MB que viravam 2,5 MB. E o tamanho
-    do arquivo que sobe para o GitHub a cada execucao. Devolve True se enxugou.
+    do arquivo que vai para cada backup. Devolve True se enxugou.
     """
     conn = sqlite3.connect(db_path)
     try:

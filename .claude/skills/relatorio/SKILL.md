@@ -5,24 +5,18 @@ description: Traz e resume o relatório diário do Futebol Gols (rotina na nuvem
 
 # Relatório diário
 
-A rotina na nuvem grava todo dia às 8h (Brasília) o arquivo
+**Desde 23/12/2026 não sai relatório novo**: o app roda no PC e a rotina lia o
+ramo `dados`, que parou. O de hoje se faz com `logs/vigia.md` e o fim do
+`log_atualizar.txt`. Os antigos seguem no ramo:
+
+A rotina gravava todo dia às 8h (Brasília) o arquivo
 `relatorios/AAAA-MM-DD.md` no ramo `relatorios`.
 
 1. `git fetch -q origin relatorios` e veja quais existem:
    `git ls-tree -r --name-only origin/relatorios | tail -3`.
 2. Leia o do dia pedido (hoje, se não disser outro):
    `git show origin/relatorios:relatorios/AAAA-MM-DD.md`.
-3. Se o de hoje não existir, veja se a rotina rodou (RemoteTrigger
-   `list_runs` com `trig_01KsAj8Mrhg6WvHMhPkvf1oH`, depois `get_run_log`) e
-   diga o que aconteceu — não invente o relatório.
+3. Se o do dia não existir, diga; não invente o relatório.
 4. Resuma em português, com números: funcionamento; previsões (24h e
    acumulado); a v9; bilhetes e selos (banca, selos fora do esperado,
    bilhetes feitos à mão); o que pede atenção.
-5. Corrija o que a rotina não consegue saber, sem tratar como problema:
-   - ela não alcança o site (`/saude`): confira você com
-     `curl -s https://futebol-gols.onrender.com/saude`;
-   - ausência das linhas "histórico do FotMob ... faltam" e "reserva
-     (Flashscore)" no log quer dizer fila zerada.
-6. Se o relatório repetir algo já resolvido ou combinado, ofereça ajustar o
-   texto da rotina (RemoteTrigger `update`, mandando o `job_config.ccr`
-   inteiro com o novo `content`).

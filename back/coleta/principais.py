@@ -47,20 +47,29 @@ def linha_de_resultado(partida, liga, pais, temporada):
 def _temporada_com_reserva(codigo, temporada, pode_ficar_em_cache):
     """
     A temporada pela football-data.org; se ela falhar, pelo FotMob, com os
-    nomes de time de la (fontes/reserva_fotmob.py). So se a reserva tambem
-    falhar o erro original segue - e ai vale o tratamento de sempre.
+    nomes de time de la (fontes/reserva_fotmob.py); se os dois falharem, pela
+    ultima copia guardada aqui. So sem copia nenhuma o erro original segue.
+    Chave invalida nao tem reserva: e para aparecer e ser consertada.
     """
     try:
         resposta, do_disco = api.buscar_temporada(
             codigo, temporada, pode_ficar_em_cache
         )
+    except api.ErroQueInterrompeTudo:
+        raise
     except Exception as erro:
         if codigo not in reserva_fotmob.CODIGOS:
             raise
         try:
             resposta = reserva_fotmob.temporada(codigo, temporada)
         except fotmob.ErroDoFotmob:
-            raise erro from None
+            guardada = (None if pode_ficar_em_cache
+                        else api.temporada_guardada(codigo, temporada))
+            if guardada is None:
+                raise erro from None
+            log.warning(f"  [AVISO] {codigo} {temporada}: sem resposta ({erro}); "
+                        "usando a ultima copia guardada")
+            return guardada, True
         log.warning(
             f"  [RESERVA] football-data.org falhou em {codigo} {temporada} "
             f"({erro}); temporada veio do FotMob"

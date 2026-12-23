@@ -290,7 +290,7 @@ def compactar_mercados(db_path: Caminho, protegidos: Collection[int] = (),
             "DELETE FROM mercados WHERE fixture_id = ? AND chave = ?",
             [(f, c) for f, c, _, _ in linhas],
         )
-    # Devolve o espaco ao arquivo: e o tamanho dele que sobe para o GitHub.
+    # Devolve o espaco ao arquivo: e o tamanho dele que vai para cada backup.
     conn.execute("VACUUM")
     conn.close()
     return len(linhas)

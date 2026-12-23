@@ -56,12 +56,10 @@ def proteger(caminho, cabecalhos):
 
 def endereco_de(request):
     """
-    O endereco de quem pede. No Render o servidor fica atras de um proxy: o
-    endereco de verdade e o primeiro do X-Forwarded-For.
+    O endereco de quem pede: o da propria conexao. O X-Forwarded-For nao conta -
+    sem proxy na frente, qualquer um escreveria nele o endereco que quisesse e
+    fugiria do limite de tentativas.
     """
-    encaminhado = request.headers.get("x-forwarded-for", "")
-    if encaminhado:
-        return encaminhado.split(",")[0].strip()
     return request.client.host if request.client else "?"
 
 

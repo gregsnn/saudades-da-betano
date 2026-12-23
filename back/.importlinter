@@ -1,5 +1,5 @@
-# As camadas do Python: cada uma so importa as de baixo (lint-imports, no
-# GitHub a cada envio). ferramentas/, tests/ e os scripts da raiz ficam de
+# As camadas do Python: cada uma so importa as de baixo (lint-imports, antes
+# de cada push). ferramentas/, tests/ e os scripts da raiz ficam de
 # fora: eles juntam tudo de proposito.
 [importlinter]
 root_packages =

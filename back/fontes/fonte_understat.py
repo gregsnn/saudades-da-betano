@@ -25,6 +25,7 @@ mais atualizar, mesmo rodando todo dia.
 """
 
 import json
+import logging
 import time
 from datetime import datetime
 
@@ -32,6 +33,8 @@ import requests
 
 from fontes.contratos import PartidaComXg, validos
 from nucleo import opcoes
+
+log = logging.getLogger(__name__)
 
 # Nome na Understat -> nome do campeonato como o resto do projeto o chama.
 LIGAS = {
@@ -80,13 +83,21 @@ def baixar(liga, ano):
     ):
         return json.loads(arquivo.read_text(encoding="utf-8"))
 
-    resposta = requests.get(
-        URL.format(liga=liga, ano=ano),
-        headers={**CABECALHO, "Referer": f"https://understat.com/league/{liga}/{ano}"},
-        timeout=30,
-    )
-    resposta.raise_for_status()
-    dados = resposta.json()
+    try:
+        resposta = requests.get(
+            URL.format(liga=liga, ano=ano),
+            headers={**CABECALHO, "Referer": f"https://understat.com/league/{liga}/{ano}"},
+            timeout=30,
+        )
+        resposta.raise_for_status()
+        dados = resposta.json()
+    except (requests.RequestException, ValueError) as erro:
+        # A copia vencida ainda vale mais que ficar sem xG nenhum.
+        if not arquivo.exists():
+            raise
+        log.warning(f"  [AVISO] Understat, {liga} {ano}: "
+                    f"usando a ultima copia ({erro})")
+        return json.loads(arquivo.read_text(encoding="utf-8"))
     arquivo.write_text(json.dumps(dados), encoding="utf-8")
     time.sleep(PAUSA)
     return dados

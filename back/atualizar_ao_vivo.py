@@ -6,7 +6,7 @@ O pipeline leve do ao vivo: so os bilhetes ao vivo do dia.
 O pipeline completo (atualizar.py) roda de 2 em 2 horas, e o bilhete ao
 vivo so vale em janelas de ~25 minutos do jogo - que uma execucao de 2 em 2
 horas pega pouco. Este roda de 30 em 30 minutos nos horarios de jogo
-(.github/workflows/ao_vivo.yml) e faz so isto: le os jogos rolando no
+(back/central.py) e faz so isto: le os jogos rolando no
 FotMob (de todas as ligas, coleta.do_fotmob.partidas_ao_vivo), monta os
 bilhetes ao vivo que der (casos/bilhetes_automaticos.montar_ao_vivo_se_der: uma
 simples por momento de cada jogo - 1o tempo, 2o tempo, reta final -, ate
@@ -15,12 +15,8 @@ reescreve dados/bilhetes.json.
 Conferir e o resto ficam com o pipeline completo.
 
 E a rede de seguranca dos bilhetes do dia: se ja passou das 6h e o
-pipeline completo ainda nao os montou (o agendamento do GitHub atrasa, e as
-vezes pula), monta aqui, com as previsoes da ultima execucao dele
-(dados/jogos.json) - basta um dos dois rodar depois das 6h.
-
-Quando monta, deixa o arquivo MONTADO para o workflow saber que ha o que
-guardar; sem ele, nada sobe para o ramo dados.
+pipeline completo ainda nao os montou, monta aqui, com as previsoes da
+ultima execucao dele (dados/jogos.json) - basta um dos dois rodar depois das 6h.
 """
 
 import json
@@ -37,8 +33,6 @@ from saida import dados_json
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-
-MONTADO = Path("ao_vivo_montado")
 
 
 def os_do_dia_se_faltarem(agora):
@@ -80,7 +74,6 @@ def main():
     if novos:
         print(f"{local}: {len(novos)} bilhetes ao vivo montados.")
         print(bilhetes_automaticos.resumo_para_o_log(novos))
-    MONTADO.write_text("sim", encoding="utf-8")
 
 
 if __name__ == "__main__":

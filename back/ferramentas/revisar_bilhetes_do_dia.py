@@ -4,7 +4,7 @@ Os bilhetes de um dia: azar ou erro?
 Separa o que o modelo prometeu do que aconteceu, com a variacao normal
 junto - para dizer se um dia de muito red e so a moeda caindo do lado errado
 ou se ha um erro de verdade (um mercado, uma liga, um tipo de linha que
-falha sempre). Le o banco local: traga antes o historico.db do ramo dados do GitHub.
+falha sempre). Le o banco local.
 
     .venv\\Scripts\\python.exe ferramentas\\revisar_bilhetes_do_dia.py [AAAA-MM-DD]
 """

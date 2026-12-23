@@ -1,7 +1,6 @@
 """
 O ensaio com os dados de producao: o codigo novo rodando sobre uma copia do
-ramo `dados` (o banco e as abas de agora), sem internet, antes de chegar ao
-Render. Roda no GitHub a cada envio (.github/workflows/testes.yml, "ensaio").
+banco e das abas de agora, sem internet, antes de valer.
 
     python ferramentas/ensaio.py <pasta com historico.db e dados/>
 
@@ -48,9 +47,8 @@ def _preparar(origem):
                       PASTA_DADOS=str(pasta / "dados"),
                       CACHE_DIR=str(pasta / "cache" / "football_data"),
                       FOOTBALL_DATA_API_KEY="")
-    # Sem rede: o servidor nao baixa o ramo dados, e o ao vivo nao le placar.
-    for variavel in ("GITHUB_TOKEN", "SENHA_DO_PAINEL"):
-        os.environ.pop(variavel, None)
+    # Vazia, e nao ausente: o .env nao volta a preencher.
+    os.environ["SENHA_DO_PAINEL"] = ""
     sys.path.insert(0, str(AQUI))
     return pasta
 
@@ -218,7 +216,7 @@ def servidor(pasta):
 
 def vigia(pasta):
     from ferramentas import vigia as o_vigia
-    achados = o_vigia.conferir(pasta, datetime.now(UTC), runs={}, tem_backup=True)
+    achados = o_vigia.conferir(pasta, datetime.now(UTC), tem_backup=True)
     contagem = {}
     for a in achados:
         contagem[a.nivel] = contagem.get(a.nivel, 0) + 1

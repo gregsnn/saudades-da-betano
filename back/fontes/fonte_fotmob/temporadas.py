@@ -4,11 +4,14 @@ encerrada para sempre; a atual por algumas horas), da rede senao.
 """
 
 import json
+import logging
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from fontes.fonte_fotmob import rede
 from nucleo import opcoes
+
+log = logging.getLogger(__name__)
 
 # A temporada corrente e baixada de novo depois disto; as encerradas, nunca.
 IDADE_MAXIMA_TEMPORADA_ATUAL = opcoes.VALIDADE_DO_CACHE
@@ -66,6 +69,41 @@ def temporada_atual_ainda_vale(dados, guardada_em, agora):
     return True
 
 
+# As ligas que esta execucao serviu de uma copia antiga.
+copias_antigas: list = []
+
+# Jogo que devia ter acabado ha este tempo e segue "por jogar" numa copia
+# antiga: nao e um proximo jogo, e so falta de noticia.
+SEM_NOTICIA = timedelta(hours=3)
+
+
+def _tem_noticia(partida, agora):
+    status = partida.get("status") or {}
+    if any(status.get(chave) for chave in ("finished", "cancelled", "awarded")):
+        return True
+    quando = status.get("utcTime")
+    if not quando:
+        return True
+    inicio = datetime.fromisoformat(str(quando).replace("Z", "+00:00"))
+    return inicio > agora - SEM_NOTICIA
+
+
+def _copia_antiga(liga, qual):
+    """A ultima copia boa da temporada, com qualquer idade, ou None."""
+    arquivo = (Path(opcoes.CACHE_DO_FOTMOB) / f"{int(liga)}_atual.json"
+               if qual is None else _arquivo_de_cache(liga, qual))
+    try:
+        dados = json.loads(arquivo.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    jogos = dados.get("fixtures") or {}
+    agora = datetime.now(UTC)
+    jogos["allMatches"] = [p for p in jogos.get("allMatches") or []
+                           if _tem_noticia(p, agora)]
+    copias_antigas.append(liga)
+    return {**dados, "fixtures": jogos}
+
+
 def temporada(liga, qual=None, encerrada=False):
     """
     O JSON de uma temporada da liga (a atual, se `qual` for None), so com as
@@ -93,7 +131,15 @@ def temporada(liga, qual=None, encerrada=False):
     filtros = {"id": liga}
     if qual is not None:
         filtros["season"] = qual
-    dados = _enxugar(rede.buscar("/leagues", filtros))
+    try:
+        dados = _enxugar(rede.buscar("/leagues", filtros))
+    except rede.ErroDoFotmob as erro:
+        guardada = _copia_antiga(liga, qual)
+        if guardada is None:
+            raise
+        log.warning(f"  [AVISO] FotMob, liga {liga}: usando a ultima copia ({erro})")
+        _nesta_execucao[(liga, qual)] = guardada
+        return guardada
     escolhida = (dados.get("details") or {}).get("selectedSeason") or qual
     texto = json.dumps(dados, ensure_ascii=False)
     if escolhida:

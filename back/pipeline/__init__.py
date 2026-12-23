@@ -22,7 +22,6 @@ from pipeline.prever import (  # noqa: F401
     prever_os_jogos,
 )
 from pipeline.relatorio import (  # noqa: F401
-    avisar_se_o_principal_e_o_github,
     contar_o_que_aconteceu,
 )
 from pipeline.times import (  # noqa: F401

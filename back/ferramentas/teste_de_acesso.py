@@ -1,10 +1,9 @@
 r"""
 Confere se cada fonte de dados responde a partir desta máquina.
 
-Feito para rodar no GitHub Actions antes de mudar o pipeline para lá: sites
-que aceitam um PC de casa às vezes recusam servidores (a ESPN já devolve
-403). Cada fonte é pedida do mesmo jeito que o pipeline pede - mesmos
-endereços, mesmos cabeçalhos -, uma vez só, sem gravar nada em cache.
+Para separar "a fonte caiu" de "o código quebrou". Cada fonte é
+pedida do mesmo jeito que o pipeline pede - mesmos endereços, mesmos
+cabeçalhos -, uma vez só, sem gravar nada em cache.
 
 Rodar:
     .venv\Scripts\python.exe ferramentas\teste_de_acesso.py

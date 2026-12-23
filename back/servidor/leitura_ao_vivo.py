@@ -161,7 +161,7 @@ def uma_leitura(acompanhamento, agora):
     resposta = api.buscar("/matches", {
         "dateFrom": (agora - timedelta(days=1)).date().isoformat(),
         "dateTo": (agora + timedelta(days=1)).date().isoformat(),
-    })
+    }, repeticoes=0)  # a tela esta esperando: com a cota cheia, fica para a proxima
     partidas = resposta.get("matches", []) + _do_fotmob(acompanhamento, agora)
     previsoes = banco.previsoes_dos_jogos(
         opcoes.BANCO, [p["id"] for p in partidas]

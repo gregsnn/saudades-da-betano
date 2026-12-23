@@ -28,8 +28,7 @@ falhou() {
 }
 
 # Segredo nao entra no Git (07/10/2026): as linhas novas dos commits que vao
-# subir, e o .env, nunca. Chaves e tokens moram nos secrets do GitHub, no
-# Render e no cron-job.org.
+# subir, e o .env, nunca. Chaves e tokens moram no .env do PC.
 cd "$raiz" || exit 2
 base=$(git rev-parse --verify -q '@{u}' 2>/dev/null || echo origin/master)
 if git diff --name-only "$base"...HEAD 2>/dev/null | grep -E -q '(^|/)\.env$'; then

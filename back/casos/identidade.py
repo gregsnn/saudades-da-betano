@@ -26,7 +26,7 @@ Decididos = dict[int, tuple[Dado, Dado]]
 Divergencias = list[tuple[Grupo, Dado]]
 
 # Os jogos dos ultimos dias e o que a conferencia ainda pode estar esperando;
-# o resto sai da tabela (o banco sobe para o GitHub a cada 2 horas).
+# o resto sai da tabela (o banco e copiado todo dia).
 JANELA_EM_DIAS = 21
 GUARDAR_DIAS = 60
 # O Flashscore so e perguntado do jogo que ja acabou de verdade e que ainda

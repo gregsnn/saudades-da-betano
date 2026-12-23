@@ -5,8 +5,9 @@ description: Audita as contas dos bilhetes do Futebol Gols com os dados de produ
 
 # Auditoria dos bilhetes
 
-1. Cópia nova do ramo `dados` (como no `/ensaio`):
-   `git fetch -q origin dados && mkdir -p <pasta> && git archive origin/dados historico.db dados | tar -x -C <pasta>`
+1. Cópia nova do banco e das abas (como no `/ensaio`):
+   `mkdir -p <pasta> && cp -r historico.db dados <pasta>/`
+   (da raiz, com a central parada ou entre duas atualizações)
 2. De `back/`: `python ferramentas/auditoria_bilhetes.py <pasta>`.
    - Contas 1 a 4 (chance, conferência × banco, bilhete × seleções, banca
      refeita): qualquer ERRO é bug — investigue e corrija.

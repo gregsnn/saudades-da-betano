@@ -92,49 +92,67 @@ ritmo = ControleDeRitmo(opcoes.REQUISICOES_POR_MINUTO)
 
 
 class ErroQueInterrompeTudo(RuntimeError):
-    """Invalida a execucao inteira: chave, permissao ou cota estourada."""
+    """Invalida a execucao inteira: a chave."""
+
+
+class ErroDeCota(RuntimeError):
+    """
+    A API continuou respondendo 429 depois de esperar. So perde a competicao
+    desta vez: ate 23/12/2026 derrubava a execucao inteira, com doze ligas ja
+    baixadas.
+    """
 
 
 class ErroDeUmaCompeticao(RuntimeError):
     """Restrito a uma competicao. As demais continuam."""
 
 
-def buscar(caminho, filtros=None, pode_repetir=True):
+# Sem a API dizer quanto falta, a janela dela e de um minuto.
+ESPERA_PADRAO = 60.0
+ESPERA_MAXIMA = 70.0
+
+
+def _espera_pedida(resposta):
+    """Os segundos que faltam para a janela virar, como a propria resposta diz."""
+    cabecalho = resposta.headers.get("Retry-After") or resposta.headers.get(
+        "X-RequestCounter-Reset"
+    )
+    try:
+        espera = float(cabecalho) if cabecalho else ESPERA_PADRAO
+    except ValueError:
+        espera = ESPERA_PADRAO
+    return min(max(espera, 1.0), ESPERA_MAXIMA)
+
+
+def buscar(caminho, filtros=None, repeticoes=1):
     """
     Uma requisicao a API, ja respeitando o ritmo e traduzindo os erros.
 
-    Os erros vem separados em dois tipos de proposito: o que derruba a
-    execucao inteira (chave, cota) e o que so afeta uma competicao (404).
-    Assim uma liga fora do plano nao leva as outras doze junto.
+    Os erros vem separados de proposito: o que derruba a execucao inteira
+    (a chave) e o que so afeta uma competicao (403, 404, cota). Assim uma liga
+    fora do plano nao leva as outras doze junto.
     """
     ritmo.aguardar_a_vez()
     resposta = sessao.get(ENDERECO + caminho, params=filtros or {}, timeout=30)
 
     if resposta.status_code == 429:
-        # A propria resposta diz quantos segundos faltam para a janela virar.
-        cabecalho = resposta.headers.get("Retry-After") or resposta.headers.get(
-            "X-RequestCounter-Reset"
-        )
-        espera: float | None
-        try:
-            espera = float(cabecalho) if cabecalho else None
-        except ValueError:
-            espera = None
-
-        if pode_repetir and espera and espera <= 70:
+        if repeticoes > 0:
+            espera = _espera_pedida(resposta)
             log.warning(f"  [429] aguardando {espera:.0f}s e repetindo...")
             time.sleep(espera + 0.5)
-            return buscar(caminho, filtros, pode_repetir=False)
-
+            return buscar(caminho, filtros, repeticoes - 1)
+        raise ErroDeCota("429: a API segue pedindo para esperar")
+    # A chave errada volta 400 com "Your API token is invalid".
+    if resposta.status_code == 401 or (
+        resposta.status_code == 400 and "token" in resposta.text.lower()
+    ):
         raise ErroQueInterrompeTudo(
-            "429: limite de requisicoes atingido. "
-            "Reduza REQUESTS_PER_MINUTE ou a quantidade de ligas no .env."
+            "Chave ausente ou invalida. Confira FOOTBALL_DATA_API_KEY no .env."
         )
-    if resposta.status_code in (401, 403):
-        raise ErroQueInterrompeTudo(
-            "Chave ausente, invalida ou sem acesso a este recurso. Confira "
-            "FOOTBALL_DATA_API_KEY no .env. Temporadas passadas e competicoes "
-            "fora do plano Free exigem assinatura."
+    if resposta.status_code == 403:
+        raise ErroDeUmaCompeticao(
+            "403: fora do plano desta chave. Temporadas passadas e algumas "
+            "competicoes exigem assinatura."
         )
     if resposta.status_code == 404:
         raise ErroDeUmaCompeticao(
@@ -286,7 +304,7 @@ def _temporada_guardada_ou_buscada(codigo, temporada, pode_ficar_em_cache):
         filtros["status"] = "FINISHED"
 
     try:
-        resposta = buscar(f"/competitions/{codigo}/matches", filtros)
+        resposta = buscar(f"/competitions/{codigo}/matches", filtros, repeticoes=3)
     except ErroDeUmaCompeticao:
         if not pode_ficar_em_cache:
             raise
@@ -302,6 +320,34 @@ def _temporada_guardada_ou_buscada(codigo, temporada, pode_ficar_em_cache):
         json.dumps(resposta, ensure_ascii=False), encoding="utf-8"
     )
     return resposta, False
+
+
+# As competicoes que esta execucao serviu de uma copia antiga.
+copias_antigas: list = []
+
+# Jogo que devia ter acabado ha este tempo e segue "por jogar" numa copia
+# antiga: nao e um proximo jogo, e so falta de noticia.
+SEM_NOTICIA = timedelta(hours=3)
+
+
+def temporada_guardada(codigo, temporada, agora=None):
+    """
+    A ultima copia boa da temporada em andamento, com qualquer idade, ou None.
+    So para quando ninguem responde: melhor o dado de ontem do que nenhum.
+    """
+    atual = opcoes.CACHE_DA_API / f"{codigo}_{temporada}_em_andamento.json"
+    try:
+        guardada = json.loads(atual.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    limite = (agora or datetime.now(UTC)) - SEM_NOTICIA
+    guardada["matches"] = [
+        p for p in guardada.get("matches") or []
+        if p.get("status") not in AINDA_PODE_MUDAR
+        or datetime.fromisoformat(p["utcDate"].replace("Z", "+00:00")) > limite
+    ]
+    copias_antigas.append(codigo)
+    return guardada
 
 
 # Jogo que nao vai acontecer (ou nao terminou) na data marcada: cancelado,

@@ -4,3 +4,5 @@
 * text=auto eol=lf
 # Scripts do bash: com CRLF o bash quebra (a trava do push e um deles).
 *.sh text eol=lf
+# O cmd do Windows se perde nos rotulos de um .bat com LF.
+*.bat text eol=crlf

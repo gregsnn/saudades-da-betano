@@ -36,9 +36,8 @@ def _inteiro(nome, padrao):
 
 
 # A raiz do projeto (a pasta com back/ e front/) e a do back. Os dados de
-# cada execucao (dados/, historico.db, cache/, logs/) moram na raiz - e o
-# que o ramo dados do GitHub guarda; a configuracao, no back. Caminho vindo
-# do ambiente (.env, GitHub) vale como veio.
+# cada execucao (dados/, historico.db, cache/, logs/) moram na raiz;
+# a configuracao, no back. Caminho vindo do ambiente (.env) vale como veio.
 BACK = Path(__file__).resolve().parents[1]
 RAIZ = BACK.parent
 
@@ -53,13 +52,13 @@ def _caminho(nome, padrao, base=RAIZ):
 # --------------------------------------------------------------------------
 
 # O nome antigo continua valendo: quem ja tinha um .env nao precisa mexer.
-# Espacos e aspas em volta saem: colar a chave num campo (o secret do GitHub)
+# Espacos e aspas em volta saem: colar a chave no .env
 # costuma trazer junto.
 CHAVE_DA_API = (
     _texto("FOOTBALL_DATA_API_KEY") or _texto("API_FOOTBALL_KEY") or ""
 ).strip().strip("\"'") or None
 
-# De quanto em quanto tempo o pipeline roda (.github/workflows/atualizar.yml).
+# De quanto em quanto tempo o pipeline roda (back/central.py).
 # E dele que sai a validade do cache do que muda durante a temporada: a
 # temporada em andamento do FotMob, das planilhas e do Understat, e o
 # ranking Elo. Com 80% do intervalo, cada execucao encontra o cache da
@@ -132,8 +131,7 @@ DIAS_PARA_NOVA_TENTATIVA = 3
 # Jogos minimos para um time entrar no relatorio, e para as estatisticas de
 # mando serem calculadas separadamente. 1 = sem filtro: o encolhimento para
 # a media da liga ja cuida de quem tem poucos jogos. E o valor que o .env
-# sempre usou; o padrao precisa ser o mesmo, porque no GitHub Actions nao
-# existe .env.
+# sempre usou; o padrao e o mesmo, para quem nao o define.
 JOGOS_MINIMOS = _inteiro("MIN_GAMES", 1)
 JOGOS_MINIMOS_POR_MANDO = _inteiro("MIN_SPLIT_GAMES", 1)
 
