@@ -518,11 +518,15 @@ bilhetes no dia.
 
 `modelo/bilhetes_automaticos/` (`multiplas.py`, `simples.py`, `comum.py`):
 
-- **uma simples por jogo**, com condições de estatísticas diferentes
+- **uma simples por jogo**. Quatro de cada cinco jogos procuram **um mercado
+  só, com odd das casas** (resultado, dupla chance, 2.5 gols), para dar para
+  comparar com a cotação da casa; as outras, e o nível em que nenhum cabe
+  (quase sempre o bingo), juntam condições de estatísticas diferentes
   (gols, chutes, chutes no gol, defesas, cartões, faltas, escanteios), no
   máximo uma por grupo (ataque, disciplina, bola parada), porque dentro do
   grupo elas andam juntas. Jogo sem estatísticas ganha uma só de gols;
-- **múltiplas** nos quatro níveis: barbada (2-3 seleções de 80% a 93%),
+- **múltiplas** nos quatro níveis, as três primeiras montadas antes só com
+  mercados que têm odd das casas: barbada (2-3 seleções de 80% a 93%),
   equilibrada (75% a 88% cada), zebra (50% a 85% cada) e bingo, uma
   estratégia por bilhete, em rodízio:
 

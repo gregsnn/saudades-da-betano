@@ -4,13 +4,14 @@ Os bilhetes do dia, montados sozinhos pelo pipeline.
 Uma vez por dia, na primeira execucao depois das 6h de Brasilia (e mesmo
 que o dia ja tenha bilhetes feitos a mao), saem:
 
-  * UMA SIMPLES POR JOGO do dia (simples.py) - um jogo so, com condicoes
-    de estatisticas diferentes (gols, chutes, cartoes, faltas,
-    escanteios...), nos quatro niveis da escada; jogo sem essas
-    estatisticas ganha uma simples so de gols, com a chance exata da tabela
-    de placares;
+  * UMA SIMPLES POR JOGO do dia (simples.py), nos quatro niveis da escada:
+    quatro de cada cinco procuram um mercado so, com odd das casas; as
+    outras juntam condicoes de estatisticas diferentes (gols, chutes,
+    cartoes, faltas, escanteios...) ou, no jogo sem elas, so de gols, com a
+    chance exata da tabela de placares;
   * as MULTIPLAS de cada nivel, ate a cota do selo (multiplas.py): barbada,
-    equilibrada e zebra de selecoes soltas, e bingo (uma estrategia cada,
+    equilibrada e zebra de selecoes soltas (primeiro so com mercados que tem
+    odd das casas), e bingo (uma estrategia cada,
     em rodizio: favoritos, jogo travado, chuva de gols, dupla chance,
     contra a corrente, criar aposta, margem e handicap, gols de cada time,
     escanteios, roteiros, cartoes).

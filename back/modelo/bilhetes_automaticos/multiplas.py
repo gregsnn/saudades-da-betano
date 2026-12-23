@@ -311,7 +311,11 @@ def _com_roteiro(selecao):
     return {**selecao, "roteiro": nome} if nome else selecao
 
 
-def _um_bilhete(jogos, usos, estrategia, faixa, tipo, nome, agora):
+def _um_bilhete(jogos, usos, estrategia, faixa, tipo, nome, agora, so_com_odd=False):
+    """
+    O melhor bilhete da estrategia com as vagas que sobraram, ou None.
+    `so_com_odd`: toda selecao num mercado com odd das casas.
+    """
     titulo, descricao, escolher = estrategia
     candidatos = [
         (jogo, chave, chance)
@@ -321,6 +325,7 @@ def _um_bilhete(jogos, usos, estrategia, faixa, tipo, nome, agora):
         # fica fora das pernas: a multipla multiplica o exagero.
         if usos.cabe(jogo["fixture_id"], chave)
         and not _exagerada(jogo, chave, chance)
+        and (not so_com_odd or _parte_com_odd(jogo, bilhetes.partes(chave)) == 1)
     ]
     combo = _melhor_combinacao(_alternados(candidatos, escolher.preferida), faixa)
     if not combo:
@@ -381,7 +386,12 @@ def montar_multiplas(jogos, todos, usos, dia, agora, vereditos=None, contagem=No
             if rodada >= cotas[nome]:
                 continue
             numero = feitas.get(nome, 0) + 1
-            b = um((nome, descricao, escolher), faixa, "segura", f"{nome} {numero}")
+            # Primeiro so com mercado que tem odd das casas: e o bilhete que da
+            # para comparar com o que a casa paga. Nao coube, vale qualquer um.
+            estrategia = (nome, descricao, escolher)
+            b = (_um_bilhete(jogos, usos, estrategia, faixa, "segura",
+                             f"{nome} {numero}", agora, so_com_odd=True)
+                 or um(estrategia, faixa, "segura", f"{nome} {numero}"))
             if b:
                 multiplas.append(b)
                 feitas[nome] = numero

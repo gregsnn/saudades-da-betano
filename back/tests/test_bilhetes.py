@@ -1113,3 +1113,41 @@ def test_por_fase_separa_antes_e_depois_da_mudanca():
     assert (velha["conferidos"], velha["bateram"]) == (1, 1)
     assert "24/12/2026" in agora["titulo"] and "24/12/2026" in velha["titulo"]
     assert sum(e["conferidos"] for e in agora["estrategias"]) == 2
+
+
+def _com_odd(b):
+    return all(s["chave"] in comum.MERCADOS_COM_ODD for s in b["selecoes"])
+
+
+def test_a_maioria_dos_bilhetes_do_dia_so_tem_mercado_com_odd_das_casas():
+    """23/12/2026: so 15 de 67 davam para comparar com o que a casa paga."""
+    agora = datetime(2026, 9, 27, 6, 10, tzinfo=BRASILIA)
+    jogos = [{**j, "draw": 0.25, "no_draw": 0.75, "mercado": {"casas": 9}}
+             for j in _dia_de_jogos()]
+    montados = auto.montar(jogos, agora)
+    assert sum(map(_com_odd, montados)) > len(montados) / 2
+    _sem_contradicao(montados)
+    feitas = [b for b in montados if b["tipo"] == "simples"]
+    da_casa = [b for b in feitas if _com_odd(b) and len(b["selecoes"]) == 1]
+    # Os dois tipos seguem saindo, e sem o mesmo mercado em toda simples.
+    assert 0 < len(da_casa) < len(feitas)
+    assert len({b["selecoes"][0]["chave"] for b in da_casa}) >= 3
+    # Sem odds nos jogos, nada muda: a simples e a de sempre.
+    assert not simples._simples_com_odd(_dia_de_jogos()[0], simples.SIMPLES_ZEBRA, {})
+
+
+def test_multipla_troca_a_mais_curta_pela_que_tem_odd_em_tudo():
+    odds = {"mercado": {"casas": 3}}
+    jogos = [_jogo(i, over_0_5=0.82, home_or_draw=0.88, **odds) for i in (1, 2, 3)]
+    estrategia = ("M", "", multiplas._entre(0.8, 0.93, "over_0_5", "home_or_draw",
+                                            preferida=0.85))
+    agora = datetime(2026, 9, 27, 6, 10, tzinfo=BRASILIA)
+
+    def montar(jogos, **mais):
+        b = multiplas._um_bilhete(jogos, comum.Usos(), estrategia, multiplas.BARBADA,
+                                  "segura", "M 1", agora, **mais)
+        return b and {s["chave"] for s in b["selecoes"]}
+
+    assert montar(jogos) != {"home_or_draw"}
+    assert montar(jogos, so_com_odd=True) == {"home_or_draw"}
+    assert montar([{**j, "mercado": None} for j in jogos], so_com_odd=True) is None

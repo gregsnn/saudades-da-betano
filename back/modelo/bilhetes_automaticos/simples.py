@@ -1,12 +1,13 @@
 """
-A simples de cada jogo do dia: um jogo so, com condicoes de estatisticas
-diferentes (gols, chutes, chutes no gol, defesas, cartoes, faltas,
-escanteios), num dos quatro niveis da escada - o que tem menos simples no
-dia ate ali.
+A simples de cada jogo do dia, num dos quatro niveis da escada - o que tem
+menos simples no dia ate ali. A maioria com um mercado so, dos que tem odd
+das casas (_simples_com_odd); as outras com condicoes de estatisticas
+diferentes (gols, chutes, chutes no gol, defesas, cartoes, faltas, escanteios).
 """
 
 import itertools
 import math
+from collections import Counter
 
 from modelo import bilhetes
 from modelo.bilhetes_automaticos.comum import (
@@ -21,6 +22,7 @@ from modelo.bilhetes_automaticos.comum import (
     selo_do_nome,
 )
 from modelo.escanteios_e_cartoes import MERCADOS_DOS_EXTRAS, MERCADOS_OFERECIDOS
+from modelo.mercado import MERCADOS_COM_ODD
 
 # --------------------------------------------------------------------------
 # A simples de cada jogo: um jogo, varias estatisticas
@@ -209,6 +211,29 @@ def _simples_do_jogo(jogo, faixa, borda, maximo=12):
     return [(chave, chance) for _, chave, chance in saida[:maximo]]
 
 
+def _simples_com_odd(jogo, faixa, usados):
+    """
+    As simples de um mercado so, dos que a media das odds da direto (vitoria,
+    empate, dupla chance, 2.5 gols), da melhor para a pior: (chave, chance).
+    Mais perto do alvo, mas variando: cada vez que o mercado ja saiu no dia
+    pesa 5 pontos (senao toda zebra seria empate, sempre perto dos 25%).
+    """
+    if not jogo.get("mercado"):
+        return []
+    opcoes = [(abs(jogo[c] - faixa.alvo) + 0.05 * usados[c], c, jogo[c])
+              for c in MERCADOS_COM_ODD
+              if faixa.minima <= (jogo.get(c) or 0) <= faixa.maxima]
+    return [(chave, chance) for _, chave, chance in sorted(opcoes)]
+
+
+# De cada quantos jogos um fica com a simples de estatisticas. Os outros saem
+# so com mercado que tem odd das casas, para o dono comparar com o que a casa
+# paga (23/12/2026: eram 15 de 67 bilhetes). Nao e multiplo dos quatro niveis:
+# senao a de estatisticas cairia sempre no mesmo. As estatisticas seguem medidas
+# por familia, com todos os mercados de todos os jogos, nao pelos bilhetes.
+UM_DE_ESTATISTICAS_A_CADA = 5
+SO_COM_ODD = "Um jogo e um mercado com odd das casas: dá para comparar com a sua."
+
 NIVEIS_DA_SIMPLES = (
     ("Simples barbada", SIMPLES_BARBADA, False,
      "Um jogo, estatísticas diferentes, de 60% a 80% juntas (paga ~1,5x): "
@@ -233,19 +258,31 @@ def montar_simples(jogos, agora, usos=None, contagem=None):
     aos 30 que o veredito pede. Nivel que ainda ficou abaixo da cota ganha
     uma segunda volta pelos jogos com vaga. Sempre sem contradizer o que o
     jogo ja tem (Usos). `contagem`: selo -> bilhetes que ele ja tem.
+
+    Quatro de cada cinco jogos (UM_DE_ESTATISTICAS_A_CADA) procuram, no nivel
+    da vez, um mercado que tem odd das casas; sem nenhum na faixa (quase
+    sempre o bingo), fica a de estatisticas.
     """
     usos = usos or Usos(lambdas=_lambdas(jogos))
+    usados: Counter[str] = Counter()
     feitas = {nome: 0 for nome, _, _, _ in NIVEIS_DA_SIMPLES}
     cotas = {nome: cota_do_selo(selo_do_nome(nome), contagem)
              for nome, _, _, _ in NIVEIS_DA_SIMPLES}
     saida = []
     na_ordem = sorted(jogos, key=lambda j: (j["utc_date"], j["fixture_id"]))
 
-    def uma(jogo, niveis):
+    def que_cabe(jogo, opcoes):
+        return next((c for c, _ in opcoes if usos.cabe(jogo["fixture_id"], c)), None)
+
+    def uma(jogo, niveis, com_odd):
         for nome, faixa, borda, descricao in niveis:
-            escolhida = next(
-                (c for c, _ in _simples_do_jogo(jogo, faixa, borda)
-                 if usos.cabe(jogo["fixture_id"], c)), None)
+            escolhida = (que_cabe(jogo, _simples_com_odd(jogo, faixa, usados))
+                         if com_odd else None)
+            if escolhida:
+                usados[escolhida] += 1
+                descricao = SO_COM_ODD
+            else:
+                escolhida = que_cabe(jogo, _simples_do_jogo(jogo, faixa, borda))
             if not escolhida:
                 continue
             usos.marcar(jogo["fixture_id"], escolhida)
@@ -273,11 +310,11 @@ def montar_simples(jogos, agora, usos=None, contagem=None):
             NIVEIS_DA_SIMPLES,
             key=lambda n: (feitas[n[0]] >= cotas[n[0]], feitas[n[0]],
                            (NIVEIS_DA_SIMPLES.index(n) - i) % len(NIVEIS_DA_SIMPLES)),
-        ))
+        ), com_odd=i % UM_DE_ESTATISTICAS_A_CADA != 0)
     for nivel in NIVEIS_DA_SIMPLES:
         for jogo in na_ordem:
             if feitas[nivel[0]] >= cotas[nivel[0]]:
                 break
             if usos.disponivel(jogo["fixture_id"]):
-                uma(jogo, [nivel])
+                uma(jogo, [nivel], com_odd=True)
     return saida
