@@ -192,3 +192,38 @@ def test_arbitro_rigoroso_aumenta_os_cartoes_previstos():
     assert totais[0] > totais[1] > totais[2]
     assert rigoroso["cartoes"]["arbitro"]["nome"] == "Rigoroso"
     assert "arbitro" not in sem["cartoes"]
+
+
+def _temporada_que_mudou(estatistica):
+    """Seis turnos de 24 por jogo e, no fim, um mes de 30."""
+    casa, fora = modelo.COLUNAS[estatistica]
+    linhas = [{**x, casa: x[COLUNAS[0]], fora: x[COLUNAS[1]]}
+              for x in _jogos(120, 14, 10)]
+    for x in linhas[-30:]:
+        x[casa], x[fora] = 17, 13
+    return linhas
+
+
+def test_chutes_seguem_o_nivel_das_ultimas_semanas():
+    linhas = _temporada_que_mudou("chutes")
+    com = modelo.construir(linhas, "chutes")
+    sem = modelo.historico_vazio("chutes", nivel_recente=False)
+    for x in linhas:
+        sem.avancar_ate(x["data"])
+        sem.registrar(x["liga"], x["casa"], x["fora"],
+                      x["chutes_casa"], x["chutes_fora"])
+    antigo, novo = sum(sem.prever("Liga", "A", "B")), sum(com.prever("Liga", "A", "B"))
+    assert antigo < novo < 30
+
+
+def test_depois_de_uma_pausa_o_nivel_recente_vale_menos():
+    linhas = _temporada_que_mudou("chutes")
+    logo = modelo.construir(linhas, "chutes")
+    depois = modelo.construir(linhas, "chutes",
+                              hoje=linhas[-1]["data"] + timedelta(days=60))
+    assert 1 < depois.nivel_da_liga("Liga") < logo.nivel_da_liga("Liga")
+
+
+def test_escanteios_nao_usam_o_nivel_recente():
+    h = modelo.construir(_temporada_que_mudou("escanteios"), "escanteios")
+    assert h.nivel_da_liga("Liga") == 1.0

@@ -195,6 +195,22 @@ export const FamiliaDeMercado = z.object({
   "veredito": z.enum(["aprendendo", "dentro do esperado", "acima", "abaixo"]),
 });
 
+export const FaseDosBilhetes = z.object({
+  "apostado": z.optional(z.number()),
+  "bateram": z.int(),
+  "bateram_esperado": z.number(),
+  "bilhetes": z.int(),
+  "conferidos": z.int(),
+  "desvio": z.number(),
+  "desvio_apostado": z.optional(z.number()),
+  "estrategias": z.array(PlacarDaEstrategia),
+  "pontos": z.number(),
+  "pontos_esperados": z.number(),
+  "titulo": z.string(),
+  "veredito": z.optional(z.enum(["aprendendo", "dentro do esperado", "acima", "abaixo"])),
+  "voltou": z.optional(z.number()),
+});
+
 export const FaixaDasSelecoes = z.object({
   "bateu": z.number(),
   "faixa": z.string(),
@@ -232,6 +248,7 @@ export const Bilhetes = z.object({
   "bilhetes": z.array(Bilhete),
   "estrategias": z.optional(z.array(PlacarDaEstrategia)),
   "familias": z.optional(z.array(FamiliaDeMercado)),
+  "fases": z.optional(z.array(FaseDosBilhetes)),
   "resumo": ResumoDosBilhetes,
 });
 

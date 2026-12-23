@@ -11,17 +11,19 @@ from banco.conexao import Caminho, Dado
 
 def ler_ajuste(caminho: Caminho) -> Dado:
     """
-    {"quando": "2026-11-02", "fatores": {"over_2_5": 0.88, ...}} ou vazio.
-    Os fatores multiplicam os k de CALIBRACAO.
+    {"quando": "2026-11-02", "fatores": {"over_2_5": 0.88, ...},
+    "deslocamentos": {"over_2_5": 0.12, ...}} ou vazio. Os fatores multiplicam
+    os k de CALIBRACAO; os deslocamentos somam ao logit da chance.
     """
     caminho = Path(caminho)
+    vazio: Dado = {"quando": None, "fatores": {}, "deslocamentos": {}}
     if not caminho.exists():
-        return {"quando": None, "fatores": {}}
+        return vazio
     try:
         dados = json.loads(caminho.read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        return {"quando": None, "fatores": {}}
-    return {"quando": dados.get("quando"), "fatores": dados.get("fatores") or {}}
+        return vazio
+    return {chave: dados.get(chave) or padrao for chave, padrao in vazio.items()}
 
 
 def gravar_ajuste(caminho: Caminho, ajuste: Dado) -> None:

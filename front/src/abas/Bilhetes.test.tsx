@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { Bilhetes } from "../api/tipos";
 import { desenhar, semObservadores, servidorFalso } from "../testes/ambiente";
@@ -69,7 +69,6 @@ test("os encerrados ficam na secao deles", async () => {
   const titulo = await screen.findByText("Encerrados");
   const encerrados = dados.bilhetes.filter(b => b.situacao !== "aguardando").length;
   expect(titulo.parentElement!.textContent).toContain(String(encerrados));
-  expect(within(document.body).getByText("Banca")).toBeTruthy();
 });
 
 test("a analise do modelo fica na outra vista", async () => {
@@ -96,7 +95,9 @@ test("escolher o bilhete abre o card dele; jogo que ja saiu do ao vivo mostra Fi
 
 test("o topo diz o prometido contra o que aconteceu", async () => {
   abrir();
-  const topo = await screen.findByRole("region", { name: "Prometido e aconteceu" });
-  expect(topo.textContent).toContain("Esperado");
-  expect(topo.textContent).toContain("Bateram");
+  const [agora, antes] = await screen.findAllByRole("region", { name: /Prometido e aconteceu/ });
+  // Sem bilhete conferido no calculo novo: diz isso, em vez de 0 de 0.
+  expect(agora!.textContent).toContain("0 conferidos");
+  expect(agora!.textContent).not.toContain("Prometido0");
+  expect(antes!.textContent).toContain("Aconteceu");
 });

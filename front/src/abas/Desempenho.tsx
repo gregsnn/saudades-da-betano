@@ -224,6 +224,7 @@ function Recalibracao({ r }: { r: Desempenho["recalibracao"] }) {
         Quando o modelo diz 70%, acontece 70%? A inclinação responde: 1,00 é calibrado, abaixo disso
         o modelo está confiante demais, acima, tímido demais. Com 500 previsões conferidas ou mais e
         evidência forte, o ajuste do mercado é feito sozinho (o 1X2 só é avisado, nunca ajustado).
+        Se um mercado promete sempre de menos, ou sempre demais, o nível dele também é corrigido.
       </p>
       <p>
         {r.novo ? (

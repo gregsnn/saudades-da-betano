@@ -4,6 +4,8 @@ Calibracao: o encolhimento de cada mercado para a taxa do campeonato.
 Parte de modelo/modelo_de_gols.py (ver modelo/gols/__init__.py).
 """
 
+import math
+
 # --------------------------------------------------------------------------
 # Calibracao: o modelo tem mais conviccao do que merece em alguns mercados
 # --------------------------------------------------------------------------
@@ -46,14 +48,30 @@ def calibrar(chave, prob, base, fator=1.0):
     return min(max(base + k * fator * (prob - base), 0.0), 1.0)
 
 
-def aplicar_calibracao(probs, base, fatores=None):
-    """Versao calibrada de cada mercado que tenha referencia da liga."""
-    if not base:
-        return probs
-    fatores = fatores or {}
+def deslocar(prob, quanto):
+    """
+    A chance com `quanto` somado ao logit: o erro de nivel que a recalibracao
+    automatica (modelo.recalibracao) achou. 0 e 1 ficam como estao.
+    """
+    if not quanto or not 0 < prob < 1:
+        return prob
+    chances = prob / (1 - prob) * math.exp(quanto)
+    return chances / (1 + chances)
+
+
+def aplicar_calibracao(probs, base, ajuste=None):
+    """
+    Versao calibrada de cada mercado: encolhido para a referencia da liga,
+    quando ha, e com o nivel corrigido. `ajuste`: {"fatores", "deslocamentos"}
+    da recalibracao automatica.
+    """
+    base = base or {}
+    fatores = (ajuste or {}).get("fatores") or {}
+    deslocamentos = (ajuste or {}).get("deslocamentos") or {}
     return {
         chave: (
-            calibrar(chave, valor, base.get(chave), fatores.get(chave, 1.0))
+            deslocar(calibrar(chave, valor, base.get(chave), fatores.get(chave, 1.0)),
+                     deslocamentos.get(chave))
             if chave in CALIBRACAO and isinstance(valor, float)
             else valor
         )

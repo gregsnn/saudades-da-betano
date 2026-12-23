@@ -36,7 +36,11 @@ ficaram 0,16 acima do que aconteceu no historico completo, o que parecia
 pedir um fator de correcao. Treinando o fator na primeira metade e testando
 na segunda, ele piorou: o vies que sobrava sem correcao era +0,08 e a
 "correcao" jogou para -0,18. O desvio era do periodo, nao do modelo.
+
+Chutes, chutes no gol e defesas sao outra historia: ver NIVEL_RECENTE.
 """
+
+from collections import defaultdict
 
 from nucleo import opcoes, poisson
 from nucleo.forca_dos_times import HistoricoComPeso
@@ -46,13 +50,62 @@ class HistoricoDeExtras(HistoricoComPeso):
     """
     O historico de uma estatistica extra (escanteios, cartoes...): o de
     qualquer estatistica, mais a ficha de cada arbitro ([saiu, previsto,
-    jogos]) e quanto a estatistica varia alem do Poisson.
+    jogos]), quanto a estatistica varia alem do Poisson e, nas de
+    NIVEL_RECENTE, o nivel das ultimas semanas de cada liga.
     """
 
-    def __init__(self, **opcoes_do_historico):
+    def __init__(self, nivel_recente=False, **opcoes_do_historico):
         super().__init__(**opcoes_do_historico)
+        self.nivel_recente = nivel_recente
         self.arbitros: dict[str, list] = {}
         self.dispersao: dict = {}
+        # liga -> [saiu, previsto, jogos], envelhecendo depressa.
+        self.niveis: defaultdict = defaultdict(lambda: [0.0, 0.0, 0.0])
+
+    def avancar_ate(self, quando):
+        dias = self._dias_entre(self.momento, quando) if self.momento else 0
+        super().avancar_ate(quando)
+        if dias > 0:
+            fator = 0.5 ** (dias / MEIA_VIDA_DO_NIVEL)
+            for nivel in self.niveis.values():
+                nivel[:] = [valor * fator for valor in nivel]
+
+    def nivel_da_liga(self, liga):
+        """Quanto a liga tem saido acima do previsto: 1,05 = 5% a mais."""
+        saiu, previsto, jogos = self.niveis.get(liga, (0.0, 0.0, 0.0))
+        if not self.nivel_recente or previsto <= 0:
+            return 1.0
+        no_normal = JOGOS_NO_NIVEL_NORMAL * previsto / jogos
+        return (saiu + no_normal) / (previsto + no_normal)
+
+    def anotar_nivel(self, liga, saiu, previsto):
+        """Soma um jogo ao nivel. `previsto`: o total sem o nivel."""
+        nivel = self.niveis[liga]
+        nivel[0] += saiu
+        nivel[1] += previsto
+        nivel[2] += 1
+
+    def prever(self, liga, casa, fora):
+        previsto = super().prever(liga, casa, fora)
+        if not previsto:
+            return previsto
+        nivel = self.nivel_da_liga(liga)
+        return previsto[0] * nivel, previsto[1] * nivel
+
+
+# As estatisticas que mudam de patamar de uma temporada para a outra: a
+# meia-vida de um ano demora meses para notar. Em 2026/27 a Bundesliga foi de
+# 26 para 31 chutes por jogo, e o app dizia 51% onde acontecia 60% (2.972
+# jogos, 12/2026). O previsto e multiplicado por quanto cada liga tem saido
+# acima dele nas ultimas semanas, encolhido como se houvesse mais
+# JOGOS_NO_NIVEL_NORMAL jogos exatamente no previsto.
+#
+# Meia-vida e encolhimento escolhidos nos jogos de 2025 e medidos nos de 2026
+# (ferramentas/backtest_extras.py). Escanteios pioram e cartoes quase nao mudam:
+# ficam sem. Faltas melhoram (+0,80% de log loss em 2026) e ainda estao de fora.
+NIVEL_RECENTE = frozenset({"chutes", "chutes_no_gol", "defesas"})
+MEIA_VIDA_DO_NIVEL = 30
+JOGOS_NO_NIVEL_NORMAL = 30
 
 # Amostra minima. Dez jogos, contra os quatro que os gols pedem: com
 # encolhimento de 30, abaixo disso a forca do time e quase toda media da
@@ -122,20 +175,32 @@ def defesas_derivadas(linha):
             "defesas_fora": max(chutes_casa - linha["gols_casa"], 0)}
 
 
-def construir(linhas_do_mercado, estatistica):
+def historico_vazio(estatistica, nivel_recente=None):
     """
-    Percorre o historico em ordem e devolve o acumulado ate o ultimo jogo.
-
-    A ordem importa: o decaimento so funciona com o tempo andando para
-    frente, e linha fora de ordem seria envelhecida de menos.
+    O historico sem jogo nenhum, com o ajuste desta estatistica.
+    `nivel_recente`: para medir com e sem; None = o que vale (NIVEL_RECENTE).
     """
-    coluna_casa, coluna_fora = COLUNAS[estatistica]
-    historico = HistoricoDeExtras(
+    return HistoricoDeExtras(
+        nivel_recente=(estatistica in NIVEL_RECENTE if nivel_recente is None
+                       else nivel_recente),
         encolhimento=opcoes.ENCOLHIMENTO_DOS_EXTRAS,
         separar_mando=False,
         jogos_minimos_do_time=JOGOS_MINIMOS_DO_TIME,
         jogos_minimos_da_liga=JOGOS_MINIMOS_DA_LIGA,
     )
+
+
+def construir(linhas_do_mercado, estatistica, hoje=None):
+    """
+    Percorre o historico em ordem e devolve o acumulado ate o ultimo jogo -
+    ou ate `hoje`, nas de NIVEL_RECENTE: o nivel de antes de uma pausa do
+    campeonato vale menos na volta.
+
+    A ordem importa: o decaimento so funciona com o tempo andando para
+    frente, e linha fora de ordem seria envelhecida de menos.
+    """
+    coluna_casa, coluna_fora = COLUNAS[estatistica]
+    historico = historico_vazio(estatistica)
     # Nos cartoes, a ficha de cada arbitro (historico.arbitros) conta so os
     # jogos em que os times ja tinham historico para prever.
     # Quanto a estatistica varia alem do Poisson, medido andando no tempo:
@@ -155,6 +220,9 @@ def construir(linhas_do_mercado, estatistica):
             for s, prev in zip(saiu, previsto, strict=True):
                 residuos["time"][0] += (s - prev) ** 2
                 residuos["time"][1] += prev
+            historico.anotar_nivel(
+                linha["liga"], sum(saiu),
+                sum(previsto) / historico.nivel_da_liga(linha["liga"]))
         if estatistica == "cartoes" and juiz and previsto:
             ficha = historico.arbitros.setdefault(juiz, [0.0, 0.0, 0])
             ficha[0] += linha[coluna_casa] + linha[coluna_fora]
@@ -164,6 +232,8 @@ def construir(linhas_do_mercado, estatistica):
             linha["liga"], linha["casa"], linha["fora"],
             linha[coluna_casa], linha[coluna_fora],
         )
+    if hoje and historico.nivel_recente:
+        historico.avancar_ate(hoje)
     # Variancia / media dos residuos: 1 e Poisson; acima, a conta das linhas
     # usa a binomial negativa (poisson.chance_de_passar_dispersa).
     historico.dispersao = {

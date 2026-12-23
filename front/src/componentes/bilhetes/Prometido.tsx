@@ -1,36 +1,51 @@
 // O resumo do topo: quantos bilhetes o modelo esperava que batessem e quantos
-// bateram, de todos os conferidos, em duas barras. E a pergunta da aba,
-// respondida antes de qualquer bilhete (09/10/2026).
+// bateram, em duas barras. E a pergunta da aba, respondida antes de qualquer
+// bilhete (09/10/2026). Um quadro por fase: os bilhetes de antes e os de depois
+// da ultima mudanca do calculo (modelo/bilhetes/placar.por_fase).
 
-import type { Bilhetes } from "../../api/tipos";
-import { cx } from "../../ui/cx";
+import type { FaseDosBilhetes } from "../../api/tipos";
 import { num } from "../../util/numeros";
 import css from "./bilhetes.module.css";
+import { Veredito } from "./Tabelas";
 
-export function Prometido({ r }: { r: Bilhetes["resumo"] }) {
-  if (!r.conferidos) return null;
-  const maior = Math.max(r.bateram, r.bateram_esperado, 1);
-  const diferenca = r.bateram - r.bateram_esperado;
+export function Prometido({ f }: { f: FaseDosBilhetes }) {
+  const maior = Math.max(f.bateram, f.bateram_esperado, 1);
+  const diferenca = f.bateram - f.bateram_esperado;
   return (
-    <section className={cx(css.blBanca, css.blPrometido)} aria-label="Prometido e aconteceu">
-      <h2>Prometido × aconteceu · {num(r.conferidos, 0)} conferidos</h2>
-      <div>
-        <span>Esperado</span>
-        <b>{num(r.bateram_esperado)}</b>
-        <i style={{ width: `${(r.bateram_esperado / maior) * 100}%` }} />
-      </div>
-      <div className={css.aconteceu}>
-        <span>Bateram</span>
-        <b>
-          {num(r.bateram, 0)}
-          <em>
+    <section className={css.blPrometido} aria-label={`Prometido e aconteceu: ${f.titulo}`}>
+      <h2>Prometido × aconteceu</h2>
+      <p>
+        {f.titulo} · {num(f.conferidos, 0)} conferidos
+        {f.conferidos > 0 && (
+          <>
             {" "}
-            ({diferenca >= 0 ? "+" : "−"}
-            {num(Math.abs(diferenca))})
-          </em>
-        </b>
-        <i style={{ width: `${(r.bateram / maior) * 100}%` }} />
-      </div>
+            · <Veredito v={f.veredito} />
+          </>
+        )}
+      </p>
+      {f.conferidos ? (
+        <>
+          <div>
+            <span>Prometido</span>
+            <b>{num(f.bateram_esperado)}</b>
+            <i style={{ width: `${(f.bateram_esperado / maior) * 100}%` }} />
+          </div>
+          <div className={css.aconteceu}>
+            <span>Aconteceu</span>
+            <b>
+              {num(f.bateram, 0)}
+              <em>
+                {" "}
+                ({diferenca >= 0 ? "+" : "−"}
+                {num(Math.abs(diferenca))})
+              </em>
+            </b>
+            <i style={{ width: `${(f.bateram / maior) * 100}%` }} />
+          </div>
+        </>
+      ) : (
+        <p>Os números aparecem quando os primeiros bilhetes forem conferidos.</p>
+      )}
     </section>
   );
 }

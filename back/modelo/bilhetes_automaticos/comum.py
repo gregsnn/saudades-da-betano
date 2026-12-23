@@ -78,6 +78,20 @@ def _mercado(chave):
         "_casa", "").replace("_fora", "")
 
 
+# Os mercados que a media das odds das casas da direto (modelo/mercado.py):
+# neles a chance do bilhete e a do mercado, e da para comparar com o preco.
+MERCADOS_COM_ODD = frozenset({
+    "home_win", "draw", "away_win", "home_or_draw", "no_draw", "draw_or_away",
+    "over_2_5", "under_2_5"})
+
+
+def _parte_com_odd(jogo, chaves):
+    """De 0 a 1: quantas das condicoes (chaves de um jogo) tem odd das casas."""
+    if not jogo.get("mercado"):
+        return 0.0
+    return sum(c in MERCADOS_COM_ODD for c in chaves) / len(chaves)
+
+
 class Usos:
     """
     Onde cada jogo ja entrou nos bilhetes do dia. Um jogo entra em ate

@@ -14,7 +14,7 @@ const TEXTO_DO_VEREDITO = {
   abaixo: "abaixo do esperado",
 } as const;
 
-function Veredito({ v }: { v?: keyof typeof TEXTO_DO_VEREDITO | null }) {
+export function Veredito({ v }: { v?: keyof typeof TEXTO_DO_VEREDITO | null }) {
   const valor = v ?? "aprendendo";
   return (
     <span className={cx(css.blVeredito, css[valor.replace(/ /g, "-")])}>
@@ -56,12 +56,13 @@ export function Familias({ lista }: { lista?: FamiliaDeMercado[] }) {
   );
 }
 
-export function Estrategias({ lista }: { lista?: PlacarDaEstrategia[] }) {
-  const fechadas = (lista ?? []).filter(e => e.conferidos > 0);
+export function Estrategias({ titulo, lista }: { titulo: string; lista: PlacarDaEstrategia[] }) {
+  const fechadas = lista.filter(e => e.conferidos > 0);
   if (!fechadas.length) return null;
   return (
     <div className={css.blEstrategias}>
       <table>
+        <caption>{titulo}</caption>
         <thead>
           <tr>
             <th>Selo</th>

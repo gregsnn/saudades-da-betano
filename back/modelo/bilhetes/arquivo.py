@@ -5,7 +5,7 @@ Quem le os bilhetes e o banco e casos/bilhetes.py.
 
 from modelo.bilhetes.agora import agora_do_bilhete, id_do_bilhete, selo
 from modelo.bilhetes.banca import aplicar_banca
-from modelo.bilhetes.placar import por_tag, resumo
+from modelo.bilhetes.placar import por_fase, por_tag, resumo
 from modelo.passos import passos
 
 
@@ -55,7 +55,9 @@ def arquivo_da_tela(conferidos, familias, agora):
         "banca": banca,
         "familias": familias,
         "resumo": resumo(conferidos),
-        # Por selo, na tela (por_tag); o rodizio usa por_estrategia.
+        # O que a tela mostra: antes e depois da ultima mudanca do calculo.
+        "fases": por_fase(conferidos),
+        # Por selo, de todos (o vigia e a auditoria); o rodizio usa por_estrategia.
         "estrategias": por_tag(conferidos),
         "bilhetes": sorted(conferidos, key=lambda b: b["criado_em"], reverse=True),
     }

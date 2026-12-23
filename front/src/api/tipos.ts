@@ -18,6 +18,7 @@ export type {
   EventoAoVivo,
   Extra,
   FamiliaDeMercado,
+  FaseDosBilhetes,
   GolsRevisados,
   Jogo,
   JogoAoVivo,

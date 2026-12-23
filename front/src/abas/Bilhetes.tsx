@@ -8,14 +8,13 @@
 // selo, resultado, fase - vem pronto do servidor, e util/bilhetes.ts so
 // escolhe, ordena e conta.
 //
-// Duas vistas: "Do dia" (a banca, o placar do dia e os bilhetes numa lista,
+// Duas vistas: "Do dia" (o prometido, o placar do dia e os bilhetes numa lista,
 // com o escolhido aberto num painel ao lado - o mesmo desenho de Jogos) e
 // "Análise" (como o modelo foi: calibracao, estrategias, familias).
 
 import { useMemo, useState } from "react";
 import { useAoVivo, useBilhetes, useJogos } from "../api/consultas";
 import { Carregando } from "../componentes/basicos";
-import { Banca } from "../componentes/bilhetes/Banca";
 import bilhetesCss from "../componentes/bilhetes/bilhetes.module.css";
 import {
   CartaoDoBilhete,
@@ -135,7 +134,10 @@ export function TelaBilhetes() {
     { id: "placar", painel: <Placar r={data.resumo} /> },
     { id: "falhas", painel: <Falhas f={data.resumo.falhas} /> },
     { id: "errar", painel: <ErrarOEsperado faixas={data.resumo.faixas} /> },
-    { id: "estrategias", painel: <Estrategias lista={data.estrategias} /> },
+    ...(data.fases ?? []).map(f => ({
+      id: f.titulo,
+      painel: <Estrategias titulo={f.titulo} lista={f.estrategias} />,
+    })),
     { id: "familias", painel: <Familias lista={data.familias} /> },
   ];
   const mudar = (mudanca: Partial<Filtro>) => setEscolhas(atual => ({ ...atual, ...mudanca }));
@@ -172,8 +174,9 @@ export function TelaBilhetes() {
       ) : (
         <>
           <div className={bilhetesCss.blTopo}>
-            <Prometido r={data.resumo} />
-            <Banca b={data.banca} />
+            {data.fases?.map(f => (
+              <Prometido key={f.titulo} f={f} />
+            ))}
           </div>
           <RolandoAgora bilhetes={doDia} jogos={jogos} />
           <div className={bilhetesCss.blTopo}>

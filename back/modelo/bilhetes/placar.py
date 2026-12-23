@@ -137,6 +137,34 @@ def por_tag(conferidos):
     return saida
 
 
+# O primeiro dia com os chutes pelo nivel recente, a previsao pelas odds das
+# casas e os bilhetes curtos (23/12/2026). Os bilhetes de antes sairam de outro
+# calculo: somados aos novos, esconderiam se a mudanca funcionou.
+DIA_DA_MUDANCA = "2026-12-24"
+
+
+def por_fase(conferidos):
+    """
+    O placar separado pela ultima mudanca do calculo, a fase de agora
+    primeiro: o prometido contra o que aconteceu, o veredito e os selos.
+    """
+    dia = "/".join(reversed(DIA_DA_MUDANCA.split("-")))
+    saida = []
+    for titulo, da_fase in (
+        (f"Desde {dia}, com o cálculo novo", lambda b: b["dia"] >= DIA_DA_MUDANCA),
+        (f"Antes de {dia}", lambda b: b["dia"] < DIA_DA_MUDANCA),
+    ):
+        grupo = [b for b in conferidos if da_fase(b)]
+        placar = _placar(grupo)
+        saida.append({
+            "titulo": titulo, **placar,
+            "veredito": _veredito_pela_contagem(
+                placar, [b for b in grupo if b["pontos"] is not None]),
+            "estrategias": por_tag(grupo),
+        })
+    return saida
+
+
 def por_estrategia(conferidos):
     """
     O placar de cada estrategia, com o veredito: o retorno contra o total

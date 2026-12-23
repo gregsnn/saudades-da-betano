@@ -64,6 +64,7 @@ from modelo.bilhetes.placar import (  # noqa: F401
     calibracao_por_familia,
     familia_de,
     por_estrategia,
+    por_fase,
     por_tag,
     resumo,
 )

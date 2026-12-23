@@ -20,7 +20,7 @@ function vigiarErros(pagina: Page) {
 const ABAS: [string, RegExp][] = [
   ["jogos", /^gols$/],
   ["ao-vivo", /Rolando agora/],
-  ["bilhetes", /Banca/],
+  ["bilhetes", /Prometido × aconteceu/],
   ["resultados", /^gols por jogo$/],
   ["revisao", /jogos? conferidos?/],
   ["desempenho", /calibra/i],

@@ -51,7 +51,7 @@ from nucleo import poisson
 
 # Etiqueta gravada junto de cada previsao. Quando o modelo muda, as previsoes
 # antigas continuam identificaveis e a comparacao entre versoes fica possivel.
-MODEL_VERSION = "poisson-calibrado-v10"
+MODEL_VERSION = "poisson-calibrado-v11"
 
 
 def _linha_de_modelo_externo(nome, competicao):
@@ -161,18 +161,18 @@ def _arbitro(match):
     )
 
 
-def _probabilidades(gols, baseline, fatores_de_calibracao, erro):
+def _probabilidades(gols, baseline, ajuste_de_calibracao, erro):
     """
     Todas as chances do jogo a partir do par de lambdas: as do placar, com
     a calibracao (a conviccao reduzida onde o backtest mostrou que ela nao
     se sustenta - feito aqui, vale para o card, as entradas e o banco), os
-    dois tempos, as combinadas e a faixa de incerteza. `fatores_de_calibracao`
+    dois tempos, as combinadas e a faixa de incerteza. `ajuste_de_calibracao`
     None: sem calibracao (os gols das odds, ver modelo/mercado.py).
     """
     lambda_home, lambda_away = gols.lambda_home, gols.lambda_away
     probs = probabilities(lambda_home, lambda_away)
-    if fatores_de_calibracao is not None:
-        probs = aplicar_calibracao(probs, baseline, fatores_de_calibracao)
+    if ajuste_de_calibracao is not None:
+        probs = aplicar_calibracao(probs, baseline, ajuste_de_calibracao)
     ht_casa, ht_fora = half_time_lambdas(lambda_home, lambda_away, gols.home, gols.away)
     probs.update(
         half_time_probabilities(lambda_home, lambda_away, ht_casa, ht_fora)
@@ -235,11 +235,11 @@ def _competicao(match):
     return (match.get("competition") or {}).get("name") or ""
 
 
-def _chances_e_leitura(match, gols, externo, baseline, fatores_de_calibracao):
+def _chances_e_leitura(match, gols, externo, baseline, ajuste_de_calibracao):
     """As chances do jogo e a leitura dele (confianca, o que chama atencao)."""
     home, away = gols.home, gols.away
     probs = _probabilidades(
-        gols, baseline, fatores_de_calibracao,
+        gols, baseline, ajuste_de_calibracao,
         externo["erro"] if externo else relative_error(home, away),
     )
     if externo:
@@ -327,9 +327,9 @@ def montar_previsoes(teams, fixtures, baselines=None, arbitros=None,
     baselines = baselines or {}
     arbitros = arbitros or {}
     # O ajuste da recalibracao automatica, se houver: fatores sobre os k do
-    # backtest, e a versao que marca cada previsao feita com eles.
+    # backtest, deslocamentos de nivel, e a versao que marca cada previsao
+    # feita com eles.
     ajuste_de_calibracao = ajuste_de_calibracao or {}
-    fatores_de_calibracao = ajuste_de_calibracao.get("fatores") or {}
     versao = _versao(ajuste_de_calibracao)
     # games=None (por exemplo, em teste que nao monta um quadro completo)
     # deixa forcas_mle vazio, e todo mundo segue na razao simples.
@@ -374,7 +374,7 @@ def montar_previsoes(teams, fixtures, baselines=None, arbitros=None,
         if do_mercado:
             gols, externo = _com_o_mercado(gols, do_mercado)
         chances = _chances_e_leitura(match, gols, externo, baseline,
-                                     None if do_mercado else fatores_de_calibracao)
+                                     None if do_mercado else ajuste_de_calibracao)
         previsoes.append({
             **_como_previsao(match, gols, mercado.VERSAO if do_mercado else versao,
                              arbitros, chances),

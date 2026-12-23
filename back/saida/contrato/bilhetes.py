@@ -130,6 +130,14 @@ class PlacarDaEstrategia(PlacarDosBilhetes):
     veredito: Veredito = "aprendendo"
 
 
+class FaseDosBilhetes(PlacarDosBilhetes):
+    """Os bilhetes de antes ou de depois da ultima mudanca do calculo."""
+
+    titulo: str
+    veredito: Veredito = "aprendendo"
+    estrategias: list[PlacarDaEstrategia]
+
+
 class FamiliaDeMercado(Modelo):
     familia: str
     mercados: int
@@ -169,5 +177,6 @@ class Bilhetes(Modelo):
     banca: Banca | None = None
     familias: list[FamiliaDeMercado] = []
     resumo: ResumoDosBilhetes
+    fases: list[FaseDosBilhetes] = []
     estrategias: list[PlacarDaEstrategia] = []
     bilhetes: list[Bilhete]

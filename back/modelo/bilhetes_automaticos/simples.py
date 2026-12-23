@@ -16,6 +16,7 @@ from modelo.bilhetes_automaticos.comum import (
     _agora_utc,
     _lambdas,
     _mercado,
+    _parte_com_odd,
     cota_do_selo,
     selo_do_nome,
 )
@@ -178,7 +179,12 @@ def _simples_do_jogo(jogo, faixa, borda, maximo=12):
     As melhores simples do jogo na faixa, da melhor para a pior: (chave,
     chance). A conta rapida (produto x fatores) so descarta o que esta longe;
     as mais promissoras ganham a chance de verdade (bilhetes.chance_conjunta).
+    Melhor: menos condicoes, mais delas com odd das casas, mais perto do alvo
+    (ate 23/12/2026 a de tres condicoes vinha sempre na frente).
     """
+    def ordem(chaves, chance):
+        return len(chaves), -_parte_com_odd(jogo, chaves), abs(chance - faixa.alvo)
+
     por_grupo = _partes_do_jogo(jogo)
     tem_estatisticas = len(por_grupo) >= 2
     geradores = [_combos_com_estatisticas(por_grupo, borda)] \
@@ -190,16 +196,17 @@ def _simples_do_jogo(jogo, faixa, borda, maximo=12):
             (chaves, rapida) for chaves, rapida in gerador
             if faixa.minima * 0.7 <= rapida <= faixa.maxima * 1.3
         ]
-        perto.sort(key=lambda c: (-len(c[0]), abs(c[1] - faixa.alvo)))
+        perto.sort(key=lambda c: ordem(*c))
         for chaves, _ in perto[:150]:
             chance = bilhetes.chance_conjunta(jogo, chaves)
             if faixa.minima <= chance <= faixa.maxima and not _redundante(
                     jogo, chaves, chance):
-                saida.append((bilhetes.SEPARADOR.join(chaves), chance, len(chaves)))
+                saida.append((ordem(chaves, chance), bilhetes.SEPARADOR.join(chaves),
+                              chance))
         if saida:
             break
-    saida.sort(key=lambda c: (-c[2], abs(c[1] - faixa.alvo), c[0]))
-    return [(chave, chance) for chave, chance, _ in saida[:maximo]]
+    saida.sort()
+    return [(chave, chance) for _, chave, chance in saida[:maximo]]
 
 
 NIVEIS_DA_SIMPLES = (

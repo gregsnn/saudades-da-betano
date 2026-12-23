@@ -43,8 +43,9 @@ Regras:
   * um jogo entra em ate MAXIMO_POR_JOGO bilhetes do dia, mas nunca com
     selecoes que se contradizem (um bilhete torcendo contra outro) nem com
     o mesmo mercado repetido (Usos);
-  * entre as combinacoes que caem na faixa, a com mais mercados diferentes,
-    mais confianca alta e mais perto do alvo.
+  * entre as combinacoes que caem na faixa, a mais curta sem mercado
+    repetido; depois, a com mais mercados que tem odd das casas, mais
+    confianca alta e mais perto do alvo.
 
 Ate 28/09/2026 era um arquivo so, de 1.150 linhas.
 """

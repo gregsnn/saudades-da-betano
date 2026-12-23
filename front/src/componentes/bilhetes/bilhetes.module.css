@@ -1,4 +1,4 @@
-/* A aba Bilhetes: a banca, o placar geral, a calibracao, as estrategias e
+/* A aba Bilhetes: o prometido, o placar geral, a calibracao, as estrategias e
    os filtros (componentes/bilhetes/*). O card de bilhete e o cartao de
    ui/cartao. */
 
@@ -9,7 +9,7 @@
     gap: var(--esp-4);
   }
 
-  /* A banca e o placar do dia lado a lado, quando ha largura. */
+  /* As duas fases do prometido lado a lado, quando ha largura. */
   .bl-topo {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr));
@@ -18,11 +18,20 @@
   }
 
   /* O prometido e o que aconteceu: duas barras, a esperada e a que bateu. */
-  .bl-banca.bl-prometido {
+  .bl-prometido {
+    display: flex;
     flex-direction: column;
-    align-items: stretch;
-    justify-content: center;
-    gap: var(--esp-4);
+    gap: var(--esp-3);
+    background: var(--sup-1);
+    border: 1px solid var(--linha);
+    border-radius: var(--r-m);
+    padding: var(--esp-4) var(--esp-5);
+  }
+
+  .bl-prometido p {
+    margin: 0;
+    font-size: var(--t-p);
+    color: var(--ink-2);
   }
 
   .bl-prometido h2 {
@@ -164,68 +173,6 @@
     }
   }
 
-  /* --- a banca --- */
-  .bl-banca {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--esp-3);
-    background: var(--sup-1);
-    border: 1px solid var(--linha);
-    border-radius: var(--r-m);
-    padding: var(--esp-4) var(--esp-5);
-  }
-
-  .bl-banca-numero {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-
-  .bl-banca-numero span {
-    font-size: var(--t-pp);
-    color: var(--ink-3);
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-  }
-
-  .bl-banca-numero b {
-    font-size: 36px;
-    font-weight: 800;
-    letter-spacing: -0.02em;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .bl-banca-numero i {
-    font-style: normal;
-    font-size: var(--t-pp);
-    color: var(--ink-3);
-  }
-
-  .bl-banca-linha {
-    width: min(100%, 280px);
-    height: 56px;
-  }
-
-  .bl-banca-linha polyline {
-    fill: none;
-    stroke: var(--ink-2);
-    stroke-width: 2;
-  }
-
-  .bl-banca-linha circle {
-    fill: var(--ink-2);
-    stroke: var(--sup-1);
-    stroke-width: 1.5;
-  }
-
-  .bl-banca-linha line.piso {
-    stroke: var(--ink-3);
-    stroke-dasharray: 3 3;
-    stroke-width: 1;
-  }
-
   /* --- o placar geral --- */
   .bl-placar,
   .bl-calibracao {
@@ -310,6 +257,12 @@
     width: 100%;
     border-collapse: collapse;
     font-size: var(--t-p);
+  }
+
+  .bl-estrategias caption {
+    padding: 0 10px var(--esp-2);
+    text-align: left;
+    font-weight: 700;
   }
 
   .bl-estrategias th {

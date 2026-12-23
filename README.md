@@ -122,7 +122,9 @@ inicial. Conferida, nunca é reescrita: senão a calibração vira autoelogio.
 
 ### Bilhetes
 
-A banca, o placar e os selos de cada forma e nível, o "errar só o
+O prometido contra o que aconteceu, separado em antes e depois da última
+mudança do cálculo (`por_fase`, em `modelo/bilhetes/placar.py`; mudou o
+cálculo, muda a data), o placar e os selos de cada forma e nível, o "errar só o
 esperado" por faixa de chance, as falhas (azar ou leitura errada) e os
 bilhetes de cada dia. Ver [Bilhetes](#bilhetes).
 
@@ -326,6 +328,14 @@ temporada inteira guardada.
 
 ### Escanteios, cartões, chutes, faltas e defesas
 
+**O nível recente** (chutes, chutes no gol e defesas, 23/12/2026): o futebol
+de 2026/27 chuta mais, e a memória de um ano demora a notar. O previsto é
+multiplicado por quanto a liga tem saído acima dele nas últimas semanas
+(meia-vida de 30 dias, 30 jogos no normal), escolhido em 2025 e medido em
+6.365 jogos de 2026 (`ferramentas/backtest_extras.py`): o erro das linhas de
+chutes cai de 5,0 para 2,5 pontos (log loss +1,07% ± 0,11), chutes no gol de
+3,1 para 1,8 e defesas de 2,4 para 1,4. Ainda sobra erro: metade, não tudo.
+
 O mesmo espírito (ataque × defesa × média da liga), com dois ajustes
 medidos: **casa e fora juntos** (separar cortava a amostra sem trazer
 sinal) e **encolhimento de 30 jogos** (com o dos gols, perdia para a média
@@ -380,7 +390,12 @@ p_final = média_da_liga + k × (p_modelo − média_da_liga)
 inclinação de uma regressão logística do que aconteceu sobre o previsto,
 por mercado, nas previsões da versão atual. O k só muda com 500+
 previsões, o intervalo de 95% excluindo 1 e afastamento de 0,10 ou mais;
-o mercado contrário anda junto. O ajuste fica em
+o mercado contrário anda junto. A inclinação não vê o erro de **nível**
+(dizer 50% onde acontece 54%), então ele é medido à parte: fora de um
+intervalo de 99% e com 2 pontos ou mais, a chance ganha um deslocamento
+(no logit, até 0,30). Refeito no passado da v9, ligaria com ~900 jogos e
+levaria o erro do mais de 2.5 de 4,7 para 0,1 ponto nos 2.115 seguintes. O
+ajuste fica em
 `calibracao_ajustada.json`, e a versão gravada em cada previsão leva a
 data dele. O 1X2 nunca muda sozinho, só avisa.
 
@@ -524,8 +539,11 @@ bilhetes no dia.
 | Escanteios / Cartões | linhas do jogo ou de um time |
 | Roteiros | uma história numa seleção: massacre, favorito controla, zebra resiste, jogo pegado, jogo aberto, duelo equilibrado |
 
-A busca prefere o bilhete com mais mercados diferentes, depois mais
-confiança alta, depois o mais perto do alvo. O rodízio põe na frente as
+A busca prefere o bilhete sem mercado repetido e, entre eles, o **mais
+curto**, depois o que tem mais mercados com odd das casas (resultado, dupla
+chance e 2.5 gols), mais confiança alta e mais perto do alvo. Até 23/12/2026
+o comprido ganhava sempre (4,3 seleções na múltipla equilibrada; hoje, 2 ou
+3): cada seleção a mais soma o erro do modelo e a margem da casa. O rodízio põe na frente as
 estratégias "acima do esperado" e no fim as "abaixo", sem tirar nenhuma.
 
 **Limites:** só jogo que começa 30+ minutos depois; um jogo em até 4
@@ -573,6 +591,9 @@ Entram as grandes ligas, copas e seleções (`nucleo/foco.py`).
   foi surpresa. Num roteiro, qual parte da história falhou.
 
 ### A banca
+
+Fora da tela desde 23/12/2026: ela sobe quando o modelo promete de menos, e
+parecia lucro. A conta segue nos cards e na auditoria.
 
 `modelo/bilhetes/banca.py`. Começa em 1.000. Cada bilhete aposta **0,1% da
 banca do começo do dia**, que **sai da banca na hora** (fica "em jogo");

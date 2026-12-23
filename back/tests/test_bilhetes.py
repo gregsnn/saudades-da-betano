@@ -1080,3 +1080,36 @@ def test_selecao_sem_numero_tres_dias_depois_do_jogo_e_anulada():
     assert b["situacao"] == "aguardando"
     [b] = conferir([bilhete("escanteios_over_9_5")], {}, jogos)
     assert b["situacao"] == "aguardando"
+
+
+def test_multipla_curta_e_com_odd_das_casas_vem_antes():
+    odds = {"mercado": {"casas": 3}}
+    jogos = [
+        _jogo(1, over_1_5=0.82, home_or_draw=0.80, **odds),
+        _jogo(2, under_4_5=0.82, no_draw=0.80, **odds),
+        _jogo(3, over_0_5=0.90, home_scores=0.90, **odds),
+    ]
+    candidatos = [(j, c, j[c]) for j in jogos
+                  for c in ("over_1_5", "home_or_draw", "under_4_5", "no_draw",
+                            "over_0_5", "home_scores") if isinstance(j.get(c), float)]
+    combo = multiplas._melhor_combinacao(candidatos, multiplas.BARBADA)
+    assert [c[1] for c in combo] == ["home_or_draw", "no_draw"]
+    # Sem odds no jogo, os mesmos mercados nao tem preferencia: vale o alvo.
+    sem = [({**j, "mercado": None}, c, p) for j, c, p in candidatos]
+    combo = multiplas._melhor_combinacao(sem, multiplas.BARBADA)
+    assert len(combo) == 2
+    assert [c[1] for c in combo] != ["home_or_draw", "no_draw"]
+
+
+def test_por_fase_separa_antes_e_depois_da_mudanca():
+    from modelo.bilhetes import placar
+
+    antes = _conferido("2026-12-23", "bateu")
+    depois = _conferido("2026-12-24", "nao_bateu")
+    agora, velha = bilhetes.por_fase(
+        [{**b, "tipo": "simples"} for b in (antes, depois, depois)])
+    assert placar.DIA_DA_MUDANCA == "2026-12-24"
+    assert (agora["conferidos"], agora["bateram"]) == (2, 0)
+    assert (velha["conferidos"], velha["bateram"]) == (1, 1)
+    assert "24/12/2026" in agora["titulo"] and "24/12/2026" in velha["titulo"]
+    assert sum(e["conferidos"] for e in agora["estrategias"]) == 2

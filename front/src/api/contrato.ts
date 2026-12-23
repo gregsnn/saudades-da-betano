@@ -148,6 +148,7 @@ export interface Bilhetes {
   bilhetes: Bilhete[];
   estrategias?: PlacarDaEstrategia[];
   familias?: FamiliaDeMercado[];
+  fases?: FaseDosBilhetes[];
   resumo: ResumoDosBilhetes;
 }
 export interface Banca {
@@ -236,6 +237,24 @@ export interface FamiliaDeMercado {
   mercados: number;
   previsto: number;
   veredito: "aprendendo" | "dentro do esperado" | "acima" | "abaixo";
+}
+/**
+ * Os bilhetes de antes ou de depois da ultima mudanca do calculo.
+ */
+export interface FaseDosBilhetes {
+  apostado?: number;
+  bateram: number;
+  bateram_esperado: number;
+  bilhetes: number;
+  conferidos: number;
+  desvio: number;
+  desvio_apostado?: number;
+  estrategias: PlacarDaEstrategia[];
+  pontos: number;
+  pontos_esperados: number;
+  titulo: string;
+  veredito?: "aprendendo" | "dentro do esperado" | "acima" | "abaixo";
+  voltou?: number;
 }
 export interface ResumoDosBilhetes {
   apostado?: number;

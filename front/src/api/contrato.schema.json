@@ -387,6 +387,13 @@
           },
           "type": "array"
         },
+        "fases": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/FaseDosBilhetes"
+          },
+          "type": "array"
+        },
         "resumo": {
           "$ref": "#/$defs/ResumoDosBilhetes"
         }
@@ -1200,6 +1207,76 @@
         "veredito"
       ],
       "title": "FamiliaDeMercado",
+      "type": "object"
+    },
+    "FaseDosBilhetes": {
+      "description": "Os bilhetes de antes ou de depois da ultima mudanca do calculo.",
+      "properties": {
+        "apostado": {
+          "default": 0.0,
+          "type": "number"
+        },
+        "bateram": {
+          "type": "integer"
+        },
+        "bateram_esperado": {
+          "type": "number"
+        },
+        "bilhetes": {
+          "type": "integer"
+        },
+        "conferidos": {
+          "type": "integer"
+        },
+        "desvio": {
+          "type": "number"
+        },
+        "desvio_apostado": {
+          "default": 0.0,
+          "type": "number"
+        },
+        "estrategias": {
+          "items": {
+            "$ref": "#/$defs/PlacarDaEstrategia"
+          },
+          "type": "array"
+        },
+        "pontos": {
+          "type": "number"
+        },
+        "pontos_esperados": {
+          "type": "number"
+        },
+        "titulo": {
+          "type": "string"
+        },
+        "veredito": {
+          "default": "aprendendo",
+          "enum": [
+            "aprendendo",
+            "dentro do esperado",
+            "acima",
+            "abaixo"
+          ],
+          "type": "string"
+        },
+        "voltou": {
+          "default": 0.0,
+          "type": "number"
+        }
+      },
+      "required": [
+        "bilhetes",
+        "conferidos",
+        "bateram",
+        "bateram_esperado",
+        "pontos",
+        "pontos_esperados",
+        "desvio",
+        "titulo",
+        "estrategias"
+      ],
+      "title": "FaseDosBilhetes",
       "type": "object"
     },
     "GolsRevisados": {

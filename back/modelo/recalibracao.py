@@ -10,8 +10,12 @@ mercado, nas previsoes ja conferidas da versao atual:
 
 A medida e a inclinacao de uma regressao logistica do que aconteceu sobre a
 chance prevista (em logit): 1,00 e calibrado; abaixo de 1, o modelo esta
-confiante demais (70% vira 62% na pratica); acima, timido demais. E o
-intercepto diz se ele esta desviado para cima ou para baixo no geral.
+confiante demais (70% vira 62% na pratica); acima, timido demais.
+
+A inclinacao nao ve o erro de nivel: dizer sempre 50% onde acontece 54% da
+inclinacao 1 (ate 23/12/2026 o "mais de 2.5" saia daqui "calibrado" com
+49,7% x 54,4% em 3.015 jogos). Por isso o nivel e medido a parte: a media
+prevista contra a frequencia.
 
 Ajusta sozinho so com evidencia forte - as tres condicoes juntas:
 
@@ -21,10 +25,17 @@ Ajusta sozinho so com evidencia forte - as tres condicoes juntas:
   * o intervalo de 95% da inclinacao exclui 1
   * a inclinacao se afasta de 1 em pelo menos 0,10
 
+O nivel pede a mesma amostra, um intervalo de 99% (a medicao se repete a cada
+hora: com 95%, a sorte acabaria passando) e 2 pontos ou mais de diferenca. Um
+conserto de cada vez: o da inclinacao mexe na media, entao o nivel espera a
+medicao seguinte.
+
 O ajuste multiplica o k do mercado pela inclinacao. E uma aproximacao - a
 inclinacao e medida em logit e o k age na escala de probabilidade - que vale
 bem perto do centro, onde esta a maior parte das previsoes, e por isso o k
-novo fica preso entre 0,20 e 1,20.
+novo fica preso entre 0,20 e 1,20. O de nivel soma um deslocamento ao logit
+da chance (e o tira do mercado contrario), somado ao que ja havia e preso em
+0,30 - uns 7 pontos no meio da escala.
 
 O 1X2 nunca e ajustado sozinho, so avisado: os tres resultados precisam
 somar 100%, e calibrar um deles separado ja quebrou isso uma vez (o empate
@@ -33,15 +44,21 @@ calibrado sozinho dava 102%).
 
 import math
 
+from modelo.gols.calibracao import deslocar
+
 PREVISOES_MINIMAS = 500
 AFASTAMENTO_MINIMO = 0.10
 K_MINIMO, K_MAXIMO = 0.20, 1.20
+DIFERENCA_MINIMA_DO_NIVEL = 0.02
+DESVIOS_DO_NIVEL = 2.58
+DESLOCAMENTO_MAXIMO = 0.30
 EPS = 1e-6
 
 # (coluna do banco, rotulo, se aconteceu, chaves de CALIBRACAO que o ajuste
 # move juntas). Um mercado e o seu contrario andam juntos: se o "mais de
 # 2.5" esta confiante demais, o "menos de 2.5" tambem esta. "Nao leva gol"
-# herda o k de "o adversario marca", como ja e em CALIBRACAO.
+# herda o k de "o adversario marca", como ja e em CALIBRACAO. A primeira chave e
+# o mercado; a segunda, o contrario dele.
 MERCADOS = [
     ("p_over_1_5", "Mais de 1.5 gols", lambda c, f: c + f >= 2,
      ("over_1_5", "under_1_5")),
@@ -104,6 +121,29 @@ def regressao_logistica(pares, iteracoes=50):
     return a, b, math.sqrt(h_aa / det)
 
 
+def erro_de_nivel(pares):
+    """
+    Quanto somar ao logit das chances para a media prevista bater com a
+    frequencia, ou 0.0 quando a diferenca cabe na sorte ou e pequena.
+    """
+    n = len(pares)
+    diferenca = sum(y - p for p, y in pares) / n
+    erro = math.sqrt(sum(p * (1 - p) for p, _ in pares)) / n
+    if (abs(diferenca) < DIFERENCA_MINIMA_DO_NIVEL
+            or abs(diferenca) <= DESVIOS_DO_NIVEL * erro):
+        return 0.0
+    # A media cresce com o deslocamento: a bissecao acha o ponto.
+    baixo, alto = -DESLOCAMENTO_MAXIMO, DESLOCAMENTO_MAXIMO
+    alvo = sum(y for _, y in pares) / n
+    for _ in range(30):
+        meio = (baixo + alto) / 2
+        if sum(deslocar(p, meio) for p, _ in pares) / n < alvo:
+            baixo = meio
+        else:
+            alto = meio
+    return (baixo + alto) / 2
+
+
 def medir(previsoes_conferidas, versao):
     """
     Uma linha por mercado: amostra, media prevista, frequencia real,
@@ -126,6 +166,7 @@ def medir(previsoes_conferidas, versao):
             "previsto": sum(p for p, _ in pares) / len(pares) if pares else None,
             "aconteceu": sum(y for _, y in pares) / len(pares) if pares else None,
             "inclinacao": None, "intervalo": None, "ajustar": False,
+            "deslocamento": 0.0,
         }
         if len(pares) < PREVISOES_MINIMAS:
             linha["veredito"] = f"aguardando amostra ({len(pares)}/{PREVISOES_MINIMAS})"
@@ -144,13 +185,16 @@ def medir(previsoes_conferidas, versao):
 
         fora_do_intervalo = not (baixo <= 1 <= alto)
         longe = abs(inclinacao - 1) >= AFASTAMENTO_MINIMO
-        if not (fora_do_intervalo and longe):
-            linha["veredito"] = "calibrado"
-        elif inclinacao < 1:
-            linha["veredito"] = "confiante demais"
+        if fora_do_intervalo and longe:
+            linha["veredito"] = ("confiante demais" if inclinacao < 1
+                                 else "tímido demais")
+            linha["ajustar"] = bool(chaves)
+        elif deslocamento := erro_de_nivel(pares):
+            linha["veredito"] = ("promete de menos" if deslocamento > 0
+                                 else "promete demais")
+            linha["deslocamento"] = deslocamento if chaves else 0.0
         else:
-            linha["veredito"] = "tímido demais"
-        linha["ajustar"] = bool(chaves) and fora_do_intervalo and longe
+            linha["veredito"] = "calibrado"
         saida.append(linha)
     return saida
 
@@ -168,8 +212,16 @@ def aplicar_medicao(medicao, ajuste_atual, calibracao_base, hoje):
     resultante entre K_MINIMO e K_MAXIMO. `hoje`: a data que o ajuste leva.
     """
     fatores = dict(ajuste_atual.get("fatores") or {})
+    deslocamentos = dict(ajuste_atual.get("deslocamentos") or {})
     mudou = []
     for linha in medicao:
+        if deslocamento := linha["deslocamento"]:
+            mercado, contrario = linha["chaves"]
+            novo = deslocamentos.get(mercado, 0.0) + deslocamento
+            novo = min(max(novo, -DESLOCAMENTO_MAXIMO), DESLOCAMENTO_MAXIMO)
+            if novo != deslocamentos.get(mercado):
+                deslocamentos[mercado], deslocamentos[contrario] = novo, -novo
+                mudou.append(linha["mercado"])
         if not linha["ajustar"]:
             continue
         for chave in linha["chaves"]:
@@ -185,6 +237,7 @@ def aplicar_medicao(medicao, ajuste_atual, calibracao_base, hoje):
     return {
         "quando": hoje.isoformat(),
         "fatores": fatores,
+        "deslocamentos": deslocamentos,
         "mercados": mudou,
     }
 

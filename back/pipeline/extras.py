@@ -4,6 +4,7 @@ escanteios e cartoes esperados.
 """
 
 import logging
+from datetime import datetime
 
 import banco
 from fontes import fonte_football_data_uk as planilhas_publicas
@@ -101,7 +102,8 @@ def anexar_escanteios_e_cartoes(previsoes, historico_das_planilhas):
     """
     historicos = {
         estatistica: escanteios_e_cartoes.construir(
-            historico_das_planilhas, estatistica
+            historico_das_planilhas, estatistica,
+            hoje=datetime.now(opcoes.BRASILIA).date(),
         )
         for estatistica in escanteios_e_cartoes.COLUNAS
     }

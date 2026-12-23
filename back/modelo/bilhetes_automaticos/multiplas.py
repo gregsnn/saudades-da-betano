@@ -5,8 +5,9 @@ estrategia cada, em rodizio (ESTRATEGIAS_ARRISCADAS: favoritos, jogo
 travado, chuva de gols, dupla chance, contra a corrente, criar aposta,
 margem e handicap, gols de cada time, escanteios, roteiros, cartoes).
 
-Um jogo por selecao; entre as combinacoes que caem na faixa, a com mais
-mercados diferentes, mais confianca alta e mais perto do alvo.
+Um jogo por selecao; entre as combinacoes que caem na faixa, a sem mercado
+repetido, a mais curta, a com mais mercados que tem odd das casas, mais
+confianca alta e mais perto do alvo.
 """
 
 import itertools
@@ -18,6 +19,7 @@ from modelo.bilhetes_automaticos.comum import (
     Faixa,
     _agora_utc,
     _mercado,
+    _parte_com_odd,
     cota_do_selo,
     selo_do_nome,
 )
@@ -252,10 +254,14 @@ ESTRATEGIAS_ARRISCADAS = [
 def _melhor_combinacao(candidatos, faixa):
     """
     candidatos: (jogo, chave, chance), varias por jogo. A combinacao, um por
-    jogo, com a chance na faixa; entre elas, a com mais mercados diferentes
-    e menos repetidos (nada de "2 ou 3 gols" tres vezes), depois mais
-    confianca alta (em proporcao), depois mais perto do alvo. None se
-    nenhuma cai na faixa.
+    jogo, com a chance na faixa; entre elas, a com menos mercados repetidos
+    (nada de "2 ou 3 gols" tres vezes), a mais curta, a com mais mercados que
+    tem odd das casas, a com mais confianca alta (os dois em proporcao) e a
+    mais perto do alvo. None se nenhuma cai na faixa.
+
+    Ate 23/12/2026 contava os mercados diferentes, e o bilhete comprido
+    ganhava sempre (4,3 selecoes na equilibrada). Cada selecao a mais soma o
+    erro do modelo e, na casa, a margem.
     """
     melhor, nota_melhor = None, None
     # Um roteiro sozinho pode chegar a 8x: a simples vale, se for o caso.
@@ -269,7 +275,10 @@ def _melhor_combinacao(candidatos, faixa):
             diferentes = len({_mercado(c[1]) for c in combo})
             # Proporcao, nao contagem: contar premiaria bilhete comprido.
             altas = sum(c[0]["confidence"] == "alta" for c in combo) / tamanho
-            nota = (diferentes, diferentes - tamanho, altas, -abs(chance - faixa.alvo))
+            com_odd = sum(_parte_com_odd(c[0], bilhetes.partes(c[1]))
+                          for c in combo) / tamanho
+            nota = (diferentes - tamanho, -tamanho, com_odd, altas,
+                    -abs(chance - faixa.alvo))
             if nota_melhor is None or nota > nota_melhor:
                 melhor, nota_melhor = combo, nota
     return melhor
@@ -277,13 +286,15 @@ def _melhor_combinacao(candidatos, faixa):
 
 def _alternados(candidatos, preferida, limite=None):
     """
-    Os CANDIDATOS que entram na busca: de cada mercado, os mais perto da
-    chance que a estrategia procura, alternando entre os mercados - senao
-    os 16 podem ser todos do mesmo ("2 ou 3 gols") e a variedade nem entra.
+    Os CANDIDATOS que entram na busca: de cada mercado, os que tem odd das
+    casas e os mais perto da chance que a estrategia procura, alternando
+    entre os mercados - senao os 16 podem ser todos do mesmo ("2 ou 3 gols")
+    e a variedade nem entra.
     """
     por_mercado: dict[str, list] = {}
-    for c in sorted(candidatos, key=lambda c: (abs(c[2] - preferida),
-                                               c[0]["fixture_id"], c[1])):
+    for c in sorted(candidatos, key=lambda c: (
+            -_parte_com_odd(c[0], bilhetes.partes(c[1])), abs(c[2] - preferida),
+            c[0]["fixture_id"], c[1])):
         por_mercado.setdefault(_mercado(c[1]), []).append(c)
     filas = list(por_mercado.values())
     saida: list = []

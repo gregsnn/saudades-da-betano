@@ -20,6 +20,7 @@ import pytest
 from casos import recalibracao as ajuste_guardado
 from modelo import modelo_de_gols as previsao
 from modelo import recalibracao
+from modelo.gols.calibracao import aplicar_calibracao, deslocar
 
 VERSAO = "teste-v1"
 HOJE = date(2026, 9, 29)
@@ -106,7 +107,7 @@ def test_1x2_nunca_e_ajustado_sozinho():
 
 def test_k_ajustado_fica_preso_nos_limites():
     medicao = [{"mercado": "x", "ajustar": True, "inclinacao": 0.01,
-                "chaves": ["over_2_5"]}]
+                "deslocamento": 0.0, "chaves": ["over_2_5"]}]
     ajuste = recalibracao.aplicar_medicao(medicao, {"fatores": {}}, previsao.CALIBRACAO,
                                           HOJE)
     k = previsao.CALIBRACAO["over_2_5"] * ajuste["fatores"]["over_2_5"]
@@ -115,10 +116,59 @@ def test_k_ajustado_fica_preso_nos_limites():
 
 def test_ajuste_vai_e_volta_do_disco(tmp_path):
     caminho = tmp_path / "calibracao.json"
-    assert ajuste_guardado.ler_ajuste(caminho) == {"quando": None, "fatores": {}}
+    assert ajuste_guardado.ler_ajuste(caminho) == {
+        "quando": None, "fatores": {}, "deslocamentos": {}}
+    # O arquivo de antes do deslocamento continua valendo.
     ajuste = {"quando": "2026-11-02", "fatores": {"btts": 0.8}}
     ajuste_guardado.gravar_ajuste(caminho, ajuste)
-    assert ajuste_guardado.ler_ajuste(caminho)["fatores"] == {"btts": 0.8}
+    assert ajuste_guardado.ler_ajuste(caminho) == {**ajuste, "deslocamentos": {}}
+
+
+def _de_menos(n, quanto):
+    """O modelo certo na inclinacao, mas dizendo `quanto` (no logit) de menos."""
+    linhas = _conferidas(n, exagero=1.0)
+    return [{**r, "p_over_2_5": deslocar(r["p_over_2_5"], -quanto)} for r in linhas]
+
+
+def test_erro_de_nivel_que_a_inclinacao_nao_ve_e_corrigido():
+    medicao = recalibracao.medir(_de_menos(3000, 0.2), VERSAO)
+    over = _linha(medicao, "Mais de 2.5 gols")
+    assert over["veredito"] == "promete de menos"
+    assert over["ajustar"] is False  # o k fica como esta
+    assert over["deslocamento"] == pytest.approx(0.2, abs=0.08)
+
+    ajuste = recalibracao.aplicar_medicao(medicao, {}, previsao.CALIBRACAO, HOJE)
+    assert ajuste["fatores"] == {}
+    assert ajuste["deslocamentos"]["over_2_5"] == pytest.approx(over["deslocamento"])
+    assert ajuste["deslocamentos"]["under_2_5"] == -ajuste["deslocamentos"]["over_2_5"]
+    assert ajuste["mercados"] == ["Mais de 2.5 gols"]
+
+
+def test_nivel_com_pouca_amostra_ou_diferenca_pequena_nao_mexe():
+    assert recalibracao.erro_de_nivel([(0.50, 1.0)] * 52 + [(0.50, 0.0)] * 48) == 0.0
+    assert recalibracao.erro_de_nivel(
+        [(0.50, 1.0)] * 51_000 + [(0.50, 0.0)] * 49_000) == 0.0
+
+
+def test_deslocamento_para_no_limite_e_nao_repete_o_ajuste():
+    medicao = [{"mercado": "x", "ajustar": False, "deslocamento": 0.2,
+                "chaves": ["over_2_5", "under_2_5"]}]
+    ajuste = {"deslocamentos": {"over_2_5": 0.25, "under_2_5": -0.25}}
+    novo = recalibracao.aplicar_medicao(medicao, ajuste, previsao.CALIBRACAO, HOJE)
+    assert novo["deslocamentos"] == {
+        "over_2_5": recalibracao.DESLOCAMENTO_MAXIMO,
+        "under_2_5": -recalibracao.DESLOCAMENTO_MAXIMO}
+    assert recalibracao.aplicar_medicao(
+        medicao, novo, previsao.CALIBRACAO, HOJE) is None
+
+
+def test_mercado_e_contrario_deslocados_somam_cem_por_cento():
+    probs = aplicar_calibracao(
+        {"over_2_5": 0.5, "under_2_5": 0.5, "home_win": 0.4}, {},
+        {"deslocamentos": {"over_2_5": 0.2, "under_2_5": -0.2}})
+    assert probs["over_2_5"] == pytest.approx(0.5498, abs=1e-4)
+    assert probs["over_2_5"] + probs["under_2_5"] == pytest.approx(1)
+    assert probs["home_win"] == 0.4
 
 
 def test_fator_chega_na_previsao_e_muda_a_versao():
