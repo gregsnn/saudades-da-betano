@@ -9,6 +9,7 @@ import banco
 from fontes import fonte_bsd as bsd
 from fontes import fonte_flashscore as flashscore
 from fontes import pares_bsd
+from nucleo.foco import em_foco
 
 log = logging.getLogger(__name__)
 
@@ -22,10 +23,10 @@ def partidas_ao_vivo(agora, db_path):
     ganhavam bilhete ao vivo nenhum - pelo par de cada jogo de hoje na BSD
     (pares_bsd): uma pagina de temporada por liga com jogo agora.
     """
-    nossas = bsd.ler_ligas_escolhidas()
+    nossas = [par for par in bsd.ler_ligas_escolhidas() if em_foco(par[1])]
     ja = {id_la for id_la, _ in nossas}
     de_outras = [(id_la, nome) for nome, id_la in pares_bsd.LIGAS.items()
-                 if id_la not in ja]
+                 if id_la not in ja and em_foco(nome)]
     try:
         partidas = bsd.jogos_de_agora(
             agora, nossas + de_outras, bsd.ler_competicoes_de_selecoes())

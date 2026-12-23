@@ -415,16 +415,16 @@ def test_ao_vivo_pega_as_ligas_da_football_data_pelo_par(monkeypatch, tmp_path):
     import banco
     from coleta import da_bsd
     agora = datetime(2026, 10, 3, 19, 30, tzinfo=UTC)
-    monkeypatch.setattr(bsd, "ler_ligas_escolhidas", lambda: [(34, "Série B")])
+    monkeypatch.setattr(bsd, "ler_ligas_escolhidas", lambda: [(34, "Copa do Brasil")])
     monkeypatch.setattr(bsd, "ler_competicoes_de_selecoes", lambda: [])
     monkeypatch.setattr(pares_bsd, "LIGAS", {"Premier League": 1})
 
     def jogos_de_agora(_agora, ligas, _selecoes=()):
-        assert (1, "Premier League") in ligas and (34, "Série B") in ligas
+        assert (1, "Premier League") in ligas and (34, "Copa do Brasil") in ligas
         return [
             {"id": bsd.BASE_ID + 900, "competition": {"name": "Premier League"},
              "status": "IN_PLAY", "minute": 30},
-            {"id": bsd.BASE_ID + 901, "competition": {"name": "Série B"},
+            {"id": bsd.BASE_ID + 901, "competition": {"name": "Copa do Brasil"},
              "status": "IN_PLAY", "minute": 60},
         ]
 
