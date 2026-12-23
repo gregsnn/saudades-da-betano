@@ -267,7 +267,7 @@ function DeOndeVem() {
         o mandante costuma marcar jogando em casa, quantos o visitante costuma levar jogando fora, e
         assim por diante. Cruzando as duas coisas sai quantos gols cada lado deve fazer neste jogo.
         A partir daí, dá para calcular a chance de cada placar possível — e de tudo o mais: o total
-        de gols, os dois times marcarem, quem ganha, o primeiro tempo.
+        de gols, quem ganha e o primeiro tempo.
       </p>
       <p>
         Jogos antigos contam, mas contam menos: um jogo de um ano atrás vale metade de um de hoje. E
@@ -278,16 +278,6 @@ function DeOndeVem() {
       <p>
         Seleções são diferentes: elas quase não se cruzam entre confederações, então a força delas
         vem do ranking Elo (eloratings.net), não dos gols.
-      </p>
-      <h2>E o árbitro?</h2>
-      <p>
-        Nos <b>gols</b>, ele não entra: descontada a liga, a variação de gols entre árbitros é{" "}
-        <b>menor</b> que a de um sorteio aleatório.
-      </p>
-      <p>
-        Nos <b>cartões</b>, entra. Quando a fonte já publicou quem apita, os cartões esperados são
-        corrigidos pelo histórico do árbitro, encolhido como se ele tivesse mais 40 jogos na média.
-        A melhora medida é pequena, mas acima do que o sorteio explica.
       </p>
       <p>
         O nosso cálculo descreve o que já aconteceu em campo. Nele não entra escalação, lesão,

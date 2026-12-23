@@ -15,7 +15,6 @@ from casos import resultados_recentes
 from coleta.da_bsd import (
     completar_com_detalhes_da_bsd,
     completar_escudos,
-    detalhe_ao_vivo,
     detalhes_dos_encerrados,
     gols_esperados_das_selecoes,
     linhas_de_mercado_da_bsd,
@@ -218,7 +217,6 @@ def _montar_os_bilhetes(previsoes):
         agora = datetime.now(UTC)
         ao_vivos = casos_automaticos.montar_ao_vivo_se_der(
             partidas_ao_vivo(agora, opcoes.BANCO), opcoes.BANCO, agora,
-            detalhar=detalhe_ao_vivo,
         )
         if ao_vivos:
             log.info("Bilhetes ao vivo:")

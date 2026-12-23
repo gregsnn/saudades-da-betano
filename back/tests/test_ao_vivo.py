@@ -39,7 +39,7 @@ def test_fatia_restante_no_inicio_no_intervalo_e_no_fim():
 def test_inicio_de_jogo_e_a_previsao_de_antes():
     antes = previsao.probabilities(1.6, 1.1)
     agora = ao_vivo.probabilidades(1.6, 1.1, "0", 0, 0)
-    for chave in ("home_win", "draw", "away_win", "over_2_5", "btts"):
+    for chave in ("home_win", "draw", "away_win", "over_2_5"):
         # A matriz e cortada em 12 gols nos dois calculos, com somas em
         # ordem diferente: iguais ate o arredondamento.
         assert agora[chave] == pytest.approx(antes[chave], abs=1e-6)
@@ -48,7 +48,6 @@ def test_inicio_de_jogo_e_a_previsao_de_antes():
 def test_o_que_ja_aconteceu_e_certo():
     p = ao_vivo.probabilidades(1.4, 1.2, "70", 2, 1)
     assert p["over_2_5"] == pytest.approx(1.0)
-    assert p["btts"] == pytest.approx(1.0)
     assert p["under_2_5"] == pytest.approx(0.0)
     assert p["home_win"] > p["away_win"]
 

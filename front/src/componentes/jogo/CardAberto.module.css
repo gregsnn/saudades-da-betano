@@ -1,5 +1,5 @@
 /* O card do jogo aberto (aba Jogos): as barras, a matriz de placares, a
-   leitura e os escanteios e cartoes. O card fechado: Jogo.module.css. */
+   leitura. O card fechado: Jogo.module.css. */
 
 @layer componentes {
   /* ==================================================================
@@ -309,54 +309,5 @@
     font-size: var(--t-p);
     color: var(--ink-2);
     line-height: 1.55;
-  }
-
-  /* --- escanteios e cartoes --- */
-  .extras {
-    display: flex;
-    flex-direction: column;
-    gap: var(--esp-2);
-  }
-
-  .extra {
-    background: var(--sup-2);
-    border-radius: var(--r-p);
-    padding: 10px 12px;
-  }
-
-  .extra-topo {
-    font-size: var(--t-p);
-    color: var(--ink-2);
-  }
-
-  .extra-topo b {
-    font-size: var(--t-g);
-    color: var(--ink);
-    font-weight: 700;
-    letter-spacing: -0.02em;
-  }
-
-  .extra-topo i {
-    display: block;
-    font-style: normal;
-    color: var(--ink-3);
-    font-size: var(--t-pp);
-    margin-top: 2px;
-  }
-
-  .extra-linhas {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 3px 13px;
-    margin-top: 7px;
-    font-size: var(--t-p);
-    font-weight: 700;
-    color: var(--alerta);
-  }
-
-  .extra-linhas i {
-    color: var(--ink-3);
-    font-style: normal;
-    font-weight: 500;
   }
 }

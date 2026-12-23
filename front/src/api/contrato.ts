@@ -382,18 +382,15 @@ export interface LinhaDaRegua {
 }
 export interface Jogo {
   away: string;
-  away_clean_sheet: number;
   away_colocacao?: number | null;
   away_crest?: string | null;
   away_forma?: JogoDaForma[] | null;
   away_games: number;
   away_games_eff: number;
   away_saldo_recente?: number | null;
-  away_scores: number;
   away_sequencia?: Sequencia | null;
   away_short: string;
   away_win: number;
-  btts: number;
   confidence: "alta" | "media" | "baixa";
   confidence_text?: string | null;
   deltas?: {
@@ -403,25 +400,25 @@ export interface Jogo {
   draw: number;
   escalacao?: Escalacao | null;
   expected_total: number;
-  extras?: Extras | null;
   fixture_id: number;
-  gol_nos_dois_tempos: number;
   gols_normais?: number | null;
   highlight?: Destaque | null;
   home: string;
-  home_clean_sheet: number;
   home_colocacao?: number | null;
   home_crest?: string | null;
   home_forma?: JogoDaForma[] | null;
   home_games: number;
   home_games_eff: number;
   home_saldo_recente?: number | null;
-  home_scores: number;
   home_sequencia?: Sequencia | null;
   home_short: string;
   home_win: number;
+  ht_away_win: number;
+  ht_draw: number;
   ht_expected: number;
+  ht_home_win: number;
   ht_over_0_5: number;
+  ht_over_1_5: number;
   intervals?: {
     [k: string]: Intervalo;
   } | null;
@@ -478,24 +475,6 @@ export interface TimeEscalado {
   formacao?: string | null;
   titulares: string[];
 }
-export interface Extras {
-  cartoes?: Extra | null;
-  escanteios?: Extra | null;
-}
-export interface Extra {
-  arbitro?: Arbitro | null;
-  casa: number;
-  fora: number;
-  linhas: {
-    [k: string]: number;
-  };
-  total: number;
-}
-export interface Arbitro {
-  fator: number;
-  jogos: number;
-  nome: string;
-}
 export interface Destaque {
   base?: number | null;
   chave: string;
@@ -537,7 +516,6 @@ export interface JogoDaLista {
   away_sequencia?: Sequencia | null;
   away_short: string;
   away_win: number;
-  btts: number;
   confidence: "alta" | "media" | "baixa";
   draw: number;
   expected_total: number;
@@ -652,7 +630,6 @@ export interface Previsao {
   gols_esperados: number;
 }
 export interface ResumoDaRodada {
-  btts: number;
   casa_venceu: number;
   empates: number;
   gols: number;

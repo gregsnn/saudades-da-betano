@@ -7,10 +7,10 @@ de selecoes que se contradizem), os jogos do dia e a hora.
 import itertools
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from functools import cache
 from zoneinfo import ZoneInfo
 
 from modelo import bilhetes
-from modelo.escanteios_e_cartoes import MERCADOS_DOS_EXTRAS
 from modelo.gols.conferencia import VERIFICADORES
 from modelo.mercado import MERCADOS_COM_ODD
 from nucleo import opcoes
@@ -91,54 +91,57 @@ class Usos:
     Onde cada jogo ja entrou nos bilhetes do dia. Um jogo entra em ate
     `maximo` bilhetes, mas nunca com o mesmo mercado de novo nem com uma
     selecao que contradiz as que ja tem (_contradiz): um bilhete torcendo
-    contra o outro no mesmo jogo nao ensina nada. `lambdas`: fixture_id ->
-    (gols esperados da casa, do visitante), para checar os mercados de gol
-    pela tabela de placares.
+    contra o outro no mesmo jogo nao ensina nada. `ao_vivo`: so o repetido
+    fica de fora, porque com o placar novo mudar de lado e o que se mede.
     """
 
-    def __init__(self, maximo=MAXIMO_POR_JOGO, lambdas=None):
+    def __init__(self, maximo=MAXIMO_POR_JOGO, ao_vivo=False):
         self.maximo = maximo
-        self.lambdas = lambdas or {}
+        self.ao_vivo = ao_vivo
         self.por_jogo = {}
 
     def disponivel(self, fixture_id):
         return len(self.por_jogo.get(fixture_id, [])) < self.maximo
 
     def cabe(self, fixture_id, chave):
-        return self.disponivel(fixture_id) and not _contradiz(
-            self.lambdas.get(fixture_id), self.por_jogo.get(fixture_id, []), chave)
+        if not self.disponivel(fixture_id):
+            return False
+        existentes = self.por_jogo.get(fixture_id, [])
+        if self.ao_vivo:
+            return chave not in existentes
+        return not _contradiz(existentes, chave)
 
     def marcar(self, fixture_id, chave):
         self.por_jogo.setdefault(fixture_id, []).append(chave)
 
 
-def _contradiz(lambdas, existentes, nova):
+# Os jogos possiveis (final e intervalo) com ate 3 gols de cada lado por tempo:
+# o que so bate fora daqui e raro demais para valer dois bilhetes.
+_JOGOS_POSSIVEIS = [
+    (casa_1t + casa_2t, fora_1t + fora_2t, casa_1t, fora_1t)
+    for casa_1t, fora_1t, casa_2t, fora_2t in itertools.product(range(4), repeat=4)
+]
+
+
+@cache
+def _podem_bater_juntas(chaves):
+    return any(all(VERIFICADORES[c](*jogo) for c in chaves)
+               for jogo in _JOGOS_POSSIVEIS)
+
+
+def _contradiz(existentes, nova):
     """
-    A selecao `nova` repete um mercado das `existentes` do mesmo jogo, ou
-    nao pode bater junto com elas? Gols: a tabela de placares diz se ha
-    placar que satisfaz tudo. Linhas: "mais de" contra "no maximo" da mesma
-    estatistica e do mesmo lado.
+    A selecao `nova` repete um mercado das `existentes` do mesmo jogo, ou nao
+    pode bater junto com elas (nenhum placar, final e do intervalo, satisfaz
+    tudo)? As de cartao, escanteio e chute (so em bilhete feito a mao) nao
+    contradizem gol.
     """
     novas = set(bilhetes.partes(nova))
     antigas = {p for chave in existentes for p in bilhetes.partes(chave)}
     if novas & antigas:
         return True
-    todas = novas | antigas
-    de_gol = [c for c in todas if c in VERIFICADORES and c not in MERCADOS_DOS_EXTRAS]
-    if lambdas and len(de_gol) > 1 and bilhetes.chance_conjunta(
-            {"lambda_home": lambdas[0], "lambda_away": lambdas[1]}, de_gol) < 0.005:
-        return True
-    for a, b in itertools.permutations(todas, 2):
-        ea, eb = MERCADOS_DOS_EXTRAS.get(a), MERCADOS_DOS_EXTRAS.get(b)
-        if (ea and eb and ea[:2] == eb[:2] and ea[3] and not eb[3]
-                and ea[2] >= eb[2]):
-            return True
-    return False
-
-
-def _lambdas(jogos):
-    return {j["fixture_id"]: (j["lambda_home"], j["lambda_away"])
-            for j in jogos if j.get("lambda_home") and j.get("lambda_away")}
+    return not _podem_bater_juntas(
+        frozenset(c for c in novas | antigas if c in VERIFICADORES))
 
 
 def _agora_utc(agora):

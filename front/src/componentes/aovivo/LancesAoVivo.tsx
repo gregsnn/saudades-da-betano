@@ -75,7 +75,7 @@ function chanceNoGol(lance: Lance, eventos: EventoAoVivo[]) {
       x.placar[0] === lance.placar[0] &&
       x.placar[1] === lance.placar[1],
   );
-  return e ? `+2.5 ${pct(e.chances.over_2_5 ?? 0)} · ambas ${pct(e.chances.btts ?? 0)}` : null;
+  return e ? `+2.5 ${pct(e.chances.over_2_5 ?? 0)}` : null;
 }
 
 export function LinhaDoTempo({

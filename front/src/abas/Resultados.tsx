@@ -67,11 +67,6 @@ function Numeros({
         <ContraATemporada valor={r.over_2_5} base={temporada?.over_2_5} />
       </div>
       <div className={css.numero}>
-        <b>{pct(r.btts)}</b>
-        <span>com os dois times marcando</span>
-        <ContraATemporada valor={r.btts} base={temporada?.btts} />
-      </div>
-      <div className={css.numero}>
         <b>{pct(r.casa_venceu)}</b>
         <span>vitórias do mandante</span>
         <ContraATemporada valor={r.casa_venceu} base={temporada?.casa_venceu} />
@@ -158,7 +153,7 @@ function PainelDoCampeonato({ c, aoFechar }: { c: Campeonato; aoFechar: () => vo
         {t && (
           <div className={css.campeonatoMedia}>
             na temporada: <b>{num(t.gols_por_jogo, 2)}</b> gols por jogo · 3 gols ou mais em{" "}
-            <b>{pct(t.over_2_5)}</b> · os dois marcam em <b>{pct(t.btts)}</b> · {t.jogos} jogos
+            <b>{pct(t.over_2_5)}</b> · {t.jogos} jogos
           </div>
         )}
         {c.rodadas.map((r, i) => (

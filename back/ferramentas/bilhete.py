@@ -7,7 +7,7 @@ Monta os bilhetes (modelo/bilhetes.py) a partir das chances do painel.
 
     Um bilhete (uma selecao por jogo, "fixture_id:chave"):
     .venv\Scripts\python.exe ferramentas\bilhete.py montar --nome "Múltipla 1" \
-        --comentario "por que" 3005181827:over_1_5 543210:btts
+        --comentario "por que" 3005181827:over_1_5 543210:home_win
 
 As chances vem de dados/jogos.json, as da ultima atualizacao. A chance fica
 gravada no bilhete como estava na hora de montar, junto com a hora - e e ela
@@ -28,6 +28,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from casos import bilhetes as guardados  # noqa: E402
 from modelo import bilhetes  # noqa: E402
 from modelo.gols.conferencia import VERIFICADORES  # noqa: E402
+from modelo.mercados_do_app import DE_BILHETE  # noqa: E402
 from modelo.modelo_de_gols import ENTRADAS  # noqa: E402
 from nucleo import opcoes  # noqa: E402
 
@@ -75,7 +76,7 @@ def candidatos(dia, minimo, maximo, liga):
               f"id {j['fixture_id']} · confiança {j['confidence']} · "
               f"{j['expected_total']:.2f} gols esperados")
         for chave, rotulo, prob, delta in sorted(_mercados(j), key=lambda m: -m[2]):
-            if minimo <= prob <= maximo:
+            if chave in DE_BILHETE and minimo <= prob <= maximo:
                 extra = f" ({delta * 100:+.0f} vs liga)" if delta is not None else ""
                 print(f"   {prob:5.1%}  {chave:<18} {rotulo}{extra}")
     print(f"\n{len(jogos)} jogos ainda por começar em {dia}.")

@@ -4,17 +4,14 @@ Os bilhetes do dia, montados sozinhos pelo pipeline.
 Uma vez por dia, na primeira execucao depois das 6h de Brasilia (e mesmo
 que o dia ja tenha bilhetes feitos a mao), saem:
 
-  * UMA SIMPLES POR JOGO do dia (simples.py), nos quatro niveis da escada:
-    quatro de cada cinco procuram um mercado so, com odd das casas; as
-    outras juntam condicoes de estatisticas diferentes (gols, chutes,
-    cartoes, faltas, escanteios...) ou, no jogo sem elas, so de gols, com a
-    chance exata da tabela de placares;
+  * UMA SIMPLES POR JOGO do dia (simples.py): um mercado so, nos quatro
+    niveis da escada;
   * as MULTIPLAS de cada nivel, ate a cota do selo (multiplas.py): barbada,
-    equilibrada e zebra de selecoes soltas (primeiro so com mercados que tem
-    odd das casas), e bingo (uma estrategia cada,
-    em rodizio: favoritos, jogo travado, chuva de gols, dupla chance,
-    contra a corrente, criar aposta, margem e handicap, gols de cada time,
-    escanteios, roteiros, cartoes).
+    equilibrada e zebra (primeiro so com mercados que tem odd das casas), e
+    bingo (uma estrategia cada, em rodizio).
+
+So os quatro mercados do app (modelo/mercados_do_app.py), decisao do dono em
+23/12/2026: total de gols e vitoria, no jogo e no 1o tempo.
 
 E, com os jogos rolando, os AO VIVO (ao_vivo.py, montar_ao_vivo_do_dia):
 uma simples por jogo que passa pela janela, e os de varios jogos, ate
@@ -64,7 +61,6 @@ from modelo.bilhetes_automaticos.comum import (
     MAXIMO_POR_JOGO,
     Usos,
     _jogos_do_dia,
-    _lambdas,
 )
 from modelo.bilhetes_automaticos.multiplas import montar_multiplas
 from modelo.bilhetes_automaticos.simples import montar_simples
@@ -86,7 +82,7 @@ def montar(previsoes, agora, vereditos=None, ja_no_dia=(), contagem=None):
     todos = _jogos_do_dia(previsoes, dia, agora, confiancas=None)
     # As multiplas usam ate MAXIMO_POR_JOGO - 1 vagas de cada jogo: a ultima
     # fica para a simples dele.
-    usos = Usos(maximo=MAXIMO_POR_JOGO - 1, lambdas=_lambdas(todos))
+    usos = Usos(maximo=MAXIMO_POR_JOGO - 1)
     for selecao in ja_no_dia:
         usos.marcar(selecao["fixture_id"], selecao["chave"])
     multiplas = montar_multiplas(jogos, todos, usos, dia, agora, vereditos, contagem)

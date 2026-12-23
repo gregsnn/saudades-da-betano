@@ -98,12 +98,6 @@ export const AoVivo = z.object({
   "proxima_leitura": z.optional(z.nullable(z.string())),
 });
 
-export const Arbitro = z.object({
-  "fator": z.number(),
-  "jogos": z.int(),
-  "nome": z.string(),
-});
-
 export const DiaDaBanca = z.object({
   "banca": z.number(),
   "dia": z.string(),
@@ -267,7 +261,6 @@ export const JogoEncerrado = z.object({
 });
 
 export const ResumoDaRodada = z.object({
-  "btts": z.number(),
   "casa_venceu": z.number(),
   "empates": z.number(),
   "gols": z.int(),
@@ -432,19 +425,6 @@ export const Escalacao = z.object({
   "tipo": z.enum(["provavel", "ultima", "confirmada"]),
 });
 
-export const Extra = z.object({
-  "arbitro": z.optional(z.nullable(Arbitro)),
-  "casa": z.number(),
-  "fora": z.number(),
-  "linhas": z.record(z.string(), z.number()),
-  "total": z.number(),
-});
-
-export const Extras = z.object({
-  "cartoes": z.optional(z.nullable(Extra)),
-  "escanteios": z.optional(z.nullable(Extra)),
-});
-
 export const GolsRevisados = z.object({
   "por_jogo_esperado": z.number(),
   "por_jogo_saiu": z.number(),
@@ -493,18 +473,15 @@ export const Mercado = z.object({
 
 export const Jogo = z.object({
   "away": z.string(),
-  "away_clean_sheet": z.number(),
   "away_colocacao": z.optional(z.nullable(z.int())),
   "away_crest": z.optional(z.nullable(z.string())),
   "away_forma": z.optional(z.nullable(z.array(JogoDaForma))),
   "away_games": z.int(),
   "away_games_eff": z.number(),
   "away_saldo_recente": z.optional(z.nullable(z.int())),
-  "away_scores": z.number(),
   "away_sequencia": z.optional(z.nullable(Sequencia)),
   "away_short": z.string(),
   "away_win": z.number(),
-  "btts": z.number(),
   "confidence": z.enum(["alta", "media", "baixa"]),
   "confidence_text": z.optional(z.nullable(z.string())),
   "deltas": z.optional(z.nullable(z.record(z.string(), z.nullable(z.number())))),
@@ -512,25 +489,25 @@ export const Jogo = z.object({
   "draw": z.number(),
   "escalacao": z.optional(z.nullable(Escalacao)),
   "expected_total": z.number(),
-  "extras": z.optional(z.nullable(Extras)),
   "fixture_id": z.int(),
-  "gol_nos_dois_tempos": z.number(),
   "gols_normais": z.optional(z.nullable(z.number())),
   "highlight": z.optional(z.nullable(Destaque)),
   "home": z.string(),
-  "home_clean_sheet": z.number(),
   "home_colocacao": z.optional(z.nullable(z.int())),
   "home_crest": z.optional(z.nullable(z.string())),
   "home_forma": z.optional(z.nullable(z.array(JogoDaForma))),
   "home_games": z.int(),
   "home_games_eff": z.number(),
   "home_saldo_recente": z.optional(z.nullable(z.int())),
-  "home_scores": z.number(),
   "home_sequencia": z.optional(z.nullable(Sequencia)),
   "home_short": z.string(),
   "home_win": z.number(),
+  "ht_away_win": z.number(),
+  "ht_draw": z.number(),
   "ht_expected": z.number(),
+  "ht_home_win": z.number(),
   "ht_over_0_5": z.number(),
+  "ht_over_1_5": z.number(),
   "intervals": z.optional(z.nullable(z.record(z.string(), Intervalo))),
   "lambda_away": z.number(),
   "lambda_home": z.number(),
@@ -561,7 +538,6 @@ export const JogoDaLista = z.object({
   "away_sequencia": z.optional(z.nullable(Sequencia)),
   "away_short": z.string(),
   "away_win": z.number(),
-  "btts": z.number(),
   "confidence": z.enum(["alta", "media", "baixa"]),
   "draw": z.number(),
   "expected_total": z.number(),

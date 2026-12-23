@@ -7,6 +7,7 @@ Parte de modelo/modelo_de_gols.py (ver modelo/gols/__init__.py).
 import math
 
 from modelo.gols.probabilidades import _num, sample_size
+from nucleo import poisson
 
 # --------------------------------------------------------------------------
 # Os dois tempos
@@ -61,10 +62,20 @@ def half_time_lambdas(lambda_home, lambda_away, home, away, prefixo=("home", "aw
 
 
 def half_time_probabilities(lambda_home, lambda_away, ht_home, ht_away):
-    """Mercados de tempo, a partir dos gols esperados de cada metade."""
+    """
+    Mercados de tempo, a partir dos gols esperados de cada metade.
+
+    Quem vence o 1o tempo (desde 23/12/2026) sai da tabela de placares dele. A
+    BSD nao da odd do 1o tempo, entao a medida foi com os gols das odds do jogo,
+    em 4.500 jogos que nao escolheram nada: log loss 1,044 contra 1,089 da taxa
+    fixa; empate previsto 40,0% e saiu 39,0%, mandante 33,7% e 34,4%. Mudar a
+    fatia ou empurrar o empate nao melhorou mais que o erro da medida.
+    """
     primeiro = ht_home + ht_away
     segundo = max((lambda_home + lambda_away) - primeiro, 0.01)
 
+    placares = poisson.matriz_de_placares(ht_home, ht_away)
+    n = len(placares)
     sem_gol_1t = math.exp(-primeiro)
     sem_gol_2t = math.exp(-segundo)
 
@@ -74,6 +85,10 @@ def half_time_probabilities(lambda_home, lambda_away, ht_home, ht_away):
         "ht_over_0_5": 1 - sem_gol_1t,
         "ht_over_1_5": 1 - sem_gol_1t * (1 + primeiro),
         "ht_under_0_5": sem_gol_1t,
+        "ht_under_1_5": sem_gol_1t * (1 + primeiro),
+        "ht_home_win": sum(placares[i][j] for i in range(n) for j in range(i)),
+        "ht_draw": sum(placares[i][i] for i in range(n)),
+        "ht_away_win": sum(placares[i][j] for j in range(n) for i in range(j)),
         "sh_over_0_5": 1 - sem_gol_2t,
         "sh_over_1_5": 1 - sem_gol_2t * (1 + segundo),
         # Os dois tempos sao tratados como independentes. Ha uma correlacao

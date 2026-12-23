@@ -239,7 +239,8 @@ def test_jogo_encerrado_junta_previsao_mercados_e_lances(
     )
     conexao.commit()
     conexao.close()
-    banco.guardar_mercados(db, [{"fixture_id": 7, "over_2_5": 0.48, "btts": 0.5}])
+    banco.guardar_mercados(db, [{"fixture_id": 7, "over_2_5": 0.48, "home_win": 0.5,
+                                 "btts": 0.6}])
     banco.guardar_depois_do_jogo(db, {7: {
         "lances": [{"tipo": "gol", "lado": "casa", "minuto": "10'",
                     "jogador": "Fulano", "placar": [1, 0]}],
@@ -249,9 +250,9 @@ def test_jogo_encerrado_junta_previsao_mercados_e_lances(
     resposta = http.get("/api/jogo/7").json()
     assert resposta["placar"] == [2, 1]
     assert resposta["lances"][0]["jogador"] == "Fulano"
-    assert {m["chave"] for m in resposta["mercados"]} == {"over_2_5", "btts"}
-    assert resposta["mercados"][0]["rotulo"] == "Ambas equipes marcam"
-    assert resposta["destaques"] == ["btts"] and resposta["escudos"] == [None, None]
+    assert {m["chave"] for m in resposta["mercados"]} == {"over_2_5", "home_win"}
+    assert resposta["mercados"][0]["chave"] == "home_win"
+    assert resposta["destaques"] == ["home_win"] and resposta["escudos"] == [None, None]
     assert http.get("/api/jogo/8").status_code == 404
     # Um id maior que o inteiro do SQLite dava erro 500 (12/10/2026): agora 422.
     assert http.get("/api/jogo/99999999999999999999999").status_code == 422

@@ -203,6 +203,10 @@ _FAMILIAS_DOS_EXTRAS = {
 }
 
 
+# As familias dos mercados do app (modelo/mercados_do_app.py): as que a tela mostra.
+FAMILIAS_DO_APP = {"Gols", "Resultado", "Primeiro e segundo tempo"}
+
+
 def familia_de(chave):
     extra = MERCADOS_DOS_EXTRAS.get(chave)
     if extra:
@@ -245,7 +249,7 @@ def calibracao_por_familia(lido):
     for fixture_id, chave, prob, bateu in linhas:
         por_familia.setdefault(familia_de(chave), []).append((fixture_id, prob, bateu))
     saida = []
-    for familia in sorted(set(por_familia) | set(antigas)):
+    for familia in sorted((set(por_familia) | set(antigas)) & FAMILIAS_DO_APP):
         trios = por_familia.get(familia, [])
         velho_n, velho_p, velho_y, velho_q = antigas.get(familia, (0, 0.0, 0.0, 0.0))
         n = len(trios) + velho_n

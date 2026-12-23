@@ -17,7 +17,6 @@ export type {
   EstadoDoBilhete,
   EstatisticasAoVivo,
   EventoAoVivo,
-  Extra,
   FamiliaDeMercado,
   FaseDosBilhetes,
   GolsRevisados,

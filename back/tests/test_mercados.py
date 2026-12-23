@@ -86,6 +86,20 @@ def test_sem_placar_do_intervalo_o_final_que_decide_confere(tmp_path):
     assert conferir_no_fim("gol_nos_dois_tempos", 1, 0) is False
     assert conferir_no_fim("ht_over_0_5", 1, 0) is None
     assert conferir_no_fim("ht_over_0_5", 1, 0, 1, 0) is True
+    # Quem vence o 1o tempo: sem gol no jogo, o mandante nao venceu nele.
+    assert conferir_no_fim("ht_home_win", 0, 2) is False
+    assert conferir_no_fim("ht_home_win", 2, 1) is None
+    assert conferir_no_fim("ht_home_win", 1, 2, 1, 0) is True
+    assert conferir_no_fim("ht_under_1_5", 1, 0) is True
+
+
+def test_acerto_so_dos_mercados_do_app(tmp_path):
+    db = tmp_path / "h.db"
+    banco.guardar_mercados(db, [_previsao(btts=0.5, ht_home_win=0.3)])
+    banco.conferir_mercados(db, [_resultado(1, 2, 1, meio=(1, 0))])
+    assert _linhas(db)["btts"] == 1     # segue conferido no banco
+    chaves = {m["chave"] for m in banco.acerto_dos_mercados(db)["mercados"]}
+    assert "btts" not in chaves and {"home_win", "ht_home_win"} <= chaves
 
 
 def test_mercado_conferido_congela(tmp_path):

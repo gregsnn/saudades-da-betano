@@ -1,9 +1,9 @@
 /* A aba Ja aconteceram (abas/Resultados.tsx): as rodadas encerradas. */
 
 @layer telas {
-  /* No painel, os quatro numeros da rodada em 2 x 2. */
+  /* No painel, os tres numeros da rodada lado a lado. */
   .painel-corpo .numeros {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   /* O corpo do painel: a margem lateral e o respiro de cima. */

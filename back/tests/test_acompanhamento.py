@@ -72,8 +72,9 @@ def test_jogo_inteiro_gera_os_eventos_na_ordem():
     assert estado["placar_1t"] == [1, 1]
     # Encerrado: a chance vira o que aconteceu.
     assert estado["agora"]["home_win"] == 1.0
-    assert estado["agora"]["btts"] == 1.0
+    assert estado["agora"]["over_2_5"] == 1.0
     assert estado["agora"]["over_3_5"] == 0.0
+    assert estado["agora"]["ht_draw"] == 1.0 and estado["agora"]["ht_over_1_5"] == 1.0
 
 
 def test_chance_de_agora_reage_ao_gol():
@@ -184,42 +185,46 @@ def test_retrato_e_o_que_a_aba_recebe():
     jogo = dados["jogos"][0]
     assert jogo["placar"] == [1, 0]
     assert jogo["fase"] == "1t"
-    assert "over_2_5" in jogo["agora"] and "medias_extras" in jogo
+    assert "over_2_5" in jogo["agora"] and "ht_home_win" in jogo["agora"]
 
 
 def test_card_escolhe_os_mercados_provaveis_de_cada_familia():
     from modelo.acompanhamento import escolher_mercados
 
     chances = {
-        "over_0_5": 0.97, "over_1_5": 0.72, "over_2_5": 0.45,    # gols: 1.5
-        "home_win": 0.80, "home_or_draw": 0.93,                  # resultado: 1
-        "cartoes_over_1_5": 0.90, "cartoes_over_2_5": 0.66,      # cartoes: 2.5
-        "escanteios_over_7_5": 0.10, "gols_restantes": 1.2,
-        "btts": 0.999,                                           # ja bateu
-        "under_4_5": 0.55,                                       # so completa
+        "over_0_5": 0.999, "over_1_5": 0.72, "over_2_5": 0.45,   # gols: 1.5
+        "home_win": 0.80, "draw": 0.15,                          # resultado
+        "ht_over_0_5": 0.999, "ht_over_1_5": 0.40,               # 1o tempo: ja bateu
+        "ht_under_1_5": 0.66, "ht_home_win": 0.30,
+        "gols_restantes": 1.2, "under_4_5": 0.55,                # so completa
     }
     assert escolher_mercados(chances) == [
-        "home_win", "over_1_5", "cartoes_over_2_5", "btts", "under_4_5"]
+        "home_win", "over_1_5", "ht_under_1_5", "ht_over_0_5", "under_4_5"]
 
 
-def test_card_rolando_usa_o_que_o_fotmob_contou_e_encerrado_confere_a_lista():
+def test_card_encerrado_confere_a_lista_que_mostrava():
     from modelo.acompanhamento import mercados_do_card
 
-    medias = {"cartoes": [2.0, 2.0, 0.1]}
-    base = {"antes": {"over_1_5": 0.7}, "agora": {"over_1_5": 0.8},
-            "medias_extras": medias, "minuto_jogado": 80}
-    rolando = mercados_do_card({**base, "fase": "2t"}, {"cartoes": (3, 2)})
-    # 5 amarelos (3 do mandante) ja sairam: o que ja bateu so completa o
-    # card, depois dos que ainda estao em aberto.
-    bateu = [rolando["agora"][c] >= 0.995 for c in rolando["mercados"]]
-    assert bateu == sorted(bateu) and any(bateu) and not all(bateu)
-    assert "medias_extras" not in rolando and "minuto_jogado" not in rolando
-    assert set(rolando["antes"]) <= set(rolando["mercados"])
+    base = {"antes": {"over_1_5": 0.7, "home_win": 0.65}, "minuto_jogado": 80}
+    rolando = mercados_do_card({**base, "fase": "2t",
+                                "agora": {"over_1_5": 0.8, "home_win": 0.3}})
+    assert rolando["mercados"] == ["over_1_5"] and set(rolando["antes"]) == {"over_1_5"}
+    fim = {**base, "fase": "fim", "agora": {"over_1_5": 1.0, "home_win": 0.0}}
+    assert mercados_do_card(dict(fim), ["over_1_5"])["agora"] == {"over_1_5": 1.0}
+    # Sem ter acompanhado o jogo: os mais provaveis de antes.
+    assert mercados_do_card(dict(fim))["mercados"] == ["over_1_5", "home_win"]
 
-    fim = mercados_do_card({**base, "fase": "fim", "agora": {"over_1_5": 1.0}},
-                           {"cartoes": (3, 2)}, ["over_1_5", "cartoes_over_3_5"])
-    assert fim["mercados"] == ["over_1_5", "cartoes_over_3_5"]
-    assert fim["agora"]["cartoes_over_3_5"] == 1.0
+
+def test_chances_do_1o_tempo_so_ate_o_intervalo():
+    a = Acompanhamento()
+    _ler(a, _partida("IN_PLAY", 1, 0), 30)
+    agora = a.jogos["1"]["agora"]
+    assert agora["ht_over_0_5"] == pytest.approx(1.0)
+    assert agora["ht_home_win"] > 0.6
+    assert agora["ht_home_win"] + agora["ht_draw"] + agora["ht_away_win"] == (
+        pytest.approx(1.0))
+    _ler(a, _partida("PAUSED", 1, 0), 48)
+    assert not any(c.startswith("ht_") for c in a.jogos["1"]["agora"])
 
 
 def test_estado_de_outro_dia_e_descartado(tmp_path):

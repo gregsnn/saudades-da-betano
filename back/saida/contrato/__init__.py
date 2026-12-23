@@ -72,13 +72,10 @@ from saida.contrato.desempenho import (  # noqa: F401
 )
 from saida.contrato.jogos import (  # noqa: F401
     CAMPOS_DA_LISTA,
-    Arbitro,
     Desfalque,
     Desfalques,
     Destaque,
     Escalacao,
-    Extra,
-    Extras,
     Intervalo,
     Jogo,
     JogoDaForma,

@@ -13,7 +13,7 @@ TypeScript, com uma copia das regras; agora o servidor manda pronta.
 import re
 
 from modelo.escanteios_e_cartoes import MERCADOS_DOS_EXTRAS
-from modelo.gols.conferencia import VERIFICADORES
+from modelo.gols.conferencia import RESULTADO_DO_1T, VERIFICADORES
 
 # "bateu" e "caiu" sao definitivos (o jogo acabou, ou o que ja aconteceu nao
 # desacontece: gol feito, linha de "mais de" passada, linha de "no maximo"
@@ -34,6 +34,7 @@ NUNCA = frozenset({
 # Os de cada tempo: de que tempo depende cada um.
 DO_TEMPO = {
     "ht_over_0_5": "1t", "ht_over_1_5": "1t", "ht_under_0_5": "1t",
+    "ht_under_1_5": "1t",
     "sh_over_0_5": "2t", "sh_over_1_5": "2t", "gol_nos_dois_tempos": "os dois",
 }
 
@@ -100,9 +101,9 @@ def contagens(jogo):
     return saida
 
 
-def _gols_do_primeiro_tempo(jogo):
+def _placar_pelos_lances(jogo):
     """
-    Os gols do 1o tempo pelos lances da BSD (o minuto de cada gol), quando
+    [casa, fora] do 1o tempo pelos lances da BSD (o minuto de cada gol), quando
     o placar do intervalo nao veio - o servidor so o registra se estava
     acompanhando o jogo no intervalo (27/09/2026: o Render dormindo deixou um
     "menos de 0.5 no 1o tempo" em "em jogo" com o jogo em 1x2). So vale se
@@ -114,7 +115,28 @@ def _gols_do_primeiro_tempo(jogo):
         return None
     minutos = [re.match(r"\d+", x["minuto"] or "") for x in gols]
     # "45+2'" e do 1o tempo; minuto em branco nao conta para nenhum.
-    return sum(m is not None and int(m.group()) <= 45 for m in minutos)
+    do_1t = [x["lado"] for x, m in zip(gols, minutos, strict=True)
+             if m is not None and int(m.group()) <= 45]
+    return [do_1t.count("casa"), do_1t.count("fora")]
+
+
+def _placar_do_intervalo(jogo):
+    """[casa, fora] no intervalo, ou None (1o tempo rolando, ou nao se sabe)."""
+    if jogo.get("placar_1t"):
+        return jogo["placar_1t"]
+    return None if jogo["fase"] == "1t" else _placar_pelos_lances(jogo)
+
+
+def _resultado_do_1t(chave, jogo):
+    """Quem vence o 1o tempo: com ele rolando muda a cada gol; depois, decidido."""
+    intervalo = _placar_do_intervalo(jogo)
+    if intervalo:
+        return _no_fim(RESULTADO_DO_1T[chave](*intervalo))
+    if jogo["fase"] != "1t":
+        return _avaliacao("sem_dado", "sem o placar do intervalo")
+    return (_avaliacao("batendo", "batendo agora")
+            if RESULTADO_DO_1T[chave](*jogo["placar"])
+            else _avaliacao("faltando", "não está batendo agora"))
 
 
 def _condicao_do_tempo(chave, primeiro, segundo):
@@ -125,25 +147,22 @@ def _condicao_do_tempo(chave, primeiro, segundo):
 def _por_tempo(chave, jogo):
     tempo = DO_TEMPO[chave]
     total = jogo["placar"][0] + jogo["placar"][1]
-    if jogo.get("placar_1t"):
-        intervalo = jogo["placar_1t"][0] + jogo["placar_1t"][1]
-    elif jogo["fase"] != "1t":
-        intervalo = _gols_do_primeiro_tempo(jogo)
-    else:
-        intervalo = None
-    if intervalo is None:
+    no_intervalo = _placar_do_intervalo(jogo)
+    if no_intervalo is None:
         # Sem o placar do intervalo so da para dizer algo com o 1o tempo rolando.
         if jogo["fase"] != "1t":
             return _avaliacao("sem_dado", "sem o placar do intervalo")
         if tempo != "1t":
             return _avaliacao("faltando", "o 2º tempo nem começou")
         agora = _condicao_do_tempo(chave, total, 0)
-        if agora and chave != "ht_under_0_5":
+        menos_de = chave.startswith("ht_under")
+        if agora and not menos_de:
             return _avaliacao("bateu", "já bateu")
-        if not agora and chave == "ht_under_0_5":
+        if not agora and menos_de:
             return _avaliacao("caiu", "já caiu")
         return (_avaliacao("batendo", "batendo agora") if agora
                 else _avaliacao("faltando", "falta gol no 1º tempo"))
+    intervalo = sum(no_intervalo)
     segundo = total - intervalo
     agora = _condicao_do_tempo(chave, intervalo, segundo)
     # O 1o tempo ja acabou: o dele esta decidido; o resto, so gol a mais.
@@ -181,6 +200,8 @@ def uma_parte(chave, jogo):
     """{estado, texto} de um mercado simples com o jogo como esta."""
     if chave in DO_TEMPO:
         return _por_tempo(chave, jogo)
+    if chave in RESULTADO_DO_1T:
+        return _resultado_do_1t(chave, jogo)
     if chave in VERIFICADORES:
         placar = jogo["placar"]
         agora = VERIFICADORES[chave](placar[0], placar[1], None, None)

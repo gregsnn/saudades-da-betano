@@ -16,7 +16,6 @@ Cada funcao trata a falha da BSD sozinha: vira aviso, e o pipeline segue.
 """
 
 from coleta.da_bsd.ao_vivo import (  # noqa: F401
-    detalhe_ao_vivo,
     partidas_ao_vivo,
 )
 from coleta.da_bsd.complementos import (  # noqa: F401

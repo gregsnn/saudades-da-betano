@@ -1,9 +1,8 @@
 """
 As multiplas do dia: a cota de cada nivel (comum.cota_do_selo) - barbada,
-equilibrada e zebra de selecoes soltas (MULTIPLAS_POR_FAIXA), e bingo, uma
-estrategia cada, em rodizio (ESTRATEGIAS_ARRISCADAS: favoritos, jogo
-travado, chuva de gols, dupla chance, contra a corrente, criar aposta,
-margem e handicap, gols de cada time, escanteios, roteiros, cartoes).
+equilibrada e zebra (MULTIPLAS_POR_FAIXA), e bingo, uma estrategia cada, em
+rodizio (ESTRATEGIAS_ARRISCADAS). So os quatro mercados do app
+(modelo/mercados_do_app.py): total de gols e vitoria, no jogo e no 1o tempo.
 
 Um jogo por selecao; entre as combinacoes que caem na faixa, a sem mercado
 repetido, a mais curta, a com mais mercados que tem odd das casas, mais
@@ -24,7 +23,12 @@ from modelo.bilhetes_automaticos.comum import (
     selo_do_nome,
 )
 from modelo.bilhetes_automaticos.simples import _exagerada
-from modelo.escanteios_e_cartoes import MERCADOS_DOS_EXTRAS
+from modelo.mercados_do_app import (
+    DE_BILHETE,
+    GOLS_NO_1T,
+    VITORIA,
+    VITORIA_NO_1T,
+)
 
 # Quantos candidatos entram na busca: ate C(16, 6) = 8.008 combinacoes.
 CANDIDATOS = 16
@@ -35,9 +39,8 @@ CANDIDATOS = 16
 BARBADA = Faixa(0.60, 0.80, 0.66, 3, 2)
 EQUILIBRADA = Faixa(0.40, 0.595, 0.50, 5, 2)
 ZEBRA = Faixa(0.15, 0.395, 0.25, 5, 2)
-# Bingo: ate 6 selecoes (a dupla chance, 65% a 80% cada, precisa de 6 para
-# 8x); o degrau e menos de 15%, e 14,5% deixa folga para o arredondamento.
-ARRISCADA = Faixa(0.07, 0.145, 1 / 9, 6)
+# Bingo: o degrau e menos de 15%, e 14,5% deixa folga para o arredondamento.
+ARRISCADA = Faixa(0.07, 0.145, 1 / 9, 6, 2)
 
 
 class Escolha:
@@ -67,187 +70,39 @@ def _entre(minimo, maximo, *chaves, preferida):
     return Escolha(escolher, preferida)
 
 
-# As combinacoes do mesmo jogo que a "Criar aposta" tenta, todas decididas
-# pelo placar final (a chance sai da tabela de placares, junta).
-COMBINACOES_DO_JOGO = [
-    ("home_win", "over_2_5"), ("away_win", "over_2_5"),
-    ("home_win", "btts"), ("away_win", "btts"),
-    ("home_win", "home_clean_sheet"), ("away_win", "away_clean_sheet"),
-    ("over_2_5", "btts"),
-    ("under_2_5", "home_clean_sheet"), ("under_2_5", "away_clean_sheet"),
-    ("home_or_draw", "under_3_5"), ("draw_or_away", "under_3_5"),
-    ("home_or_draw", "btts"), ("draw_or_away", "btts"),
-    # Com cartao (chance multiplicada: aproximacao, ver bilhetes.chance_conjunta).
-    ("over_2_5", "btts", "cartoes_over_1_5"),
-    ("over_2_5", "cartoes_over_3_5"), ("btts", "cartoes_over_3_5"),
-    ("home_win", "cartoes_over_2_5"), ("away_win", "cartoes_over_2_5"),
-    ("over_3_5", "cartoes_over_4_5"), ("under_2_5", "cartoes_under_4_5"),
-    ("home_win", "home_clean_sheet", "cartoes_over_4_5"),
-]
-
-
-def _combinacoes(minimo, maximo, preferida=0.48):
-    """As combinacoes do mesmo jogo (COMBINACOES_DO_JOGO) que caem na faixa."""
-    def escolher(jogo):
-        if not jogo.get("lambda_home") or not jogo.get("lambda_away"):
-            return []
-        opcoes = []
-        for pedacos in COMBINACOES_DO_JOGO:
-            chance = bilhetes.chance_conjunta(jogo, pedacos)
-            if minimo <= chance <= maximo:
-                opcoes.append((bilhetes.SEPARADOR.join(pedacos), chance))
-        return opcoes
-    return Escolha(escolher, preferida)
-
-
-# --------------------------------------------------------------------------
-# Roteiros: uma historia do jogo numa selecao so
-# --------------------------------------------------------------------------
-#
-# Em vez de condicoes soltas, cada roteiro conta como o jogo vai ser - e so
-# e oferecido quando o jogo tem o perfil dele (massacre so com favorito
-# claro). Quando cai, a revisao diz qual parte da historia o modelo errou
-# ("previu jogo pegado, mas sairam 2 cartoes"). A chance e a conjunta: gols
-# pela tabela de placares, cartao e escanteio pelo fator medido de como
-# andam juntos (bilhetes.chance_conjunta).
-
-
-def _do_lado(lado, chave):
-    """"home_win" do mandante vira "away_win" do visitante, e assim por diante."""
-    if lado == "casa":
-        return chave
-    trocas = {"home_": "away_", "away_": "home_",
-              "_casa_": "_fora_", "_fora_": "_casa_",
-              "home_or_draw": "draw_or_away", "draw_or_away": "home_or_draw"}
-    if chave in trocas:
-        return trocas[chave]
-    for de, para in trocas.items():
-        if de in chave:
-            return chave.replace(de, para)
-    return chave
-
-
-def _favorito(jogo, minimo=0.55):
-    """"casa" ou "fora" se um lado vence com `minimo` ou mais; senao None."""
-    if (jogo.get("home_win") or 0) >= minimo:
-        return "casa"
-    if (jogo.get("away_win") or 0) >= minimo:
-        return "fora"
-    return None
-
-
-# (nome, quando o jogo tem o perfil, partes do lado do favorito)
-ROTEIROS = [
-    ("Massacre", lambda j: _favorito(j, 0.6),
-     ["home_win_by_2", "home_clean_sheet", "escanteios_casa_over_4_5"]),
-    ("Favorito controla", lambda j: _favorito(j),
-     ["home_win", "under_3_5", "escanteios_casa_over_3_5"]),
-    ("Zebra resiste", lambda j: _favorito(j),
-     ["draw_or_away", "escanteios_casa_over_4_5"]),
-    ("Jogo pegado", lambda j: "casa" if (j.get("under_2_5") or 0) >= 0.5
-     and (j.get("cartoes_over_3_5") or 0) >= 0.5 else None,
-     ["under_2_5", "cartoes_over_4_5"]),
-    ("Jogo aberto", lambda j: "casa" if (j.get("btts") or 0) >= 0.45 else None,
-     ["btts", "over_2_5", "escanteios_over_9_5"]),
-    ("Duelo equilibrado", lambda j: "casa" if abs(
-        (j.get("home_win") or 0) - (j.get("away_win") or 0)) <= 0.1 else None,
-     # "Qualquer time por 1 gol" quase nao existe nas casas (27/09/2026):
-     # 2 ou 3 gols com ambas marcando conta a mesma historia (1x1, 2x1).
-     ["total_2_or_3", "btts", "cartoes_over_3_5"]),
-]
-
-# chave composta -> nome do roteiro, para a selecao levar o nome.
-NOME_DO_ROTEIRO = {
-    bilhetes.SEPARADOR.join(_do_lado(lado, c) for c in partes): nome
-    for nome, _, partes in ROTEIROS for lado in ("casa", "fora")
-}
-
-
-def _roteiros(minimo, maximo, preferida):
-    def escolher(jogo):
-        if not jogo.get("lambda_home") or not jogo.get("lambda_away"):
-            return []
-        opcoes = []
-        for _, perfil, partes in ROTEIROS:
-            lado = perfil(jogo)
-            if not lado:
-                continue
-            pedacos = [_do_lado(lado, c) for c in partes]
-            chance = bilhetes.chance_conjunta(jogo, pedacos)
-            if minimo <= chance <= maximo:
-                opcoes.append((bilhetes.SEPARADOR.join(pedacos), chance))
-        return opcoes
-    return Escolha(escolher, preferida)
-
-
-# Os mercados de chance alta de um jogo, para as multiplas de selecoes soltas.
-DE_CHANCE_ALTA = ("over_0_5", "over_1_5", "under_3_5", "under_4_5",
-                  "home_or_draw", "draw_or_away", "no_draw",
-                  "home_scores", "away_scores",
-                  "home_not_lose_by_2", "away_not_lose_by_2",
-                  "home_under_1_5", "away_under_1_5",
-                  "escanteios_over_7_5", "cartoes_over_2_5")
 # Os niveis das multiplas de selecoes soltas: (nome, o que testa, quais
 # mercados servem, faixa). O bingo e o rodizio das ESTRATEGIAS_ARRISCADAS.
 MULTIPLAS_POR_FAIXA = [
     ("Múltipla barbada",
-     "Duas ou três seleções de 80% a 93%, 60% a 80% juntas (paga ~1,5x): o "
+     "Duas ou três seleções de 78% a 93%, 60% a 80% juntas (paga ~1,5x): o "
      "topo da escada, onde o modelo tem que acertar quase sempre.",
-     _entre(0.80, 0.93, *DE_CHANCE_ALTA, preferida=0.85), BARBADA),
-    # Selecoes de 75% a 88%: as de 90% ou mais sao quase certas e ensinam
+     _entre(0.78, 0.93, *DE_BILHETE, preferida=0.85), BARBADA),
+    # Selecoes de ate 88%: as de 90% ou mais sao quase certas e ensinam
     # pouco - e quatro delas ainda passariam de 60% juntas.
     ("Múltipla equilibrada",
-     "Seleções de 75% a 88% cada, 40% a 60% juntas (paga ~2x): a faixa de "
+     "Seleções de 63% a 88% cada, 40% a 60% juntas (paga ~2x): a faixa de "
      "chance alta, onde um erro de calibração passa despercebido.",
-     _entre(0.75, 0.88, *DE_CHANCE_ALTA, preferida=0.82), EQUILIBRADA),
+     _entre(0.63, 0.88, *DE_BILHETE, preferida=0.72), EQUILIBRADA),
     ("Múltipla zebra",
-     "Seleções de 50% a 85%, 15% a 40% juntas (paga 3x a 6x): o meio da "
-     "escada, com vitória, gols e ambas marcam.",
-     _entre(0.50, 0.85, *DE_CHANCE_ALTA, "home_win", "away_win", "over_2_5",
-            "under_2_5", "btts", "home_over_1_5", "away_over_1_5",
-            "cartoes_over_3_5", "escanteios_over_8_5", preferida=0.65), ZEBRA),
+     "Seleções de 45% a 85%, 15% a 40% juntas (paga 3x a 6x): o meio da "
+     "escada.",
+     _entre(0.45, 0.85, *DE_BILHETE, preferida=0.55), ZEBRA),
 ]
 
 ESTRATEGIAS_ARRISCADAS = [
     ("Favoritos", "Quem o modelo vê vencendo, em casa ou fora.",
-     _entre(0.5, 0.9, "home_win", "away_win", preferida=0.6)),
-    ("Jogo travado", "Poucos gols: menos de 2.5, ou um time que não marca.",
-     _entre(0.45, 0.85, "under_2_5", "home_clean_sheet", "away_clean_sheet",
-            "under_3_5", "cartoes_under_4_5",
+     _entre(0.5, 0.9, *VITORIA, preferida=0.6)),
+    ("Jogo travado", "Poucos gols, no jogo ou no 1º tempo.",
+     _entre(0.45, 0.85, "under_2_5", "under_3_5", "ht_under_1_5",
             preferida=0.6)),
-    ("Chuva de gols", "Mais de 2.5 gols ou os dois times marcando.",
-     _entre(0.45, 0.85, "over_2_5", "btts", "over_3_5", "home_over_1_5",
-            "away_over_1_5", "escanteios_over_9_5", preferida=0.52)),
-    ("Dupla chance", "Um lado não perde: mais seleções, cada uma mais provável.",
-     _entre(0.62, 0.85, "home_or_draw", "draw_or_away", "home_not_lose_by_2",
-            "away_not_lose_by_2", preferida=0.7)),
+    ("Chuva de gols", "Muitos gols, no jogo ou no 1º tempo.",
+     _entre(0.38, 0.85, "over_2_5", "over_3_5", "ht_over_1_5", preferida=0.52)),
     ("Contra a corrente", "Vitórias possíveis, mas não favoritas.",
-     _entre(0.38, 0.5, "home_win", "away_win", preferida=0.45)),
-    ("Criar aposta", "Condições do mesmo jogo: gols com a chance conjunta da "
-     "tabela de placares; cartão multiplicado (aproximação, marcada).",
-     _combinacoes(0.28, 0.6)),
-    ("Margem e handicap", "Por quanto: vitória por 2 ou mais, vitória de um lado por "
-     "1 gol, 2 ou 3 gols no total.",
-     _entre(0.3, 0.85, "home_win_by_2", "away_win_by_2",
-            "total_2_or_3", "home_win_by_1", "away_win_by_1",
-            "home_not_lose_by_2", "away_not_lose_by_2", preferida=0.5)),
-    ("Gols de cada time", "Quanto cada lado marca: 2 ou mais de um, no máximo 1 "
-     "do outro.",
-     _entre(0.35, 0.75, "home_over_1_5", "away_over_1_5", "home_under_1_5",
-            "away_under_1_5", "home_over_2_5", "away_over_2_5", preferida=0.5)),
-    ("Escanteios", "Linhas de escanteio, do jogo ou de um time. Estimativa mais "
-     "fraca que a de gols: aqui os bilhetes medem o modelo de escanteios.",
-     _entre(0.45, 0.8, *[c for c in MERCADOS_DOS_EXTRAS if c.startswith("escanteios")],
-            preferida=0.58)),
-    ("Roteiros", "Cada seleção conta como o jogo vai ser (massacre, jogo pegado, "
-     "jogo aberto...), só onde o jogo tem o perfil. Quando cai, diz qual parte "
-     "da história o modelo errou.",
-     _roteiros(0.08, 0.6, preferida=0.33)),
-    ("Cartões", "Linhas de cartão amarelo, do jogo ou de um time. Estimativa "
-     "mais fraca que a de gols: é aqui que os bilhetes medem o modelo de cartões.",
-     _entre(0.45, 0.8, "cartoes_over_2_5", "cartoes_over_3_5", "cartoes_over_4_5",
-            "cartoes_under_3_5", "cartoes_under_4_5",
-            "cartoes_casa_over_1_5", "cartoes_fora_over_1_5", preferida=0.58)),
+     _entre(0.33, 0.5, *VITORIA, preferida=0.42)),
+    ("Gols no 1º tempo", "Mais ou menos gols até o intervalo.",
+     _entre(0.3, 0.8, *GOLS_NO_1T, preferida=0.55)),
+    ("Na frente no intervalo", "Quem vai para o intervalo vencendo.",
+     _entre(0.3, 0.7, *VITORIA_NO_1T, preferida=0.45)),
 ]
 
 
@@ -264,7 +119,6 @@ def _melhor_combinacao(candidatos, faixa):
     erro do modelo e, na casa, a margem.
     """
     melhor, nota_melhor = None, None
-    # Um roteiro sozinho pode chegar a 8x: a simples vale, se for o caso.
     for tamanho in range(faixa.pelo_menos, faixa.selecoes + 1):
         for combo in itertools.combinations(candidatos, tamanho):
             if len({c[0]["fixture_id"] for c in combo}) < tamanho:
@@ -306,11 +160,6 @@ def _alternados(candidatos, preferida, limite=None):
     return saida
 
 
-def _com_roteiro(selecao):
-    nome = NOME_DO_ROTEIRO.get(selecao["chave"])
-    return {**selecao, "roteiro": nome} if nome else selecao
-
-
 def _um_bilhete(jogos, usos, estrategia, faixa, tipo, nome, agora, so_com_odd=False):
     """
     O melhor bilhete da estrategia com as vagas que sobraram, ou None.
@@ -341,7 +190,7 @@ def _um_bilhete(jogos, usos, estrategia, faixa, tipo, nome, agora, so_com_odd=Fa
         "comentario": descricao,
         "valor": VALOR,
         "selecoes": [
-            _com_roteiro(bilhetes.selecao_de(j, chave)) for j, chave, _ in combo
+            bilhetes.selecao_de(j, chave) for j, chave, _ in combo
         ],
     }
 

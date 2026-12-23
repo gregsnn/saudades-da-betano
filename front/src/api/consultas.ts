@@ -109,7 +109,7 @@ export const useRevisao = () => useAba<Revisao>("revisao", contrato.Revisao);
 export const useDesempenho = () => useAba<Desempenho>("desempenho", contrato.Desempenho);
 export const useBilhetes = () => useAba<Bilhetes>("bilhetes", contrato.Bilhetes);
 
-// Um dos proximos jogos com tudo (intervalos, forma, extras, elenco): so
+// Um dos proximos jogos com tudo (intervalos, forma, elenco): so
 // quando o card abre na aba Jogos.
 export function useJogoInteiro(id: number | null) {
   return useQuery({

@@ -39,25 +39,6 @@ class Sequencia(Modelo):
     contagem: int
 
 
-class Arbitro(Modelo):
-    nome: str
-    jogos: int
-    fator: float
-
-
-class Extra(Modelo):
-    casa: float
-    fora: float
-    total: float
-    linhas: dict[str, float]
-    arbitro: Arbitro | None = None
-
-
-class Extras(Modelo):
-    escanteios: Extra | None = None
-    cartoes: Extra | None = None
-
-
 class Desfalque(Modelo):
     jogador: str
     motivo: Literal["lesao", "suspensao", "outro"]
@@ -133,18 +114,15 @@ class Jogo(Modelo):
     over_3_5: float
     over_4_5: float
     under_2_5: float
-    btts: float
-    home_scores: float
-    away_scores: float
-    home_clean_sheet: float
-    away_clean_sheet: float
     ht_over_0_5: float
-    gol_nos_dois_tempos: float
+    ht_over_1_5: float
+    ht_home_win: float
+    ht_draw: float
+    ht_away_win: float
 
     highlight: Destaque | None = None
     deltas: dict[str, float | None] | None = None
     intervals: dict[str, Intervalo] | None = None
-    extras: Extras | None = None
     why: list[str] | None = None
 
     tag: str
@@ -179,7 +157,7 @@ CAMPOS_DA_LISTA = (
     "fixture_id", "utc_date", "league", "league_code", "league_curto",
     "league_nome", "home", "away", "home_short", "away_short", "home_crest",
     "away_crest", "expected_total", "gols_normais", "home_win", "draw", "away_win",
-    "over_2_5", "under_2_5", "btts", "highlight", "tag", "tag_label",
+    "over_2_5", "under_2_5", "highlight", "tag", "tag_label",
     "confidence", "home_colocacao", "away_colocacao", "home_forma",
     "away_forma", "home_sequencia", "away_sequencia", "home_saldo_recente",
     "away_saldo_recente",

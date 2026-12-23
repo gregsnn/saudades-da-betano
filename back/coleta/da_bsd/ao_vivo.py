@@ -1,5 +1,5 @@
 """
-Os jogos rolando agora, para os bilhetes ao vivo, e o detalhe de cada um.
+Os jogos rolando agora, para os bilhetes ao vivo.
 """
 
 import logging
@@ -7,7 +7,6 @@ from datetime import timedelta
 
 import banco
 from fontes import fonte_bsd as bsd
-from fontes import fonte_flashscore as flashscore
 from fontes import pares_bsd
 from nucleo.foco import em_foco
 
@@ -17,7 +16,7 @@ log = logging.getLogger(__name__)
 def partidas_ao_vivo(agora, db_path):
     """
     As partidas de agora, para os bilhetes ao vivo: cada uma com o id da
-    nossa previsao (`id`) e o da BSD (`id_bsd`, para o detalhe). As
+    nossa previsao (`id`) e o da BSD (`id_bsd`). As
     ligas da BSD vem direto. As da football-data.org e das planilhas
     (Premier League, Brasileirao, Champions...) - que ate 27/09/2026 nao
     ganhavam bilhete ao vivo nenhum - pelo par de cada jogo de hoje na BSD
@@ -72,20 +71,3 @@ def _sem_repetidas(partidas):
     repetido virava entrada repetida no bilhete ao vivo (28/09/2026).
     """
     return list({p["id"]: p for p in partidas}.values())
-
-
-def detalhe_ao_vivo(partida):
-    """
-    Lances e estatisticas de agora de uma partida de partidas_ao_vivo. Nas
-    ligas em que a BSD nao tem numero, os do
-    Flashscore (desde 30/09/2026); com ele fora, segue so com o da BSD.
-    """
-    detalhe = bsd.ao_vivo(partida["id_bsd"])
-    try:
-        return flashscore.completar_ao_vivo(
-            detalhe, (partida.get("competition") or {}).get("name"),
-            partida["utcDate"], partida["homeTeam"]["name"],
-            partida["awayTeam"]["name"])
-    except flashscore.ErroDoFlashscore as erro:
-        log.warning(f"  (sem numeros ao vivo do Flashscore: {erro})")
-        return detalhe

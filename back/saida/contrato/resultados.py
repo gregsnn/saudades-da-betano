@@ -10,7 +10,6 @@ class ResumoDaRodada(Modelo):
     gols: int
     gols_por_jogo: float
     over_2_5: float
-    btts: float
     casa_venceu: float
     empates: float
 

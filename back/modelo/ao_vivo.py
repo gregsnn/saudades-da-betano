@@ -33,6 +33,7 @@ import math
 
 from modelo import mercado
 from modelo import modelo_de_gols as previsao
+from modelo.mercados_do_app import DO_1T, DO_JOGO
 from nucleo import poisson
 
 FATIA_DO_PRIMEIRO_TEMPO = previsao.SHARE_HT_PADRAO
@@ -43,29 +44,6 @@ ENCOLHIMENTO_DO_TOTAL = 0.45
 
 DURACAO_DO_PRIMEIRO_TEMPO = 47.0
 DURACAO_DO_SEGUNDO_TEMPO = 50.0
-
-# O que ainda se pode perguntar com o jogo rolando: so mercados de placar
-# final. Os de primeiro/segundo tempo dependem de um corte que o minuto
-# sozinho nao da.
-MERCADOS_AO_VIVO = [
-    ("Total de Gols", "Mais de 0.5 gols", "over_0_5"),
-    ("Total de Gols", "Mais de 1.5 gols", "over_1_5"),
-    ("Total de Gols", "Mais de 2.5 gols", "over_2_5"),
-    ("Total de Gols", "Mais de 3.5 gols", "over_3_5"),
-    ("Total de Gols", "Mais de 4.5 gols", "over_4_5"),
-    ("Total de Gols", "Menos de 1.5 gols", "under_1_5"),
-    ("Total de Gols", "Menos de 2.5 gols", "under_2_5"),
-    ("Total de Gols", "Menos de 3.5 gols", "under_3_5"),
-    ("Quem marca", "Ambas equipes marcam", "btts"),
-    ("Quem marca", "{casa} marca pelo menos 1 gol", "home_scores"),
-    ("Quem marca", "{fora} marca pelo menos 1 gol", "away_scores"),
-    ("Resultado Final", "{casa} vence", "home_win"),
-    ("Resultado Final", "Empate", "draw"),
-    ("Resultado Final", "{fora} vence", "away_win"),
-    ("Chance Dupla", "{casa} ou Empate", "home_or_draw"),
-    ("Chance Dupla", "{casa} ou {fora}", "no_draw"),
-    ("Chance Dupla", "{fora} ou Empate", "draw_or_away"),
-]
 
 
 def ler_minuto(texto):
@@ -147,7 +125,7 @@ def probabilidades(lambda_casa, lambda_fora, minuto, gols_casa, gols_fora,
     n = len(grade)
 
     saida = {}
-    for _, _, chave in MERCADOS_AO_VIVO:
+    for chave in DO_JOGO:
         verificar = previsao.VERIFICADORES[chave]
         saida[chave] = sum(
             grade[i][j]
@@ -169,82 +147,24 @@ def probabilidades(lambda_casa, lambda_fora, minuto, gols_casa, gols_fora,
 def chances_do_primeiro_tempo(lambda_casa, lambda_fora, minuto, gols_casa,
                               gols_fora, media_da_liga=None):
     """
-    Com o 1o tempo rolando: a chance de cada mercado de gols do 1o tempo
-    (ht_over_0_5, ht_over_1_5, ht_under_0_5). O que falta sair ate o
-    intervalo e a fatia do 1o tempo cortada pelos minutos que faltam nele -
-    a mesma conta de fatia_restante, so que parando no intervalo. {} com o
-    2o tempo ja rolando.
+    Com o 1o tempo rolando: a chance de cada mercado dele (DO_1T). O que falta
+    sair ate o intervalo e a fatia do 1o tempo cortada pelos minutos que faltam
+    nele - a mesma conta de fatia_restante, so que parando no intervalo. {} com
+    o 2o tempo ja rolando.
     """
     tempo, jogados = ler_minuto(minuto)
     if tempo != 1:
         return {}
-    total = lambda_casa + lambda_fora
-    if media_da_liga and total > 0:
-        total = media_da_liga + ENCOLHIMENTO_DO_TOTAL * (total - media_da_liga)
+    # Os gols que faltam no jogo inteiro, so para encolher do mesmo jeito.
+    casa, fora = lambdas_restantes(lambda_casa, lambda_fora, "0", media_da_liga)
     falta = max(DURACAO_DO_PRIMEIRO_TEMPO - jogados, 0.5) / DURACAO_DO_PRIMEIRO_TEMPO
-    resta = total * FATIA_DO_PRIMEIRO_TEMPO * falta
-    nenhum = math.exp(-resta)
-    um_ou_menos = nenhum * (1 + resta)
-    ja = gols_casa + gols_fora
-    return {
-        "ht_over_0_5": 1.0 if ja >= 1 else 1 - nenhum,
-        "ht_over_1_5": 1.0 if ja >= 2 else (1 - nenhum if ja == 1 else 1 - um_ou_menos),
-        "ht_under_0_5": nenhum if ja == 0 else 0.0,
-    }
-
-
-# --------------------------------------------------------------------------
-# Cartoes, escanteios, chutes, faltas e defesas com o jogo rolando
-# --------------------------------------------------------------------------
-
-# O jogo tem uns 95 minutos com os acrescimos; o que falta sai desta conta.
-MINUTOS_DO_JOGO = 95
-
-
-def chances_dos_extras(medias, minuto, contagens):
-    """
-    A chance de cada linha de escanteios_e_cartoes.MERCADOS_DOS_EXTRAS no fim
-    do jogo, a partir de agora: o que ja saiu (`contagens`: familia -> (casa,
-    fora)) mais o que ainda deve sair - a media de antes do jogo (`medias`:
-    familia -> [casa, fora, dispersao]) cortada pelo tempo que falta, com a
-    mesma dispersao medida (binomial negativa). "Mais de" que ja passou e
-    certeza; "no maximo" que ja estourou, impossivel.
-    """
-    from modelo.escanteios_e_cartoes import MERCADOS_DOS_EXTRAS
-
-    falta = max(MINUTOS_DO_JOGO - minuto, 0) / MINUTOS_DO_JOGO
-    saida = {}
-    for chave, (familia, quem, linha, mais) in MERCADOS_DOS_EXTRAS.items():
-        if familia not in medias or familia not in contagens:
-            continue
-        casa, fora, dispersao = medias[familia]
-        ja = contagens[familia]
-        media = {"total": casa + fora, "casa": casa, "fora": fora}[quem] * falta
-        agora = {"total": ja[0] + ja[1], "casa": ja[0], "fora": ja[1]}[quem]
-        if agora > linha:
-            passa = 1.0
-        else:
-            passa = poisson.chance_de_passar_dispersa(media, linha - agora, dispersao)
-        saida[chave] = passa if mais else 1 - passa
+    fatia = FATIA_DO_PRIMEIRO_TEMPO * falta
+    grade = poisson.matriz_de_placares(casa * fatia, fora * fatia)
+    saida = dict.fromkeys(DO_1T, 0.0)
+    for i, linha in enumerate(grade):
+        for j, chance in enumerate(linha):
+            placar = (gols_casa + i, gols_fora + j)
+            for chave in DO_1T:
+                if previsao.VERIFICADORES[chave](*placar, *placar):
+                    saida[chave] += chance
     return saida
-
-
-
-def contagens(detalhe):
-    """
-    familia -> (casa, fora) do que ja saiu, do detalhe da BSD
-    (fonte_bsd.ao_vivo). Amarelos pelos lances, como a conferencia.
-    """
-    numeros = detalhe.get("estatisticas") or {}
-    contagens = {
-        familia: tuple(numeros[familia])
-        for familia in ("escanteios", "chutes", "chutes_no_gol", "faltas", "defesas")
-        if numeros.get(familia)
-    }
-    lances = detalhe.get("lances")
-    if lances is not None:
-        contagens["cartoes"] = tuple(
-            sum(x["tipo"] == "amarelo" and x["lado"] == lado for x in lances)
-            for lado in ("casa", "fora")
-        )
-    return contagens

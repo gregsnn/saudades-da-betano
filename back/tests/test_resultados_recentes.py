@@ -177,16 +177,15 @@ def test_menos_da_metade_com_numero_cai_para_agrupamento_por_data():
 # --------------------------------------------------------------------------
 
 
-def test_resumo_calcula_as_quatro_perguntas():
+def test_resumo_calcula_as_perguntas():
     jogos = rr._normalizar([
-        _jogo("Liga", date(2026, 9, 1), "A", "B", 2, 1),  # over 2.5, btts, casa
-        _jogo("Liga", date(2026, 9, 1), "C", "D", 0, 0),  # under, sem btts, empate
+        _jogo("Liga", date(2026, 9, 1), "A", "B", 2, 1),  # over 2.5, casa
+        _jogo("Liga", date(2026, 9, 1), "C", "D", 0, 0),  # under, empate
     ])
     resumo = rr._resumo(jogos)
     assert resumo["jogos"] == 2
     assert resumo["gols_por_jogo"] == 1.5
     assert resumo["over_2_5"] == 0.5
-    assert resumo["btts"] == 0.5
     assert resumo["casa_venceu"] == 0.5
     assert resumo["empates"] == 0.5
 

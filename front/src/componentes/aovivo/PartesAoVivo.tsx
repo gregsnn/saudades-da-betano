@@ -37,9 +37,7 @@ export function Eventos({ jogo }: { jogo: JogoAoVivo }) {
             {e.texto} · {e.placar[0]}x{e.placar[1]}
           </span>
           <span className={css.numeros}>
-            {e.tipo === "fim"
-              ? ""
-              : `+2.5 ${pct(e.chances.over_2_5 ?? 0)} · ambas ${pct(e.chances.btts ?? 0)}`}
+            {e.tipo === "fim" ? "" : `+2.5 ${pct(e.chances.over_2_5 ?? 0)}`}
           </span>
         </li>
       ))}

@@ -33,10 +33,25 @@ DO_TEMPO = {
     "ht_over_0_5": lambda primeiro, _segundo: primeiro >= 1,
     "ht_over_1_5": lambda primeiro, _segundo: primeiro >= 2,
     "ht_under_0_5": lambda primeiro, _segundo: primeiro == 0,
+    "ht_under_1_5": lambda primeiro, _segundo: primeiro <= 1,
     "sh_over_0_5": lambda _primeiro, segundo: segundo >= 1,
     "sh_over_1_5": lambda _primeiro, segundo: segundo >= 2,
     "gol_nos_dois_tempos": lambda primeiro, segundo: primeiro >= 1 and segundo >= 1,
 }
+
+# Quem vence o 1o tempo: condicao(gols da casa, gols do visitante) nele.
+RESULTADO_DO_1T = {
+    "ht_home_win": lambda casa, fora: casa > fora,
+    "ht_draw": lambda casa, fora: casa == fora,
+    "ht_away_win": lambda casa, fora: casa < fora,
+}
+
+
+def _do_1t(condicao):
+    """Condicao do placar do intervalo: sem ele, nao da para dizer."""
+    return lambda _gc, _gf, gc_ht, gf_ht: (
+        None if gc_ht is None or gf_ht is None else condicao(gc_ht, gf_ht))
+
 
 VERIFICADORES = {
     "over_0_5": _sem_ht(lambda gc, gf: gc + gf >= 1),
@@ -61,6 +76,7 @@ VERIFICADORES = {
     "no_draw": _sem_ht(lambda gc, gf: gc != gf),
     "draw_or_away": _sem_ht(lambda gc, gf: gc <= gf),
     **{chave: _com_ht(condicao) for chave, condicao in DO_TEMPO.items()},
+    **{chave: _do_1t(condicao) for chave, condicao in RESULTADO_DO_1T.items()},
 }
 
 # Margem, handicap e gols de cada time: todos pelo placar final.
@@ -88,9 +104,9 @@ def conferir_no_fim(chave, gc, gf, gc_ht=None, gf_ht=None):
     if verificar is None:
         return None
     bateu = verificar(gc, gf, gc_ht, gf_ht)
-    if bateu is None and chave in DO_TEMPO:
-        total = gc + gf
-        possiveis = {DO_TEMPO[chave](p, total - p) for p in range(total + 1)}
+    if bateu is None:
+        possiveis = {verificar(gc, gf, casa, fora)
+                     for casa in range(gc + 1) for fora in range(gf + 1)}
         if len(possiveis) == 1:
             bateu = possiveis.pop()
     return bateu

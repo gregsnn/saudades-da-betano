@@ -12,8 +12,9 @@ combinados de como mexer nele.
   aposta (apostas estão proibidas no Brasil).
 - Só as **grandes ligas, copas e seleções** (`back/nucleo/foco.py`); as outras
   ligas são coletadas só como apoio (a força dos times que jogam as copas).
-- Só mercados que as casas vendem, com o nome da casa ("Total de Gols",
-  "Chance Dupla"); mercado exótico fica só na conferência.
+- Só **quatro mercados** nos bilhetes e nas telas (`back/modelo/mercados_do_app.py`,
+  decisão do dono em 23/12/2026): total de gols e vitória, no jogo e no 1º
+  tempo. Os outros seguem calculados e conferidos só no banco.
 
 ## Onde roda
 

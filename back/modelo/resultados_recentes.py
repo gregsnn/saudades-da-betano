@@ -102,7 +102,6 @@ def _normalizar(resultados):
             "gols_casa": casa,
             "gols_fora": fora,
             "total": casa + fora,
-            "btts": casa >= 1 and fora >= 1,
             "casa_venceu": casa > fora,
             "empate": casa == fora,
         })
@@ -235,14 +234,13 @@ def _agrupar_por_data(por_data):
 
 
 def _resumo(jogos):
-    """As quatro perguntas que se faz sobre uma rodada."""
+    """As perguntas que se faz sobre uma rodada."""
     total = len(jogos)
     return {
         "jogos": total,
         "gols": sum(j["total"] for j in jogos),
         "gols_por_jogo": sum(j["total"] for j in jogos) / total,
         "over_2_5": sum(j["total"] > 2.5 for j in jogos) / total,
-        "btts": sum(j["btts"] for j in jogos) / total,
         "casa_venceu": sum(j["casa_venceu"] for j in jogos) / total,
         "empates": sum(j["empate"] for j in jogos) / total,
     }

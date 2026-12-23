@@ -25,7 +25,7 @@ from pathlib import Path
 
 from casos import bilhetes
 from casos import bilhetes_automaticos as casos_automaticos
-from coleta.da_bsd import detalhe_ao_vivo, partidas_ao_vivo
+from coleta.da_bsd import partidas_ao_vivo
 from modelo import bilhetes_automaticos
 from nucleo import opcoes, registro
 from saida import dados_json
@@ -60,9 +60,7 @@ def main():
         p for p in partidas
         if p.get("status") in bilhetes_automaticos.STATUS_RODANDO
     ]
-    novos = casos_automaticos.montar_ao_vivo_se_der(
-        partidas, opcoes.BANCO, agora, detalhar=detalhe_ao_vivo,
-    )
+    novos = casos_automaticos.montar_ao_vivo_se_der(partidas, opcoes.BANCO, agora)
     local = agora.astimezone(bilhetes_automaticos.BRASILIA).strftime("%d/%m %H:%M")
     if not novos:
         print(f"{local}: {len(rolando)} jogos rolando, nenhum bilhete ao vivo novo.")

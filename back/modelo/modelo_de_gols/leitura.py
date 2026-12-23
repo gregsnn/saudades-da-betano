@@ -7,6 +7,7 @@ from modelo.gols.probabilidades import (
     _num,
     sample_size,
 )
+from modelo.mercados_do_app import DA_TELA
 
 # --------------------------------------------------------------------------
 # Leitura: a probabilidade sozinha nao diz se o jogo foge do normal
@@ -26,9 +27,6 @@ MERCADOS = [
     ("over_2_5", "Mais de 2.5 gols"),
     ("over_3_5", "Mais de 3.5 gols"),
     ("over_4_5", "Mais de 4.5 gols"),
-    ("btts", "Ambas equipes marcam"),
-    ("home_scores", "{casa} marca"),
-    ("away_scores", "{fora} marca"),
 ]
 
 # Diferenca, em pontos percentuais, a partir da qual o jogo deixa de ser
@@ -94,10 +92,10 @@ def assess(probs, base, home, away, bases_liga, home_nome, away_nome):
 
     deltas = {
         chave: probs[chave] - base.get(chave, probs[chave])
-        for chave, _ in MERCADOS
+        for chave in DA_TELA if chave in probs
     }
 
-    # O mercado que mais foge do padrao da liga e o unico que vale destacar.
+    # A linha de gols que mais foge do padrao da liga e o unico que vale destacar.
     chave, rotulo = max(MERCADOS, key=lambda m: abs(deltas[m[0]]))
     delta = deltas[chave]
 
@@ -128,7 +126,7 @@ def assess(probs, base, home, away, bases_liga, home_nome, away_nome):
         "confidence": nivel,
         "confidence_text": nivel_texto,
         "highlight": {
-            "market": rotulo.format(casa=home_nome, fora=away_nome),
+            "market": rotulo,
             "chave": chave,
             "prob": probs[chave],
             "delta": delta,

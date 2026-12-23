@@ -76,7 +76,8 @@ caixa) e ordem.
 
 Os jogos de hoje com placar, minuto, quantos gols ainda devem sair, cada
 mercado com a chance de antes e a de agora, e a linha do tempo dos
-eventos. Com os números da BSD: escanteios, cartões e chutes ao vivo. O cálculo está em
+eventos. Os números da BSD (posse, chutes, escanteios) entram como contexto do
+jogo, não como aposta. O cálculo está em
 [O jogo rolando](#o-jogo-rolando).
 
 ### Já aconteceram
@@ -86,8 +87,8 @@ azar?** e **Acerto do modelo**.
 
 #### Placares
 
-As duas últimas rodadas de cada campeonato: gols por jogo, 3 gols ou mais,
-os dois marcam e vitórias do mandante, cada um contra a média da própria
+As duas últimas rodadas de cada campeonato: gols por jogo, 3 gols ou mais
+e vitórias do mandante, cada um contra a média da própria
 temporada, e os placares, com **previmos** nos jogos que tinham previsão.
 Mostra o que aconteceu, e só: dez jogos não viram tendência.
 
@@ -328,6 +329,9 @@ temporada inteira guardada.
 
 ### Escanteios, cartões, chutes, faltas e defesas
 
+Fora das telas e dos bilhetes desde 23/12/2026 (ver [Bilhetes](#bilhetes));
+seguem calculados e conferidos no banco.
+
 **O nível recente** (chutes, chutes no gol e defesas, 23/12/2026): o futebol
 de 2026/27 chuta mais, e a memória de um ano demora a notar. O previsto é
 multiplicado por quanto a liga tem saído acima dele nas últimas semanas
@@ -518,34 +522,37 @@ bilhetes no dia.
 
 `modelo/bilhetes_automaticos/` (`multiplas.py`, `simples.py`, `comum.py`):
 
-- **uma simples por jogo**. Quatro de cada cinco jogos procuram **um mercado
-  só, com odd das casas** (resultado, dupla chance, 2.5 gols), para dar para
-  comparar com a cotação da casa; as outras, e o nível em que nenhum cabe
-  (quase sempre o bingo), juntam condições de estatísticas diferentes
-  (gols, chutes, chutes no gol, defesas, cartões, faltas, escanteios), no
-  máximo uma por grupo (ataque, disciplina, bola parada), porque dentro do
-  grupo elas andam juntas. Jogo sem estatísticas ganha uma só de gols;
+**Só quatro mercados** (`modelo/mercados_do_app.py`), decisão do dono em
+23/12/2026 porque a casa paga mal nos outros: **total de gols** e
+**vitória**, no **jogo** e no **1º tempo**. O empate aparece nas telas, para
+as chances fecharem 100%, mas não vira bilhete. Os outros mercados seguem
+calculados e conferidos no banco, porque bilhetes antigos dependem deles.
+
+- **uma simples por jogo**, com um mercado só, perto da chance do nível;
+  mercado com odd das casas (vitória e 2.5 gols) leva vantagem, e o que já
+  saiu no dia perde a vez;
 - **múltiplas** nos quatro níveis, as três primeiras montadas antes só com
-  mercados que têm odd das casas: barbada (2-3 seleções de 80% a 93%),
-  equilibrada (75% a 88% cada), zebra (50% a 85% cada) e bingo, uma
+  mercados que têm odd das casas: barbada (2-3 seleções de 78% a 93%),
+  equilibrada (63% a 88% cada), zebra (45% a 85% cada) e bingo, uma
   estratégia por bilhete, em rodízio:
 
 | estratégia | o que testa |
 |---|---|
 | Favoritos | quem o modelo vê vencendo (50% a 90%) |
-| Jogo travado | menos de 2.5 ou um time sem marcar |
-| Chuva de gols | mais de 2.5 ou os dois marcando |
-| Dupla chance | um lado não perde (62% a 85%, até 6) |
-| Contra a corrente | vitórias possíveis, não favoritas (38% a 50%) |
-| Criar aposta | condições do mesmo jogo numa seleção |
-| Margem e handicap | vitória por 2+, decidido por 1, não perde por 2+ |
-| Gols de cada time | 2+ de um lado, no máximo 1 do outro |
-| Escanteios / Cartões | linhas do jogo ou de um time |
-| Roteiros | uma história numa seleção: massacre, favorito controla, zebra resiste, jogo pegado, jogo aberto, duelo equilibrado |
+| Jogo travado | poucos gols, no jogo ou no 1º tempo |
+| Chuva de gols | muitos gols, no jogo ou no 1º tempo |
+| Contra a corrente | vitórias possíveis, não favoritas (33% a 50%) |
+| Gols no 1º tempo | mais ou menos de 0.5 e 1.5 até o intervalo |
+| Na frente no intervalo | quem vence o 1º tempo (30% a 70%) |
+
+**O 1º tempo é só cálculo do app**: a BSD não dá odd dele. Os gols esperados
+são os do jogo (das odds, quando há) vezes a fatia do 1º tempo. Medido em
+4.500 jogos que não escolheram nada: quem vence o 1º tempo, log loss 1,044
+contra 1,089 da taxa fixa; mais de 0.5 previsto em 71,5% e saiu em 73,0%.
 
 A busca prefere o bilhete sem mercado repetido e, entre eles, o **mais
-curto**, depois o que tem mais mercados com odd das casas (resultado, dupla
-chance e 2.5 gols), mais confiança alta e mais perto do alvo. Até 23/12/2026
+curto**, depois o que tem mais mercados com odd das casas (vitória e 2.5
+gols), mais confiança alta e mais perto do alvo. Até 23/12/2026
 o comprido ganhava sempre (4,3 seleções na múltipla equilibrada; hoje, 2 ou
 3): cada seleção a mais soma o erro do modelo e a margem da casa. O rodízio põe na frente as
 estratégias "acima do esperado" e no fim as "abaixo", sem tirar nenhuma.
@@ -554,7 +561,7 @@ estratégias "acima do esperado" e no fim as "abaixo", sem tirar nenhuma.
 bilhetes do dia (`MAXIMO_POR_JOGO`), nunca com o mesmo mercado duas vezes
 nem com seleções que se contradizem; uma seleção por jogo em cada bilhete.
 
-**Condições do mesmo jogo:** as de gol somam a matriz de placares; cartão
+**Condições do mesmo jogo** (só nos bilhetes antigos e nos feitos à mão): as de gol somam a matriz de placares; cartão
 e escanteio com gol são multiplicados e **corrigidos pelo quanto andam
 juntos** (`modelo/correlacoes.json`, medidos em 15.505 jogos contra as
 chances do modelo, não contra a média da liga; os fortes repetem o sentido
@@ -578,8 +585,7 @@ gravada e não muda bilhete, banca nem selo.
 minutos): até três simples por jogo, uma por momento —
 **1º tempo** (12' a 42'), **2º tempo** (50' a 70'), **reta final** (71' a
 86') — e até 2 de vários jogos a cada 30 minutos, nos quatro níveis, até 80 por
-dia. Com a chance daquele minuto e daquele placar, e as estatísticas que
-já saíram mais as que ainda devem sair. O empate só entra depois dos 60'.
+dia. Os mesmos quatro mercados, com a chance daquele minuto e daquele placar.
 Entram as grandes ligas, copas e seleções (`nucleo/foco.py`).
 
 ### A conferência

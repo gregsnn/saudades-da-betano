@@ -18,11 +18,13 @@ from modelo.escanteios_e_cartoes import MERCADOS_DOS_EXTRAS
 # menos; e os numeros do jogo (MERCADOS_DOS_EXTRAS).
 _MAIS_GOLS = {"over_0_5", "over_1_5", "over_2_5", "over_3_5", "over_4_5", "btts",
               "home_scores", "away_scores", "gol_nos_dois_tempos", "sh_over_0_5",
-              "sh_over_1_5", "draw_with_goals"}
+              "sh_over_1_5", "draw_with_goals", "ht_over_0_5", "ht_over_1_5"}
 _MENOS_GOLS = {"under_1_5", "under_2_5", "under_3_5", "under_4_5", "btts_nao",
-               "home_under_1_5", "away_under_1_5"}
-_CASA = {"home_win", "home_over_1_5", "home_over_2_5", "home_clean_sheet"}
-_FORA = {"away_win", "away_over_1_5", "away_over_2_5", "away_clean_sheet"}
+               "home_under_1_5", "away_under_1_5", "ht_under_0_5", "ht_under_1_5"}
+_CASA = {"home_win", "ht_home_win",
+         "home_over_1_5", "home_over_2_5", "home_clean_sheet"}
+_FORA = {"away_win", "ht_away_win",
+         "away_over_1_5", "away_over_2_5", "away_clean_sheet"}
 _CASA_LEVE = {"home_or_draw", "home_not_lose_by_2", "home_win_by_1"}
 _FORA_LEVE = {"draw_or_away", "away_not_lose_by_2", "away_win_by_1"}
 _ATROPELO = {"home_win_by_2", "away_win_by_2"}
@@ -119,6 +121,8 @@ def _ao_vivo(selecao):
         return "Gol antes do intervalo"
     if chave == "ht_under_0_5":
         return "Zero até o intervalo"
+    if chave in ("ht_home_win", "ht_away_win"):
+        return f"{casa if chave == 'ht_home_win' else fora} vence o 1º tempo"
     lado = ("casa" if chave in {"home_win", "home_or_draw", "home_win_by_2"}
             else "fora" if chave in {"away_win", "draw_or_away", "away_win_by_2"}
             else None)

@@ -47,7 +47,6 @@ MERCADOS = [
     ("p_over_1_5", "Mais de 1.5 gols", lambda c, f: c + f >= 2),
     ("p_over_2_5", "Mais de 2.5 gols", lambda c, f: c + f >= 3),
     ("p_over_3_5", "Mais de 3.5 gols", lambda c, f: c + f >= 4),
-    ("p_btts", "Ambas marcam", lambda c, f: c >= 1 and f >= 1),
     ("p_casa", "Vitória do mandante", lambda c, f: c > f),
     ("p_empate", "Empate", lambda c, f: c == f),
     ("p_fora", "Vitória do visitante", lambda c, f: c < f),

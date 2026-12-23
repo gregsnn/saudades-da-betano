@@ -195,9 +195,7 @@ def _resumir_as_faixas(baldes: list[list], faixas: int) -> list[Dado]:
 MERCADOS_AVALIADOS = [
     ("p_over_2_5", "Mais de 2.5 gols", lambda gc, gf: gc + gf >= 3),
     ("p_over_1_5", "Mais de 1.5 gols", lambda gc, gf: gc + gf >= 2),
-    ("p_btts", "Ambas equipes marcam", lambda gc, gf: gc >= 1 and gf >= 1),
     ("p_casa", "Vitória do mandante", lambda gc, gf: gc > gf),
-    ("p_casa_marca", "O mandante marca", lambda gc, _gf: gc >= 1),
 ]
 
 # Log loss explode se a previsao for 0 ou 1 exatos e o evento vier do outro

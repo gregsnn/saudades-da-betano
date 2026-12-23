@@ -29,7 +29,6 @@ servidor (servidor/leitura_ao_vivo.py).
 """
 
 from modelo import ao_vivo
-from modelo import modelo_de_gols as previsao
 from modelo.acompanhamento.mercados import RESUMO
 from modelo.acompanhamento.relogio import (
     MINUTOS_DE_INTERVALO,
@@ -37,6 +36,8 @@ from modelo.acompanhamento.relogio import (
     minuto,
     minutos_jogados,
 )
+from modelo.gols.conferencia import conferir_no_fim
+from modelo.mercados_do_app import DA_TELA
 
 ANTES = frozenset({"SCHEDULED", "TIMED"})
 STATUS_ROLANDO = frozenset({"IN_PLAY", "LIVE"})
@@ -49,7 +50,7 @@ FORA_DE_JOGO = frozenset({"POSTPONED", "SUSPENDED", "CANCELLED"})
 FASES_ROLANDO = frozenset({"1t", "intervalo", "2t"})
 
 # As chances que cada evento da linha do tempo guarda.
-CHANCES_DO_EVENTO = ("over_2_5", "btts")
+CHANCES_DO_EVENTO = ("over_2_5",)
 
 TEXTOS = {
     "inicio": "Começou",
@@ -128,14 +129,12 @@ class Acompanhamento:
                 velho, novo = self.jogos[chave], self._novo(partida, previsto, medias)
                 self.jogos[chave] = {**velho, **{
                     c: novo[c] for c in ("inicio", "lambda_casa", "lambda_fora",
-                                         "media_da_liga", "medias_extras", "antes")}}
+                                         "media_da_liga", "antes")}}
             estado = self.jogos[chave]
             # Estado guardado antes de haver escudo (ou que veio sem): a
             # partida de agora pode trazer.
             if not any(estado.get("escudos") or []):
                 estado["escudos"] = _escudos(partida)
-            if not estado.get("medias_extras"):
-                estado["medias_extras"] = previsto.get("extras") or {}
             for evento in self._comparar(estado, partida, agora):
                 novos.append((estado, evento))
             self._recalcular_agora(estado, partida, agora)
@@ -157,7 +156,6 @@ class Acompanhamento:
             "inicio_2t": None,
             "eventos": [],
             "escudos": _escudos(partida),
-            "medias_extras": previsto.get("extras") or {},
         }
         # A referencia de "antes do jogo": o mesmo calculo ao vivo aos 0' e
         # 0x0, para que a diferenca entre antes e agora seja so o que
@@ -305,20 +303,20 @@ class Acompanhamento:
 
     @staticmethod
     def _chances(estado, minuto_do_modelo, gols_casa, gols_fora):
-        """As chances do card. Jogo encerrado: so 0 ou 1, o que aconteceu."""
+        """
+        As chances do card; as do 1o tempo, so ate o intervalo. Jogo encerrado:
+        so 0 ou 1, o que aconteceu (o que nao da para dizer fica de fora).
+        """
         if estado["fase"] == "fim":
-            return {
-                chave: float(bool(previsao.VERIFICADORES[chave](
-                    gols_casa, gols_fora, None, None
-                )))
-                for _, _, chave in ao_vivo.MERCADOS_AO_VIVO
-            }
-        probs = ao_vivo.probabilidades(
-            estado["lambda_casa"], estado["lambda_fora"], minuto_do_modelo,
-            gols_casa, gols_fora, estado.get("media_da_liga"),
-        )
-        chaves = [chave for _, _, chave in ao_vivo.MERCADOS_AO_VIVO] + list(RESUMO)
-        return {chave: probs[chave] for chave in chaves}
+            placar = (gols_casa, gols_fora, *(estado["placar_1t"] or (None, None)))
+            bateram = {c: conferir_no_fim(c, *placar) for c in DA_TELA}
+            return {c: float(b) for c, b in bateram.items() if b is not None}
+        situacao = (estado["lambda_casa"], estado["lambda_fora"], minuto_do_modelo,
+                    gols_casa, gols_fora, estado.get("media_da_liga"))
+        chances = ao_vivo.probabilidades(*situacao)
+        if estado["fase"] in ("antes", "1t"):
+            chances |= ao_vivo.chances_do_primeiro_tempo(*situacao)
+        return {c: chances[c] for c in (*DA_TELA, *RESUMO) if c in chances}
 
     # ----------------------------------------------------------------------
     # O que a aba Ao vivo le
@@ -347,9 +345,8 @@ class Acompanhamento:
                     "placar_1t": e["placar_1t"], "antes": e["antes"],
                     "agora": e["agora"], "eventos": e["eventos"],
                     "escudos": e.get("escudos"),
-                    # Para quem serve a aba (servidor/ao_vivo.py), que tira os tres.
+                    # Para quem serve a aba (servidor/ao_vivo.py), que tira os dois.
                     "inicio_do_tempo": e.get("inicio_do_tempo"),
-                    "medias_extras": e.get("medias_extras") or {},
                     "minuto_jogado": e.get("minuto_jogado", 0),
                 }
                 for e in jogos

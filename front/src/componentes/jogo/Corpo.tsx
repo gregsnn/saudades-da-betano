@@ -1,13 +1,12 @@
 import { num } from "../../util/numeros";
 // O card aberto: a leitura em frase, as chances, o placar e, por ultimo, o
-// que e mais fraco ou de apoio (escanteios, cartoes, elenco, como foi calculado).
+// que e de apoio (elenco, como foi calculado).
 
 import type { Jogo } from "../../api/tipos";
 import painelCss from "../../ui/painel.module.css";
 import { Elenco, temElenco } from "../Elenco";
 import { Barra } from "./Barras";
 import css from "./CardAberto.module.css";
-import { Extras } from "./Extras";
 import { Leitura } from "./Leitura";
 import { Mercado } from "./Mercado";
 import { DistribuicaoGols, MatrizPlacar } from "./Placar";
@@ -26,20 +25,26 @@ export function Corpo({ j }: { j: Jogo }) {
       ],
     ],
     [
-      "Quem marca",
+      "Resultado do jogo",
       [
-        ["Ambas equipes marcam", j.btts, d.btts],
-        [`${j.home_short} marca`, j.home_scores, d.home_scores, "var(--casa)"],
-        [`${j.away_short} marca`, j.away_scores, d.away_scores, "var(--fora)"],
-        [`${j.home_short} não leva gol`, j.home_clean_sheet, null, "var(--casa)"],
-        [`${j.away_short} não leva gol`, j.away_clean_sheet, null, "var(--fora)"],
+        [`${j.home_short} vence`, j.home_win, d.home_win, "var(--casa)"],
+        ["Empate", j.draw, d.draw],
+        [`${j.away_short} vence`, j.away_win, d.away_win, "var(--fora)"],
       ],
     ],
     [
-      "Por tempo",
+      "Gols no 1º tempo",
       [
         ["Mais de 0.5 gols no 1º tempo", j.ht_over_0_5, d.ht_over_0_5],
-        ["Sai gol nos dois tempos", j.gol_nos_dois_tempos],
+        ["Mais de 1.5 gols no 1º tempo", j.ht_over_1_5, d.ht_over_1_5],
+      ],
+    ],
+    [
+      "Resultado do 1º tempo",
+      [
+        [`${j.home_short} vence o 1º tempo`, j.ht_home_win, d.ht_home_win, "var(--casa)"],
+        ["Empate no 1º tempo", j.ht_draw, d.ht_draw],
+        [`${j.away_short} vence o 1º tempo`, j.ht_away_win, d.ht_away_win, "var(--fora)"],
       ],
     ],
   ];
@@ -92,9 +97,8 @@ export function Corpo({ j }: { j: Jogo }) {
         )}
       </div>
 
-      {(j.extras || temElenco(j)) && (
+      {temElenco(j) && (
         <div className={painelCss.painel}>
-          <Extras j={j} />
           <Elenco j={j} />
         </div>
       )}

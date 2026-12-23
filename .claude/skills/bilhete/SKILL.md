@@ -18,7 +18,7 @@ Bilhete é **pontos**, para medir o modelo — nunca conselho de aposta.
    Se o dono pediu um nível, escolha as linhas para cair nele.
 4. Monte com
    `python back/ferramentas/bilhete.py montar --nome "..." --comentario "..." <fixture_id>:<chave> ...`
-   (uma seleção por jogo; só mercados que as casas vendem). O arquivo vai
+   (uma seleção por jogo; só os quatro mercados do app, `back/modelo/mercados_do_app.py`: total de gols e vitória, no jogo e no 1º tempo). O arquivo vai
    para `back/bilhetes/<dia do primeiro jogo>.json`.
 5. Grave **antes do primeiro jogo**, na pasta do PC onde a central roda.
    Ele entra na aba Bilhetes (forma "feitos à mão") na próxima execução do

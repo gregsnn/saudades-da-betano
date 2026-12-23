@@ -4,6 +4,7 @@ reais de cada mercado, e qual linha descreve cada time - a da liga dele ou
 a da competicao do jogo (copas continentais, sul-americanas).
 """
 
+from modelo.gols.conferencia import RESULTADO_DO_1T
 from modelo.gols.probabilidades import (
     _num,
     sample_size,
@@ -164,6 +165,10 @@ def _por_tempo(jogos):
         "ht_over_0_5": taxa(lambda primeiro, _segundo: primeiro >= 1),
         "ht_over_1_5": taxa(lambda primeiro, _segundo: primeiro >= 2),
         "ht_under_0_5": taxa(lambda primeiro, _segundo: primeiro == 0),
+        "ht_under_1_5": taxa(lambda primeiro, _segundo: primeiro <= 1),
+        **{chave: sum(peso for _, _, peso, gc_ht, gf_ht in com_ht
+                      if condicao(gc_ht, gf_ht)) / total
+           for chave, condicao in RESULTADO_DO_1T.items()},
         "sh_over_0_5": taxa(lambda _primeiro, segundo: segundo >= 1),
         "sh_over_1_5": taxa(lambda _primeiro, segundo: segundo >= 2),
         "gol_nos_dois_tempos": taxa(

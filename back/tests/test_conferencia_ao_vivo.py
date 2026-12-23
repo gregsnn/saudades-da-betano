@@ -72,6 +72,21 @@ def test_mercados_de_cada_tempo_pelo_placar_do_intervalo():
     assert _estado("gol_nos_dois_tempos", _jogo((1, 0), placar_1t=[0, 0])) == "caiu"
 
 
+def test_quem_vence_o_1o_tempo():
+    # Rolando, muda a cada gol; no intervalo, esta decidido, vire ou nao depois.
+    assert _estado("ht_home_win", _jogo((1, 0), "1t")) == "batendo"
+    assert _estado("ht_away_win", _jogo((1, 0), "1t")) == "faltando"
+    virada = _jogo((1, 2), placar_1t=[1, 0])
+    assert _estado("ht_home_win", virada) == "bateu"
+    assert _estado("ht_draw", virada) == "caiu"
+    # Sem o placar do intervalo, os lances dizem de quem foi cada gol.
+    gols = [_lance("gol", "casa", "38'"), _lance("gol", "fora", "51'")]
+    assert _estado("ht_home_win", _jogo((1, 1), lances=gols)) == "bateu"
+    assert avaliar("ht_home_win", _jogo((1, 1))) is None
+    assert _estado("ht_under_1_5", _jogo((1, 1), "1t")) == "caiu"
+    assert _estado("ht_under_1_5", _jogo((1, 0), "1t")) == "batendo"
+
+
 def test_sem_o_placar_do_intervalo_os_gols_do_1o_tempo_saem_dos_lances():
     # 1x2 aos 54', com um gol aos 38' (1o tempo, contando "45+2" tambem).
     gols = [_lance("gol", "fora", "38'"), _lance("gol", "casa", "45+2'"),

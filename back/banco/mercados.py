@@ -14,6 +14,7 @@ from typing import Any
 
 from banco.conexao import Caminho, Dado, Linha, _abrir, _uma
 from modelo.escanteios_e_cartoes import MERCADOS_DOS_EXTRAS
+from modelo.mercados_do_app import DA_TELA
 from modelo.modelo_de_gols import VERIFICADORES, conferir_no_fim
 
 # Quanto tempo um mercado conferido fica linha a linha (o modal do jogo
@@ -139,26 +140,28 @@ def _desvio(saiu: float, esperado: float, variancia: float) -> float | None:
 def acerto_dos_mercados(db_path: Caminho,
                         minimo_para_veredito: int = 30) -> Dado:
     """
-    O acerto de todos os mercados conferidos: por mercado e por faixa de
-    chance. Em cada linha, o previsto medio, o que aconteceu e o desvio em
+    O acerto dos mercados do app (DA_TELA) conferidos: por mercado e por faixa
+    de chance. Em cada linha, o previsto medio, o que aconteceu e o desvio em
     unidades de variacao natural (soma de moedas viciadas) - o mesmo
     criterio da aba de revisao.
     """
     conn = _abrir(db_path)
+    do_app = f"chave IN ({', '.join('?' * len(DA_TELA))})"
     # As somas de cada (chave, faixa): das linhas vivas e das compactadas.
     somas: dict[tuple, list] = {}
     for chave, prob, bateu in conn.execute(
-        "SELECT chave, prob, bateu FROM mercados WHERE bateu IS NOT NULL"
+        f"SELECT chave, prob, bateu FROM mercados WHERE bateu IS NOT NULL AND {do_app}",
+        DA_TELA,
     ):
         _somar(somas, (chave, _faixa(prob)), 1, prob, bateu,
                (prob - bateu) ** 2, prob * (1 - prob))
     for chave, faixa, n, sp, sy, sb, sv in conn.execute(
         "SELECT chave, faixa, n, soma_prob, soma_bateu, soma_brier, soma_var "
-        "FROM mercados_antigos"
+        f"FROM mercados_antigos WHERE {do_app}", DA_TELA
     ):
         _somar(somas, (chave, faixa), n, sp, sy, sb, sv)
     pendentes = conn.execute(
-        "SELECT COUNT(*) FROM mercados WHERE bateu IS NULL"
+        f"SELECT COUNT(*) FROM mercados WHERE bateu IS NULL AND {do_app}", DA_TELA
     ).fetchone()[0]
     conn.close()
 

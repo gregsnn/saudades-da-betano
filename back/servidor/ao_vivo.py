@@ -15,7 +15,6 @@ import time
 from datetime import UTC, datetime, timedelta
 
 from fontes import fonte_football_data_org as api
-from modelo import ao_vivo
 from modelo.acompanhamento import mercados_do_card, minuto_corrido
 from nucleo import opcoes
 from servidor import leitura_ao_vivo
@@ -235,10 +234,7 @@ class DetalhesDaBsd:
             if corrido := minuto_corrido(jogo["fase"], comecou,
                                          jogo.get("minuto_jogado", 0), instante):
                 jogo["minuto"] = corrido
-            jogo = mercados_do_card(
-                {**jogo, **detalhe}, ao_vivo.contagens(detalhe),
-                self._mercados.get(jogo["id"]),
-            )
+            jogo = mercados_do_card({**jogo, **detalhe}, self._mercados.get(jogo["id"]))
             if jogo.get("rolando"):
                 self._mercados[jogo["id"]] = jogo["mercados"]
             jogos.append(jogo)

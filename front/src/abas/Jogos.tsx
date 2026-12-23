@@ -39,7 +39,6 @@ const ORDENS: Record<string, (j: JogoDaLista) => number | string> = {
   data: j => j.utc_date,
   gols: j => -j.expected_total,
   over: j => -j.over_2_5,
-  btts: j => -j.btts,
   under: j => -j.under_2_5,
 };
 
@@ -49,7 +48,6 @@ const OPCOES_DE_ORDEM = [
   ["data", "Horário"],
   ["gols", "Mais gols esperados"],
   ["over", "Chance de 3 gols ou mais"],
-  ["btts", "Chance de ambos marcarem"],
   ["under", "Chance de até 2 gols"],
 ] as const;
 

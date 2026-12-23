@@ -10,13 +10,9 @@ from datetime import datetime, timedelta
 from banco.conexao import Dado
 from modelo import conferencia_ao_vivo as conferencia
 from modelo.bilhetes.agora import agora_do_bilhete
-from modelo.escanteios_e_cartoes import MERCADOS_DOS_EXTRAS
-from modelo.gols.conferencia import VERIFICADORES
+from modelo.mercados_do_app import DA_TELA
 from modelo.passos import com_nomes, passo
 from nucleo.opcoes import BRASILIA
-
-# Todo mercado que o modelo preve: o modal do jogo mostra todos.
-TODOS_OS_MERCADOS = frozenset(VERIFICADORES) | frozenset(MERCADOS_DOS_EXTRAS)
 
 
 def passo_com_nomes(chave: str, casa: str, fora: str) -> Dado:
@@ -51,7 +47,7 @@ def para_a_tela(retrato: Dado, bilhetes: list[Dado], agora: datetime) -> Dado:
     partes = _partes_por_jogo(abertos)
     jogos = []
     for jogo in retrato.get("jogos", []):
-        chaves = TODOS_OS_MERCADOS | partes.get(jogo["id"], set())
+        chaves = partes.get(jogo["id"], set()).union(DA_TELA)
         jogos.append({
             **jogo,
             "conferencia": conferencia.conferencia_do_jogo(jogo, chaves),
