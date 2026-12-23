@@ -138,10 +138,9 @@ combinados de como mexer nele.
   subir mudança visual.
 - `/revisar-tela` — olhar crítico do front: regras de interface (cópia fixa
   das da Vercel) sobre o código e a leitura de cada aba nas fotos.
-- `/impeccable` — polimento visual (github.com/pbakaus/impeccable, 4.13.20,
-  Apache 2.0). Só as instruções: sem o programa auxiliar nem o gancho
-  automático; seguir o caminho "Launcher unavailable". A aba Já aconteceram
-  fica de fora (decisão do dono em 23/12/2026).
+- `/impeccable` — polimento visual; instalado global no PC do dono
+  (`~/.claude/skills`), não aqui. A aba Já aconteceram fica de fora (decisão
+  do dono em 23/12/2026).
 - `/coisa-nova` — o que toda aba, rota, tabela, campo ou mercado novo pede
   (migração, contrato, ensaio, vigia, testes); no plano e antes do push.
 - `/medir-modelo` — hipótese, backtest fora da amostra, versão nova; antes de
