@@ -275,3 +275,19 @@ def test_retrato_diz_pronto_se_o_jogo_esta_rolando():
     assert a.retrato(INICIO)["jogos"][0]["rolando"] is True
     _ler(a, _partida("FINISHED", 1, 0), 110)
     assert a.retrato(INICIO)["jogos"][0]["rolando"] is False
+
+
+def test_ate_o_apito_vale_a_previsao_mais_nova():
+    a = Acompanhamento()
+    agora = INICIO - timedelta(hours=3)
+    a.atualizar([_partida("TIMED")], PREVISOES, {}, agora)
+    primeira = a.jogos["1"]["antes"]["home_win"]
+    novas = {1: {**PREVISOES[1], "lambda_casa": 2.4}}
+    a.atualizar([_partida("TIMED")], novas, {}, agora + timedelta(hours=1))
+    assert a.jogos["1"]["antes"]["home_win"] > primeira
+    assert a.jogos["1"]["agora"] == a.jogos["1"]["antes"]
+    # Com a bola rolando, a referencia de antes do jogo nao anda mais.
+    a.atualizar([_partida("IN_PLAY")], novas, {}, INICIO + timedelta(minutes=1))
+    antes = a.jogos["1"]["antes"]
+    a.atualizar([_partida("IN_PLAY")], PREVISOES, {}, INICIO + timedelta(minutes=2))
+    assert a.jogos["1"]["antes"] == antes

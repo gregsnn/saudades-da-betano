@@ -122,6 +122,13 @@ class Acompanhamento:
                     novos.append((estado, self._sincronizar(estado, partida, agora)))
                     self._recalcular_agora(estado, partida, agora)
                     continue
+            elif self.jogos[chave]["fase"] == "antes":
+                # Ate o apito a previsao muda (as odds, de hora em hora): vale
+                # a ultima, e nao a da primeira leitura do dia (23/12/2026).
+                velho, novo = self.jogos[chave], self._novo(partida, previsto, medias)
+                self.jogos[chave] = {**velho, **{
+                    c: novo[c] for c in ("inicio", "lambda_casa", "lambda_fora",
+                                         "media_da_liga", "medias_extras", "antes")}}
             estado = self.jogos[chave]
             # Estado guardado antes de haver escudo (ou que veio sem): a
             # partida de agora pode trazer.
