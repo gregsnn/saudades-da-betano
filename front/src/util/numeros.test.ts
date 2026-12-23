@@ -19,12 +19,11 @@ describe("numeros", () => {
     expect(diasAte(new Date(2026, 8, 26, 8, 0).toISOString(), hoje)).toBe(0);
   });
 
-  it("a matriz de placares e a distribuicao de gols somam 1", () => {
+  it("a matriz mostra a chance de cada placar e os totais de gol somam 1", () => {
     const grade = matrizPlacares(1.6, 1.1, 5);
-    expect(grade.flat().reduce((a, b) => a + b, 0)).toBeCloseTo(1, 10);
     // A conta para em 14 gols: a cauda que sobra e da ordem de 1e-7.
     expect(distTotal(1.6, 1.1).reduce((a, b) => a + b, 0)).toBeCloseTo(1, 5);
-    // 0x0 com lambdas 1,6 e 1,1: e^-2,7, antes de normalizar os 36 placares.
-    expect(grade[0]![0]!).toBeCloseTo(Math.exp(-2.7), 2);
+    // 0x0 com lambdas 1,6 e 1,1: e^-2,7, sem inflar pelos placares acima de 5.
+    expect(grade[0]![0]!).toBeCloseTo(Math.exp(-2.7), 10);
   });
 });

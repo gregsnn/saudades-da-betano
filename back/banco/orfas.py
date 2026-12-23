@@ -27,6 +27,7 @@ log = logging.getLogger(__name__)
 TABELAS_DO_JOGO = (
     "mercados", "previsao_extras", "antes_do_jogo", "depois_do_jogo",
     "desfalques", "escalacoes", "escalacao_titulares", "lances", "estatisticas",
+    "odds_do_mercado",
 )
 DIAS_SEM_ATUALIZAR = 2
 DIAS_ANTES_DO_JOGO = 1

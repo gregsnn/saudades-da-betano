@@ -18,6 +18,8 @@ import math
 
 import numpy as np
 
+from modelo import mercado as media_das_odds
+
 EPS = 1e-9
 # Abaixo disto o intervalo de confianca nao diz nada: fica de fora.
 MINIMO_PARA_INTERVALO = 30
@@ -60,12 +62,16 @@ def medir(conferidas, fechamento):
     previsoes conferidas que tem fechamento. `fechamento`: fixture_id ->
     chances sem a margem (home_win, draw, away_win e, quando ha,
     over_2_5) - fonte_football_data_uk.fechamento_das_conferidas. None
-    quando nenhuma tem.
+    quando nenhuma tem. As previsoes que sairam das odds ficam de fora: seria
+    medir o mercado contra ele mesmo.
     """
-    por_id = {c["fixture_id"]: c for c in conferidas}
+    por_id = {c["fixture_id"]: c for c in conferidas
+              if c.get("versao") != media_das_odds.VERSAO}
 
     um_x_dois, mais_de_2 = [], []
     for fixture_id, mercado in fechamento.items():
+        if fixture_id not in por_id:
+            continue
         c = por_id[fixture_id]
         gc, gf = c["gols_casa"], c["gols_fora"]
         saiu = 0 if gc > gf else 1 if gc == gf else 2

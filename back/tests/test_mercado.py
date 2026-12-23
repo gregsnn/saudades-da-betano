@@ -1,0 +1,241 @@
+"""
+A media das odds das casas: da odd ao placar mais provavel, a tabela
+odds_do_mercado e a previsao que sai dela (modelo/mercado.py).
+"""
+
+import json
+import sqlite3
+from datetime import UTC, datetime, timedelta
+
+import pytest
+
+import banco
+from coleta.da_bsd import odds as coleta_odds
+from ferramentas.vigia_regras import AVISO, OK
+from ferramentas.vigia_regras import fontes as vigia_das_fontes
+from fontes import fonte_bsd as bsd
+from fontes.fonte_bsd import odds as fonte_odds
+from fontes.fonte_bsd import rede
+from modelo import ao_vivo, mercado, regua
+from modelo import modelo_de_gols as previsao
+
+AGORA = datetime.now(UTC)
+
+
+def _iso(delta):
+    return (AGORA + delta).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _odds(gols=(1.9, 0.8), margem=1.05, **outras):
+    casa, empate, fora, mais = mercado.chances_da_grade(*gols)
+    chances = {"casa": casa, "empate": empate, "fora": fora,
+               "mais_2_5": mais, "menos_2_5": 1 - mais}
+    return {"casas": 12, "visto_em": "2026-12-23T12:00:00+00:00",
+            **{k: 1 / (p * margem) for k, p in chances.items()}, **outras}
+
+
+# ---------------------------------------------------------------- a conta
+
+def test_sem_margem_soma_um():
+    assert sum(mercado.sem_margem(2.0, 3.4, 3.8)) == pytest.approx(1)
+
+
+@pytest.mark.parametrize("gols", [(1.5, 1.2), (3.1, 0.5), (0.7, 2.2)])
+def test_das_odds_voltam_os_gols_que_as_fizeram(gols):
+    r = mercado.comparar(_odds(gols), (1.0, 1.0))
+    assert (r["gols_casa"], r["gols_fora"]) == pytest.approx(gols, abs=0.01)
+
+
+def test_placares_em_ordem_e_prontos_para_o_json():
+    r = mercado.comparar(_odds(), (1.0, 1.0))
+    chances = [p["p"] for p in r["placares"]]
+    assert len(chances) == mercado.PLACARES
+    assert chances == sorted(chances, reverse=True)
+    assert r["placares"][0]["casa"] > r["placares"][0]["fora"]
+    json.dumps(r)
+
+
+@pytest.mark.parametrize("odds", [
+    None, _odds(casas=2), _odds(casas=None), _odds(empate=None),
+    _odds(mais_2_5=-9.4), _odds(margem=1.6), _odds(margem=0.8)])
+def test_odds_que_nao_servem_deixam_o_jogo_com_o_app(odds):
+    assert mercado.comparar(odds, (1.0, 1.0)) is None
+
+
+# ---------------------------------------------------------------- a previsao
+
+def _prever(odds):
+    partida = {"id": 7, "utcDate": _iso(timedelta(days=1)),
+               "homeTeam": {"name": "A"}, "awayTeam": {"name": "B"},
+               "competition": {"name": "Copa", "code": "C"}}
+    externo = {7: {"lambdas": (1.2, 1.2), "base": (1.4, 1.1), "erro": (0.2, 0.2),
+                   "texto": "Elo"}}
+    import pandas as pd
+    return previsao.montar_previsoes(
+        pd.DataFrame(columns=["team", "league"]), [partida],
+        {"Copa": {"over_2_5": 0.5, "matches": 100}},
+        lambdas_externos=externo, odds=odds)[0][0]
+
+
+def test_com_odds_a_previsao_sai_delas_sem_calibracao():
+    p = _prever({7: _odds((1.9, 0.8))})
+    assert p["versao"] == mercado.VERSAO
+    assert (p["lambda_home"], p["lambda_away"]) == pytest.approx((1.9, 0.8), abs=0.01)
+    assert p["over_2_5"] == pytest.approx(p["mercado"]["over_2_5"], abs=1e-4)
+    assert p["confidence"] == "alta" and "12 casas" in p["confidence_text"]
+    # O calculo do app fica ao lado, para comparar.
+    do_app = mercado.placares_mais_provaveis(1.2, 1.2)
+    assert p["mercado"]["placares_do_modelo"] == do_app
+
+
+def test_sem_odds_a_previsao_e_a_do_app():
+    p = _prever({})
+    assert p["versao"] == previsao.MODEL_VERSION
+    assert p["lambda_home"] == 1.2 and p["mercado"] is None
+
+
+# ---------------------------------------------------------------- a fonte
+
+def _linha(evento, mercado_, resultado, odd, fechamento=None):
+    return {"event_id": evento, "market": mercado_, "outcome": resultado,
+            "decimal_odds": odd, "opening_decimal_odds": odd + 0.1,
+            "closing_decimal_odds": fechamento, "bookmaker_count": 9}
+
+
+def test_as_linhas_da_bsd_viram_um_jogo(monkeypatch):
+    respostas = {
+        "1x2": [_linha(5, "1x2", "HOME", 2.0, 1.9), _linha(5, "1x2", "DRAW", 3.3),
+                _linha(5, "1x2", "AWAY", 3.9)],
+        "over_under_25": [_linha(5, "over_under_25", "over", 1.8),
+                          _linha(5, "over_under_25", "under", 2.0)]}
+    monkeypatch.setattr(rede, "buscar_tudo", lambda _c, f: respostas[f["market"]])
+    jogo = fonte_odds.medias_das_casas()[5]
+    assert jogo["casas"] == 9
+    assert jogo["atual"] == {"casa": 2.0, "empate": 3.3, "fora": 3.9,
+                             "mais_2_5": 1.8, "menos_2_5": 2.0}
+    assert jogo["abertura"]["casa"] == 2.1 and jogo["fechamento"] == {"casa": 1.9}
+
+
+def test_bsd_fora_do_ar_nao_derruba_a_previsao(monkeypatch):
+    def cai():
+        raise bsd.ErroDaBsd("fora")
+    monkeypatch.setattr(bsd, "ligada", lambda: True)
+    monkeypatch.setattr(bsd, "medias_das_casas", cai)
+    assert coleta_odds.odds_dos_jogos([{"fixture_id": 1}]) == ({}, {})
+
+
+def test_o_id_da_bsd_vem_do_jogo_ou_do_par(monkeypatch):
+    monkeypatch.setattr(bsd, "ligada", lambda: True)
+    monkeypatch.setattr(bsd, "medias_das_casas", dict)
+    monkeypatch.setattr(coleta_odds.pares_bsd, "ids_dos_jogos",
+                        lambda jogos, _liga: {j["fixture_id"]: 99 for j in jogos})
+    jogo = {"utc_date": "x", "league": "PL", "home": "A", "away": "B"}
+    _, ids = coleta_odds.odds_dos_jogos([
+        {**jogo, "fixture_id": bsd.BASE_ID + 5}, {**jogo, "fixture_id": 10}])
+    assert ids == {bsd.BASE_ID + 5: 5, 10: 99}
+
+
+# ---------------------------------------------------------------- o banco
+
+def _media(fechamento=None, **atual):
+    precos = {k: v for k, v in _odds().items() if k in banco.odds.PRECOS}
+    return {"casas": 12, "atual": {**precos, **atual}, "abertura": precos,
+            "fechamento": fechamento or {}}
+
+
+def test_depois_do_apito_nao_guarda_leitura(tmp_path):
+    db = tmp_path / "h.db"
+    jogos = [{"fixture_id": 1, "utc_date": _iso(timedelta(hours=5))},
+             {"fixture_id": 2, "utc_date": _iso(timedelta(hours=-1))}]
+    banco.guardar_odds(db, jogos, {10: _media(), 20: _media()}, {1: 10, 2: 20})
+    lidas = banco.odds_dos_proximos(db)
+    assert set(lidas) == {1}
+    assert mercado.comparar(lidas[1], (1, 1))["casas"] == 12
+
+
+def test_jogo_que_comecou_segue_com_a_leitura_de_antes(tmp_path):
+    # 16h05 e a fonte ainda diz "marcado": sem isto a previsao virava a do app.
+    db = tmp_path / "h.db"
+    banco.guardar_odds(db, [{"fixture_id": 1, "utc_date": _iso(timedelta(hours=5))}],
+                       {10: _media()}, {1: 10})
+    conn = banco._abrir(db)
+    with conn:
+        conn.execute("UPDATE odds_do_mercado SET data_jogo = ?",
+                     (_iso(timedelta(minutes=-5)),))
+    assert set(banco.odds_dos_proximos(db)) == {1}
+
+
+def test_leitura_parcial_nao_apaga_preco_bom(tmp_path):
+    db = tmp_path / "h.db"
+    jogo = [{"fixture_id": 1, "utc_date": _iso(timedelta(hours=5))}]
+    banco.guardar_odds(db, jogo, {10: _media()}, {1: 10})
+    antes = banco.odds_dos_proximos(db)[1]["mais_2_5"]
+    so_1x2 = {"casa": 1.5, "empate": 4.0, "fora": 6.0}
+    banco.guardar_odds(db, jogo, {10: {**_media(), "atual": so_1x2}}, {1: 10})
+    lida = banco.odds_dos_proximos(db)[1]
+    assert lida["casa"] == 1.5 and lida["mais_2_5"] == antes
+
+
+def test_falha_na_leitura_nova_usa_as_odds_guardadas(tmp_path, monkeypatch):
+    from pipeline import prever
+
+    db = tmp_path / "h.db"
+    monkeypatch.setattr(prever.opcoes, "BANCO", db)
+    banco.guardar_odds(db, [{"fixture_id": 7, "utc_date": _iso(timedelta(hours=5))}],
+                       {10: _media()}, {7: 10})
+
+    def cai(_jogos):
+        raise ValueError("odd que nao e numero")
+    monkeypatch.setattr(prever, "odds_dos_jogos", cai)
+    assert set(prever._media_das_odds([])) == {7}
+
+
+def test_no_ao_vivo_so_o_calculo_do_app_encolhe_para_a_liga():
+    medias = {"L": 2.6}
+    das_odds = {"liga": "L", "versao": mercado.VERSAO}
+    do_app = {"liga": "L", "versao": previsao.MODEL_VERSION}
+    assert ao_vivo.media_para_encolher(das_odds, medias) is None
+    assert ao_vivo.media_para_encolher(do_app, medias) == 2.6
+
+
+def test_a_regua_nao_mede_o_mercado_contra_ele_mesmo():
+    jogo = {"gols_casa": 1, "gols_fora": 0, "p_casa": 0.5, "p_empate": 0.3,
+            "p_fora": 0.2, "p_over_2_5": 0.5}
+    odds = {"home_win": 0.6, "draw": 0.2, "away_win": 0.2}
+    r = regua.medir([{**jogo, "fixture_id": 1, "versao": mercado.VERSAO},
+                     {**jogo, "fixture_id": 2, "versao": "v9"}], {1: odds, 2: odds})
+    assert r["jogos"] == 1
+
+
+def test_a_leitura_nova_troca_a_velha_e_o_fechamento_entra_uma_vez(tmp_path):
+    db = tmp_path / "h.db"
+    jogo = [{"fixture_id": 1, "utc_date": _iso(timedelta(hours=5))}]
+    banco.guardar_odds(db, jogo, {10: _media()}, {1: 10})
+    banco.guardar_odds(db, jogo, {10: _media(casa=1.5)}, {1: 10})
+    assert banco.odds_dos_proximos(db)[1]["casa"] == 1.5
+    # O jogo ja saiu dos proximos: o fechamento chega pelo id da BSD.
+    banco.guardar_odds(db, [], {10: _media(fechamento={"casa": 1.4})}, {})
+    banco.guardar_odds(
+        db, [], {10: _media(fechamento={"casa": 9.9, "mais_2_5": 1.7})}, {})
+    conn = sqlite3.connect(db)
+    assert conn.execute(
+        "SELECT casa, casa_fechamento, mais_2_5_fechamento FROM odds_do_mercado"
+    ).fetchall() == [(1.5, 1.4, 1.7)]
+
+
+# ---------------------------------------------------------------- o vigia
+
+def test_vigia_avisa_do_jogo_grande_sem_odds(tmp_path):
+    db = tmp_path / "h.db"
+    conn = banco._abrir(db)
+    for fid, liga in ((1, "Premier League"), (2, "Liga Pequena")):
+        conn.execute("INSERT INTO previsoes (fixture_id, criado_em, atualizado_em, "
+                     "data_jogo, liga, casa, fora) "
+                     "VALUES (?, 'x', 'x', ?, ?, 'A', 'B')",
+                     (fid, _iso(timedelta(hours=9)), liga))
+    conn.commit()
+    achado = vigia_das_fontes.jogos_sem_odds(conn, AGORA)[0]
+    assert achado.nivel == AVISO and "1 de 1" in achado.titulo
+    banco.guardar_odds(db, [{"fixture_id": 1, "utc_date": _iso(timedelta(hours=9))}],
+                       {10: _media()}, {1: 10})
+    assert vigia_das_fontes.jogos_sem_odds(conn, AGORA)[0].nivel == OK

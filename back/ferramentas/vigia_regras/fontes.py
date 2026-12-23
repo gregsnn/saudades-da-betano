@@ -8,7 +8,10 @@ As regras das fontes de placar: o mesmo jogo visto por mais de uma fonte
   * placar_em_outra_fonte: a previsao esta aberta e uma fonte do mesmo jogo ja
     tem o placar. A conferencia por jogo devia ter resolvido; se isto aparece,
     o casamento nao ligou os dois (nome diferente demais) ou a conferencia
-    nao rodou.
+    nao rodou;
+  * jogos_sem_odds: um jogo grande dos proximos dois dias esta sem a media das
+    odds, e fica no calculo do app, que erra mais (modelo/mercado.py), ou com
+    uma leitura velha.
 
 So biblioteca padrao, como o resto do vigia.
 """
@@ -16,11 +19,16 @@ So biblioteca padrao, como o resto do vigia.
 from datetime import timedelta
 
 from ferramentas.vigia_regras import AVISO, OK, Achado
+from nucleo.foco import em_foco
 
 FORMATO = "%Y-%m-%dT%H:%M:%S"
 DIAS_PARA_TRAS = 14
 # O jogo tem de ter terminado: 2h30 depois do apito, com folga.
 HORAS_ATE_O_FIM = 3
+# As casas abrem as odds dos jogos grandes dias antes.
+HORAS_COM_ODDS = 48
+# Leitura mais velha que isto: a BSD parou de responder ou de reler.
+HORAS_DA_LEITURA = 48
 LIMITE_DE_LINHAS = 10
 
 
@@ -82,4 +90,30 @@ def placar_em_outra_fonte(conn, agora):
                             for fixture, liga, casa, fora, quando, fonte in abertas]))]
 
 
-REGRAS_DAS_FONTES = (fontes_divergentes, placar_em_outra_fonte)
+def jogos_sem_odds(conn, agora):
+    """Jogos em foco das proximas 48 horas sem a media das odds das casas."""
+    linhas = conn.execute(
+        """
+        SELECT p.liga, p.casa, p.fora, p.data_jogo,
+               o.casa IS NOT NULL AND o.mais_2_5 IS NOT NULL
+               AND substr(o.visto_em, 1, 19) >= ?
+        FROM previsoes p LEFT JOIN odds_do_mercado o ON o.fixture_id = p.fixture_id
+        WHERE p.gols_casa IS NULL AND substr(p.data_jogo, 1, 19) BETWEEN ? AND ?
+          AND p.fixture_id NOT IN (SELECT fixture_id FROM jogos_fora_de_jogo)
+        ORDER BY p.data_jogo
+        """, ((agora - timedelta(hours=HORAS_DA_LEITURA)).strftime(FORMATO),
+              agora.strftime(FORMATO),
+              (agora + timedelta(hours=HORAS_COM_ODDS)).strftime(FORMATO))).fetchall()
+    linhas = [linha for linha in linhas if em_foco(linha[0])]
+    sem = [linha for linha in linhas if not linha[4]]
+    if not sem:
+        return [Achado(OK, "sem-odds",
+                       "Todo jogo grande dos próximos dois dias tem a média das odds")]
+    return [Achado(AVISO, "sem-odds",
+                   f"{len(sem)} de {len(linhas)} jogo(s) grandes dos próximos dois "
+                   "dias sem a média das odds, ou com uma de mais de dois dias",
+                   _resumo([f"{liga}: {casa} x {fora} ({str(quando)[:16]})"
+                            for liga, casa, fora, quando, _ in sem]))]
+
+
+REGRAS_DAS_FONTES = (fontes_divergentes, placar_em_outra_fonte, jogos_sem_odds)

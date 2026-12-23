@@ -17,7 +17,10 @@ do jogo calculados so com o que se sabia na vespera):
   * O total de gols esperado e encolhido para a media da liga (k = 0,45),
     como na calibracao dos mercados de gols antes do jogo. Sem encolher, o
     mais de 2.5 ao vivo perdia 0,5% de log loss; encolher tudo (k = 0) perdia
-    tambem. 0,45 foi o melhor e bate com o k que a calibracao ja usa.
+    tambem. 0,45 foi o melhor e bate com o k que a calibracao ja usa. So para
+    os gols do calculo do app: os das odds nao encolhem (5.694 jogos no
+    intervalo, 23/12/2026: o mais de 2.5 melhora 0,4% sem encolher, nas duas
+    metades do periodo).
   * Quem esta vencendo NAO desacelera, no modelo. Testado: o efeito existe,
     mas mudou o 1X2 em 0,2% e nao mexeu nos totais - pouco para o que
     custaria de explicacao.
@@ -28,6 +31,7 @@ segundo 50, a media dos acrescimos no futebol de hoje.
 
 import math
 
+from modelo import mercado
 from modelo import modelo_de_gols as previsao
 from nucleo import poisson
 
@@ -99,6 +103,16 @@ def fatia_restante(minuto, fatia_do_primeiro=FATIA_DO_PRIMEIRO_TEMPO):
         DURACAO_DO_SEGUNDO_TEMPO - jogados, 0.5
     ) / DURACAO_DO_SEGUNDO_TEMPO
     return fatia_do_segundo * falta_no_segundo
+
+
+def media_para_encolher(previsto, medias):
+    """
+    A media de gols da liga (`medias`: liga -> media), ou None quando a previsao
+    saiu das odds, que nao encolhem.
+    """
+    if previsto.get("versao") == mercado.VERSAO:
+        return None
+    return medias.get(previsto["liga"])
 
 
 def lambdas_restantes(lambda_casa, lambda_fora, minuto, media_da_liga=None):

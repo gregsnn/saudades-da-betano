@@ -1539,6 +1539,17 @@
         "league_nome": {
           "type": "string"
         },
+        "mercado": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Mercado"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "over_0_5": {
           "type": "number"
         },
@@ -2591,6 +2602,61 @@
       "title": "MedicaoDeCalibracao",
       "type": "object"
     },
+    "Mercado": {
+      "description": "A media das odds das casas, sem a margem, e os placares que saem dela.",
+      "properties": {
+        "away_win": {
+          "type": "number"
+        },
+        "casas": {
+          "type": "integer"
+        },
+        "draw": {
+          "type": "number"
+        },
+        "gols_casa": {
+          "type": "number"
+        },
+        "gols_fora": {
+          "type": "number"
+        },
+        "home_win": {
+          "type": "number"
+        },
+        "over_2_5": {
+          "type": "number"
+        },
+        "placares": {
+          "items": {
+            "$ref": "#/$defs/PlacarProvavel"
+          },
+          "type": "array"
+        },
+        "placares_do_modelo": {
+          "items": {
+            "$ref": "#/$defs/PlacarProvavel"
+          },
+          "type": "array"
+        },
+        "visto_em": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "casas",
+        "visto_em",
+        "home_win",
+        "draw",
+        "away_win",
+        "over_2_5",
+        "gols_casa",
+        "gols_fora",
+        "placares",
+        "placares_do_modelo"
+      ],
+      "title": "Mercado",
+      "type": "object"
+    },
     "MercadoConferido": {
       "properties": {
         "aconteceu": {
@@ -2960,6 +3026,26 @@
         "estrategia"
       ],
       "title": "PlacarDaEstrategia",
+      "type": "object"
+    },
+    "PlacarProvavel": {
+      "properties": {
+        "casa": {
+          "type": "integer"
+        },
+        "fora": {
+          "type": "integer"
+        },
+        "p": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "casa",
+        "fora",
+        "p"
+      ],
+      "title": "PlacarProvavel",
       "type": "object"
     },
     "Previsao": {

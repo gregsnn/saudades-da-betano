@@ -69,3 +69,38 @@ test("resposta fora do contrato: diz qual campo, em vez de desenhar errado", asy
   desenhar(<TelaJogos campeonato={null} />);
   await waitFor(() => expect(screen.getByText(/fora do contrato - 0\.fixture_id/)).toBeTruthy());
 });
+
+const linhaDe = (c: HTMLElement, j: Jogo) =>
+  [...linhas(c)].find(l => l.textContent?.includes(j.home_short))!;
+
+test("o jogo aberto diz se a previsao veio das odds ou do nosso calculo", async () => {
+  const [comOdds, ...outros] = inteiros;
+  const mercado = {
+    casas: 12,
+    visto_em: amanha,
+    home_win: 0.5,
+    draw: 0.27,
+    away_win: 0.23,
+    over_2_5: 0.52,
+    gols_casa: 1.6,
+    gols_fora: 1.1,
+    placares: [{ casa: 2, fora: 1, p: 0.094 }],
+    placares_do_modelo: [{ casa: 0, fora: 3, p: 0.071 }],
+  };
+  servidorFalso({
+    "/api/jogos": lista,
+    [`/api/jogos/${comOdds!.fixture_id}`]: { ...comOdds, mercado },
+    ...Object.fromEntries(outros.map(j => [`/api/jogos/${j.fixture_id}`, j])),
+  });
+  const { container } = desenhar(<TelaJogos campeonato={null} />);
+  await waitFor(() => expect(linhas(container)).toHaveLength(3));
+  fireEvent.click(linhaDe(container, comOdds!));
+  await waitFor(() => expect(container.textContent).toContain("Pela média das odds de 12 casas"));
+  expect(screen.getByRole("columnheader", { name: "Nosso cálculo" })).toBeTruthy();
+  expect(container.textContent).toContain("2-1 9%");
+  expect(container.textContent).toContain("0-3 7%");
+
+  fireEvent.click(linhaDe(container, outros[0]!));
+  await waitFor(() => expect(container.textContent).toContain("Sem odds das casas"));
+  expect(screen.queryByRole("columnheader", { name: "Nosso cálculo" })).toBeNull();
+});

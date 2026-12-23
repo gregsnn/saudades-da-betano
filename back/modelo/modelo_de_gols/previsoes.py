@@ -1,12 +1,13 @@
 """
-A previsao de cada jogo agendado: os gols esperados (de clube ou de outro
-modelo, como o das selecoes), as chances, a calibracao, a confianca e o
-dicionario que vai para o banco e para a tela.
+A previsao de cada jogo agendado: os gols esperados (os da media das odds;
+sem odds, os de clube ou de outro modelo, como o das selecoes), as chances, a
+calibracao, a confianca e o dicionario que vai para o banco e para a tela.
 """
 
 from collections import namedtuple
 
 from modelo import ajustes_de_estilo as ajustes_de_estilo_mod
+from modelo import mercado
 from modelo.gols.calibracao import (
     aplicar_calibracao,
 )
@@ -156,12 +157,13 @@ def _probabilidades(gols, baseline, fatores_de_calibracao, erro):
     Todas as chances do jogo a partir do par de lambdas: as do placar, com
     a calibracao (a conviccao reduzida onde o backtest mostrou que ela nao
     se sustenta - feito aqui, vale para o card, as entradas e o banco), os
-    dois tempos, as combinadas e a faixa de incerteza.
+    dois tempos, as combinadas e a faixa de incerteza. `fatores_de_calibracao`
+    None: sem calibracao (os gols das odds, ver modelo/mercado.py).
     """
     lambda_home, lambda_away = gols.lambda_home, gols.lambda_away
-    probs = aplicar_calibracao(
-        probabilities(lambda_home, lambda_away), baseline, fatores_de_calibracao,
-    )
+    probs = probabilities(lambda_home, lambda_away)
+    if fatores_de_calibracao is not None:
+        probs = aplicar_calibracao(probs, baseline, fatores_de_calibracao)
     ht_casa, ht_fora = half_time_lambdas(lambda_home, lambda_away, gols.home, gols.away)
     probs.update(
         half_time_probabilities(lambda_home, lambda_away, ht_casa, ht_fora)
@@ -181,7 +183,7 @@ def _ajustar_confianca(leitura, externo, gols):
     captura.
     """
     if externo:
-        leitura["confidence"] = "media"
+        leitura["confidence"] = externo.get("confianca", "media")
         leitura["confidence_text"] = externo["texto"]
     elif gols.misturado and leitura["confidence"] != "baixa":
         leitura["confidence"] = (
@@ -192,6 +194,21 @@ def _ajustar_confianca(leitura, externo, gols):
             ", ajustado pela força de cada liga)" if gols.fator_casa else ")"
         )
     return leitura
+
+
+def _com_o_mercado(gols, do_mercado):
+    """
+    O jogo com os gols esperados das odds no lugar dos do app, e o que o resto
+    do caminho precisa saber de um modelo externo (a duvida e a confianca).
+    """
+    return gols._replace(
+        lambda_home=do_mercado["gols_casa"], lambda_away=do_mercado["gols_fora"],
+        misturado=False, fator_casa=None, fator_fora=None,
+    ), {
+        "erro": (mercado.ERRO_DOS_GOLS, mercado.ERRO_DOS_GOLS),
+        "confianca": "alta",
+        "texto": f"média das odds de {do_mercado['casas']} casas",
+    }
 
 
 def _versao(ajuste_de_calibracao):
@@ -274,7 +291,7 @@ def _como_previsao(match, gols, versao, arbitros, chances):
 def montar_previsoes(teams, fixtures, baselines=None, arbitros=None,
                      ajustes_de_estilo=None, games=None,
                      forca_entre_ligas=None, ajuste_de_calibracao=None,
-                     lambdas_externos=None):
+                     lambdas_externos=None, odds=None):
     """
     Uma previsao por jogo agendado cujos dois times estao na base.
 
@@ -282,7 +299,12 @@ def montar_previsoes(teams, fixtures, baselines=None, arbitros=None,
     (o de selecoes, pelo Elo - modelo.selecoes), com o nome do modelo. Esses
     jogos pulam a forca de clube e seguem o mesmo caminho dali em diante:
     probabilidades, tempos, combinadas, card, banco.
+
+    `odds`: fixture_id -> a media das odds das casas (banco/odds.py). O jogo
+    que tem usa os gols esperados dela (modelo/mercado.py); os do app ficam ao
+    lado, em `mercado`, para comparar.
     """
+    odds = odds or {}
     lambdas_externos = lambdas_externos or {}
     bases = league_bases(teams)
     baselines = baselines or {}
@@ -322,9 +344,17 @@ def montar_previsoes(teams, fixtures, baselines=None, arbitros=None,
             ignorados.append(f"{home_name} x {away_name}")
             continue
         baseline = baselines.get(competicao, baselines.get(gols.home["league"], {}))
+        do_mercado = mercado.comparar(odds.get(match["id"]),
+                                      (gols.lambda_home, gols.lambda_away))
+        if do_mercado:
+            gols, externo = _com_o_mercado(gols, do_mercado)
         chances = _chances_e_leitura(match, gols, externo, baseline,
-                                     fatores_de_calibracao)
-        previsoes.append(_como_previsao(match, gols, versao, arbitros, chances))
+                                     None if do_mercado else fatores_de_calibracao)
+        previsoes.append({
+            **_como_previsao(match, gols, mercado.VERSAO if do_mercado else versao,
+                             arbitros, chances),
+            "mercado": do_mercado,
+        })
 
     previsoes.sort(key=lambda p: p["utc_date"])
     return previsoes, ignorados

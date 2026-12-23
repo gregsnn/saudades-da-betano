@@ -10,6 +10,7 @@ Tudo o que vem da BSD (ver fontes/fonte_bsd/).
     completar_com_detalhes_da_bsd   placar do intervalo para conferir
     linhas_de_mercado_da_bsd        cartoes e escanteios, como planilha
     completar_escudos                  escudo de quem veio sem
+    odds_dos_jogos                  a media das odds das casas
 
 Cada funcao trata a falha da BSD sozinha: vira aviso, e o pipeline segue.
 """
@@ -44,3 +45,4 @@ from coleta.da_bsd.ligas import (  # noqa: F401
     escalar_arbitros,
     escalar_arbitros_da_football_data,
 )
+from coleta.da_bsd.odds import odds_dos_jogos  # noqa: F401

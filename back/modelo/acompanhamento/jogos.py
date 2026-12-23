@@ -143,7 +143,7 @@ class Acompanhamento:
             "inicio": partida["utcDate"],
             "lambda_casa": previsto["lambda_casa"],
             "lambda_fora": previsto["lambda_fora"],
-            "media_da_liga": medias.get(previsto["liga"]),
+            "media_da_liga": ao_vivo.media_para_encolher(previsto, medias),
             "fase": "antes",
             "placar": [0, 0],
             "placar_1t": None,

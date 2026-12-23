@@ -87,6 +87,9 @@ combinados de como mexer nele.
   Correção pequena e óbvia segue direto.
 - **Mudança de risco** (banco, conferência, banca, gerador de bilhetes,
   migração): rodar `/code-review` antes do push.
+- **Previsão antes do jogo = média das odds das casas** (BSD,
+  `modelo/mercado.py`), decisão do dono em 23/12/2026; o cálculo de gols do app
+  fica para o jogo sem odds.
 - **Mudança no modelo**: só com medida (backtest ou produção, fora da amostra)
   e subindo `MODEL_VERSION`.
 - Refatoração prova que não muda nada: código velho (um `git worktree` do

@@ -435,6 +435,25 @@ export const Sequencia = z.object({
   "tipo": z.string(),
 });
 
+export const PlacarProvavel = z.object({
+  "casa": z.int(),
+  "fora": z.int(),
+  "p": z.number(),
+});
+
+export const Mercado = z.object({
+  "away_win": z.number(),
+  "casas": z.int(),
+  "draw": z.number(),
+  "gols_casa": z.number(),
+  "gols_fora": z.number(),
+  "home_win": z.number(),
+  "over_2_5": z.number(),
+  "placares": z.array(PlacarProvavel),
+  "placares_do_modelo": z.array(PlacarProvavel),
+  "visto_em": z.string(),
+});
+
 export const Jogo = z.object({
   "away": z.string(),
   "away_clean_sheet": z.number(),
@@ -482,6 +501,7 @@ export const Jogo = z.object({
   "league_code": z.string(),
   "league_curto": z.string(),
   "league_nome": z.string(),
+  "mercado": z.optional(z.nullable(Mercado)),
   "over_0_5": z.number(),
   "over_1_5": z.number(),
   "over_2_5": z.number(),

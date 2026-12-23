@@ -346,6 +346,16 @@ o mercado contrário anda junto. O ajuste fica em
 `calibracao_ajustada.json`, e a versão gravada em cada previsão leva a
 data dele. O 1X2 nunca muda sozinho, só avisa.
 
+**A média das odds é a previsão principal** (desde 23/12/2026,
+`modelo/mercado.py`): o jogo que tem a média das casas na BSD tira dela, sem a
+margem, os gols esperados dos dois times, e deles saem todas as chances, sem
+calibração por cima. O cálculo de gols do app fica para o jogo sem odds, e o
+ao vivo parte dos gols esperados da previsão. Medido nos mesmos jogos (5.694,
+de 06/2024 a 12/2026, oito ligas): o vencedor certo em 53% contra 50% do
+cálculo do app, mais ou menos de 2,5 em 59% contra 56%, o placar entre os três
+mais prováveis em 34% contra 32%. A versão gravada é `mercado-v1`, para não se
+misturar com a recalibração.
+
 **A régua** (`ferramentas/backtest_mercado.py`, 5.675 jogos): a odd de
 fechamento sem a margem é o melhor palpite público. O modelo erra +3,6% a
 mais que ela no 1X2 [+3,1%, +4,2%] e +2,7% no mais de 2.5; misturar o
@@ -652,7 +662,8 @@ ter acontecido e não aconteceu, e o contrário. O relatório fica em
   o `bilhetes.json` tem os bilhetes do banco, e **nenhum bilhete decidido
   muda ou some** entre uma execução e outra.
 
-**Avisos** (só no relatório): jogo sem placar, mercado parado 3 dias, aviso de
+**Avisos** (só no relatório): jogo sem placar, mercado parado 3 dias, jogo
+grande sem a média das odds, aviso de
 fonte, execução lenta, selo ou família fora do esperado, bilhete aguardando
 com os jogos acabados há 8h.
 
@@ -793,7 +804,8 @@ SQLite (`historico.db`), uma tabela por assunto: `previsoes`, `mercados`
 `depois_do_jogo` com `lances`, `estatisticas`, `escalacoes`,
 `escalacao_titulares`, `desfalques` e `previsao_extras`, os bilhetes
 (`bilhetes`, `bilhete_selecoes`, `bilhete_partes`) e
-`jogos_fora_de_jogo`, mais `jogos_fontes`: o mesmo jogo visto por cada fonte
+`jogos_fora_de_jogo`, `odds_do_mercado` (a média das odds: abertura, última
+antes do jogo e fechamento), mais `jogos_fontes`: o mesmo jogo visto por cada fonte
 (football-data.org, BSD, planilha, Flashscore; FotMob até 12/2026), com o placar de cada uma.
 
 **Um jogo, várias fontes, um placar** (`fontes/identidade_do_jogo.py`,

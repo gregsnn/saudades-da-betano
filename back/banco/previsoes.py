@@ -317,7 +317,7 @@ def previsoes_dos_jogos(db_path: Caminho,
         marcadores = ",".join("?" * len(ids))
         linhas = conexao.execute(
             "SELECT fixture_id, casa, fora, liga, data_jogo, lambda_casa, "
-            f"lambda_fora, escudo_casa, escudo_fora FROM previsoes "
+            f"lambda_fora, escudo_casa, escudo_fora, versao FROM previsoes "
             f"WHERE fixture_id IN ({marcadores})",
             ids,
         ).fetchall()
@@ -330,9 +330,10 @@ def previsoes_dos_jogos(db_path: Caminho,
             "lambda_casa": lambda_casa, "lambda_fora": lambda_fora,
             "extras": extras.get(fixture_id, {}),
             "escudos": [escudo_casa, escudo_fora],
+            "versao": versao,
         }
         for (fixture_id, casa, fora, liga, data_jogo, lambda_casa, lambda_fora,
-             escudo_casa, escudo_fora) in linhas
+             escudo_casa, escudo_fora, versao) in linhas
     }
 
 

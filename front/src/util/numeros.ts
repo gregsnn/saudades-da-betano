@@ -48,13 +48,12 @@ function distPoisson(media: number, teto: number) {
   return saida;
 }
 
-// A chance de cada placar ate teto x teto, normalizada.
+// A chance de cada placar ate teto x teto. Sem normalizar: o que passa do teto
+// fica de fora, e a celula mostra a mesma chance que o servidor manda.
 export function matrizPlacares(lc: number, lf: number, teto: number) {
   const casa = distPoisson(lc, teto);
   const fora = distPoisson(lf, teto);
-  const grade = casa.map(c => fora.map(f => c * f));
-  const soma = grade.flat().reduce((a, b) => a + b, 0);
-  return grade.map(linha => linha.map(v => v / soma));
+  return casa.map(c => fora.map(f => c * f));
 }
 
 // Quantos gols saem no jogo: 0, 1, 2, 3, 4, 5 ou mais.

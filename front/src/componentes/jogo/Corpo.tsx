@@ -9,6 +9,7 @@ import { Barra } from "./Barras";
 import css from "./CardAberto.module.css";
 import { Extras } from "./Extras";
 import { Leitura } from "./Leitura";
+import { Mercado } from "./Mercado";
 import { DistribuicaoGols, MatrizPlacar } from "./Placar";
 
 export function Corpo({ j }: { j: Jogo }) {
@@ -103,6 +104,11 @@ export function Corpo({ j }: { j: Jogo }) {
         <div className={css.depois}>
           <DistribuicaoGols j={j} />
         </div>
+        {j.mercado && (
+          <div className={css.depois}>
+            <Mercado j={j} />
+          </div>
+        )}
       </div>
 
       <div className={painelCss.painel}>
@@ -113,13 +119,16 @@ export function Corpo({ j }: { j: Jogo }) {
       <div className={painelCss.painel}>
         <div className={painelCss.painelTitulo}>Como foi calculado</div>
         <div className={css.amostra}>
+          {j.mercado
+            ? `Pela média das odds de ${j.mercado.casas} casas, sem a margem delas: `
+            : "Sem odds das casas, pelo nosso cálculo de gols: "}
           <b>{num(j.lambda_home, 2)}</b> gols do {j.home_short} e <b>{num(j.lambda_away, 2)}</b> do{" "}
           {j.away_short}; {num(j.ht_expected, 2)} no primeiro tempo e {num(j.sh_expected, 2)} no
           segundo.
           <br />
-          Calculado com {j.home_games} jogos do {j.home_short} em casa e {j.away_games} do{" "}
-          {j.away_short} fora. Jogos antigos contam menos, então valem como {j.home_games_eff} e{" "}
-          {j.away_games_eff} jogos recentes.
+          {j.mercado ? "Para comparar, o nosso cálculo usa" : "Calculado com"} {j.home_games} jogos
+          do {j.home_short} em casa e {j.away_games} do {j.away_short} fora. Jogos antigos contam
+          menos, então valem como {j.home_games_eff} e {j.away_games_eff} jogos recentes.
         </div>
       </div>
     </div>

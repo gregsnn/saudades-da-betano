@@ -82,6 +82,27 @@ class Escalacao(Modelo):
     fora: TimeEscalado
 
 
+class PlacarProvavel(Modelo):
+    casa: int
+    fora: int
+    p: float
+
+
+class Mercado(Modelo):
+    """A media das odds das casas, sem a margem, e os placares que saem dela."""
+
+    casas: int
+    visto_em: str
+    home_win: float
+    draw: float
+    away_win: float
+    over_2_5: float
+    gols_casa: float
+    gols_fora: float
+    placares: list[PlacarProvavel]
+    placares_do_modelo: list[PlacarProvavel]
+
+
 class Jogo(Modelo):
     fixture_id: int
     utc_date: str
@@ -147,6 +168,7 @@ class Jogo(Modelo):
 
     desfalques: Desfalques | None = None
     escalacao: Escalacao | None = None
+    mercado: Mercado | None = None
 
 
 # O que a lista da aba Jogos mostra com o card fechado: o servidor entrega

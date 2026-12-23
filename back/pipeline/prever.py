@@ -19,6 +19,7 @@ from coleta.da_bsd import (
     detalhes_dos_encerrados,
     gols_esperados_das_selecoes,
     linhas_de_mercado_da_bsd,
+    odds_dos_jogos,
     partidas_ao_vivo,
 )
 from coleta.do_flashscore import observacoes_de_reserva as placares_do_flashscore
@@ -92,6 +93,28 @@ def _completar_e_guardar(previsoes, historico_das_planilhas):
     banco.guardar_previsoes(opcoes.BANCO, previsoes)
     banco.guardar_mercados(opcoes.BANCO, previsoes)
     banco.guardar_antes_do_jogo(opcoes.BANCO, previsoes)
+
+
+def _media_das_odds(proximos):
+    """
+    {fixture_id: a media das odds das casas}: a previsao principal de quem tem
+    (modelo/mercado.py). Guarda a leitura e le do banco: sem a BSD agora, vale a
+    ultima. Falhar aqui deixa todo mundo no calculo do app.
+    """
+    jogos = [{"fixture_id": m["id"], "utc_date": m["utcDate"],
+              "league": (m.get("competition") or {}).get("name") or "",
+              "home": m["homeTeam"]["name"], "away": m["awayTeam"]["name"]}
+             for m in proximos]
+    try:
+        lidos = banco.guardar_odds(opcoes.BANCO, jogos, *odds_dos_jogos(jogos))
+        log.info(f"  média das odds: {lidos} jogos lidos agora")
+    except Exception as erro:
+        log.warning(f"  (sem odds novas desta vez, valem as guardadas: {erro})")
+    try:
+        return banco.odds_dos_proximos(opcoes.BANCO)
+    except Exception as erro:
+        log.warning(f"  (sem a média das odds desta vez: {erro})")
+        return {}
 
 
 def _por_jogo(resultados):
@@ -249,6 +272,7 @@ def prever_os_jogos(times, quadro, resultados, marcados, arbitros,
         games=quadro,
         ajuste_de_calibracao=ajuste_de_calibracao,
         lambdas_externos=gols_esperados_das_selecoes(proximos),
+        odds=_media_das_odds(proximos),
     )
     _completar_e_guardar(previsoes, historico_das_planilhas)
     conferidos, mercados_conferidos = _conferir_o_que_terminou(

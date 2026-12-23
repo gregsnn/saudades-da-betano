@@ -16,6 +16,7 @@ cada etapa roda sobre o que a producao tem:
   bilhetes   os bilhetes do dia montados de novo, gravados e lidos iguais
   arquivo    o bilhetes.json montado de novo (banca, selos), no contrato
   servidor   cada rota que a tela chama, com resposta no contrato
+  odds       a media das odds vira a previsao dos proximos jogos de verdade
   vigia      as regras do vigia rodam sobre o resultado
 
 Etapa que quebra reprova o envio (sai com 1). O que o vigia acha nos dados
@@ -261,11 +262,48 @@ def identidade_do_jogo(_pasta):
             f"previsoes abertas com placar de outra fonte")
 
 
+def odds_do_mercado(pasta):
+    """
+    Os proximos jogos do jogos.json com odds inventadas a partir da propria
+    previsao: guarda, le do banco e refaz a comparacao, que tem de devolver as
+    chances de onde as odds sairam.
+    """
+    import banco
+    from modelo import mercado
+    from nucleo import opcoes
+    # Sem os favoritos quase certos: a odd inventada deles cairia abaixo de 1.
+    amanha = (datetime.now(UTC) + timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    jogos = [{**j, "utc_date": amanha} for j in json.loads(
+        (pasta / "dados" / "jogos.json").read_text(encoding="utf-8"))
+        if max(j["home_win"], j["away_win"], j["over_2_5"], j["under_2_5"]) < 0.9]
+    chances = {"casa": "home_win", "empate": "draw", "fora": "away_win",
+               "mais_2_5": "over_2_5"}
+    medias = {}
+    for n, j in enumerate(jogos):
+        gols = mercado.gols_esperados(*(j[c] for c in chances.values()))
+        casa, empate, fora, mais = mercado.chances_da_grade(*gols)
+        precos = {"casa": casa, "empate": empate, "fora": fora, "mais_2_5": mais,
+                  "menos_2_5": 1 - mais}
+        medias[n] = {"casas": 10, "abertura": {}, "fechamento": {},
+                     "atual": {k: 1 / (p * 1.05) for k, p in precos.items()}}
+    ids = {j["fixture_id"]: n for n, j in enumerate(jogos)}
+    banco.guardar_odds(opcoes.BANCO, jogos, medias, ids)
+    guardadas = banco.odds_dos_proximos(opcoes.BANCO)
+    for j in jogos:
+        n = ids[j["fixture_id"]]
+        comparado = mercado.comparar(guardadas[j["fixture_id"]],
+                                     (j["lambda_home"], j["lambda_away"]))
+        assert comparado, f"sem comparacao: {j['home']} x {j['away']}"
+        esperado = 1 / medias[n]["atual"]["casa"] / 1.05
+        assert abs(comparado["home_win"] - esperado) < 1e-6, j["home"]
+    return f"{len(jogos)} jogos com odds guardadas, lidas e comparadas"
+
+
 # O vigia primeiro: ele julga a producao como esta, e bilhetes_do_dia apaga
 # e remonta os de hoje na copia (de noite, sem jogo a montar, ele via "os
 # bilhetes do dia nao sairam").
 ETAPAS = [banco_em_dia, identidade_do_jogo, vigia, leituras, abas_no_contrato,
-          bilhetes_do_dia, arquivo_dos_bilhetes, servidor]
+          odds_do_mercado, bilhetes_do_dia, arquivo_dos_bilhetes, servidor]
 
 
 def main(argv):

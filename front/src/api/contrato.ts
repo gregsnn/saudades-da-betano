@@ -387,6 +387,7 @@ export interface Jogo {
   league_code: string;
   league_curto: string;
   league_nome: string;
+  mercado?: Mercado | null;
   over_0_5: number;
   over_1_5: number;
   over_2_5: number;
@@ -462,6 +463,26 @@ export interface Intervalo {
   hi: number;
   largura: number;
   lo: number;
+}
+/**
+ * A media das odds das casas, sem a margem, e os placares que saem dela.
+ */
+export interface Mercado {
+  away_win: number;
+  casas: number;
+  draw: number;
+  gols_casa: number;
+  gols_fora: number;
+  home_win: number;
+  over_2_5: number;
+  placares: PlacarProvavel[];
+  placares_do_modelo: PlacarProvavel[];
+  visto_em: string;
+}
+export interface PlacarProvavel {
+  casa: number;
+  fora: number;
+  p: number;
 }
 export interface JogoDaLista {
   away: string;

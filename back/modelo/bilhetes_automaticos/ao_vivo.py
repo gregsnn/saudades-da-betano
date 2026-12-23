@@ -122,7 +122,7 @@ def _chances_ao_vivo(partida, previsto, medias, detalhe, momento=None):
     minuto = partida["minute"]
     momento = momento or momento_do_minuto(minuto)
     gols_casa, gols_fora = placar["home"] or 0, placar["away"] or 0
-    media = medias.get(previsto["liga"])
+    media = ao_vivo.media_para_encolher(previsto, medias)
     chances = ao_vivo.probabilidades(
         previsto["lambda_casa"], previsto["lambda_fora"], minuto,
         gols_casa, gols_fora, media)

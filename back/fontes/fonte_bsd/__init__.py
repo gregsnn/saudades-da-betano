@@ -38,6 +38,7 @@ from fontes.fonte_bsd.ligas import (  # noqa: F401
     ler_ligas_escolhidas,
 )
 from fontes.fonte_bsd.nomes import aprender_arbitros  # noqa: F401
+from fontes.fonte_bsd.odds import medias_das_casas  # noqa: F401
 from fontes.fonte_bsd.pagina_do_jogo import (  # noqa: F401
     VERSAO_DO_RESUMO,
     detalhes,
