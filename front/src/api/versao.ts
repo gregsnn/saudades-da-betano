@@ -16,6 +16,19 @@ export function podeRecarregar(ultimoGesto: number, agora: number) {
   return !document.querySelector("dialog[open]") && !campo && agora - ultimoGesto > PARADA_MS;
 }
 
+// A aba e baixada so quando se abre, e a publicacao apaga os arquivos da tela
+// de antes: quem trocava de aba nessa hora via um erro. Recarrega na hora (o
+// clique ja mudou o endereco), no maximo uma vez por minuto.
+export function recarregarSeAAbaSumiu() {
+  addEventListener("vite:preloadError", evento => {
+    const ultima = Number(sessionStorage.getItem("aba-sumiu") ?? 0);
+    if (Date.now() - ultima < 60_000) return;
+    sessionStorage.setItem("aba-sumiu", String(Date.now()));
+    evento.preventDefault();
+    location.reload();
+  });
+}
+
 export function useTelaNova() {
   const { data: publicada } = useQuery({
     queryKey: ["tela"],

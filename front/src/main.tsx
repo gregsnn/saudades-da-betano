@@ -8,6 +8,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import { medirComoATelaAnda, vigiarErrosSoltos } from "./api/telemetria";
+import { recarregarSeAAbaSumiu } from "./api/versao";
 import { iniciarTema } from "./casca/Tema";
 
 const consultas = new QueryClient({
@@ -20,6 +21,7 @@ const consultas = new QueryClient({
 
 iniciarTema();
 vigiarErrosSoltos();
+recarregarSeAAbaSumiu();
 medirComoATelaAnda();
 
 createRoot(document.getElementById("app")!).render(
