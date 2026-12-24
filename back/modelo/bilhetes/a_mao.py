@@ -15,6 +15,7 @@ from modelo.mercados_do_app import (
     VITORIA,
     VITORIA_NO_1T,
 )
+from nucleo.lista_negra import na_lista_negra
 from nucleo.opcoes import BRASILIA
 
 GRUPOS = (
@@ -51,6 +52,8 @@ def _inicio(jogo):
 def _selecao(jogo, chaves, agora):
     """Os palpites de um jogo numa selecao so (chance conjunta, nao produto)."""
     nome = f"{jogo['home']} x {jogo['away']}"
+    if barrado := na_lista_negra(jogo["home"], jogo["away"]):
+        raise EscolhaInvalida(f"{barrado} está na sua lista negra: tire do bilhete.")
     if _inicio(jogo) <= agora:
         raise EscolhaInvalida(f"{nome} já começou: tire do bilhete.")
     if any(c not in ORDEM or not isinstance(jogo.get(c), float) for c in chaves):

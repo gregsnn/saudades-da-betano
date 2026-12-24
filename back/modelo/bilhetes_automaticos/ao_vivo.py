@@ -12,6 +12,7 @@ from datetime import datetime, timedelta
 from modelo import bilhetes
 from modelo.bilhetes_automaticos.comum import VALOR, Faixa, Usos, _agora_utc
 from modelo.mercados_do_app import DE_BILHETE, MINIMO_DE_JOGOS
+from nucleo.lista_negra import na_lista_negra
 
 # --------------------------------------------------------------------------
 # Os ao vivo
@@ -214,7 +215,9 @@ def montar_ao_vivo_do_dia(do_dia, janela, previstos, medias, agora):
         for s in b["selecoes"]:
             usos.marcar(s["fixture_id"], s["chave"])
     livres = [(p, previstos[p["id"]], _chances_ao_vivo(p, previstos[p["id"]], medias))
-              for p in janela if previstos.get(p["id"], {}).get("lambda_casa")]
+              for p in janela if previstos.get(p["id"], {}).get("lambda_casa")
+              and not na_lista_negra(previstos[p["id"]]["casa"],
+                                     previstos[p["id"]]["fora"])]
     novos: list[dict] = []
     while len(novos) < min(POR_LEITURA, MAXIMO_AO_VIVO - len(do_dia)):
         ate_aqui = do_dia + novos

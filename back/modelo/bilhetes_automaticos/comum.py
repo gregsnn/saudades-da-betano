@@ -14,6 +14,7 @@ from modelo import bilhetes
 from modelo.gols.conferencia import VERIFICADORES
 from modelo.mercado import tem_odd
 from nucleo import opcoes
+from nucleo.lista_negra import na_lista_negra
 
 BRASILIA = opcoes.BRASILIA
 HORA_DE_MONTAR = 6
@@ -64,12 +65,13 @@ def _inicio(jogo):
 
 
 def _jogos_do_dia(previsoes, dia, agora, confiancas=("alta", "media")):
-    """Os jogos do dia que comecam daqui a pelo menos 30 minutos."""
+    """Os jogos do dia daqui a pelo menos 30 minutos, sem os da lista negra."""
     return [
         j for j in previsoes
         if _inicio(j).astimezone(BRASILIA).date() == dia
         and _inicio(j) > agora + FOLGA_ANTES_DO_JOGO
         and (confiancas is None or j.get("confidence") in confiancas)
+        and not na_lista_negra(j["home"], j["away"])
     ]
 
 

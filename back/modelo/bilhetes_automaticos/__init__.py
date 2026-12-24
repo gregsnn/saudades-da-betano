@@ -37,6 +37,7 @@ pontas acabaria.
 Regras:
   * so jogos que comecam depois de 30 minutos da montagem, no dia; confianca
     alta ou media primeiro (a baixa so completa o nivel que nao coube);
+  * nenhum jogo de time da lista negra (nucleo/lista_negra.py);
   * um jogo entra em ate MAXIMO_POR_JOGO bilhetes do dia, mas nunca com
     selecoes que se contradizem (um bilhete torcendo contra outro) nem com
     o mesmo mercado repetido (Usos);
