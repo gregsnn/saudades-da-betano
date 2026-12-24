@@ -1,6 +1,6 @@
 ---
 name: bilhete
-description: Monta um bilhete feito à mão no Futebol Gols (simples ou múltipla, em pontos) com as chances do modelo. Use quando o dono pedir para montar/validar um bilhete, comparar odds de casa com o modelo ou listar jogos com X% de chance.
+description: Monta um bilhete feito à mão no Futebol Gols (múltipla de 3 jogos ou mais, em pontos) com as chances do modelo. Use quando o dono pedir para montar/validar um bilhete, comparar odds de casa com o modelo ou listar jogos com X% de chance.
 ---
 
 # Bilhete à mão
@@ -20,7 +20,7 @@ Bilhete é **pontos**, para medir o modelo — nunca conselho de aposta.
    `python back/ferramentas/bilhete.py montar --nome "..." --comentario "..." <fixture_id>:<chave> ...`
    (só os quatro mercados do app, `back/modelo/mercados_do_app.py`: total de gols e vitória, no jogo e no 1º tempo). Vai para
    o banco, no dia do primeiro jogo. Mais de um palpite no mesmo jogo: repita
-   o id (menos os do 1º tempo, que só entram sozinhos).
+   o id. Menos de 3 jogos diferentes, a ferramenta recusa.
 5. Grave **antes do primeiro jogo**, na pasta do PC onde a central roda.
    Ele entra na aba Bilhetes (forma "feitos à mão") na próxima execução do
    pipeline.

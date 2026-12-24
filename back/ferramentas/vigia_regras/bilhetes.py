@@ -16,7 +16,10 @@ from ferramentas.vigia_regras import (
 # Os limites que o gerador de bilhetes promete (modelo/bilhetes_automaticos;
 # um teste confere que sao os mesmos).
 MAXIMO_POR_JOGO = 4
-MAXIMO_AO_VIVO = 80
+MAXIMO_AO_VIVO = 20
+MINIMO_DE_JOGOS = 3
+# O primeiro dia so com multiplas de 3 jogos ou mais.
+SO_MULTIPLAS_DESDE = "2026-12-24"
 HORA_DE_MONTAR = 6
 # Os bilhetes de amanha saem as 6h; ate as 7h, e a primeira execucao chegando.
 BILHETES_ATE = 7
@@ -88,7 +91,10 @@ def limites_dos_bilhetes(conn, agora):
                               [f"{dia}: {jogo}, {chave} ({n}x)"
                                for dia, jogo, chave, n in repetidos[:8]]))
     ao_vivo = conn.execute(
-        "SELECT dia, COUNT(*) FROM bilhetes WHERE tipo = 'ao_vivo' AND dia >= ? "
+        # As simples ao vivo, de ate 23/12/2026, tinham outro limite.
+        "SELECT dia, COUNT(*) FROM bilhetes b WHERE tipo = 'ao_vivo' AND dia >= ? "
+        "AND (SELECT COUNT(*) FROM bilhete_selecoes s WHERE s.dia = b.dia "
+        "AND s.bilhete = b.ordem) > 1 "
         "GROUP BY dia HAVING COUNT(*) > ?", (desde, MAXIMO_AO_VIVO)).fetchall()
     if ao_vivo:
         achados.append(Achado(ALERTA, "limite-ao-vivo",
@@ -107,9 +113,20 @@ def limites_dos_bilhetes(conn, agora):
                               [f"{dia} {nome}: {jogo} começou {inicio[:16]}, "
                                f"bilhete de {criado[:16]}"
                                for dia, nome, jogo, inicio, criado in atrasados[:8]]))
+    curtos = conn.execute(
+        """
+        SELECT b.dia, b.nome, COUNT(DISTINCT s.fixture_id) AS n
+        FROM bilhetes b JOIN bilhete_selecoes s ON s.dia = b.dia AND s.bilhete = b.ordem
+        WHERE b.dia >= ? AND b.dia >= ?
+        GROUP BY b.dia, b.ordem HAVING n < ?
+        """, (desde, SO_MULTIPLAS_DESDE, MINIMO_DE_JOGOS)).fetchall()
+    if curtos:
+        achados.append(Achado(ALERTA, "bilhete-curto",
+                              f"Bilhete com menos de {MINIMO_DE_JOGOS} jogos",
+                              [f"{dia} {nome}: {n}" for dia, nome, n in curtos[:8]]))
     if not achados:
         achados.append(Achado(OK, "limites-dos-bilhetes",
-                              "Bilhetes dentro dos limites (por jogo, repetição, "
+                              "Bilhetes dentro dos limites (jogos, repetição, "
                               "ao vivo, horário) nos últimos 3 dias"))
     return achados
 

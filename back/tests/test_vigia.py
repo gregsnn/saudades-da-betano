@@ -151,9 +151,26 @@ def test_limites_dos_bilhetes(pasta):
     assert _niveis(vigia.conferir(pasta, AGORA))["bilhete-depois-do-inicio"] == \
         vigia.ALERTA
 
-    banco.gravar_bilhetes(db, "2026-09-30", [{"tipo": "ao_vivo", "selecoes": []}]
-                          * (regras.MAXIMO_AO_VIVO + 1), acrescentar=True)
+    ao_vivo = {"tipo": "ao_vivo",
+               "selecoes": [_selecao(i, "btts", tarde) for i in (7, 8)]}
+    banco.gravar_bilhetes(db, "2026-09-30",
+                          [ao_vivo] * (regras.MAXIMO_AO_VIVO + 1), acrescentar=True)
     assert _niveis(vigia.conferir(pasta, AGORA))["limite-ao-vivo"] == vigia.ALERTA
+
+
+def test_bilhete_com_menos_de_tres_jogos_e_alerta(pasta):
+    def niveis(agora):
+        conn = banco._abrir(pasta / "historico.db")
+        try:
+            return _niveis(vigia.limites_dos_bilhetes(conn, agora))
+        finally:
+            conn.close()
+    dois = [_selecao(i, "btts", "2026-12-24T20:00:00Z") for i in (1, 2)]
+    banco.gravar_bilhetes(pasta / "historico.db", "2026-12-24", [
+        {"tipo": "segura", "nome": "M", "criado_em": "2026-12-23T09:00:00Z",
+         "selecoes": dois}])
+    agora = datetime(2026, 12, 24, 12, 0, tzinfo=UTC)
+    assert niveis(agora)["bilhete-curto"] == vigia.ALERTA
 
 
 def test_ao_vivo_montado_depois_do_inicio_e_o_normal(pasta):

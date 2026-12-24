@@ -3,21 +3,20 @@ Os bilhetes do dia, montados sozinhos pelo pipeline.
 
 Na primeira execucao depois das 6h de Brasilia saem os de AMANHA, um dia antes
 dos jogos, como o dono aposta (23/12/2026; ate ali saiam na manha do proprio
-dia). Uma vez por dia, mesmo que ele ja tenha bilhetes feitos a mao:
-
-  * UMA SIMPLES POR JOGO do dia (simples.py): um mercado so, nos quatro
-    niveis da escada;
-  * as MULTIPLAS de cada nivel, ate a cota do selo (multiplas.py): barbada,
-    equilibrada e zebra (primeiro so com mercados que tem odd das casas), e
-    bingo (uma estrategia cada, em rodizio).
+dia). Uma vez por dia, mesmo que ele ja tenha bilhetes feitos a mao, saem
+as MULTIPLAS de cada nivel, ate a cota do selo (multiplas.py): barbada,
+equilibrada e zebra (primeiro so com mercados que tem odd das casas), e bingo
+(uma estrategia cada, em rodizio). Todas com pelo menos 3 jogos
+(MINIMO_DE_JOGOS), antes do jogo e ao vivo: a casa paga pouco abaixo disso.
+Dia com menos de 3 jogos fica sem bilhete. Ate 23/12/2026 saiam tambem uma
+simples por jogo e multiplas de 2.
 
 So os quatro mercados do app (modelo/mercados_do_app.py), decisao do dono em
 23/12/2026: total de gols e vitoria, no jogo e no 1o tempo.
 
 E, com os jogos rolando, os AO VIVO (ao_vivo.py, montar_ao_vivo_do_dia):
-uma simples por jogo que passa pela janela, e os de varios jogos, ate
-MAXIMO_AO_VIVO por dia. O que os tres usam junto (a faixa, as vagas de cada
-jogo, os jogos do dia) mora em comum.py.
+tres jogos na janela, ate MAXIMO_AO_VIVO por dia. O que os dois
+usam junto (a faixa, as vagas de cada jogo, os jogos do dia) mora em comum.py.
 
 Os niveis sao a escada de nomes (bilhetes.NIVEIS): barbada 60%+,
 equilibrada 40% a 60%, zebra 15% a 40%, bingo abaixo de 15%. A faixa de
@@ -36,9 +35,8 @@ banca fugiria das arriscadas (perder custa o dobro), e o aprendizado das
 pontas acabaria.
 
 Regras:
-  * so jogos que comecam depois de 30 minutos da montagem, no dia; nas
-    multiplas, confianca alta ou media primeiro (a baixa so completa o
-    nivel que nao coube);
+  * so jogos que comecam depois de 30 minutos da montagem, no dia; confianca
+    alta ou media primeiro (a baixa so completa o nivel que nao coube);
   * um jogo entra em ate MAXIMO_POR_JOGO bilhetes do dia, mas nunca com
     selecoes que se contradizem (um bilhete torcendo contra outro) nem com
     o mesmo mercado repetido (Usos);
@@ -59,12 +57,10 @@ from modelo.bilhetes_automaticos.ao_vivo import (
 from modelo.bilhetes_automaticos.comum import (
     BRASILIA,
     HORA_DE_MONTAR,
-    MAXIMO_POR_JOGO,
     Usos,
     _jogos_do_dia,
 )
 from modelo.bilhetes_automaticos.multiplas import montar_multiplas
-from modelo.bilhetes_automaticos.simples import montar_simples
 
 # O que o pipeline usa daqui (atualizar.py, atualizar_ao_vivo.py).
 __all__ = ["BRASILIA", "HORA_DE_MONTAR", "STATUS_RODANDO", "montar",
@@ -78,22 +74,18 @@ def tem_jogo(previsoes, dia, agora):
 
 def montar(previsoes, agora, vereditos=None, ja_no_dia=(), contagem=None, dia=None):
     """
-    Os bilhetes de `dia` (sem ele, o de `agora`), sem gravar nada: as multiplas
-    (a cota de cada nivel) e uma simples por jogo. `ja_no_dia`: as selecoes
+    As multiplas de `dia` (sem ele, o de `agora`), sem gravar nada: a cota de
+    cada nivel. `ja_no_dia`: as selecoes
     que o dia ja tem (os bilhetes feitos a mao), para nada contradizer nem
     repetir. `contagem`: selo -> bilhetes que ele ja tem (a cota do dia).
     """
     dia = dia or agora.astimezone(BRASILIA).date()
     jogos = _jogos_do_dia(previsoes, dia, agora)
     todos = _jogos_do_dia(previsoes, dia, agora, confiancas=None)
-    # As multiplas usam ate MAXIMO_POR_JOGO - 1 vagas de cada jogo: a ultima
-    # fica para a simples dele.
-    usos = Usos(maximo=MAXIMO_POR_JOGO - 1)
+    usos = Usos()
     for selecao in ja_no_dia:
         usos.marcar(selecao["fixture_id"], selecao["chave"])
-    multiplas = montar_multiplas(jogos, todos, usos, dia, agora, vereditos, contagem)
-    usos.maximo = MAXIMO_POR_JOGO
-    return multiplas + montar_simples(todos, agora, usos, contagem)
+    return montar_multiplas(jogos, todos, usos, dia, agora, vereditos, contagem)
 
 
 def resumo_para_o_log(novos):

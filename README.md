@@ -429,14 +429,14 @@ mesma conta com as previsões de verdade (`modelo/regua.py`).
 Nos jogos que o modelo põe longe do normal da liga, ele exagera: de 45% a
 75%, a linha de gol que ele põe 4+ pontos acima da taxa da liga entregou 3
 a 4 pontos a menos; a abaixo, 3 a mais (`ferramentas/medir_desvio.py`,
-6.121 jogos). Hoje o gerador de bilhetes deixa essas linhas fora das
-simples (`simples._exagerada`).
+6.121 jogos). Hoje o gerador de bilhetes deixa essas linhas fora
+(`comum._exagerada`).
 
 A correção no próprio modelo, medida no backtest: encolhimento dos gols de
 8 para **13** reduz o exagero de 3,64 para 1,98 pontos fora da amostra, com
 o log loss igual ou melhor (0,6065 → 0,6062). **Aplicada em 02/10/2026**,
 no fim da pausa de coleta, com o modelo `poisson-calibrado-v9`. O filtro
-das simples fica até as previsões da v9 confirmarem a medição.
+dos bilhetes fica até as previsões da v9 confirmarem a medição.
 
 ### O jogo rolando
 
@@ -499,7 +499,10 @@ próprio por tipo de copa.
 
 ## Bilhetes
 
-Simples e múltiplas montadas com as chances do modelo. Se as chances
+Múltiplas montadas com as chances do modelo, todas com **pelo menos 3 jogos**
+(`MINIMO_DE_JOGOS`), decisão do dono em 23/12/2026: com menos que isso a casa
+paga pouco. Vale para as do dia, as ao vivo e as feitas à mão; as simples e as
+de 2 jogos do histórico são de antes. Se as chances
 estiverem certas, cada bilhete rende em média o que apostou, e a banca
 anda em volta do começo: subindo, o modelo acertou mais do que prometeu;
 caindo, prometeu demais. Os mercados são só os que as casas vendem, com o
@@ -517,12 +520,12 @@ pela chance de verdade:
 | zebra | 15% a 40% | 3x a 6x |
 | bingo | menos de 15% | 7x ou mais |
 
-O selo do card é forma + nível ("simples · zebra"), e cada selo mira 5
-bilhetes no dia.
+O selo do card é forma + nível ("múltipla · zebra"), e cada selo mira 8
+bilhetes no dia até ter 30, e 2 depois.
 
 ### Os do dia (na véspera, 6h de Brasília)
 
-`modelo/bilhetes_automaticos/` (`multiplas.py`, `simples.py`, `comum.py`).
+`modelo/bilhetes_automaticos/` (`multiplas.py`, `comum.py`).
 Desde 23/12/2026 saem **um dia antes dos jogos**, como o dono aposta: na
 primeira execução depois das 6h, os de amanhã. Os de hoje só saem no próprio
 dia se não saíram na véspera (o PC ficou desligado). A chance gravada é a da
@@ -534,13 +537,11 @@ hora em que o bilhete saiu.
 as chances fecharem 100%, mas não vira bilhete. Os outros mercados seguem
 calculados e conferidos no banco, porque bilhetes antigos dependem deles.
 
-- **uma simples por jogo**, com um mercado só, perto da chance do nível;
-  mercado com odd das casas (vitória e 1.5, 2.5 e 3.5 gols) leva vantagem, e o que já
-  saiu no dia perde a vez;
-- **múltiplas** nos quatro níveis, as três primeiras montadas antes só com
-  mercados que têm odd das casas: barbada (2-3 seleções de 78% a 93%),
-  equilibrada (63% a 88% cada), zebra (45% a 85% cada) e bingo, uma
-  estratégia por bilhete, em rodízio:
+São múltiplas nos quatro níveis, as três primeiras montadas antes só com
+mercados que têm odd das casas (vitória e 1.5, 2.5 e 3.5 gols): barbada (3 ou 4
+seleções de 78% a 93%), equilibrada (63% a 88% cada), zebra (45% a 85% cada) e
+bingo, uma estratégia por bilhete, em rodízio. Dia com menos de 3 jogos fica
+sem bilhete.
 
 | estratégia | o que testa |
 |---|---|
@@ -559,8 +560,8 @@ contra 1,089 da taxa fixa; mais de 0.5 previsto em 71,5% e saiu em 73,0%.
 A busca prefere o bilhete sem mercado repetido e, entre eles, o **mais
 curto**, depois o que tem mais mercados com odd das casas (vitória e 2.5
 gols), mais confiança alta e mais perto do alvo. Até 23/12/2026
-o comprido ganhava sempre (4,3 seleções na múltipla equilibrada; hoje, 2 ou
-3): cada seleção a mais soma o erro do modelo e a margem da casa. O rodízio põe na frente as
+o comprido ganhava sempre (4,3 seleções na múltipla equilibrada; hoje, quase
+sempre 3): cada seleção a mais soma o erro do modelo e a margem da casa. O rodízio põe na frente as
 estratégias "acima do esperado" e no fim as "abaixo", sem tirar nenhuma.
 
 **Limites:** só jogo que começa 30+ minutos depois; um jogo em até 4
@@ -575,6 +576,13 @@ de um ano para o outro, correlação 0,94). Por exemplo, mandante vence por
 2+ com 6+ amarelos: fator 0,72 (jogo decidido esfria). A seleção fica
 marcada como aproximada.
 
+Palpite do **1º tempo junto com o do jogo todo** soma todo placar do intervalo
+com todo placar do 2º tempo (`gols/tempos.py`, `chance_com_os_dois_tempos`).
+Medido em 12.000 jogos com os gols das odds, 41 pares: previsto e acontecido a
+no máximo 2,4 pontos um do outro (1 ponto na maioria), log loss 0,453 contra
+0,473 de multiplicar as duas chances. Multiplicar erra feio: vencer o 1º tempo e
+o jogo sai 26,5%, a conta junta diz 26,7% e a multiplicação, 16,1%.
+
 ### A cotação da casa
 
 No card do bilhete que ainda não começou, um campo para a cotação da casa.
@@ -588,9 +596,9 @@ gravada e não muda bilhete, banca nem selo.
 ### Os ao vivo
 
 `modelo/bilhetes_automaticos/ao_vivo.py`, pela central (de 10 em 10
-minutos): até três simples por jogo, uma por momento —
+minutos): três jogos rolando por bilhete, cada um no momento em que está —
 **1º tempo** (12' a 42'), **2º tempo** (50' a 70'), **reta final** (71' a
-86') — e até 2 de vários jogos a cada 30 minutos, nos quatro níveis, até 80 por
+86') —, até 2 bilhetes a cada 30 minutos, nos quatro níveis, até 20 por
 dia. Os mesmos quatro mercados, com a chance daquele minuto e daquele placar.
 Entram as grandes ligas, copas e seleções (`nucleo/foco.py`).
 
@@ -647,14 +655,15 @@ e isso dá para corrigir.
 
 **À mão:** na aba Bilhetes, "Montar o meu": escolhe os jogos e os palpites, vê
 a chance e quanto deveria pagar, e guarda. Dois palpites do mesmo jogo usam a
-chance conjunta; os do 1º tempo só entram sozinhos no jogo. Dá para apagar até
+chance conjunta, também entre o 1º tempo e o jogo todo. Com menos de 3 jogos
+mostra a conta, mas não guarda. Dá para apagar até
 o primeiro jogo começar. As regras estão em `modelo/bilhetes/a_mao.py`, e ele
 fica no banco com `origem = 'manual'`. Entra na conferência, na banca e nos
 selos como os outros. Pelo terminal:
 
 ```
 python ferramentas/bilhete.py candidatos --min 0.6 --max 0.9
-python ferramentas/bilhete.py montar --nome "Múltipla 1" 3005190735:under_3_5 ...
+python ferramentas/bilhete.py montar --nome "Múltipla 1" 3005190735:under_3_5 ... (3 jogos ou mais)
 ```
 
 ---
@@ -843,7 +852,7 @@ modelo/        tabela_de_times, modelo_de_gols/ (ligas, força, leitura,
                como passo de bilhete), classificacao, resultados_recentes,
                revisao, recalibracao, regua, historias, bilhetes/ (seleções,
                níveis, conferência, placar, banca, arquivo, tipos, agora),
-               bilhetes_automaticos/ (multiplas, simples, ao_vivo, comum)
+               bilhetes_automaticos/ (multiplas, ao_vivo, comum)
 banco/         conexao, migracoes, previsoes, mercados, jogos (o antes e o
                depois de cada jogo, os cancelados), detalhes_do_jogo,
                bilhetes_do_dia

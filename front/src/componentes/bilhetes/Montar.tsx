@@ -135,7 +135,7 @@ export function MeuBilhete({
           ))}
         </ul>
       ) : (
-        <p>Abra um jogo e toque nos palpites que você quer.</p>
+        <p>Abra um jogo e toque nos palpites que você quer. São pelo menos 3 jogos.</p>
       )}
       <div role="status">
         {erro ? (
@@ -151,6 +151,7 @@ export function MeuBilhete({
                   Deveria pagar <b>{num(previa.cotacao, 2)}</b>
                 </span>
               </div>
+              {previa.falta && <p>{previa.falta}</p>}
               <p>Dia do bilhete: {rotuloDoDia(previa.dia)}</p>
             </>
           )
@@ -168,7 +169,11 @@ export function MeuBilhete({
           onChange={e => setNome(e.currentTarget.value)}
         />
       </label>
-      <button type="submit" className={css.guardar} disabled={!previa || !!erro || guardando}>
+      <button
+        type="submit"
+        className={css.guardar}
+        disabled={!previa || !!previa.falta || !!erro || guardando}
+      >
         {guardando ? "Guardando…" : "Guardar bilhete"}
       </button>
     </form>

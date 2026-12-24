@@ -88,7 +88,7 @@ createServer((pedido, resposta) => {
         pedido,
         resposta,
         "application/json",
-        Buffer.from(JSON.stringify({ dia, chance: 0.4, cotacao: 2.5 })),
+        Buffer.from(JSON.stringify({ dia, chance: 0.4, cotacao: 2.5, falta: null })),
       );
       return;
     }

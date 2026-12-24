@@ -112,8 +112,8 @@ from zoneinfo import ZoneInfo  # noqa: E402
 
 from modelo import bilhetes_automaticos as auto  # noqa: E402
 from modelo.bilhetes_automaticos import ao_vivo as gerador_ao_vivo  # noqa: E402
-from modelo.bilhetes_automaticos import comum, multiplas, simples  # noqa: E402
-from modelo.mercados_do_app import DE_BILHETE  # noqa: E402
+from modelo.bilhetes_automaticos import comum, multiplas  # noqa: E402
+from modelo.mercados_do_app import DE_BILHETE, MINIMO_DE_JOGOS  # noqa: E402
 
 BRASILIA = ZoneInfo("America/Sao_Paulo")
 
@@ -464,7 +464,7 @@ def test_faixas_das_selecoes_comparam_o_dito_com_o_que_bateu(db):
 
 
 # --------------------------------------------------------------------------
-# O volume do dia: uma simples por jogo, multiplas, ao vivo
+# O volume do dia: multiplas de 3 jogos ou mais, antes do jogo e ao vivo
 # --------------------------------------------------------------------------
 
 
@@ -494,32 +494,27 @@ def _sem_contradicao(bilhetes_do_dia):
             assert not comum._contradiz(chaves[:i], chave), (fid, chaves)
 
 
-def test_todo_jogo_ganha_uma_simples_e_cada_multipla_cai_no_degrau_do_nome():
+def test_so_saem_multiplas_de_tres_jogos_ou_mais_no_degrau_do_nome():
     jogos = _dia_de_jogos()
     agora = datetime(2026, 9, 27, 6, 10, tzinfo=BRASILIA)
     montados = auto.montar(jogos, agora)
-    simples = [b for b in montados if b["tipo"] == "simples"]
-    com_simples = {b["selecoes"][0]["fixture_id"] for b in simples}
-    assert com_simples == {j["fixture_id"] for j in jogos}
     niveis = [b for b in montados if b["tipo"] == "segura"]
     bingos = [b for b in montados if b["tipo"] == "arriscada"]
-    assert niveis and bingos
-    for b in niveis + simples:
+    assert niveis and bingos and len(montados) == len(niveis) + len(bingos)
+    for b in montados:
+        # "Todos os bilhetes de pelo menos 3 jogos" (o dono, 23/12/2026).
+        assert len({s["fixture_id"] for s in b["selecoes"]}) >= MINIMO_DE_JOGOS
         chance = math.prod(s["prob"] for s in b["selecoes"])
         # O nome e o selo contam o mesmo nivel.
-        assert b["estrategia"].endswith(bilhetes.nivel_de(chance)), b["nome"]
-    for b in niveis:
-        assert len(b["selecoes"]) >= 2
-    for b in bingos:
-        chance = math.prod(s["prob"] for s in b["selecoes"])
-        assert multiplas.ARRISCADA.minima <= chance <= multiplas.ARRISCADA.maxima
-        assert bilhetes.nivel_de(chance) == "bingo"
+        nivel = "bingo" if b in bingos else b["estrategia"].split()[-1]
+        assert bilhetes.nivel_de(chance) == nivel, b["nome"]
     _sem_contradicao(montados)
+    # Com dois jogos nao da para montar nenhum.
+    assert auto.montar(jogos[:2], agora) == []
 
 
 def test_as_faixas_ficam_dentro_do_degrau_do_nome():
     faixas = [(n, f) for n, _, _, f in multiplas.MULTIPLAS_POR_FAIXA]
-    faixas += [(n, f) for n, f, _ in simples.NIVEIS_DA_SIMPLES]
     faixas += list(gerador_ao_vivo.NIVEIS_AO_VIVO)
     for nome, faixa in faixas:
         nivel = nome.split()[-1]
@@ -656,72 +651,55 @@ def _com_previsao(db, fixture_ids, extras=None):
     conn.close()
 
 
-def test_ao_vivo_uma_simples_por_momento_de_cada_jogo_e_nao_se_anula(tmp_path):
+def test_ao_vivo_junta_tres_jogos_nos_momentos_e_nao_se_anula(tmp_path):
     db = tmp_path / "h.db"
-    _com_previsao(db, (1, 2, 3, 4))
+    _com_previsao(db, range(1, 6))
     agora = datetime(2026, 9, 27, 16, 0, tzinfo=BRASILIA)
-    partidas = [_rolando(1, 35), _rolando(2, 62), _rolando(3, 8),
-                _rolando(4, 89)]
-    todos = casos_auto.montar_ao_vivo_se_der(partidas, db, agora, pasta=tmp_path)
-    novos = [b for b in todos if len(b["selecoes"]) == 1]
-    # Os de 8' e 89' ficam fora dos momentos.
-    assert sorted(b["selecoes"][0]["fixture_id"] for b in novos) == [1, 2]
-    momentos = {b["selecoes"][0]["fixture_id"]: b["selecoes"][0]["ao_vivo"]["momento"]
-                for b in novos}
-    assert momentos == {1: "1º tempo", 2: "2º tempo"}
-    # No 1o tempo entram os gols ate o intervalo e os do jogo inteiro: cedo,
-    # 0x0, ha opcao barbada (60%+), e nao so zebra.
+    # Os de 8' e 89' ficam fora dos momentos: com so dois jogos, nada sai.
+    dois = [_rolando(1, 35), _rolando(2, 62), _rolando(3, 8), _rolando(4, 89)]
+    assert casos_auto.montar_ao_vivo_se_der(dois, db, agora, pasta=tmp_path) == []
+    [b] = casos_auto.montar_ao_vivo_se_der([*dois, _rolando(5, 80)], db, agora,
+                                           pasta=tmp_path)
+    assert {s["fixture_id"]: s["ao_vivo"]["momento"] for s in b["selecoes"]} == {
+        1: "1º tempo", 2: "2º tempo", 5: "Reta final"}
+    # No 1o tempo entram os gols ate o intervalo e os do jogo inteiro.
     previsto = banco.previsoes_dos_jogos(db, [1])[1]
     chances = gerador_ao_vivo._chances_ao_vivo(_rolando(1, 15), previsto, {})
     assert any(k.startswith("ht_") for k in chances)
     assert any(0.60 <= v <= 0.85 for v in chances.values())
-    assert len({b["estrategia"] for b in novos}) == 2          # niveis diferentes
-    # O mesmo momento do mesmo jogo nao ganha outra simples...
-    de_novo = casos_auto.montar_ao_vivo_se_der(partidas, db, agora, pasta=tmp_path)
-    assert all(len(b["selecoes"]) > 1 for b in de_novo)
-    # ...mas o momento seguinte ganha, com outro mercado.
-    [reta] = casos_auto.montar_ao_vivo_se_der([_rolando(2, 80)], db, agora,
-                                              pasta=tmp_path)
-    assert reta["selecoes"][0]["ao_vivo"]["momento"] == "Reta final"
-    assert reta["selecoes"][0]["chave"] != next(
-        b for b in novos if b["selecoes"][0]["fixture_id"] == 2)["selecoes"][0]["chave"]
     conferidos = guardados.conferir(guardados.ler_do_banco(db, "2026-09-27"), db)
     assert all(s["situacao"] == "aguardando" for b in conferidos for s in b["selecoes"])
 
 
 def test_ao_vivo_cabe_mesmo_com_o_jogo_cheio_de_bilhetes_de_antes(tmp_path):
-    # O jogo ja esta na simples e em duas multiplas (as tres vagas de antes
-    # do jogo): o ao vivo tem as vagas dele.
+    # O jogo ja gastou as vagas de antes do jogo: o ao vivo tem as dele.
     db = tmp_path / "h.db"
-    _com_previsao(db, (1,))
+    _com_previsao(db, (1, 2, 3))
     agora = datetime(2026, 9, 27, 16, 0, tzinfo=BRASILIA)
     de_antes = [_bilhete(_selecao(1, chave, 0.5, inicio="2026-09-27T18:00:00Z"))
                 for chave in ("over_1_5", "btts", "home_win")]
     guardados.gravar_no_banco(db, "2026-09-27", de_antes)
-    assert casos_auto.montar_ao_vivo_se_der([_rolando(1, 62)], db, agora,
-                                            pasta=tmp_path)
+    assert casos_auto.montar_ao_vivo_se_der(
+        [_rolando(i, 62) for i in (1, 2, 3)], db, agora, pasta=tmp_path)
 
 
-def test_simples_deixa_de_fora_a_linha_exagerada_acima_do_normal():
+def test_linha_exagerada_acima_do_normal():
     jogo = {"over_2_5": 0.62, "btts": 0.58, "under_3_5": 0.80,
             "base_completa": {"over_2_5": 0.50, "btts": 0.56, "under_3_5": 0.70}}
     # 62% com a liga em 50%: 12 pontos acima, na faixa em que o modelo exagera.
-    assert simples._exagerada(jogo, "over_2_5", 0.62)
-    assert not simples._exagerada(jogo, "btts", 0.58)          # 2 pontos: no normal
-    assert not simples._exagerada(jogo, "under_3_5", 0.80)     # acima de 75%: vale
-    assert not simples._exagerada(jogo, "home_win", 0.62)      # familia nao medida
-    faixa = comum.Faixa(0.55, 0.85, 0.62, 1)
-    assert [c for c, _ in simples._simples_do_jogo(jogo, faixa, Counter())] == [
-        "under_3_5"]
+    assert comum._exagerada(jogo, "over_2_5", 0.62)
+    assert not comum._exagerada(jogo, "btts", 0.58)          # 2 pontos: no normal
+    assert not comum._exagerada(jogo, "under_3_5", 0.80)     # acima de 75%: vale
+    assert not comum._exagerada(jogo, "home_win", 0.62)      # familia nao medida
 
 
 def test_exagero_tambem_com_a_base_resumida_do_jogos_json():
     # jogos.json nao leva base_completa, so a base dos mercados principais:
     # "menos de" e "nao leva gol" saem dos contrarios.
     jogo = {"base": {"over_2_5": 0.52, "away_scores": 0.70}}
-    assert simples._exagerada(jogo, "under_2_5", 0.60)          # 12 pts acima de 48%
-    assert simples._exagerada(jogo, "home_clean_sheet", 0.40) is False  # fora da faixa
-    assert not simples._exagerada(jogo, "over_2_5", 0.54)       # 2 pts: no normal
+    assert comum._exagerada(jogo, "under_2_5", 0.60)          # 12 pts acima de 48%
+    assert comum._exagerada(jogo, "home_clean_sheet", 0.40) is False  # fora da faixa
+    assert not comum._exagerada(jogo, "over_2_5", 0.54)       # 2 pts: no normal
 
 
 def test_pipeline_leve_monta_os_do_dia_com_o_jogos_json(tmp_path, monkeypatch):
@@ -754,61 +732,29 @@ def test_bilhete_gravado_com_nome_velho_e_lido_com_o_novo(tmp_path):
     ]
 
 
-def test_simples_os_quatro_niveis_andam_juntos(monkeypatch):
-    # Todo nivel cabe em todo jogo: a divisao sai igual (o com menos primeiro).
-    def uma_por_nivel(_jogo, faixa, _borda):
-        return [(f"chave_{faixa.alvo:.3f}", faixa.alvo)]
-
-    monkeypatch.setattr(simples, "_simples_do_jogo", uma_por_nivel)
-    jogos = [{"fixture_id": i, "utc_date": f"2026-09-28T{10 + i:02d}:00:00Z",
-              "home": f"C{i}", "away": f"F{i}", "league": "L"} for i in range(8)]
-    monkeypatch.setattr(bilhetes, "selecao_de", lambda _jogo, chave: {"chave": chave})
-    agora = datetime(2026, 9, 28, 6, 10, tzinfo=BRASILIA)
-    feitas = simples.montar_simples(jogos, agora, comum.Usos(maximo=1))
-    contagem = {n: sum(b["estrategia"] == n for b in feitas)
-                for n, *_ in simples.NIVEIS_DA_SIMPLES}
-    assert set(contagem.values()) == {2}
-    # Com vaga nos jogos, a segunda volta leva cada nivel a cota do dia.
-    feitas = simples.montar_simples(jogos, agora, comum.Usos())
-    contagem = {n: sum(b["estrategia"] == n for b in feitas)
-                for n, *_ in simples.NIVEIS_DA_SIMPLES}
-    assert set(contagem.values()) == {comum.POR_DIA_ATRASADO}
-
-
-def test_selo_que_ja_tem_os_30_da_a_vez_aos_atrasados(monkeypatch):
-    def uma_por_nivel(_jogo, faixa, _borda):
-        return [(f"chave_{faixa.alvo:.3f}", faixa.alvo)]
-
-    monkeypatch.setattr(simples, "_simples_do_jogo", uma_por_nivel)
-    monkeypatch.setattr(bilhetes, "selecao_de", lambda _jogo, chave: {"chave": chave})
-    jogos = [{"fixture_id": i, "utc_date": f"2026-09-28T{10 + i // 6:02d}:{i % 6}0:00Z",
-              "home": f"C{i}", "away": f"F{i}", "league": "L"} for i in range(12)]
-    agora = datetime(2026, 9, 28, 6, 10, tzinfo=BRASILIA)
-    ja_tem = {"simples · equilibrada": 32, "simples · barbada": 9}
-    feitas = simples.montar_simples(jogos, agora, comum.Usos(maximo=1), ja_tem)
-    por_nivel = {n: sum(b["estrategia"] == n for b in feitas)
-                 for n, *_ in simples.NIVEIS_DA_SIMPLES}
-    # Um jogo, uma simples: a equilibrada (ja julgavel) fica so com a cota
-    # dela e os atrasados levam o resto.
-    assert por_nivel["Simples equilibrada"] == comum.POR_DIA_EM_DIA
-    assert sum(por_nivel.values()) == 12
+def test_selo_que_ja_tem_os_30_da_a_vez_aos_atrasados():
+    jogos = _dia_de_jogos(40)
+    agora = datetime(2026, 9, 27, 6, 10, tzinfo=BRASILIA)
+    ja_tem = {"múltipla · equilibrada": 32, "múltipla · barbada": 9}
+    feitas = Counter(b["estrategia"] for b in auto.montar(jogos, agora,
+                                                          contagem=ja_tem))
+    assert feitas["Múltipla equilibrada"] == comum.POR_DIA_EM_DIA
+    assert feitas["Múltipla barbada"] > comum.POR_DIA_EM_DIA
     assert comum.selo_do_nome("Múltipla barbada") == "múltipla · barbada"
     assert comum.cota_do_selo("múltipla · barbada", {"múltipla · barbada": 4}) == \
         comum.POR_DIA_ATRASADO
 
 
 def test_ao_vivo_varia_o_mercado_entre_jogos_parecidos(tmp_path):
-    # Quatro jogos iguais no mesmo minuto: nao saem quatro vezes o mesmo mercado.
+    # Seis jogos iguais no mesmo minuto: dois bilhetes, de niveis e mercados
+    # diferentes.
     db = tmp_path / "h.db"
-    _com_previsao(db, (1, 2, 3, 4))
+    _com_previsao(db, range(1, 7))
     agora = datetime(2026, 9, 27, 16, 0, tzinfo=BRASILIA)
-    partidas = [_rolando(i, 15) for i in (1, 2, 3, 4)]
-    todos = casos_auto.montar_ao_vivo_se_der(partidas, db, agora, pasta=tmp_path)
-    novos = [b for b in todos if len(b["selecoes"]) == 1]
-    chaves = [b["selecoes"][0]["chave"] for b in novos]
-    assert len(novos) == 4 and len(set(chaves)) >= 3
-    # Os tres niveis andando juntos: nenhum repete antes dos tres saírem.
-    assert len({b["estrategia"] for b in novos[:3]}) == 3
+    novos = casos_auto.montar_ao_vivo_se_der(
+        [_rolando(i, 15) for i in range(1, 7)], db, agora, pasta=tmp_path)
+    assert len(novos) == 2 and len({b["estrategia"] for b in novos}) == 2
+    assert len({s["chave"] for b in novos for s in b["selecoes"]}) >= 2
 
 
 def test_ao_vivo_de_varios_jogos_um_mercado_de_cada(tmp_path):
@@ -817,18 +763,14 @@ def test_ao_vivo_de_varios_jogos_um_mercado_de_cada(tmp_path):
     agora = datetime(2026, 9, 27, 16, 0, tzinfo=BRASILIA)
     partidas = [_rolando(1, 20), _rolando(2, 55), _rolando(3, 60), _rolando(4, 75)]
     todos = casos_auto.montar_ao_vivo_se_der(partidas, db, agora, pasta=tmp_path)
-    varios = [b for b in todos if len(b["selecoes"]) > 1]
-    assert 1 <= len(varios) <= gerador_ao_vivo.MULTIPLAS_AO_VIVO_POR_LEITURA
-    for b in varios:
+    assert 1 <= len(todos) <= gerador_ao_vivo.POR_LEITURA
+    for b in todos:
         jogos = [s["fixture_id"] for s in b["selecoes"]]
-        assert len(set(jogos)) == len(jogos)                 # um mercado por jogo
+        assert len(set(jogos)) == len(jogos) == MINIMO_DE_JOGOS
         assert b["tipo"] == "ao_vivo" and b["estrategia"].startswith("Ao vivo")
     # Cada jogo em um so de varios por leitura.
-    jogos = [s["fixture_id"] for b in varios for s in b["selecoes"]]
+    jogos = [s["fixture_id"] for b in todos for s in b["selecoes"]]
     assert len(set(jogos)) == len(jogos)
-    # Os jogos que entraram num de varios ainda tem a sua simples.
-    simples = {b["selecoes"][0]["fixture_id"] for b in todos if len(b["selecoes"]) == 1}
-    assert set(jogos) <= simples
 
 
 def test_ao_vivo_de_varios_jogos_sai_de_meia_em_meia_hora(tmp_path):
@@ -838,9 +780,8 @@ def test_ao_vivo_de_varios_jogos_sai_de_meia_em_meia_hora(tmp_path):
     partidas = [_rolando(1, 20), _rolando(2, 55), _rolando(3, 60), _rolando(4, 75)]
 
     def de_varios(minutos):
-        return [b for b in casos_auto.montar_ao_vivo_se_der(
+        return casos_auto.montar_ao_vivo_se_der(
             partidas, db, agora + timedelta(minutes=minutos), pasta=tmp_path)
-            if len(b["selecoes"]) > 1]
 
     assert de_varios(0)
     assert not de_varios(10) and not de_varios(20)
@@ -850,18 +791,14 @@ def test_ao_vivo_de_varios_jogos_sai_de_meia_em_meia_hora(tmp_path):
 def test_ao_vivo_com_o_mesmo_jogo_duas_vezes_na_lista_nao_repete_entrada(tmp_path):
     # 28/09/2026: o FotMob devolveu Libertad x Olimpia duas vezes, e um
     # bilhete de varios jogos saiu com "menos de 8.5 escanteios" dele duas
-    # vezes (e uma simples a mais do mesmo jogo no mesmo momento).
+    # vezes.
     db = tmp_path / "h.db"
     _com_previsao(db, (1, 2, 3))
     agora = datetime(2026, 9, 27, 16, 0, tzinfo=BRASILIA)
     partidas = [_rolando(1, 80), _rolando(1, 80), _rolando(2, 75), _rolando(3, 60)]
     todos = casos_auto.montar_ao_vivo_se_der(partidas, db, agora, pasta=tmp_path)
-    for b in todos:
-        jogos = [s["fixture_id"] for s in b["selecoes"]]
-        assert len(set(jogos)) == len(jogos), b["nome"]
-    simples = [(b["selecoes"][0]["fixture_id"], b["selecoes"][0]["ao_vivo"]["momento"])
-               for b in todos if len(b["selecoes"]) == 1]
-    assert len(set(simples)) == len(simples)
+    assert [sorted(s["fixture_id"] for s in b["selecoes"]) for b in todos] == [
+        [1, 2, 3]]
 
 
 def test_multipla_ao_vivo_nunca_junta_o_mesmo_jogo():
@@ -873,7 +810,7 @@ def test_multipla_ao_vivo_nunca_junta_o_mesmo_jogo():
     agora = datetime(2026, 9, 27, 16, 0, tzinfo=BRASILIA)
     niveis = gerador_ao_vivo.NIVEIS_AO_VIVO
     assert gerador_ao_vivo.montar_multipla_ao_vivo(
-        [jogo, jogo], agora, 1, niveis, comum.Usos(), {}) is None
+        [jogo] * 3, agora, 1, niveis, comum.Usos(), {}) is None
 
 
 def test_placar_da_tela_por_selo_forma_e_nivel():
@@ -1091,21 +1028,20 @@ def test_selecao_sem_numero_tres_dias_depois_do_jogo_e_anulada():
 
 def test_multipla_curta_e_com_odd_das_casas_vem_antes():
     odds = {"mercado": {"casas": 3}}
-    jogos = [
-        _jogo(1, over_1_5=0.82, home_or_draw=0.80, **odds),
-        _jogo(2, under_4_5=0.82, no_draw=0.80, **odds),
-        _jogo(3, over_0_5=0.90, home_scores=0.90, **odds),
-    ]
-    candidatos = [(j, c, j[c]) for j in jogos
-                  for c in ("over_1_5", "home_or_draw", "under_4_5", "no_draw",
-                            "over_0_5", "home_scores") if isinstance(j.get(c), float)]
+    pares = {1: ("over_1_5", "home_or_draw"), 2: ("under_4_5", "no_draw"),
+             3: ("over_0_5", "home_scores"), 4: ("under_3_5", "draw_or_away")}
+    jogos = [_jogo(i, **{sem: 0.90, com: 0.86}, **odds)
+             for i, (sem, com) in pares.items()]
+    candidatos = [(j, c, j[c]) for j in jogos for c in pares[j["fixture_id"]]]
     combo = multiplas._melhor_combinacao(candidatos, multiplas.BARBADA)
-    assert [c[1] for c in combo] == ["home_or_draw", "no_draw"]
+    assert len(combo) == MINIMO_DE_JOGOS
+    com_odd = {c for _, c, _ in combo if mercado.tem_odd({}, c)}
     # Sem odds no jogo, os mesmos mercados nao tem preferencia: vale o alvo.
     sem = [({**j, "mercado": None}, c, p) for j, c, p in candidatos]
-    combo = multiplas._melhor_combinacao(sem, multiplas.BARBADA)
-    assert len(combo) == 2
-    assert [c[1] for c in combo] != ["home_or_draw", "no_draw"]
+    outro = multiplas._melhor_combinacao(sem, multiplas.BARBADA)
+    assert len(outro) == MINIMO_DE_JOGOS
+    assert len(com_odd) > sum(mercado.tem_odd({}, c) for _, c, _ in outro) \
+        or len(com_odd) == MINIMO_DE_JOGOS
 
 
 def test_por_fase_separa_antes_e_depois_da_mudanca():
@@ -1136,10 +1072,6 @@ def test_bilhetes_do_dia_preferem_mercado_com_odd_das_casas():
     # A mesma lista sem odds: os mercados que tem odd aparecem bem menos.
     sem_odds = auto.montar(sem, agora)
     assert sum(map(_com_odd, montados)) > 1.2 * sum(map(_com_odd, sem_odds))
-    # E a simples varia o mercado, com e sem odd.
-    feitas = [b for b in montados if b["tipo"] == "simples"]
-    assert len({b["selecoes"][0]["chave"] for b in feitas}) >= 6
-    assert 0 < sum(map(_com_odd, feitas)) < len(feitas)
 
 
 def test_multipla_troca_a_mais_curta_pela_que_tem_odd_em_tudo():

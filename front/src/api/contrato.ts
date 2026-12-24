@@ -644,6 +644,7 @@ export interface PreviaDoBilhete {
   chance: number;
   cotacao: number;
   dia: string;
+  falta: string | null;
 }
 export interface Resultados {
   campeonatos: Campeonato[];

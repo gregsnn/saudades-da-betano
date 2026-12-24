@@ -12,6 +12,7 @@ from modelo.escanteios_e_cartoes import MERCADOS_DOS_EXTRAS, ROTULOS_DOS_EXTRAS
 from modelo.gols.conferencia import VERIFICADORES
 from modelo.gols.do_placar import ROTULOS_DO_PLACAR
 from modelo.gols.entradas import ENTRADAS
+from modelo.gols.tempos import chance_com_os_dois_tempos
 from nucleo import poisson
 
 
@@ -56,10 +57,25 @@ def rotulo(jogo, chave):
     )
 
 
+def _chance_dos_gols(jogo, condicoes):
+    """A chance de todas as condicoes de gol baterem no mesmo jogo."""
+    # A condicao de um tempo nao se decide pelo placar final (devolve None).
+    if any(bate(0, 0, None, None) is None for bate in condicoes):
+        return chance_com_os_dois_tempos(jogo, condicoes)
+    matriz = poisson.matriz_de_placares(jogo["lambda_home"], jogo["lambda_away"])
+    return sum(
+        celula
+        for gc, linha in enumerate(matriz)
+        for gf, celula in enumerate(linha)
+        if all(bate(gc, gf, None, None) for bate in condicoes)
+    )
+
+
 def chance_conjunta(jogo, chaves):
     """
     A chance de todas as condicoes baterem juntas. As de gols somam as
-    celulas da tabela de placares - e nao multiplicam, porque no mesmo jogo
+    celulas da tabela de placares (com os do intervalo, se ha mercado de um
+    tempo) - e nao multiplicam, porque no mesmo jogo
     andam juntas (mais de 2.5 e ambas marcam, por exemplo). As de cartao e
     escanteio multiplicam, corrigidas pelo fator medido de como andam juntas
     com o resto (FATORES): de cada uma, o fator mais forte com as de gol, e
@@ -78,13 +94,7 @@ def chance_conjunta(jogo, chaves):
         for outro in de_cartao[i + 1:]:
             chance *= fator_do_par(extra, outro)
     if de_gol:
-        matriz = poisson.matriz_de_placares(jogo["lambda_home"], jogo["lambda_away"])
-        chance *= sum(
-            celula
-            for gc, linha in enumerate(matriz)
-            for gf, celula in enumerate(linha)
-            if all(VERIFICADORES[c](gc, gf, None, None) for c in de_gol)
-        )
+        chance *= _chance_dos_gols(jogo, [VERIFICADORES[c] for c in de_gol])
     # Nunca acima da menor das partes: o fator corrige, nao inventa.
     return min(chance, *(jogo[c] for c in de_cartao)) if de_cartao else chance
 

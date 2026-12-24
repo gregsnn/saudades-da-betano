@@ -34,7 +34,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function abrirAba(recusa?: string) {
+async function abrirAba(recusa?: string, falta: string | null = null) {
   const mandados: unknown[] = [];
   const respostas: Record<string, unknown> = {
     "/api/bilhetes": base,
@@ -47,7 +47,7 @@ async function abrirAba(recusa?: string) {
     http.post("*/api/bilhetes/previa", () =>
       recusa
         ? HttpResponse.json({ detail: recusa }, { status: 409 })
-        : HttpResponse.json({ dia: meu.dia, chance: 0.4, cotacao: 2.5 }),
+        : HttpResponse.json({ dia: meu.dia, chance: 0.4, cotacao: 2.5, falta }),
     ),
     http.post("*/api/bilhetes", async ({ request }) => {
       mandados.push(await request.json());
@@ -89,4 +89,12 @@ test("a recusa do servidor aparece e nao deixa guardar; tirar o palpite limpa", 
   fireEvent.click(screen.getByRole("button", { name: /^Tirar/ }));
   expect(screen.queryByText("Esses palpites não acontecem juntos.")).toBeNull();
   expect(screen.getByText(/toque nos palpites/)).toBeTruthy();
+});
+
+test("com menos de tres jogos mostra a conta e o que falta, sem guardar", async () => {
+  await abrirAba(undefined, "Faltam 2 jogos: o bilhete tem pelo menos 3.");
+  expect(await screen.findByText(/^Faltam 2 jogos/)).toBeTruthy();
+  expect(screen.getByText("40,0%")).toBeTruthy();
+  const guardar = screen.getByRole<HTMLButtonElement>("button", { name: "Guardar bilhete" });
+  expect(guardar.disabled).toBe(true);
 });

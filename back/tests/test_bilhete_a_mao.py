@@ -1,6 +1,7 @@
 """O bilhete que o dono monta: a conta, as recusas e a ida e volta pelo servidor."""
 
 import json
+import math
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -9,8 +10,9 @@ from fastapi.testclient import TestClient
 import banco
 from casos import bilhete_a_mao, bilhetes, bilhetes_automaticos
 from modelo.bilhetes import a_mao
+from modelo.gols.tempos import half_time_probabilities
 from nucleo import opcoes, poisson
-from saida.contrato import PalpitesDoJogo
+from saida.contrato import PalpitesDoJogo, PreviaDoBilhete
 from servidor.app import app
 
 AGORA = datetime(2026, 12, 23, 22, 0, tzinfo=UTC)
@@ -22,11 +24,13 @@ def _jogo(fid=1, inicio="2026-12-24T17:00:00Z", **mudar):
             "league": "Liga", "utc_date": inicio, "lambda_home": lc,
             "lambda_away": lf, "home_win": 0.48, "draw": 0.25, "away_win": 0.27,
             "over_1_5": poisson.chance_de_passar(lc + lf, 1.5),
+            "under_1_5": 1 - poisson.chance_de_passar(lc + lf, 1.5),
             "over_2_5": poisson.chance_de_passar(lc + lf, 2.5),
             "under_2_5": 1 - poisson.chance_de_passar(lc + lf, 2.5),
-            "ht_over_0_5": 0.7, "ht_home_win": 0.35, **mudar}
+            **half_time_probabilities(lc, lf, lc * 0.44, lf * 0.44), **mudar}
 
 
+TRES = [(1, "home_win"), (2, "over_2_5"), (3, "over_1_5")]
 JOGOS = {1: _jogo(), 2: _jogo(2, "2026-12-25T01:00:00Z"), 3: _jogo(3)}
 
 
@@ -46,6 +50,23 @@ def test_dois_palpites_do_mesmo_jogo_usam_a_chance_conjunta():
     assert 0.48 * JOGOS[1]["over_2_5"] < selecao["prob"] < 0.48
 
 
+def test_o_1o_tempo_entra_junto_com_o_jogo_todo():
+    j = JOGOS[1]
+
+    def junto(*chaves):
+        _, b = a_mao.montar([(1, c) for c in chaves], JOGOS, AGORA)
+        return b["selecoes"][0]["prob"]
+    # Quem vence o 1o tempo quase sempre vence o jogo: bem mais que o produto.
+    venceu = junto("home_win", "ht_home_win")
+    assert 1.4 * j["home_win"] * j["ht_home_win"] < venceu < j["ht_home_win"]
+    # 2 gols ate o intervalo ja garantem mais de 1.5 no jogo.
+    assert junto("over_1_5", "ht_over_1_5") == pytest.approx(j["ht_over_1_5"], abs=1e-3)
+    # Sem gol no 1o tempo e poucos no jogo: o 2o tempo sozinho decide.
+    um_ou_menos = math.exp(-j["sh_expected"]) * (1 + j["sh_expected"])
+    assert junto("under_1_5", "ht_under_0_5") == pytest.approx(
+        j["ht_under_0_5"] * um_ou_menos, abs=1e-3)
+
+
 @pytest.mark.parametrize(("escolhas", "motivo"), [
     ([], "pelo menos um"),
     ([(9, "home_win")], "saiu da lista"),
@@ -54,7 +75,8 @@ def test_dois_palpites_do_mesmo_jogo_usam_a_chance_conjunta():
     ([(1, "escanteios_over_9_5")], "não tem"),
     ([(1, "home_win"), (1, "away_win")], "não acontecem juntos"),
     ([(1, "over_2_5"), (1, "under_2_5")], "não acontecem juntos"),
-    ([(1, "home_win"), (1, "ht_home_win")], "1º tempo só entra sozinho")])
+    ([(1, "under_1_5"), (1, "ht_over_1_5")], "não acontecem juntos"),
+    ([(1, "over_1_5"), (1, "under_2_5"), (1, "over_2_5")], "não acontecem juntos")])
 def test_o_que_nao_da_diz_por_que(escolhas, motivo):
     jogos = {**JOGOS, 4: _jogo(4, "2026-12-23T21:00:00Z")}
     with pytest.raises(a_mao.EscolhaInvalida, match=motivo):
@@ -63,7 +85,9 @@ def test_o_que_nao_da_diz_por_que(escolhas, motivo):
 
 def test_so_apaga_o_feito_a_mao_antes_do_primeiro_jogo(tmp_path):
     db = tmp_path / "h.db"
-    dia, b = a_mao.montar([(1, "home_win"), (2, "over_2_5")], JOGOS, AGORA)
+    dia, b = a_mao.montar(TRES, JOGOS, AGORA)
+    with pytest.raises(a_mao.EscolhaInvalida, match="Falta 1 jogo"):
+        bilhete_a_mao.guardar(db, dia, {**b, "selecoes": b["selecoes"][:2]})
     automatico = {**b, "origem": "automatico", "tipo": "segura", "nome": "Auto"}
     banco.gravar_bilhetes(db, dia, [automatico])
     meu = bilhete_a_mao.guardar(db, dia, b)
@@ -80,7 +104,7 @@ def test_so_apaga_o_feito_a_mao_antes_do_primeiro_jogo(tmp_path):
 
 def test_o_meu_bilhete_nao_impede_os_automaticos_do_dia(tmp_path):
     db = tmp_path / "h.db"
-    dia, b = a_mao.montar([(1, "home_win")], JOGOS, AGORA)
+    dia, b = a_mao.montar(TRES, JOGOS, AGORA)
     bilhete_a_mao.guardar(db, dia, b)
     previsoes = [{**j, "confidence": "alta"} for j in JOGOS.values()]
     novos = bilhetes_automaticos.montar_se_for_a_hora(previsoes, db, AGORA,
@@ -95,7 +119,7 @@ def test_o_meu_bilhete_nao_impede_os_automaticos_do_dia(tmp_path):
 def http(tmp_path, monkeypatch):
     amanha = (datetime.now(UTC) + timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
     (tmp_path / "jogos.json").write_text(
-        json.dumps([_jogo(i, amanha) for i in (1, 2)]), encoding="utf-8")
+        json.dumps([_jogo(i, amanha) for i in (1, 2, 3)]), encoding="utf-8")
     monkeypatch.setattr(opcoes, "PASTA_DADOS", tmp_path)
     monkeypatch.setattr(opcoes, "BANCO", tmp_path / "h.db")
     monkeypatch.delenv("SENHA_DO_PAINEL", raising=False)
@@ -110,7 +134,14 @@ def test_da_escolha_na_tela_ao_bilhete_na_aba_e_de_volta(http):
     assert http.get("/api/palpites/99").status_code == 404
     pedido = {"nome": "Meu", "palpites": [{"fixture_id": 1, "chave": "home_win"},
                                           {"fixture_id": 2, "chave": "over_2_5"}]}
+    # Com dois jogos ja mostra a conta, mas nao guarda.
     previa = http.post("/api/bilhetes/previa", json=pedido).json()
+    assert previa["falta"].startswith("Falta 1 jogo")
+    assert http.post("/api/bilhetes", json=pedido).status_code == 409
+    pedido["palpites"].append({"fixture_id": 3, "chave": "ht_under_1_5"})
+    previa = http.post("/api/bilhetes/previa", json=pedido).json()
+    PreviaDoBilhete.model_validate(previa)
+    assert previa["falta"] is None
     assert previa["cotacao"] == pytest.approx(1 / previa["chance"])
     guardado = http.post("/api/bilhetes", json=pedido)
     assert guardado.status_code == 201

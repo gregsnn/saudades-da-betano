@@ -3316,12 +3316,23 @@
         },
         "dia": {
           "type": "string"
+        },
+        "falta": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
         "dia",
         "chance",
-        "cotacao"
+        "cotacao",
+        "falta"
       ],
       "title": "PreviaDoBilhete",
       "type": "object"

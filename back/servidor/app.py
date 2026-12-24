@@ -402,7 +402,8 @@ def _regravar_bilhetes():
 def previa_do_bilhete(pedido: PedidoDeBilhete):
     dia, bilhete = _montado(pedido)
     chance = a_mao.chance_de(bilhete)
-    return {"dia": dia, "chance": chance, "cotacao": 1 / chance}
+    return {"dia": dia, "chance": chance, "cotacao": 1 / chance,
+            "falta": a_mao.falta(bilhete)}
 
 
 @app.post("/api/bilhetes", status_code=201)

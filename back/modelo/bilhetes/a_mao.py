@@ -10,6 +10,7 @@ from datetime import UTC, datetime
 from modelo.bilhetes.selecoes import SEPARADOR, rotulo, selecao_de
 from modelo.mercados_do_app import (
     GOLS_NO_1T,
+    MINIMO_DE_JOGOS,
     TOTAL_DE_GOLS,
     VITORIA,
     VITORIA_NO_1T,
@@ -23,7 +24,6 @@ GRUPOS = (
     ("Quem vence o 1º tempo", VITORIA_NO_1T),
 )
 ORDEM = [chave for _, chaves in GRUPOS for chave in chaves]
-DO_1T = {*GOLS_NO_1T, *VITORIA_NO_1T}
 # Os mesmos pontos dos automaticos: os dois entram na mesma conta.
 VALOR = 10.0
 NOME = "Meu bilhete"
@@ -55,10 +55,6 @@ def _selecao(jogo, chaves, agora):
         raise EscolhaInvalida(f"{nome} já começou: tire do bilhete.")
     if any(c not in ORDEM or not isinstance(jogo.get(c), float) for c in chaves):
         raise EscolhaInvalida(f"{nome} não tem um desses palpites.")
-    if len(chaves) > 1 and DO_1T & set(chaves):
-        raise EscolhaInvalida(
-            f"{nome}: palpite do 1º tempo só entra sozinho no jogo, porque o app "
-            "não sabe a chance dele junto com outro.")
     selecao = selecao_de(jogo, SEPARADOR.join(sorted(chaves, key=ORDEM.index)))
     if selecao["prob"] < CHANCE_MINIMA:
         raise EscolhaInvalida(f"{nome}: esses palpites não acontecem juntos.")
@@ -89,6 +85,15 @@ def montar(escolhas, jogos, agora, nome="", comentario=None):
         "valor": VALOR,
         "selecoes": sorted(selecoes, key=lambda s: (s["inicio"], s["fixture_id"])),
     }
+
+
+def falta(bilhete):
+    """O que falta para o bilhete poder ser guardado, ou None."""
+    faltam = MINIMO_DE_JOGOS - len(bilhete["selecoes"])
+    if faltam <= 0:
+        return None
+    return (f"{'Falta 1 jogo' if faltam == 1 else f'Faltam {faltam} jogos'}: "
+            f"o bilhete tem pelo menos {MINIMO_DE_JOGOS}.")
 
 
 def chance_de(bilhete):

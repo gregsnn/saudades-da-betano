@@ -686,6 +686,7 @@ export const PreviaDoBilhete = z.object({
   "chance": z.number(),
   "cotacao": z.number(),
   "dia": z.string(),
+  "falta": z.nullable(z.string()),
 });
 
 export const Resultados = z.object({

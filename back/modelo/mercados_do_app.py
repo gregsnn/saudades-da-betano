@@ -21,3 +21,7 @@ DE_BILHETE = TOTAL_DE_GOLS + VITORIA + GOLS_NO_1T + VITORIA_NO_1T
 DO_JOGO = (*TOTAL_DE_GOLS, "home_win", "draw", "away_win")
 DO_1T = (*GOLS_NO_1T, "ht_home_win", "ht_draw", "ht_away_win")
 DA_TELA = DO_JOGO + DO_1T
+
+# Todo bilhete novo e uma multipla de pelo menos 3 jogos (decisao do dono em
+# 23/12/2026: com menos que isso a casa paga pouco).
+MINIMO_DE_JOGOS = 3

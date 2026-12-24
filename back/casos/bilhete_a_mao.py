@@ -18,6 +18,8 @@ _um_por_vez = threading.Lock()
 
 def guardar(db_path: Caminho, dia: str, bilhete: Dado) -> str:
     """Grava o bilhete no dia e devolve o id dele na tela."""
+    if falta := a_mao.falta(bilhete):
+        raise a_mao.EscolhaInvalida(falta)
     with _um_por_vez:
         if any(b.get("origem") == "manual" and a_mao.mesmas_selecoes(b, bilhete)
                for b in bilhetes.ler_do_banco(db_path, dia)):

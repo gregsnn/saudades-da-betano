@@ -139,6 +139,8 @@ class PreviaDoBilhete(Modelo):
     dia: str
     chance: float
     cotacao: float
+    # "Faltam 2 jogos: ..."; so sem isto da para guardar.
+    falta: str | None
 
 
 class BilheteGuardado(Modelo):

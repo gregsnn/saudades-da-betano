@@ -179,11 +179,11 @@ def _montar_e_apagar_um(cliente, lista):
     """O bilhete do dono pela rota de verdade: conta, guarda, aparece e some."""
     agora = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     palpites = []
-    for jogo in [j for j in lista if j["utc_date"] > agora][:2]:
+    for jogo in [j for j in lista if j["utc_date"] > agora][:3]:
         grupos = cliente.get(f"/api/palpites/{jogo['fixture_id']}").json()["grupos"]
         palpites.append({"fixture_id": jogo["fixture_id"],
                          "chave": grupos[1]["opcoes"][0]["chave"]})
-    if not palpites:
+    if len(palpites) < 3:
         return "sem jogo para montar um bilhete"
     pedido = {"nome": "Ensaio", "palpites": palpites}
     previa = cliente.post("/api/bilhetes/previa", json=pedido).json()

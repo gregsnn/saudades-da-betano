@@ -4,9 +4,9 @@ equilibrada e zebra (MULTIPLAS_POR_FAIXA), e bingo, uma estrategia cada, em
 rodizio (ESTRATEGIAS_ARRISCADAS). So os quatro mercados do app
 (modelo/mercados_do_app.py): total de gols e vitoria, no jogo e no 1o tempo.
 
-Um jogo por selecao; entre as combinacoes que caem na faixa, a sem mercado
-repetido, a mais curta, a com mais mercados que tem odd das casas, mais
-confianca alta e mais perto do alvo.
+Um jogo por selecao, pelo menos MINIMO_DE_JOGOS. Entre as combinacoes que
+caem na faixa, a sem mercado repetido, a mais curta, a com mais mercados que
+tem odd das casas, mais confianca alta e mais perto do alvo.
 """
 
 import itertools
@@ -17,15 +17,16 @@ from modelo.bilhetes_automaticos.comum import (
     VALOR,
     Faixa,
     _agora_utc,
+    _exagerada,
     _mercado,
     _parte_com_odd,
     cota_do_selo,
     selo_do_nome,
 )
-from modelo.bilhetes_automaticos.simples import _exagerada
 from modelo.mercados_do_app import (
     DE_BILHETE,
     GOLS_NO_1T,
+    MINIMO_DE_JOGOS,
     VITORIA,
     VITORIA_NO_1T,
 )
@@ -34,13 +35,12 @@ from modelo.mercados_do_app import (
 CANDIDATOS = 16
 
 
-# As multiplas, uma faixa por nivel, cada uma dentro do degrau do nome. Pelo
-# menos 2 selecoes: uma so seria uma simples.
-BARBADA = Faixa(0.60, 0.80, 0.66, 3, 2)
-EQUILIBRADA = Faixa(0.40, 0.595, 0.50, 5, 2)
-ZEBRA = Faixa(0.15, 0.395, 0.25, 5, 2)
+# As multiplas, uma faixa por nivel, cada uma dentro do degrau do nome.
+BARBADA = Faixa(0.60, 0.80, 0.66, 4)
+EQUILIBRADA = Faixa(0.40, 0.595, 0.50, 5)
+ZEBRA = Faixa(0.15, 0.395, 0.25, 5)
 # Bingo: o degrau e menos de 15%, e 14,5% deixa folga para o arredondamento.
-ARRISCADA = Faixa(0.07, 0.145, 1 / 9, 6, 2)
+ARRISCADA = Faixa(0.07, 0.145, 1 / 9, 6)
 
 
 class Escolha:
@@ -74,19 +74,19 @@ def _entre(minimo, maximo, *chaves, preferida):
 # mercados servem, faixa). O bingo e o rodizio das ESTRATEGIAS_ARRISCADAS.
 MULTIPLAS_POR_FAIXA = [
     ("Múltipla barbada",
-     "Duas ou três seleções de 78% a 93%, 60% a 80% juntas (paga ~1,5x): o "
+     "Três ou quatro seleções de 78% a 93%, 60% a 80% juntas (paga ~1,5x): o "
      "topo da escada, onde o modelo tem que acertar quase sempre.",
-     _entre(0.78, 0.93, *DE_BILHETE, preferida=0.85), BARBADA),
+     _entre(0.78, 0.93, *DE_BILHETE, preferida=0.87), BARBADA),
     # Selecoes de ate 88%: as de 90% ou mais sao quase certas e ensinam
     # pouco - e quatro delas ainda passariam de 60% juntas.
     ("Múltipla equilibrada",
      "Seleções de 63% a 88% cada, 40% a 60% juntas (paga ~2x): a faixa de "
      "chance alta, onde um erro de calibração passa despercebido.",
-     _entre(0.63, 0.88, *DE_BILHETE, preferida=0.72), EQUILIBRADA),
+     _entre(0.63, 0.88, *DE_BILHETE, preferida=0.79), EQUILIBRADA),
     ("Múltipla zebra",
      "Seleções de 45% a 85%, 15% a 40% juntas (paga 3x a 6x): o meio da "
      "escada.",
-     _entre(0.45, 0.85, *DE_BILHETE, preferida=0.55), ZEBRA),
+     _entre(0.45, 0.85, *DE_BILHETE, preferida=0.63), ZEBRA),
 ]
 
 ESTRATEGIAS_ARRISCADAS = [
@@ -119,7 +119,7 @@ def _melhor_combinacao(candidatos, faixa):
     erro do modelo e, na casa, a margem.
     """
     melhor, nota_melhor = None, None
-    for tamanho in range(faixa.pelo_menos, faixa.selecoes + 1):
+    for tamanho in range(MINIMO_DE_JOGOS, faixa.selecoes + 1):
         for combo in itertools.combinations(candidatos, tamanho):
             if len({c[0]["fixture_id"] for c in combo}) < tamanho:
                 continue
@@ -170,7 +170,7 @@ def _um_bilhete(jogos, usos, estrategia, faixa, tipo, nome, agora, so_com_odd=Fa
         (jogo, chave, chance)
         for jogo in jogos if usos.disponivel(jogo["fixture_id"])
         for chave, chance in escolher(jogo)
-        # A linha que promete mais do que entrega (simples._exagerada) tambem
+        # A linha que promete mais do que entrega (comum._exagerada) tambem
         # fica fora das pernas: a multipla multiplica o exagero.
         if usos.cabe(jogo["fixture_id"], chave)
         and not _exagerada(jogo, chave, chance)

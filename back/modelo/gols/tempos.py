@@ -96,3 +96,48 @@ def half_time_probabilities(lambda_home, lambda_away, ht_home, ht_away):
         # este numero tende a ficar um tico abaixo do verdadeiro.
         "gol_nos_dois_tempos": (1 - sem_gol_1t) * (1 - sem_gol_2t),
     }
+
+
+# Ate quantos gols de cada time em cada tempo a conta junta olha: passar disso
+# e coisa de 1 jogo em 100 mil.
+TETO_POR_TEMPO = 8
+
+
+def _gols_do_primeiro_tempo(jogo):
+    """
+    (casa, visitante): os gols esperados de cada um no 1o tempo. O jogo
+    previsto guarda o total deles e a chance de cada um vencer o 1o tempo; a
+    divisao sai dai, por aproximacao (quanto mais do total e da casa, mais ela
+    vence).
+    """
+    total = jogo["ht_expected"]
+    menos, mais = 0.0, total
+    for _ in range(20):
+        casa = (menos + mais) / 2
+        placares = poisson.matriz_de_placares(casa, total - casa, TETO_POR_TEMPO)
+        vence = sum(p for c, linha in enumerate(placares) for p in linha[:c])
+        if vence < jogo["ht_home_win"]:
+            menos = casa
+        else:
+            mais = casa
+    return casa, total - casa
+
+
+def chance_com_os_dois_tempos(jogo, condicoes):
+    """
+    A chance de todas as `condicoes` (gc, gf, gc_1t, gf_1t) baterem juntas:
+    soma todo placar do intervalo com todo placar do 2o tempo. E o que deixa
+    juntar um palpite do 1o tempo com um do jogo todo, que andam juntos (quem
+    sai na frente no intervalo quase sempre vence).
+    """
+    casa_1t, fora_1t = _gols_do_primeiro_tempo(jogo)
+    primeiro = poisson.matriz_de_placares(casa_1t, fora_1t, TETO_POR_TEMPO)
+    segundo = poisson.matriz_de_placares(max(jogo["lambda_home"] - casa_1t, 0.01),
+                                         max(jogo["lambda_away"] - fora_1t, 0.01),
+                                         TETO_POR_TEMPO)
+    return sum(
+        p1 * p2
+        for c1, linha1 in enumerate(primeiro) for f1, p1 in enumerate(linha1)
+        for c2, linha2 in enumerate(segundo) for f2, p2 in enumerate(linha2)
+        if all(bate(c1 + c2, f1 + f2, c1, f1) for bate in condicoes)
+    )

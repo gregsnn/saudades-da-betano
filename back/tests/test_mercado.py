@@ -18,7 +18,7 @@ from fontes.fonte_bsd import odds as fonte_odds
 from fontes.fonte_bsd import rede
 from modelo import ao_vivo, mercado, regua
 from modelo import modelo_de_gols as previsao
-from modelo.bilhetes_automaticos import simples
+from modelo.bilhetes_automaticos import comum
 from nucleo.poisson import chance_de_passar
 
 AGORA = datetime.now(UTC)
@@ -311,8 +311,8 @@ def test_no_ao_vivo_so_o_calculo_do_app_encolhe_para_a_liga():
 
 def test_linha_longe_do_normal_so_sai_do_bilhete_no_calculo_do_app():
     jogo = {"base_completa": {"over_2_5": 0.5}}
-    assert simples._exagerada(jogo, "over_2_5", 0.6)
-    assert not simples._exagerada({**jogo, "mercado": {"casas": 9}}, "over_2_5", 0.6)
+    assert comum._exagerada(jogo, "over_2_5", 0.6)
+    assert not comum._exagerada({**jogo, "mercado": {"casas": 9}}, "over_2_5", 0.6)
 
 
 def test_o_acerto_separa_as_odds_do_calculo_do_app(tmp_path):

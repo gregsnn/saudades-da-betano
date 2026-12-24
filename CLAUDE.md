@@ -15,6 +15,8 @@ combinados de como mexer nele.
 - Só **quatro mercados** nos bilhetes e nas telas (`back/modelo/mercados_do_app.py`,
   decisão do dono em 23/12/2026): total de gols e vitória, no jogo e no 1º
   tempo. Os outros seguem calculados e conferidos só no banco.
+- Todo bilhete novo é **múltipla de pelo menos 3 jogos** (`MINIMO_DE_JOGOS`,
+  decisão do dono em 23/12/2026), do dia, ao vivo ou feito à mão.
 
 ## Onde roda
 
