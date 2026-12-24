@@ -95,8 +95,9 @@ def chance_conjunta(jogo, chaves):
             chance *= fator_do_par(extra, outro)
     if de_gol:
         chance *= _chance_dos_gols(jogo, [VERIFICADORES[c] for c in de_gol])
-    # Nunca acima da menor das partes: o fator corrige, nao inventa.
-    return min(chance, *(jogo[c] for c in de_cartao)) if de_cartao else chance
+    # Nunca acima da menor das partes: o fator corrige, nao inventa, e a vitoria
+    # que vem das odds e um pouco menor que a da tabela de placares.
+    return min([chance, *(jogo[c] for c in chaves if isinstance(jogo.get(c), float))])
 
 
 def selecao_de(jogo, chave):

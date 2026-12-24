@@ -50,6 +50,14 @@ def test_dois_palpites_do_mesmo_jogo_usam_a_chance_conjunta():
     assert 0.48 * JOGOS[1]["over_2_5"] < selecao["prob"] < 0.48
 
 
+def test_juntar_um_palpite_nunca_aumenta_a_chance():
+    # A vitoria das odds (44%) e menor que a da tabela de placares: juntar
+    # "mais de 0.5", que ela ja garante, nao pode subir a chance.
+    jogos = {1: _jogo(home_win=0.44, over_0_5=0.93)}
+    _, b = a_mao.montar([(1, "home_win"), (1, "over_0_5")], jogos, AGORA)
+    assert b["selecoes"][0]["prob"] == 0.44
+
+
 def test_o_1o_tempo_entra_junto_com_o_jogo_todo():
     j = JOGOS[1]
 
