@@ -46,6 +46,8 @@ class Selecao(Modelo):
     # jogo cancelado ou adiado (so o texto).
     motivo_tipo: Literal["azar", "leitura", "indefinido", "sem_xg"] | None = None
     motivo: str | None = None
+    # A chance pela media das casas no apito (modelo/bilhetes/odd_final.py).
+    odd_final: float | None = None
     # Cada condicao como passo de bilhete, com {casa} e {fora} no lugar dos
     # nomes (modelo/passos.py).
     passos: list[Passo]
@@ -53,6 +55,19 @@ class Selecao(Modelo):
 
 Forma = Literal["simples", "múltipla", "ao vivo"]
 Nivel = Literal["barbada", "equilibrada", "zebra", "bingo"]
+
+
+Sentido = Literal["a favor", "contra", "igual"]
+
+
+class OddFinalDoBilhete(Modelo):
+    """O prometido contra a odd final; o palpite sem odd segue com o prometido."""
+
+    prometida: float
+    chance: float
+    com_odd: int
+    total: int
+    sentido: Sentido
 
 
 class Bilhete(Modelo):
@@ -77,6 +92,7 @@ class Bilhete(Modelo):
     # A aposta do bilhete na banca (a fracao da banca do comeco do dia).
     aposta: float | None = None
     movimento: float | None = None
+    odd_final: OddFinalDoBilhete | None = None
     # O selo (modelo/bilhetes/niveis.py) e em que pe estava quando o pipeline
     # rodou (o servidor atualiza os que aguardam, em /api/ao-vivo).
     forma: Forma
@@ -219,6 +235,19 @@ class FaixaDasSelecoes(Modelo):
     bateu: float
 
 
+class ContraAOddFinal(Modelo):
+    """Para que lado a odd andou depois dos bilhetes, em media."""
+
+    palpites: int
+    jogos: int
+    # Quantos jogos o veredito espera.
+    minimo: int
+    a_favor: int
+    contra: int
+    media: float | None
+    veredito: Literal["aprendendo", "sem sinal", "a favor", "contra"]
+
+
 class ResumoDosBilhetes(Modelo):
     bilhetes: int
     conferidos: int
@@ -242,6 +271,7 @@ class ResumoDosBilhetes(Modelo):
 class Bilhetes(Modelo):
     banca: Banca | None = None
     familias: list[FamiliaDeMercado] = []
+    odd_final: ContraAOddFinal | None = None
     resumo: ResumoDosBilhetes
     fases: list[FaseDosBilhetes] = []
     estrategias: list[PlacarDaEstrategia] = []

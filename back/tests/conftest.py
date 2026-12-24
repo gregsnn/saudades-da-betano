@@ -23,6 +23,7 @@ os.environ |= {
     "CACHE_ELO": str(_PASTA / "cache" / "elo"),
     "CACHE_MERCADO": str(_PASTA / "cache" / "mercado"),
     "CACHE_XG": str(_PASTA / "cache" / "xg"),
+    "PASTA_DO_OUTRO_DISCO": "",
     # Vazia, e nao ausente: o .env nao troca o que ja esta no ambiente.
     "FOOTBALL_DATA_API_KEY": "",
     "API_FOOTBALL_KEY": "",

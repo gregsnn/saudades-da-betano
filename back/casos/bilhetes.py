@@ -17,6 +17,7 @@ from modelo.bilhetes import (
     calibracao_por_familia,
     com_nome_novo,
     completar_escudos,
+    marcar_odd_final,
     sem_escudo,
 )
 from modelo.bilhetes import conferir as conferir_com
@@ -88,4 +89,5 @@ def montar_arquivo(db_path: Caminho | None = None, pasta: Caminho = PASTA,
     faltando = sem_escudo(conferidos)
     escudos = banco.escudos_dos_jogos(db_path, faltando) if faltando else {}
     completar_escudos(conferidos, escudos)
+    marcar_odd_final(conferidos, banco.odds_finais(db_path))
     return arquivo_da_tela(conferidos, calibracao(db_path), agora)

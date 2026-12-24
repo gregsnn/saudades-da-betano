@@ -60,6 +60,7 @@ from modelo.bilhetes.niveis import (  # noqa: F401
     nivel_de,
     tag_de,
 )
+from modelo.bilhetes.odd_final import marcar as marcar_odd_final  # noqa: F401
 from modelo.bilhetes.placar import (  # noqa: F401
     MINIMO_PARA_JULGAR,
     calibracao_por_familia,

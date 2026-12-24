@@ -153,6 +153,9 @@ ARQUIVO_DE_LIGAS = _caminho("LEAGUES_FILE", "config/ligas_football_data.txt", BA
 ARQUIVO_LIGAS_BSD = _caminho("BSD_LEAGUES_FILE", "config/ligas_bsd.txt", BACK)
 BANCO = _caminho("HISTORICO_DB", "historico.db")
 
+# O segundo disco do PC, para o backup do dia (back/copias.py). Vazia: sem copia.
+OUTRO_DISCO = _texto("PASTA_DO_OUTRO_DISCO", "D:/Futebol Gols - backups")
+
 # O que se baixa uma vez e se reaproveita: tudo dentro de cache/, uma pasta
 # por fonte (ate 27/09/2026 eram cinco pastas cache_* na raiz).
 CACHE_DA_API = _caminho("CACHE_DIR", "cache/football_data")

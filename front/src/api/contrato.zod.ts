@@ -113,6 +113,14 @@ export const Banca = z.object({
   "menor": z.number(),
 });
 
+export const OddFinalDoBilhete = z.object({
+  "chance": z.number(),
+  "com_odd": z.int(),
+  "prometida": z.number(),
+  "sentido": z.enum(["a favor", "contra", "igual"]),
+  "total": z.int(),
+});
+
 export const MomentoAoVivo = z.object({
   "minuto": z.int(),
   "placar": z.tuple([z.int(), z.int()]),
@@ -135,6 +143,7 @@ export const Selecao = z.object({
   "mercado": z.string(),
   "motivo": z.optional(z.nullable(z.string())),
   "motivo_tipo": z.optional(z.nullable(z.enum(["azar", "leitura", "indefinido", "sem_xg"]))),
+  "odd_final": z.optional(z.nullable(z.number())),
   "partes": z.optional(z.nullable(z.array(ParteDaSelecao))),
   "passos": z.array(Passo),
   "placar_final": z.optional(z.nullable(z.tuple([z.int(), z.int()]))),
@@ -157,6 +166,7 @@ export const Bilhete = z.object({
   "movimento": z.optional(z.nullable(z.number())),
   "nivel": z.enum(["barbada", "equilibrada", "zebra", "bingo"]),
   "nome": z.string(),
+  "odd_final": z.optional(z.nullable(OddFinalDoBilhete)),
   "origem": z.optional(z.enum(["manual", "automatico"])),
   "pontos": z.optional(z.nullable(z.number())),
   "selecoes": z.array(Selecao),
@@ -210,6 +220,16 @@ export const FaseDosBilhetes = z.object({
   "voltou": z.optional(z.number()),
 });
 
+export const ContraAOddFinal = z.object({
+  "a_favor": z.int(),
+  "contra": z.int(),
+  "jogos": z.int(),
+  "media": z.nullable(z.number()),
+  "minimo": z.int(),
+  "palpites": z.int(),
+  "veredito": z.enum(["aprendendo", "sem sinal", "a favor", "contra"]),
+});
+
 export const FaixaDasSelecoes = z.object({
   "bateu": z.number(),
   "faixa": z.string(),
@@ -248,6 +268,7 @@ export const Bilhetes = z.object({
   "estrategias": z.optional(z.array(PlacarDaEstrategia)),
   "familias": z.optional(z.array(FamiliaDeMercado)),
   "fases": z.optional(z.array(FaseDosBilhetes)),
+  "odd_final": z.optional(z.nullable(ContraAOddFinal)),
   "resumo": ResumoDosBilhetes,
 });
 

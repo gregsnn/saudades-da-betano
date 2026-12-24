@@ -51,6 +51,7 @@ from ferramentas.vigia_regras.fontes import REGRAS_DAS_FONTES  # noqa: E402
 from ferramentas.vigia_regras.jogos import (  # noqa: E402
     jogos_sem_placar,
     mercados_parados,
+    odds_finais_faltando,
 )
 from ferramentas.vigia_regras.omissao import (  # noqa: E402
     jogos_ausentes,
@@ -62,6 +63,7 @@ from ferramentas.vigia_regras.omissao import (  # noqa: E402
 )
 from ferramentas.vigia_regras.pipeline import (  # noqa: E402
     backup_do_dia,
+    copias_do_backup,
     log_da_execucao,
     pipeline_em_dia,
 )
@@ -75,7 +77,7 @@ def _ler_json(caminho):
 
 
 def conferir(pasta, agora=None, tem_backup=None, antes=None,
-             bsd=None, planilha=None):
+             bsd=None, planilha=None, copias=None):
     """
     Todas as regras sobre a pasta com o banco e os dados das abas. antes: o
     bilhetes.json do comeco da execucao, para ver se algum decidido mudou.
@@ -83,11 +85,13 @@ def conferir(pasta, agora=None, tem_backup=None, antes=None,
     erro se nao deu para buscar, ou None para nao comparar (testes, ensaio).
     planilha: a data da ultima linha da planilha da football-data.co.uk, o texto
     do erro, ou None.
+    copias: ate que dia o backup saiu da pasta (logs/copias.json), ou None.
     """
     agora = agora or datetime.now(UTC)
     pasta = Path(pasta)
     achados = pipeline_em_dia(_ler_json(pasta / "dados" / "meta.json"), agora)
     achados += backup_do_dia(tem_backup, agora)
+    achados += copias_do_backup(copias, agora)
     try:
         texto = (pasta / "log_atualizar.txt").read_text(encoding="utf-8")
     except OSError:
@@ -103,8 +107,8 @@ def conferir(pasta, agora=None, tem_backup=None, antes=None,
     try:
         achados += saude_do_banco(conn, banco)
         for regra in (bilhetes_do_dia, jogos_sem_placar, mercados_parados,
-                      limites_dos_bilhetes, liga_muda, jogos_duplicados,
-                      validacao_cruzada, *REGRAS_DAS_FONTES):
+                      odds_finais_faltando, limites_dos_bilhetes, liga_muda,
+                      jogos_duplicados, validacao_cruzada, *REGRAS_DAS_FONTES):
             try:
                 achados += regra(conn, agora)
             except sqlite3.OperationalError as erro:
@@ -183,7 +187,8 @@ def main(argv):
     antes = None
     if "--antes" in argv:
         antes = _ler_json(argv[argv.index("--antes") + 1])
-    achados = conferir(pasta, agora, tem_backup, antes, bsd, planilha)
+    copias = _ler_json(Path(pasta) / "logs" / "copias.json") or {}
+    achados = conferir(pasta, agora, tem_backup, antes, bsd, planilha, copias)
     texto = relatorio(achados, agora)
     print(texto)
     return 0

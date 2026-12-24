@@ -253,6 +253,17 @@
         "nome": {
           "type": "string"
         },
+        "odd_final": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OddFinalDoBilhete"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "origem": {
           "default": "manual",
           "enum": [
@@ -389,6 +400,17 @@
             "$ref": "#/$defs/FaseDosBilhetes"
           },
           "type": "array"
+        },
+        "odd_final": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ContraAOddFinal"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "resumo": {
           "$ref": "#/$defs/ResumoDosBilhetes"
@@ -528,6 +550,56 @@
         }
       },
       "title": "ChancesDoJogo",
+      "type": "object"
+    },
+    "ContraAOddFinal": {
+      "description": "Para que lado a odd andou depois dos bilhetes, em media.",
+      "properties": {
+        "a_favor": {
+          "type": "integer"
+        },
+        "contra": {
+          "type": "integer"
+        },
+        "jogos": {
+          "type": "integer"
+        },
+        "media": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "minimo": {
+          "type": "integer"
+        },
+        "palpites": {
+          "type": "integer"
+        },
+        "veredito": {
+          "enum": [
+            "aprendendo",
+            "sem sinal",
+            "a favor",
+            "contra"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "palpites",
+        "jogos",
+        "minimo",
+        "a_favor",
+        "contra",
+        "media",
+        "veredito"
+      ],
+      "title": "ContraAOddFinal",
       "type": "object"
     },
     "CotacaoDaCasa": {
@@ -3049,6 +3121,40 @@
       "title": "MomentoAoVivo",
       "type": "object"
     },
+    "OddFinalDoBilhete": {
+      "description": "O prometido contra a odd final; o palpite sem odd segue com o prometido.",
+      "properties": {
+        "chance": {
+          "type": "number"
+        },
+        "com_odd": {
+          "type": "integer"
+        },
+        "prometida": {
+          "type": "number"
+        },
+        "sentido": {
+          "enum": [
+            "a favor",
+            "contra",
+            "igual"
+          ],
+          "type": "string"
+        },
+        "total": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "prometida",
+        "chance",
+        "com_odd",
+        "total",
+        "sentido"
+      ],
+      "title": "OddFinalDoBilhete",
+      "type": "object"
+    },
     "OpcaoDePalpite": {
       "properties": {
         "chance": {
@@ -3761,6 +3867,17 @@
                 "sem_xg"
               ],
               "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "odd_final": {
+          "anyOf": [
+            {
+              "type": "number"
             },
             {
               "type": "null"

@@ -15,6 +15,7 @@ cada etapa roda sobre o que a producao tem:
   abas       cada arquivo de dados/ de agora cumpre o contrato da tela
   bilhetes   os bilhetes do dia montados de novo, gravados e lidos iguais
   arquivo    o bilhetes.json montado de novo (banca, selos), no contrato
+  odd final  os bilhetes com odd comparados com a do apito
   servidor   cada rota que a tela chama, com resposta no contrato
   odds       a media das odds vira a previsao dos proximos jogos de verdade
   vigia      as regras do vigia rodam sobre o resultado
@@ -27,9 +28,11 @@ import json
 import logging
 import os
 import shutil
+import sqlite3
 import sys
 import tempfile
 import traceback
+from contextlib import closing
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -173,6 +176,33 @@ def arquivo_dos_bilhetes(pasta):
         if b["situacao"] in esperado:
             assert b["estado"]["resultado"] == esperado[b["situacao"]], b["nome"]
     return f"{len(arquivo['bilhetes'])} bilhetes, banca {arquivo['banca']['atual']:.2f}"
+
+
+def odd_final_dos_bilhetes(pasta):
+    """
+    As odds de agora como se fossem as finais (na copia, desfeito no fim): os
+    bilhetes que as tem ganham a comparacao, e o arquivo segue no contrato.
+    """
+    import banco
+    from banco.odds import FECHAMENTO, PRECOS
+    from casos import bilhetes
+    from nucleo import opcoes
+    from saida.contrato import Bilhetes
+    copia = pasta / "com_odds_finais.db"
+    with (closing(sqlite3.connect(opcoes.BANCO)) as de,
+          closing(sqlite3.connect(copia)) as para):
+        de.backup(para)
+        with para:
+            para.execute("UPDATE odds_do_mercado SET " + ", ".join(
+                f"{f} = {p}" for f, p in zip(FECHAMENTO, PRECOS, strict=True)))
+    arquivo = Bilhetes.model_validate(
+        bilhetes.montar_arquivo(copia, pasta / "sem_bilhetes_a_mao"))
+    com = [b for b in arquivo.bilhetes if b.odd_final]
+    finais = banco.odds_finais(copia)
+    for b in com:
+        assert b.odd_final and b.odd_final.com_odd == sum(
+            s.odd_final is not None for s in b.selecoes), b.nome
+    return f"{len(finais)} jogos com odd final, {len(com)} bilhetes comparados"
 
 
 def _montar_e_apagar_um(cliente, lista):
@@ -348,7 +378,8 @@ def odds_do_mercado(pasta):
 # e remonta os de hoje na copia (de noite, sem jogo a montar, ele via "os
 # bilhetes do dia nao sairam").
 ETAPAS = [banco_em_dia, identidade_do_jogo, vigia, leituras, abas_no_contrato,
-          odds_do_mercado, bilhetes_do_dia, arquivo_dos_bilhetes, servidor]
+          odds_do_mercado, bilhetes_do_dia, arquivo_dos_bilhetes,
+          odd_final_dos_bilhetes, servidor]
 
 
 def main(argv):

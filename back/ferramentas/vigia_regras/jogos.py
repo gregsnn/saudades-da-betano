@@ -17,6 +17,8 @@ SEM_PLACAR_ALERTA = 10
 # Mercado sem conferir 3 dias depois de um jogo com placar: a BSD nao
 # mandou os numeros (cartao, escanteio...).
 MERCADO_PARADO_DEPOIS = timedelta(days=3)
+# A odd final chega na atualizacao seguinte ao apito (a BSD a grava na hora).
+ODD_FINAL_ATE = timedelta(hours=6)
 
 
 def jogos_sem_placar(conn, agora):
@@ -68,3 +70,23 @@ def mercados_parados(conn, agora):
                    [f"{familia}: {n} mercados em {jogos} jogos"
                     for familia, n, jogos in linhas[:8]]
                    + ["Normalmente é a BSD sem os números daquele jogo."])]
+
+
+def odds_finais_faltando(conn, agora):
+    """Jogo com odds antes do apito e sem a final: o bilhete dele nao se compara."""
+    de, ate = ((agora - d).astimezone(UTC).isoformat()[:19]
+               for d in (MERCADO_PARADO_DEPOIS, ODD_FINAL_ATE))
+    linhas = conn.execute(
+        """
+        SELECT p.casa, p.fora, o.data_jogo
+        FROM odds_do_mercado o JOIN previsoes p ON p.fixture_id = o.fixture_id
+        WHERE o.casa_fechamento IS NULL
+          AND substr(o.data_jogo, 1, 19) BETWEEN ? AND ?
+        ORDER BY o.data_jogo DESC
+        """, (de, ate)).fetchall()
+    if not linhas:
+        return []
+    return [Achado(AVISO, "odds-finais",
+                   f"{len(linhas)} jogo(s) sem a odd final 6h depois do início",
+                   [f"{casa} x {fora} ({quando[:16]})"
+                    for casa, fora, quando in linhas[:8]])]

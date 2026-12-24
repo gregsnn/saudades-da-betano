@@ -10,7 +10,8 @@ Sobe o servidor do painel (http://127.0.0.1:8000) e, enquanto ficar aberta:
     atualizar_ao_vivo.py  de 10 em 10 minutos, a qualquer hora
     os jogos rolando      lidos a cada 2 minutos, mesmo com a aba Ao vivo
                           fechada (com ela aberta, a cada 30 segundos)
-    backup                uma copia por dia em backups/, as ultimas 30
+    backup                uma copia por dia em backups/, as ultimas 30, no outro
+                          disco e num repositorio privado (back/copias.py)
     vigia                 depois de cada atualizacao, em logs/vigia.md
 
 Uma tarefa por vez, sempre: duas ao mesmo tempo escreveriam o banco uma por
@@ -34,6 +35,7 @@ from pathlib import Path
 
 import uvicorn
 
+import copias
 from nucleo import opcoes, registro
 
 log = logging.getLogger(__name__)
@@ -171,6 +173,11 @@ def executar(tarefa):
     if copia := fazer_backup(opcoes.BANCO, opcoes.PASTA_DADOS,
                              opcoes.RAIZ / "backups", f"{hora:%Y-%m-%d}"):
         log.info(f"{hora:%d/%m %H:%M}  backup: {copia.name}")
+    try:
+        copias.levar(opcoes.RAIZ, opcoes.OUTRO_DISCO)
+    except Exception:
+        # As copias a mais nunca seguram a atualizacao.
+        log.exception("  as cópias do backup falharam")
     bilhetes = Path(opcoes.PASTA_DADOS) / "bilhetes.json"
     antes = bilhetes.read_bytes() if bilhetes.exists() else None
     log.info(f"{hora:%d/%m %H:%M}  atualizando (alguns minutos)...")

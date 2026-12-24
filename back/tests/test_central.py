@@ -149,3 +149,17 @@ def test_o_ao_vivo_e_lido_sem_ninguem_na_tela_e_a_falha_nao_para(monkeypatch):
 
     central.acompanhar_sozinho(ler, parar)
     assert len(vezes) == 2
+
+
+def test_copia_que_estoura_nao_segura_a_atualizacao(tmp_path, monkeypatch):
+    monkeypatch.setattr(opcoes, "RAIZ", tmp_path)
+    monkeypatch.setattr(opcoes, "BANCO", tmp_path / "historico.db")
+    monkeypatch.setattr(opcoes, "PASTA_DADOS", tmp_path / "dados")
+    monkeypatch.setattr(central, "rodar_script", lambda *_a: True)
+    monkeypatch.setattr(central, "_conferir_com_o_vigia", lambda _antes: None)
+
+    def estoura(*_a):
+        raise ValueError("nome estranho")
+
+    monkeypatch.setattr(central.copias, "levar", estoura)
+    assert central.executar("completa")

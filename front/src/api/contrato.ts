@@ -158,6 +158,7 @@ export interface Bilhetes {
   estrategias?: PlacarDaEstrategia[];
   familias?: FamiliaDeMercado[];
   fases?: FaseDosBilhetes[];
+  odd_final?: ContraAOddFinal | null;
   resumo: ResumoDosBilhetes;
 }
 export interface Banca {
@@ -187,6 +188,7 @@ export interface Bilhete {
   movimento?: number | null;
   nivel: "barbada" | "equilibrada" | "zebra" | "bingo";
   nome: string;
+  odd_final?: OddFinalDoBilhete | null;
   origem?: "manual" | "automatico";
   pontos?: number | null;
   selecoes: Selecao[];
@@ -194,6 +196,16 @@ export interface Bilhete {
   tipo?: ("segura" | "arriscada" | "ao_vivo" | "simples") | null;
   titulo?: string | null;
   valor: number;
+}
+/**
+ * O prometido contra a odd final; o palpite sem odd segue com o prometido.
+ */
+export interface OddFinalDoBilhete {
+  chance: number;
+  com_odd: number;
+  prometida: number;
+  sentido: "a favor" | "contra" | "igual";
+  total: number;
 }
 export interface Selecao {
   ao_vivo?: MomentoAoVivo | null;
@@ -207,6 +219,7 @@ export interface Selecao {
   mercado: string;
   motivo?: string | null;
   motivo_tipo?: ("azar" | "leitura" | "indefinido" | "sem_xg") | null;
+  odd_final?: number | null;
   partes?: ParteDaSelecao[] | null;
   passos: Passo[];
   placar_final?: [number, number] | null;
@@ -264,6 +277,18 @@ export interface FaseDosBilhetes {
   titulo: string;
   veredito?: "aprendendo" | "dentro do esperado" | "acima" | "abaixo";
   voltou?: number;
+}
+/**
+ * Para que lado a odd andou depois dos bilhetes, em media.
+ */
+export interface ContraAOddFinal {
+  a_favor: number;
+  contra: number;
+  jogos: number;
+  media: number | null;
+  minimo: number;
+  palpites: number;
+  veredito: "aprendendo" | "sem sinal" | "a favor" | "contra";
 }
 export interface ResumoDosBilhetes {
   apostado?: number;

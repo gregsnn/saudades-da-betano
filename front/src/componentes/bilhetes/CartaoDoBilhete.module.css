@@ -115,6 +115,12 @@
     font-size: 15px;
   }
 
+  .odd-final {
+    font-size: var(--t-pp);
+    color: var(--ink-3);
+    white-space: nowrap;
+  }
+
   /* O estado como pilula tingida: o icone na cor do estado, a palavra em tinta
      (texto colorido sobre fundo claro nao chega a 4,5:1 em todo estado). */
   .perna-estado {

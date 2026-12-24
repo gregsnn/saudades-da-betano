@@ -751,7 +751,17 @@ senha, o painel só atende o próprio PC.
 
 ### Backup
 
-Antes da primeira atualização de cada dia, em `backups/`. Para voltar: feche a
+Antes da primeira atualização de cada dia, em `backups/`, e daí para dois lugares
+(`back/copias.py`; o vigia avisa se um deles ficar para trás):
+
+- **outro disco**: `D:\Futebol Gols - backups`, as últimas 30
+  (`PASTA_DO_OUTRO_DISCO` no `.env` muda o lugar; vazia, não copia);
+- **fora do PC**: o repositório **privado** do GitHub com o nome deste e
+  `-backup` no fim, um ramo por dia da semana (`dia-1` é segunda). Começa
+  sozinho quando o repositório existe; se ele estiver público, nada vai. Só sobe
+  o `.zip` do dia, nunca o `.env`.
+
+Para voltar: feche a
 central, abra o `.zip` do dia e copie o `historico.db` e a pasta `dados/` por
 cima dos da raiz.
 

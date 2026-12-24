@@ -27,6 +27,7 @@ import { ErrarOEsperado } from "../componentes/bilhetes/ErrarOEsperado";
 import { Filtros } from "../componentes/bilhetes/Filtros";
 import { LinhaDoBilhete } from "../componentes/bilhetes/LinhaDoBilhete";
 import { ApagarBilhete } from "../componentes/bilhetes/Montar";
+import { ContraAOddFinal, OddFinalDoBilhete } from "../componentes/bilhetes/OddFinal";
 import { Falhas, Placar } from "../componentes/bilhetes/Placar";
 import { Prometido } from "../componentes/bilhetes/Prometido";
 import { ResumoDoDia } from "../componentes/bilhetes/ResumoDoDia";
@@ -171,6 +172,7 @@ export function TelaBilhetes() {
   const amanha = diaEmBrasilia(1);
   const paineis = [
     { id: "placar", painel: <Placar r={data.resumo} /> },
+    { id: "odd-final", painel: <ContraAOddFinal o={data.odd_final} /> },
     { id: "falhas", painel: <Falhas f={data.resumo.falhas} /> },
     { id: "errar", painel: <ErrarOEsperado faixas={data.resumo.faixas} /> },
     ...(data.fases ?? []).map(f => ({
@@ -299,19 +301,20 @@ export function TelaBilhetes() {
                       estados={estados}
                       previstos={previstos}
                       cotacao={
-                        estadoDe(ativo, estados).fase !== "decidido" && (
-                          <>
+                        <>
+                          <OddFinalDoBilhete o={ativo.odd_final} />
+                          {estadoDe(ativo, estados).fase !== "decidido" && (
                             <ContraACasa
                               id={ativo.id}
                               texto={cotacoes[ativo.id] ?? ""}
                               aoMudar={texto => setCotacoes({ ...cotacoes, [ativo.id]: texto })}
                             />
-                            {ativo.origem === "manual" &&
-                              estadoDe(ativo, estados).fase === "esperando" && (
-                                <Apagar id={ativo.id} />
-                              )}
-                          </>
-                        )
+                          )}
+                          {ativo.origem === "manual" &&
+                            estadoDe(ativo, estados).fase === "esperando" && (
+                              <Apagar id={ativo.id} />
+                            )}
+                        </>
                       }
                     />
                   </div>

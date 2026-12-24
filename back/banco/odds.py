@@ -80,3 +80,16 @@ def odds_dos_proximos(db_path: Caminho) -> dict[int, Dado]:
         return {linha[0]: dict(zip(campos, linha, strict=True)) for linha in linhas}
     finally:
         conn.close()
+
+
+def odds_finais(db_path: Caminho) -> dict[int, Dado]:
+    """{fixture_id: a media das casas no apito}, dos jogos que ja a tem."""
+    conn = _abrir(db_path)
+    try:
+        linhas = conn.execute(
+            f"SELECT fixture_id, visto_em, casas, {', '.join(FECHAMENTO)} "
+            "FROM odds_do_mercado WHERE casa_fechamento IS NOT NULL").fetchall()
+        campos = ("fixture_id", "visto_em", "casas", *PRECOS)
+        return {linha[0]: dict(zip(campos, linha, strict=True)) for linha in linhas}
+    finally:
+        conn.close()

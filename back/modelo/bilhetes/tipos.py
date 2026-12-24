@@ -43,6 +43,7 @@ class SelecaoConferida(Selecao):
     placar_final: NotRequired[list[int]]
     motivo_tipo: NotRequired[TipoDoMotivo]
     motivo: NotRequired[str]
+    odd_final: NotRequired[float]
 
 
 class Bilhete(TypedDict):
@@ -77,6 +78,7 @@ class BilheteConferido(TypedDict):
     titulo: NotRequired[str | None]
     aposta: NotRequired[float | None]
     movimento: NotRequired[float | None]
+    odd_final: NotRequired[dict]
 
 
 # O que o banco responde a conferencia: (fixture_id, chave) -> bateu

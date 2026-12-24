@@ -117,6 +117,9 @@ function JogoDoBilhete({
             </i>
           )}
         </b>
+        {!limpo && s.odd_final != null && (
+          <span className={css.oddFinal}>odd final {pct(s.odd_final)}</span>
+        )}
         <EstadoDaPerna s={s} passos={lista} jogo={jogo} />
       </div>
     </section>

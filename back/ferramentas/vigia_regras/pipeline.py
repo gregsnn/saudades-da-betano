@@ -1,7 +1,7 @@
 """As regras do pipeline: rodou em dia, o log limpo, o backup do dia."""
 
 import re
-from datetime import timedelta
+from datetime import date, timedelta
 
 from ferramentas.vigia_regras import (
     ALERTA,
@@ -19,6 +19,8 @@ PIPELINE_ATRASADO = timedelta(hours=1, minutes=50)
 # O backup sai na primeira execucao do dia; ate as 10h da tempo de uma falha
 # e uma nova tentativa.
 BACKUP_ATE = 10
+# O backup fora da pasta pode perder um dia (sem internet, sem disco), nao dois.
+COPIA_VELHA = timedelta(days=2)
 # Execucao que passa disto esta lenta (a normal leva 2 a 8 minutos).
 MINUTOS_LENTA = 20
 
@@ -78,3 +80,26 @@ def backup_do_dia(tem_backup, agora):
     return [Achado(ALERTA, "backup", f"Passou das {BACKUP_ATE}h e o backup de hoje "
                    "não foi feito", ["Não existe backups/banco-"
                                      + local.date().isoformat() + ".zip."])]
+
+
+def copias_do_backup(feitas, agora):
+    """
+    O backup que saiu da pasta (logs/copias.json, de back/copias.py): no outro
+    disco e no GitHub. None: sem o que conferir (testes, ensaio).
+    """
+    if feitas is None:
+        return []
+    hoje = agora_em_brasilia(agora).date()
+    achados = []
+    for lugar, nome in (("outro_disco", "no outro disco"), ("github", "fora do PC")):
+        dia = feitas.get(lugar)
+        if dia == "desligado":  # copias.DESLIGADO: o dono nao quer copia ali
+            continue
+        if dia is None:
+            achados.append(Achado(AVISO, "copias", f"Ainda não há backup {nome}"))
+        elif hoje - date.fromisoformat(dia) > COPIA_VELHA:
+            achados.append(Achado(ALERTA, "copias",
+                                  f"O último backup {nome} é de {dia}"))
+        else:
+            achados.append(Achado(OK, "copias", f"Backup {nome}: o de {dia}"))
+    return achados

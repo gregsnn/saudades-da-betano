@@ -3,6 +3,7 @@ O bilhetes.json da tela: todos os bilhetes conferidos, a banca e os placares.
 Quem le os bilhetes e o banco e casos/bilhetes.py.
 """
 
+from modelo.bilhetes import odd_final
 from modelo.bilhetes.agora import agora_do_bilhete, id_do_bilhete, selo
 from modelo.bilhetes.banca import aplicar_banca
 from modelo.bilhetes.placar import por_fase, por_tag, resumo
@@ -54,6 +55,7 @@ def arquivo_da_tela(conferidos, familias, agora):
     return {
         "banca": banca,
         "familias": familias,
+        "odd_final": odd_final.resumo(conferidos),
         "resumo": resumo(conferidos),
         # O que a tela mostra: antes e depois da ultima mudanca do calculo.
         "fases": por_fase(conferidos),
